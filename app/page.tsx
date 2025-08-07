@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ArrowRight, CheckCircle, Star, Users, TrendingUp, Award, Mail, Phone, MapPin, Linkedin, Twitter, Instagram, Play, ChevronDown, Sparkles, Zap, Target, Globe, PenTool, Video, BarChart3, MessageSquare, Shield, Clock, Lightbulb, Eye, Rocket, Crown } from 'lucide-react';
+import AnimatedServices from './components/AnimatedServices';
 import ContactHeader from './components/ContactHeader';
 import Header from './components/Header';
 import Testimonials from './components/Testimonials';
@@ -373,76 +374,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Enhanced Services Section - Responsive */}
-      <section id="services" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16 px-2">
-            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
-              <Sparkles className="h-5 w-5 text-blue-600 mr-2" />
-              <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR SERVICES</span>
-            </div>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
-              Comprehensive <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Digital Solutions</span>
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              End-to-end services to build, grow, and scale your digital presence
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {services.map((service, index) => {
-              const IconComponent = service.icon;
-              return (
-                <div 
-                  key={index} 
-                  className="group relative bg-white rounded-xl sm:rounded-2xl p-6 sm:p-8 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 sm:hover:-translate-y-2 border border-gray-100 overflow-hidden"
-                >
-                  {/* Background gradient effect */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${service.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`}></div>
-                  
-                  {/* Shine effect on hover */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-white/80 via-white/20 to-white/80 opacity-0 group-hover:opacity-100 transition-opacity duration-500 -rotate-45 -translate-x-full group-hover:translate-x-full"></div>
-                  
-                  {/* Icon with gradient background */}
-                  <div className={`relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-6 sm:mb-8 shadow-lg group-hover:scale-110 transition-transform duration-500`}>
-                    <IconComponent className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  
-                  <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4 relative z-10">{service.title}</h3>
-                  <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6 relative z-10">{service.description}</p>
-                  
-                  <div className="relative z-10">
-                    <div className="flex items-center text-xs sm:text-sm font-medium text-blue-600 mb-3 sm:mb-4">
-                      <span className="mr-2">Key Features</span>
-                      <div className="h-px flex-1 bg-gradient-to-r from-blue-200 to-transparent ml-2"></div>
-                    </div>
-                    <ul className="space-y-2 sm:space-y-3">
-                      {service.features.map((feature, idx) => (
-                        <li key={idx} className="flex items-start">
-                          <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                          <span className="text-sm sm:text-base text-gray-700">{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  
-                  {/* Stat with animation */}
-                  <div className="mt-6 pt-6 border-t border-gray-100 group-hover:border-gray-200 transition-colors duration-500">
-                    <p className="text-sm text-gray-500 mb-2">Impact</p>
-                    <p className="text-lg sm:text-xl font-bold text-gray-900 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-500">
-                      {service.stat}
-                    </p>
-                  </div>
-                  
-                  {/* Hover effect elements */}
-                  <div className="absolute -right-3 -bottom-3 sm:-right-4 sm:-bottom-4 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-tr from-blue-500/5 to-indigo-500/5 rounded-tl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  <div className="absolute -left-3 -top-3 sm:-left-4 sm:-top-4 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500/5 to-indigo-500/5 rounded-br-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Animated Services Section */}
+      <AnimatedServices />
 
       {/* Impact Section */}
       <Impact />
