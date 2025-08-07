@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ArrowRight, CheckCircle, Star, Users, TrendingUp, Award, Mail, Phone, MapPin, Linkedin, Twitter, Instagram, Play, ChevronDown, Sparkles, Zap, Target, Globe, PenTool, Video, BarChart3, MessageSquare, Shield, Clock, Lightbulb, Eye, Rocket, Crown } from 'lucide-react';
-import Header from '@/components/Header';
-import Testimonials from '@/components/Testimonials';
+import Header from './components/Header';
+import Testimonials from './components/Testimonials';
+import Impact from './components/Impact';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -210,60 +211,77 @@ export default function Home() {
 
       <Header />
 
-      {/* Enhanced Hero Section */}
-      <section id="hero" ref={heroRef} className="relative pt-32 pb-20 px-6 lg:px-8 min-h-screen flex items-center">
-        <div className="max-w-7xl mx-auto w-full">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className={`text-center lg:text-left transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20'}`}>
-              <div className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
-                <Zap className="h-5 w-5 text-blue-600 mr-2 group-hover:animate-pulse" />
-                <span className="text-blue-700 text-sm font-bold">Transform Your Digital Presence</span>
-                <div className="ml-2 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+      {/* Enhanced Hero Section - Responsive */}
+      <section id="hero" ref={heroRef} className="relative pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8 min-h-screen flex items-center">
+        <div className="max-w-7xl mx-auto w-full px-2 sm:px-4">
+          <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-center">
+            <div className={`text-center lg:text-left transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+              <div className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-6 sm:mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
+                <Zap className="h-4 sm:h-5 w-4 sm:w-5 text-blue-600 mr-2 group-hover:animate-pulse" />
+                <span className="text-blue-700 text-xs sm:text-sm font-bold">Transform Your Digital Presence</span>
+                <div className="ml-1.5 sm:ml-2 w-1.5 sm:w-2 h-1.5 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
               </div>
               
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-6 leading-tight tracking-tight">
+              <h1 className="text-4xl xs:text-5xl sm:text-6xl lg:text-7xl font-black text-gray-900 mb-4 sm:mb-6 leading-tight tracking-tight">
                 We Turn Leaders Into{' '}
                 <span className="relative inline-block">
                   <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 bg-clip-text text-transparent animate-gradient-text">
                     Digital Brands
                   </span>
-                  <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/20 via-indigo-600/20 to-purple-700/20 rounded-2xl blur-lg opacity-50 animate-pulse"></div>
+                  <div className="absolute -inset-1 sm:-inset-2 bg-gradient-to-r from-blue-600/20 via-indigo-600/20 to-purple-700/20 rounded-2xl blur-lg opacity-50 animate-pulse"></div>
                 </span>
               </h1>
               
-              <p className="text-xl text-blue-700 mb-6 font-light tracking-wide">
+              <p className="text-lg sm:text-xl text-blue-700 mb-4 sm:mb-6 font-light tracking-wide">
                 Where Your Story Meets Strategy
               </p>
               
-              <p className="text-lg text-gray-600 mb-10 max-w-2xl lg:max-w-none mx-auto lg:mx-0 leading-relaxed font-light">
+              <p className="text-base sm:text-lg text-gray-600 mb-8 sm:mb-10 max-w-2xl lg:max-w-none mx-auto lg:mx-0 leading-relaxed font-light">
                 Transform your executive presence into a powerful digital brand that drives trust, engagement, and measurable business growth through data-driven storytelling and strategic positioning.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-6 justify-center lg:justify-start items-center mb-12">
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center lg:justify-start items-center mb-8 sm:mb-12">
                 <div className="relative group w-full sm:w-auto">
                   <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300"></div>
                   <Button 
                     size="lg" 
-                    className="relative flex items-center bg-gray-900 text-white font-semibold text-lg px-8 py-6 rounded-xl border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg active:shadow-sm w-full sm:w-auto h-16"
+                    className="relative flex items-center justify-center bg-gray-900 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 rounded-xl border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg active:shadow-sm w-full sm:w-auto h-14 sm:h-16"
                   >
                     Start Your Transformation
-                    <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
+                    <TrendingUp className="ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
                   </Button>
                 </div>
                 <Button 
                   variant="outline" 
                   size="lg" 
-                  className="relative flex items-center text-lg px-8 py-6 border-2 border-gray-300 text-gray-700 hover:border-blue-500 hover:text-blue-600 hover:scale-105 transition-all duration-300 group font-bold rounded-xl hover:bg-blue-50 w-full sm:w-auto h-16"
+                  className="relative flex items-center justify-center text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 border-2 border-gray-300 text-gray-700 hover:border-blue-500 hover:text-blue-600 hover:scale-105 transition-all duration-300 group font-bold rounded-xl hover:bg-blue-50 w-full sm:w-auto h-14 sm:h-16"
                 >
-                  <Play className="mr-3 h-5 w-5 group-hover:scale-110 transition-transform duration-300" />
+                  <Play className="mr-2 sm:mr-3 h-4 w-4 sm:h-5 sm:w-5 group-hover:scale-110 transition-transform duration-300" />
                   Watch Our Story
                 </Button>
               </div>
+              
+              <div className="flex flex-wrap justify-center lg:justify-start items-center gap-4 sm:gap-6 text-sm sm:text-base text-gray-500">
+                <div className="flex items-center">
+                  <div className="flex -space-x-2 mr-2">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 border-2 border-white shadow-md" />
+                    ))}
+                  </div>
+                  <span>Trusted by 500+ executives</span>
+                </div>
+              </div>
             </div>
+            
             <div className="hidden lg:block">
               <Testimonials />
             </div>
           </div>
+        </div>
+        
+        {/* Mobile Testimonials */}
+        <div className="lg:hidden w-full mt-12 px-4">
+          <Testimonials />
         </div>
       </section>
 
@@ -355,90 +373,79 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Enhanced Services Section */}
-      <section id="services" className="py-32 px-6 lg:px-8 relative bg-white">
+      {/* Enhanced Services Section - Responsive */}
+      <section id="services" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-24">
-            <div className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-12 backdrop-blur-sm shadow-xl hover:scale-105 transition-all duration-500 group">
-              <Star className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-spin" />
-              <span className="text-blue-700 text-base font-bold">Premium Services</span>
+          <div className="text-center mb-12 sm:mb-16 md:mb-20 px-2">
+            <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-4 sm:mb-6 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
+              <Sparkles className="h-4 sm:h-5 w-4 sm:w-5 text-blue-600 mr-2 group-hover:animate-pulse" />
+              <span className="text-blue-700 text-sm sm:text-base font-semibold">Our Services</span>
             </div>
-            <h2 className="text-6xl md:text-8xl font-black text-gray-900 mb-12 tracking-tight">
-              Our <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 bg-clip-text text-transparent">Services</span>
+            <h2 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-4 sm:mb-6">
+              Comprehensive <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Digital Solutions</span>
             </h2>
-            <p className="text-2xl text-gray-600 max-w-4xl mx-auto leading-relaxed font-light">
-              Comprehensive digital branding solutions that transform leaders into industry authorities through strategic storytelling and measurable results
+            <p className="text-base sm:text-lg md:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+              End-to-end services to build, grow, and scale your digital presence
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {services.map((service, index) => {
               const IconComponent = service.icon;
               return (
                 <div 
                   key={index} 
-                  className="group relative h-full overflow-hidden rounded-3xl bg-white shadow-xl hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 hover:scale-[1.02]"
-                  style={{ animationDelay: service.delay }}
+                  className="group relative bg-white rounded-xl sm:rounded-2xl p-6 sm:p-8 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 sm:hover:-translate-y-2 border border-gray-100 overflow-hidden"
                 >
-                  {/* Background gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-white to-gray-50 opacity-100 group-hover:opacity-0 transition-opacity duration-500"></div>
+                  {/* Background gradient effect */}
+                  <div className={`absolute inset-0 bg-gradient-to-br ${service.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`}></div>
                   
-                  {/* Hover gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 via-indigo-50/30 to-purple-50/30 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  {/* Shine effect on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/80 via-white/20 to-white/80 opacity-0 group-hover:opacity-100 transition-opacity duration-500 -rotate-45 -translate-x-full group-hover:translate-x-full"></div>
                   
-                  {/* Shine effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shine pointer-events-none"></div>
-                  
-                  <div className="relative z-10 h-full p-8 flex flex-col">
-                    {/* Icon with floating animation */}
-                    <div 
-                      className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-6 
-                      shadow-lg group-hover:shadow-xl group-hover:shadow-blue-500/20 transition-all duration-500
-                      group-hover:animate-float`}
-                    >
-                      {IconComponent && <IconComponent className="h-8 w-8 text-white" />}
-                    </div>
-                    
-                    <h3 className="text-xl font-bold text-gray-900 mb-4 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-500">
-                      {service.title}
-                    </h3>
-                    
-                    <p className="text-gray-600 mb-6 leading-relaxed text-sm">
-                      {service.description}
-                    </p>
-                    
-                    <div className="space-y-2.5 mb-6">
-                      {service.features.map((feature, idx) => (
-                        <div key={idx} className="flex items-center text-sm text-gray-600 group-hover:text-gray-700 transition-colors duration-300">
-                          <div className="flex-shrink-0 mr-3 w-5 h-5 rounded-full bg-green-50 flex items-center justify-center">
-                            <CheckCircle className="h-3 w-3 text-green-500" />
-                          </div>
-                          <span className="font-medium">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                    
-                    <div className="mt-auto">
-                      <div className="text-sm text-blue-700 font-medium bg-white/80 backdrop-blur-sm p-3 rounded-lg border border-blue-100 shadow-sm group-hover:shadow-md group-hover:border-blue-200 transition-all duration-300">
-                        <div className="flex items-center">
-                          <span className="text-blue-600">📊</span>
-                          <span className="ml-2">{service.stat}</span>
-                          <ArrowRight className="ml-auto h-3.5 w-3.5 text-blue-400 group-hover:translate-x-1 transition-transform duration-300" />
-                        </div>
-                      </div>
-                      
-                      <button className="mt-4 flex items-center text-blue-600 font-medium text-sm group-hover:text-blue-700 transition-colors duration-300">
-                        Learn more
-                        <ArrowRight className="ml-2 h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                      </button>
-                    </div>
+                  {/* Icon with gradient background */}
+                  <div className={`relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-6 sm:mb-8 shadow-lg group-hover:scale-110 transition-transform duration-500`}>
+                    <IconComponent className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
                   </div>
+                  
+                  <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4 relative z-10">{service.title}</h3>
+                  <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6 relative z-10">{service.description}</p>
+                  
+                  <div className="relative z-10">
+                    <div className="flex items-center text-xs sm:text-sm font-medium text-blue-600 mb-3 sm:mb-4">
+                      <span className="mr-2">Key Features</span>
+                      <div className="h-px flex-1 bg-gradient-to-r from-blue-200 to-transparent ml-2"></div>
+                    </div>
+                    <ul className="space-y-2 sm:space-y-3">
+                      {service.features.map((feature, idx) => (
+                        <li key={idx} className="flex items-start">
+                          <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                          <span className="text-sm sm:text-base text-gray-700">{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  {/* Stat with animation */}
+                  <div className="mt-6 pt-6 border-t border-gray-100 group-hover:border-gray-200 transition-colors duration-500">
+                    <p className="text-sm text-gray-500 mb-2">Impact</p>
+                    <p className="text-lg sm:text-xl font-bold text-gray-900 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-500">
+                      {service.stat}
+                    </p>
+                  </div>
+                  
+                  {/* Hover effect elements */}
+                  <div className="absolute -right-3 -bottom-3 sm:-right-4 sm:-bottom-4 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-tr from-blue-500/5 to-indigo-500/5 rounded-tl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <div className="absolute -left-3 -top-3 sm:-left-4 sm:-top-4 w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500/5 to-indigo-500/5 rounded-br-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
               );
             })}
           </div>
         </div>
       </section>
+
+      {/* Impact Section */}
+      <Impact />
 
       {/* Enhanced About Section */}
       <section id="about" className="py-32 px-6 lg:px-8 bg-gradient-to-br from-gray-50 to-blue-50 relative">
@@ -584,33 +591,23 @@ export default function Home() {
       </section>
 
       {/* Enhanced Contact Section */}
-      <section id="contact" className="relative py-32 px-6 lg:px-8 overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
-          <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl animate-float"></div>
-          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-purple-400/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
+      <section id="contact" className="py-24 md:py-32 px-6 lg:px-8 bg-gradient-to-br from-gray-50 to-blue-50 relative">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-indigo-500/5"></div>
+        <div className="max-w-7xl mx-auto relative">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20 xl:gap-24">
             <div className="animate-fadeInUp">
-              <div className="inline-flex items-center px-6 py-3 bg-white/80 backdrop-blur-sm border border-blue-200/50 rounded-full mb-8 shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-500 group">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center mr-3 group-hover:rotate-12 transition-transform duration-500">
-                  <Mail className="h-4 w-4 text-white" />
-                </div>
-                <span className="text-blue-700 text-base font-semibold tracking-wide">GET IN TOUCH</span>
+              <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
+                <Mail className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-bounce" />
+                <span className="text-blue-700 text-sm font-semibold tracking-wide">GET IN TOUCH</span>
               </div>
-              
               <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-gray-900 mb-8 leading-tight">
                 Ready to Transform Your <span className="relative inline-block">
                   <span className="relative z-10">Digital Brand?</span>
                   <span className="absolute bottom-2 left-0 w-full h-4 bg-gradient-to-r from-blue-200 via-indigo-200 to-purple-200 -z-0 opacity-70"></span>
                 </span>
               </h2>
-              
               <p className="text-xl text-gray-600 mb-10 leading-relaxed max-w-2xl">
-                Let&apos;s discuss how we can position you as an industry authority and drive measurable business growth through strategic digital branding. Schedule your free consultation today.
+                Let&apos;s discuss how we can position you as an industry authority and drive measurable business growth through strategic digital branding.
               </p>
               
               <div className="space-y-10 mb-16">
@@ -648,37 +645,105 @@ export default function Home() {
             </div>
 
             <div className="animate-fadeInUp" style={{ animationDelay: '300ms' }}>
-              <Card className="bg-white/90 backdrop-blur-sm border-gray-200 shadow-2xl hover:shadow-3xl transition-all duration-500">
-                <CardContent className="p-12">
-                  <h3 className="text-4xl font-black text-gray-900 mb-12">Get Your Free Strategy Session</h3>
-                  <form className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <Input 
-                        placeholder="Your Name" 
-                        className="bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 shadow-lg text-lg py-4 rounded-xl"
-                      />
-                      <Input 
-                        type="email" 
-                        placeholder="Your Email" 
-                        className="bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 shadow-lg text-lg py-4 rounded-xl"
-                      />
+              <div className="relative group">
+                {/* Animated border gradient */}
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500"></div>
+                
+                <Card className="relative bg-white/95 backdrop-blur-sm border-2 border-gray-100 shadow-2xl hover:shadow-3xl transition-all duration-500 overflow-hidden">
+                  {/* Decorative elements */}
+                  <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-100 rounded-full opacity-20 blur-2xl"></div>
+                  <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-100 rounded-full opacity-20 blur-2xl"></div>
+                  
+                  <CardContent className="p-10 md:p-12">
+                    <div className="flex items-center mb-10">
+                      <div className="w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center shadow-lg mr-4">
+                        <MessageSquare className="h-6 w-6 text-white" />
+                      </div>
+                      <h3 className="text-3xl md:text-4xl font-black text-gray-900">Free Strategy Session</h3>
                     </div>
-                    <Input 
-                      placeholder="Company" 
-                      className="bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 shadow-lg text-lg py-4 rounded-xl"
-                    />
-                    <Textarea 
-                      placeholder="Tell us about your goals and challenges" 
-                      rows={6}
-                      className="bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 shadow-lg text-lg rounded-xl"
-                    />
-                    <Button className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-800 hover:scale-105 transition-all duration-500 py-8 text-xl shadow-2xl hover:shadow-blue-500/30 text-white font-bold rounded-2xl">
-                      Schedule Free Consultation
-                      <ArrowRight className="ml-4 h-7 w-7" />
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
+                    
+                    <form className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="relative group">
+                          <Input 
+                            type="text"
+                            id="name"
+                            placeholder=" "
+                            className="peer bg-white/80 border-2 border-gray-200 text-gray-900 placeholder-transparent focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 shadow-lg text-lg py-6 px-5 rounded-xl"
+                          />
+                          <label 
+                            htmlFor="name" 
+                            className="absolute left-4 -top-2.5 px-2 bg-white text-gray-500 text-sm font-medium transition-all duration-300 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-400 peer-placeholder-shown:top-4 peer-focus:-top-2.5 peer-focus:text-blue-600 peer-focus:text-sm"
+                          >
+                            Your Name *
+                          </label>
+                        </div>
+                        
+                        <div className="relative group">
+                          <Input 
+                            type="email"
+                            id="email"
+                            placeholder=" "
+                            className="peer bg-white/80 border-2 border-gray-200 text-gray-900 placeholder-transparent focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 shadow-lg text-lg py-6 px-5 rounded-xl"
+                          />
+                          <label 
+                            htmlFor="email" 
+                            className="absolute left-4 -top-2.5 px-2 bg-white text-gray-500 text-sm font-medium transition-all duration-300 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-400 peer-placeholder-shown:top-4 peer-focus:-top-2.5 peer-focus:text-blue-600 peer-focus:text-sm"
+                          >
+                            Work Email *
+                          </label>
+                        </div>
+                      </div>
+                      
+                      <div className="relative group">
+                        <Input 
+                          type="text"
+                          id="company"
+                          placeholder=" "
+                          className="peer bg-white/80 border-2 border-gray-200 text-gray-900 placeholder-transparent focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 shadow-lg text-lg py-6 px-5 rounded-xl"
+                        />
+                        <label 
+                          htmlFor="company" 
+                          className="absolute left-4 -top-2.5 px-2 bg-white text-gray-500 text-sm font-medium transition-all duration-300 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-400 peer-placeholder-shown:top-4 peer-focus:-top-2.5 peer-focus:text-blue-600 peer-focus:text-sm"
+                        >
+                          Company *
+                        </label>
+                      </div>
+                      
+                      <div className="relative group">
+                        <Textarea 
+                          id="message"
+                          placeholder=" "
+                          rows={5}
+                          className="peer bg-white/80 border-2 border-gray-200 text-gray-900 placeholder-transparent focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 shadow-lg text-lg p-5 rounded-xl"
+                        />
+                        <label 
+                          htmlFor="message" 
+                          className="absolute left-4 -top-2.5 px-2 bg-white text-gray-500 text-sm font-medium transition-all duration-300 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-400 peer-placeholder-shown:top-4 peer-focus:-top-2.5 peer-focus:text-blue-600 peer-focus:text-sm"
+                        >
+                          Tell us about your goals and challenges *
+                        </label>
+                      </div>
+                      
+                      <div className="pt-4">
+                        <Button 
+                          type="submit"
+                          className="w-full bg-gray-900 text-white font-semibold text-lg py-6 rounded-full border border-gray-800 hover:border-transparent transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg active:shadow-sm group"
+                        >
+                          <span className="flex items-center justify-center">
+                            Schedule Free Consultation
+                            <TrendingUp className="h-5 w-5 ml-3 text-yellow-400" />
+                          </span>
+                        </Button>
+                        
+                        <p className="mt-4 text-center text-sm text-gray-500">
+                          We&apos;ll get back to you within 24 hours
+                        </p>
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </div>
         </div>
@@ -723,11 +788,11 @@ export default function Home() {
                 items: ["LinkedIn", "Twitter", "Instagram", "Newsletter"]
               }
             ].map((section, index) => (
-              <div key={index}>
-                <h4 className="font-black mb-8 text-2xl text-white">{section.title}</h4>
-                <ul className="space-y-4 text-gray-400">
+              <div key={index} className="mb-8 sm:mb-0">
+                <h4 className="font-black mb-6 text-xl sm:text-2xl text-white">{section.title}</h4>
+                <ul className="space-y-3 sm:space-y-4 text-gray-400">
                   {section.items.map((item, idx) => (
-                    <li key={idx} className="hover:text-blue-400 transition-colors duration-300 cursor-pointer text-lg hover:translate-x-2 transition-transform duration-300">
+                    <li key={idx} className="hover:text-blue-400 transition-colors duration-300 cursor-pointer text-base sm:text-lg hover:translate-x-2 transition-transform duration-300">
                       {item}
                     </li>
                   ))}
@@ -735,7 +800,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <div className="border-t border-gray-800 mt-20 pt-12 text-center text-gray-400">
+          <div className="border-t border-gray-800 mt-12 sm:mt-20 pt-8 sm:pt-12 text-center text-gray-400 text-sm sm:text-base">
             <p className="text-lg">&copy; 2025 Profile Picasso. All rights reserved. Crafted with ❤️ for digital leaders.</p>
           </div>
         </div>
