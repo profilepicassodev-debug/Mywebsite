@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ArrowRight, CheckCircle, Star, Users, TrendingUp, Award, Mail, Phone, MapPin, Linkedin, Twitter, Instagram, Play, ChevronDown, Sparkles, Zap, Target, Globe, PenTool, Video, BarChart3, MessageSquare, Shield, Clock, Lightbulb, Eye, Rocket, Crown } from 'lucide-react';
+import ContactHeader from './components/ContactHeader';
 import Header from './components/Header';
 import Testimonials from './components/Testimonials';
 import Impact from './components/Impact';
@@ -216,10 +217,9 @@ export default function Home() {
         <div className="max-w-7xl mx-auto w-full px-2 sm:px-4">
           <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-center">
             <div className={`text-center lg:text-left transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-              <div className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-6 sm:mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
-                <Zap className="h-4 sm:h-5 w-4 sm:w-5 text-blue-600 mr-2 group-hover:animate-pulse" />
-                <span className="text-blue-700 text-xs sm:text-sm font-bold">Transform Your Digital Presence</span>
-                <div className="ml-1.5 sm:ml-2 w-1.5 sm:w-2 h-1.5 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+                <Zap className="h-5 w-5 text-blue-600 mr-2" />
+                <span className="text-blue-700 text-sm font-semibold tracking-wider">TRANSFORM YOUR DIGITAL PRESENCE</span>
               </div>
               
               <h1 className="text-4xl xs:text-5xl sm:text-6xl lg:text-7xl font-black text-gray-900 mb-4 sm:mb-6 leading-tight tracking-tight">
@@ -295,15 +295,15 @@ export default function Home() {
         
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Section Header */}
-          <div className="text-center mb-20">
-            <div className="inline-flex items-center px-6 py-3 bg-white/80 backdrop-blur-sm border border-blue-100 rounded-full mb-6 shadow-lg">
-              <Sparkles className="h-5 w-5 text-blue-600 mr-2 animate-pulse" />
-              <span className="text-blue-700 font-semibold">By The Numbers</span>
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+              <TrendingUp className="h-5 w-5 text-blue-600 mr-2" />
+              <span className="text-blue-700 text-sm font-semibold tracking-wider">BY THE NUMBERS</span>
             </div>
-            <h2 className="text-5xl md:text-7xl font-black text-gray-900 mb-6">
-              Our <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Impact</span>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+              Our <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Impact</span>
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
               Quantifying success through measurable outcomes and client achievements
             </p>
           </div>
@@ -376,15 +376,15 @@ export default function Home() {
       {/* Enhanced Services Section - Responsive */}
       <section id="services" className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12 sm:mb-16 md:mb-20 px-2">
-            <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-4 sm:mb-6 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
-              <Sparkles className="h-4 sm:h-5 w-4 sm:w-5 text-blue-600 mr-2 group-hover:animate-pulse" />
-              <span className="text-blue-700 text-sm sm:text-base font-semibold">Our Services</span>
+          <div className="text-center mb-16 px-2">
+            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+              <Sparkles className="h-5 w-5 text-blue-600 mr-2" />
+              <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR SERVICES</span>
             </div>
-            <h2 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-4 sm:mb-6">
-              Comprehensive <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Digital Solutions</span>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+              Comprehensive <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Digital Solutions</span>
             </h2>
-            <p className="text-base sm:text-lg md:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
               End-to-end services to build, grow, and scale your digital presence
             </p>
           </div>
@@ -453,14 +453,14 @@ export default function Home() {
         <div className="max-w-7xl mx-auto relative">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 items-center">
             <div className="animate-fadeInUp">
-              <div className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-12 backdrop-blur-sm shadow-xl hover:scale-105 transition-all duration-500 group">
-                <Award className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-bounce" />
-                <span className="text-blue-700 text-base font-bold">Why Choose Us</span>
+              <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+                <Award className="h-5 w-5 text-blue-600 mr-2" />
+                <span className="text-blue-700 text-sm font-semibold tracking-wider">WHY CHOOSE US</span>
               </div>
-              <h2 className="text-6xl md:text-7xl font-black text-gray-900 mb-12 leading-tight">
-                Why Choose <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 bg-clip-text text-transparent">Profile Picasso?</span>
+              <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+                Why Choose <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Profile Picasso?</span>
               </h2>
-              <p className="text-2xl text-gray-600 mb-12 leading-relaxed font-light">
+              <p className="text-xl text-gray-600 max-w-3xl mb-12 leading-relaxed">
                 We don&apos;t just create content—we craft compelling narratives that position leaders as industry authorities and drive measurable business results through strategic storytelling.
               </p>
               <div className="space-y-12">
@@ -530,15 +530,15 @@ export default function Home() {
       {/* Enhanced Testimonials */}
       <section id="testimonials" className="py-32 px-6 lg:px-8 relative bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-24">
-            <div className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-12 backdrop-blur-sm shadow-xl hover:scale-105 transition-all duration-500 group">
-              <Star className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-spin" />
-              <span className="text-blue-700 text-base font-bold">Client Success Stories</span>
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+              <TrendingUp className="h-5 w-5 text-blue-600 mr-2" />
+              <span className="text-blue-700 text-sm font-semibold tracking-wider">CLIENT SUCCESS STORIES</span>
             </div>
-            <h2 className="text-6xl md:text-8xl font-black text-gray-900 mb-12 tracking-tight">
-              What Leaders <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 bg-clip-text text-transparent">Say</span>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+              What Leaders <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Say</span>
             </h2>
-            <p className="text-2xl text-gray-600 max-w-4xl mx-auto leading-relaxed font-light">
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
               Hear from executives who&apos;ve transformed their digital presence and achieved remarkable results with Profile Picasso
             </p>
           </div>
@@ -595,20 +595,8 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-indigo-500/5"></div>
         <div className="max-w-7xl mx-auto relative">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-20 xl:gap-24">
-            <div className="animate-fadeInUp">
-              <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
-                <Mail className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-bounce" />
-                <span className="text-blue-700 text-sm font-semibold tracking-wide">GET IN TOUCH</span>
-              </div>
-              <h2 className="text-5xl sm:text-6xl md:text-7xl font-black text-gray-900 mb-8 leading-tight">
-                Ready to Transform Your <span className="relative inline-block">
-                  <span className="relative z-10">Digital Brand?</span>
-                  <span className="absolute bottom-2 left-0 w-full h-4 bg-gradient-to-r from-blue-200 via-indigo-200 to-purple-200 -z-0 opacity-70"></span>
-                </span>
-              </h2>
-              <p className="text-xl text-gray-600 mb-10 leading-relaxed max-w-2xl">
-                Let&apos;s discuss how we can position you as an industry authority and drive measurable business growth through strategic digital branding.
-              </p>
+            <div>
+              <ContactHeader />
               
               <div className="space-y-10 mb-16">
                 {[
