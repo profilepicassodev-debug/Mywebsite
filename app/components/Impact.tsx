@@ -133,12 +133,7 @@ export default function Impact() {
                   </div>
                 </div>
                 
-                <div className="mt-8 pt-6 border-t border-gray-200">
-                  <button className="w-full py-3 px-6 bg-gray-900 text-white font-medium rounded-lg border border-gray-800 hover:border-transparent transition-all duration-300 transform hover:-translate-y-0.5 flex items-center justify-center">
-                    <span>View Case Study</span>
-                    <ArrowRight className="ml-2 h-4 w-4 text-yellow-400" />
-                  </button>
-                </div>
+
               </div>
             </div>
           ))}
@@ -185,12 +180,7 @@ export default function Impact() {
                       </div>
                     </div>
                     
-                    <div className="mt-6 pt-4">
-                      <button className="w-full py-3 px-6 bg-gray-900 text-white font-medium rounded-lg border border-gray-800 hover:border-transparent transition-all duration-300 transform hover:-translate-y-0.5 flex items-center justify-center">
-                        <span>View Case Study</span>
-                        <ArrowRight className="ml-2 h-4 w-4 text-yellow-400" />
-                      </button>
-                    </div>
+
                   </div>
                 </div>
               </SwiperSlide>

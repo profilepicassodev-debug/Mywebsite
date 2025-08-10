@@ -163,17 +163,7 @@ const ServiceItem: React.FC<ServiceItemProps> = ({
         >
           {service.title}
         </motion.h3>
-        <motion.p 
-          className={`leading-relaxed ${
-            isActive ? 'text-gray-700' : 'text-gray-600'
-          }`}
-          initial={false}
-          animate={{
-            color: isActive ? '#374151' : '#4b5563' // gray-700 : gray-600
-          }}
-        >
-          {service.description}
-        </motion.p>
+
       </div>
     </motion.div>
   );
@@ -246,7 +236,7 @@ export default function AnimatedServices() {
           </p>
         </motion.div>
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch min-h-[600px]">
           {/* Services List */}
           <div className="space-y-4">
             {services.map((service, index) => (
@@ -265,7 +255,8 @@ export default function AnimatedServices() {
           </div>
           
           {/* Service Preview */}
-          <div className="sticky top-24 h-[600px] rounded-3xl overflow-hidden border border-gray-200 bg-gradient-to-br from-gray-50 to-white shadow-xl">
+          <div className="sticky top-24 h-[600px] flex items-center">
+            <div className="w-full h-[500px] rounded-3xl overflow-hidden border border-gray-200 bg-gradient-to-br from-gray-50 to-white shadow-xl">
             <motion.div 
               className="relative h-full w-full flex items-center justify-center p-8"
               key={activeService}
@@ -354,6 +345,7 @@ export default function AnimatedServices() {
               </div>
             </motion.div>
           </div>
+        </div>
         </div>
       </div>
     </section>

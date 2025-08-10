@@ -1,0 +1,22 @@
+// VS Code settings for Tailwind CSS
+{
+  // Disable CSS validation to prevent false errors with Tailwind
+  "css.validate": false,
+  
+  // Enable Tailwind CSS IntelliSense
+  "tailwindCSS.emmetCompletions": true,
+  "tailwindCSS.includeLanguages": {
+    "plaintext": "html"
+  },
+  
+  // Configure editor settings
+  "editor.quickSuggestions": {
+    "other": true,
+    "comments": false,
+    "strings": true
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "editor.inlineSuggest.enabled": true
+}

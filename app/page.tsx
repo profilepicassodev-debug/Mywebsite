@@ -15,7 +15,6 @@ import { Textarea } from '@/components/ui/textarea';
 
 export default function Home() {
   const [isVisible, setIsVisible] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [scrollY, setScrollY] = useState(0);
   const [activeSection, setActiveSection] = useState('');
   const heroRef = useRef<HTMLDivElement>(null);
@@ -23,10 +22,6 @@ export default function Home() {
   useEffect(() => {
     setIsVisible(true);
     
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
-    };
-
     const handleScroll = () => {
       setScrollY(window.scrollY);
       
@@ -43,11 +38,9 @@ export default function Home() {
       if (currentSection) setActiveSection(currentSection);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('scroll', handleScroll);
     
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
@@ -197,18 +190,6 @@ export default function Home() {
         <div className="absolute top-20 left-20 w-2 h-2 bg-blue-400/40 rounded-full animate-float"></div>
         <div className="absolute top-40 right-32 w-3 h-3 bg-purple-400/40 rounded-full animate-float" style={{ animationDelay: '1s' }}></div>
         <div className="absolute bottom-32 left-1/4 w-2 h-2 bg-emerald-400/40 rounded-full animate-float" style={{ animationDelay: '3s' }}></div>
-      </div>
-
-      {/* Enhanced Mouse Follower */}
-      <div 
-        className="fixed w-6 h-6 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full pointer-events-none z-50 mix-blend-multiply transition-all duration-300 ease-out opacity-70 animate-pulse"
-        style={{
-          left: mousePosition.x - 12,
-          top: mousePosition.y - 12,
-          transform: `scale(${mousePosition.x > 0 ? 1 : 0})`,
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full animate-ping opacity-30"></div>
       </div>
 
       <Header />
