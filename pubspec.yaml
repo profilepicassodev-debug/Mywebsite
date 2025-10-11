@@ -46,17 +46,17 @@ dependencies:
   uuid: ^4.2.1
   
   # File handling
-  file_picker: ^6.1.1
+  file_picker: ^8.0.0
   path_provider: ^2.1.1
   
   # CSV export
   csv: ^5.0.2
   
   # URL launcher for deep linking
-  url_launcher: ^6.2.1
+  url_launcher: ^6.3.0
   
   # Image handling
-  image_picker: ^1.0.4
+  image_picker: ^1.1.2
   
   # Local notifications (removed due to Android build issues)
   # flutter_local_notifications: ^14.1.2
