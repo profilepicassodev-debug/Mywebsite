@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import '../models/user_model.dart';
+
+class UserProvider extends ChangeNotifier {
+  UserModel? _currentUser;
+  List<UserModel> _members = [];
+  List<UserModel> _trainers = [];
+  List<UserModel> _nutritionists = [];
+  bool _isLoading = false;
+  String _errorMessage = '';
+
+  // Getters
+  UserModel? get currentUser => _currentUser;
+  List<UserModel> get members => _members;
+  List<UserModel> get trainers => _trainers;
+  List<UserModel> get nutritionists => _nutritionists;
+  bool get isLoading => _isLoading;
+  String get errorMessage => _errorMessage;
+
+  // Initialize with mock data
+  void initializeMockData() {
+    _currentUser = UserModel(
+      id: '1',
+      name: 'John Doe',
+      email: 'john.doe@thexlgym.com',
+      phone: '+91 9876543210',
+      role: 'member',
+      membershipType: 'premium',
+      joinDate: DateTime.now().subtract(const Duration(days: 30)),
+      profileImage: 'https://via.placeholder.com/150',
+      isActive: true,
+    );
+
+    _members = [
+      UserModel(
+        id: '1',
+        name: 'John Doe',
+        email: 'john.doe@thexlgym.com',
+        phone: '+91 9876543210',
+        role: 'member',
+        membershipType: 'premium',
+        joinDate: DateTime.now().subtract(const Duration(days: 30)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+      UserModel(
+        id: '2',
+        name: 'Jane Smith',
+        email: 'jane.smith@thexlgym.com',
+        phone: '+91 9876543211',
+        role: 'member',
+        membershipType: 'basic',
+        joinDate: DateTime.now().subtract(const Duration(days: 15)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+      UserModel(
+        id: '3',
+        name: 'Mike Johnson',
+        email: 'mike.johnson@thexlgym.com',
+        phone: '+91 9876543212',
+        role: 'member',
+        membershipType: 'vip',
+        joinDate: DateTime.now().subtract(const Duration(days: 60)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+    ];
+
+    _trainers = [
+      UserModel(
+        id: 't1',
+        name: 'Alex Trainer',
+        email: 'alex.trainer@thexlgym.com',
+        phone: '+91 9876543213',
+        role: 'trainer',
+        membershipType: '',
+        joinDate: DateTime.now().subtract(const Duration(days: 365)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+      UserModel(
+        id: 't2',
+        name: 'Sarah Coach',
+        email: 'sarah.coach@thexlgym.com',
+        phone: '+91 9876543214',
+        role: 'trainer',
+        membershipType: '',
+        joinDate: DateTime.now().subtract(const Duration(days: 200)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+    ];
+
+    _nutritionists = [
+      UserModel(
+        id: 'n1',
+        name: 'Dr. Emily Nutrition',
+        email: 'emily.nutrition@thexlgym.com',
+        phone: '+91 9876543215',
+        role: 'nutritionist',
+        membershipType: '',
+        joinDate: DateTime.now().subtract(const Duration(days: 300)),
+        profileImage: 'https://via.placeholder.com/150',
+        isActive: true,
+      ),
+    ];
+
+    notifyListeners();
+  }
+
+  // Update current user
+  void updateCurrentUser(UserModel user) {
+    _currentUser = user;
+    notifyListeners();
+  }
+
+  // Add member
+  void addMember(UserModel member) {
+    _members.add(member);
+    notifyListeners();
+  }
+
+  // Update member
+  void updateMember(UserModel member) {
+    final index = _members.indexWhere((m) => m.id == member.id);
+    if (index != -1) {
+      _members[index] = member;
+      notifyListeners();
+    }
+  }
+
+  // Remove member
+  void removeMember(String memberId) {
+    _members.removeWhere((m) => m.id == memberId);
+    notifyListeners();
+  }
+
+  // Get member by ID
+  UserModel? getMemberById(String id) {
+    try {
+      return _members.firstWhere((member) => member.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Get trainer by ID
+  UserModel? getTrainerById(String id) {
+    try {
+      return _trainers.firstWhere((trainer) => trainer.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Get nutritionist by ID
+  UserModel? getNutritionistById(String id) {
+    try {
+      return _nutritionists.firstWhere((nutritionist) => nutritionist.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Search members
+  List<UserModel> searchMembers(String query) {
+    if (query.isEmpty) return _members;
+    
+    return _members.where((member) {
+      return member.name.toLowerCase().contains(query.toLowerCase()) ||
+             member.email.toLowerCase().contains(query.toLowerCase()) ||
+             member.phone.contains(query);
+    }).toList();
+  }
+
+  // Clear error
+  void clearError() {
+    _errorMessage = '';
+    notifyListeners();
+  }
+}
