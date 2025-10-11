@@ -564,7 +564,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
               ),
               SizedBox(width: 8.w),
               Text(
-                followUp.callingNumber,
+                followUp.callingNumber ?? 'N/A',
                 style: GoogleFonts.poppins(
                   fontSize: 12.sp,
                   color: AppTheme.textSecondary,
@@ -578,7 +578,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Due: ${_formatDate(followUp.followUpDate)}',
+                'Due: ${followUp.followUpDate != null ? _formatDate(followUp.followUpDate!) : 'Not set'}',
                 style: GoogleFonts.poppins(
                   fontSize: 12.sp,
                   color: AppTheme.textSecondary,

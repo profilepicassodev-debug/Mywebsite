@@ -33,7 +33,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
       status: 'pending',
       startDate: DateTime.now(),
       endDate: DateTime.now().add(const Duration(days: 30)),
-      notes: 'Sample freeze request',
+      comments: 'Sample freeze request',
       createdAt: DateTime.now(),
       freezeDurationDays: 30,
     );

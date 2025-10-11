@@ -379,10 +379,9 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
         status: _selectedStatus,
         startDate: _freezeStartDate,
         endDate: _freezeEndDate,
-        notes: _notesController.text,
-        requestedAt: DateTime.now(),
-        approvedAt: null,
-        approvedBy: null,
+        comments: _notesController.text,
+        createdAt: DateTime.now(),
+        freezeDurationDays: _freezeEndDate.difference(_freezeStartDate).inDays,
       );
 
       Provider.of<MembershipFreezeProvider>(context, listen: false).createFreezeRequest(freezeRequest);

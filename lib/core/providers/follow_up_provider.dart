@@ -40,7 +40,9 @@ class FollowUpProvider extends ChangeNotifier {
   List<FollowUpModel> get overdueFollowUps {
     final now = DateTime.now();
     return _followUps.where((followUp) {
-      final daysSinceFollowUp = now.difference(followUp.followUpDate).inDays;
+      final daysSinceFollowUp = followUp.followUpDate != null 
+          ? now.difference(followUp.followUpDate!).inDays
+          : 0;
       return daysSinceFollowUp > 0 && followUp.status == 'pending';
     }).toList();
   }
