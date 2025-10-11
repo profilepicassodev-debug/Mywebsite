@@ -59,7 +59,7 @@ dependencies:
   image_picker: ^1.0.4
   
   # Local notifications
-  flutter_local_notifications: ^16.3.0
+  flutter_local_notifications: ^15.1.1
   
   # Permission handling
   permission_handler: ^11.0.1
