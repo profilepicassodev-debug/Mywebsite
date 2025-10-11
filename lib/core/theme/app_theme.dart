@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Color Palette
-  static const Color primaryColor = Color(0xFF6C5CE7);
-  static const Color secondaryColor = Color(0xFF00D4AA);
-  static const Color accentColor = Color(0xFFFF6B6B);
+  // TheXL Gym Color Palette
+  static const Color primaryColor = Color(0xFF0066CC); // TheXL Gym blue
+  static const Color secondaryColor = Color(0xFFFFD700); // TheXL Gym yellow
+  static const Color accentColor = Color(0xFF004499); // Darker blue
   static const Color backgroundColor = Color(0xFFF8F9FA);
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color errorColor = Color(0xFFE74C3C);

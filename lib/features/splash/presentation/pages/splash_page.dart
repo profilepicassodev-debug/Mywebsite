@@ -139,23 +139,68 @@ class _SplashPageState extends State<SplashPage>
                           return Transform.scale(
                             scale: _logoController.value,
                             child: Container(
-                              width: 120.w,
+                              width: 200.w,
                               height: 120.w,
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(30.r),
+                                color: const Color(0xFFFFD700), // TheXL Gym yellow background
+                                borderRadius: BorderRadius.circular(20.r),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.2),
+                                    color: const Color(0xFFFFD700).withOpacity(0.3),
                                     blurRadius: 20,
                                     offset: const Offset(0, 10),
                                   ),
                                 ],
                               ),
-                              child: Icon(
-                                Icons.fitness_center,
-                                size: 60.sp,
-                                color: const Color(0xFF6C5CE7),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // TheXL Gym Logo Text
+                                  RichText(
+                                    textAlign: TextAlign.center,
+                                    text: TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: 'the',
+                                          style: TextStyle(
+                                            fontSize: 24.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.black,
+                                            fontFamily: 'Arial',
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: 'XL',
+                                          style: TextStyle(
+                                            fontSize: 28.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color(0xFF0066CC), // TheXL Gym blue
+                                            fontFamily: 'Arial',
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: ' gym',
+                                          style: TextStyle(
+                                            fontSize: 32.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color(0xFF0066CC), // TheXL Gym blue
+                                            fontFamily: 'Arial',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: 8.h),
+                                  Text(
+                                    'Fitness is life',
+                                    style: TextStyle(
+                                      fontSize: 14.sp,
+                                      color: const Color(0xFF0066CC), // TheXL Gym blue
+                                      fontStyle: FontStyle.italic,
+                                      fontFamily: 'Arial',
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           );
@@ -173,30 +218,22 @@ class _SplashPageState extends State<SplashPage>
                             child: Column(
                               children: [
                                 Text(
-                                  'TheXL',
+                                  'TheXL Gym',
                                   style: TextStyle(
-                                    fontSize: 48.sp,
+                                    fontSize: 36.sp,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
-                                    letterSpacing: 2,
+                                    letterSpacing: 1,
                                   ),
                                 ),
+                                SizedBox(height: 8.h),
                                 Text(
-                                  'GYM',
+                                  'Fitness is life',
                                   style: TextStyle(
-                                    fontSize: 24.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withOpacity(0.9),
-                                    letterSpacing: 8,
-                                  ),
-                                ),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'Transform Your Body',
-                                  style: TextStyle(
-                                    fontSize: 16.sp,
+                                    fontSize: 18.sp,
                                     fontWeight: FontWeight.w400,
-                                    color: Colors.white.withOpacity(0.8),
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontStyle: FontStyle.italic,
                                     letterSpacing: 1,
                                   ),
                                 ),
