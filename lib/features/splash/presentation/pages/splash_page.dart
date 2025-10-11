@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:provider/provider.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/providers/auth_provider.dart';
-import '../../../../core/constants/app_constants.dart';
-import '../../../auth/presentation/pages/role_selection_page.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/routing/app_router.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});

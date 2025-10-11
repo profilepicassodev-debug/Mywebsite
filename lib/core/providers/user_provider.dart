@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
+import '../models/user_role.dart';
 
 class UserProvider extends ChangeNotifier {
   UserModel? _currentUser;
@@ -24,10 +25,11 @@ class UserProvider extends ChangeNotifier {
       name: 'John Doe',
       email: 'john.doe@thexlgym.com',
       phone: '+91 9876543210',
-      role: 'member',
+      role: UserRole.member,
       membershipType: 'premium',
       joinDate: DateTime.now().subtract(const Duration(days: 30)),
-      profileImage: 'https://via.placeholder.com/150',
+      createdAt: DateTime.now().subtract(const Duration(days: 30)),
+      profileImageUrl: 'https://via.placeholder.com/150',
       isActive: true,
     );
 
@@ -37,10 +39,11 @@ class UserProvider extends ChangeNotifier {
         name: 'John Doe',
         email: 'john.doe@thexlgym.com',
         phone: '+91 9876543210',
-        role: 'member',
+        role: UserRole.member,
         membershipType: 'premium',
         joinDate: DateTime.now().subtract(const Duration(days: 30)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 30)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
       UserModel(
@@ -48,10 +51,11 @@ class UserProvider extends ChangeNotifier {
         name: 'Jane Smith',
         email: 'jane.smith@thexlgym.com',
         phone: '+91 9876543211',
-        role: 'member',
+        role: UserRole.member,
         membershipType: 'basic',
         joinDate: DateTime.now().subtract(const Duration(days: 15)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 15)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
       UserModel(
@@ -59,10 +63,11 @@ class UserProvider extends ChangeNotifier {
         name: 'Mike Johnson',
         email: 'mike.johnson@thexlgym.com',
         phone: '+91 9876543212',
-        role: 'member',
+        role: UserRole.member,
         membershipType: 'vip',
         joinDate: DateTime.now().subtract(const Duration(days: 60)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 60)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
     ];
@@ -73,10 +78,11 @@ class UserProvider extends ChangeNotifier {
         name: 'Alex Trainer',
         email: 'alex.trainer@thexlgym.com',
         phone: '+91 9876543213',
-        role: 'trainer',
+        role: UserRole.trainer,
         membershipType: '',
         joinDate: DateTime.now().subtract(const Duration(days: 365)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 365)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
       UserModel(
@@ -84,10 +90,11 @@ class UserProvider extends ChangeNotifier {
         name: 'Sarah Coach',
         email: 'sarah.coach@thexlgym.com',
         phone: '+91 9876543214',
-        role: 'trainer',
+        role: UserRole.trainer,
         membershipType: '',
         joinDate: DateTime.now().subtract(const Duration(days: 200)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 200)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
     ];
@@ -98,10 +105,11 @@ class UserProvider extends ChangeNotifier {
         name: 'Dr. Emily Nutrition',
         email: 'emily.nutrition@thexlgym.com',
         phone: '+91 9876543215',
-        role: 'nutritionist',
+        role: UserRole.nutritionist,
         membershipType: '',
         joinDate: DateTime.now().subtract(const Duration(days: 300)),
-        profileImage: 'https://via.placeholder.com/150',
+        createdAt: DateTime.now().subtract(const Duration(days: 300)),
+        profileImageUrl: 'https://via.placeholder.com/150',
         isActive: true,
       ),
     ];

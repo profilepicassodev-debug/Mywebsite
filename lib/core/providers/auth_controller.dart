@@ -23,6 +23,7 @@ class AuthController extends GetxController {
       phone: '+1234567890',
       role: UserRole.admin,
       createdAt: DateTime.now().subtract(const Duration(days: 30)),
+      joinDate: DateTime.now().subtract(const Duration(days: 30)),
       lastLogin: DateTime.now(),
     ),
     UserModel(
@@ -32,6 +33,7 @@ class AuthController extends GetxController {
       phone: '+1234567891',
       role: UserRole.trainer,
       createdAt: DateTime.now().subtract(const Duration(days: 25)),
+      joinDate: DateTime.now().subtract(const Duration(days: 25)),
       lastLogin: DateTime.now(),
     ),
     UserModel(
@@ -41,6 +43,7 @@ class AuthController extends GetxController {
       phone: '+1234567892',
       role: UserRole.nutritionist,
       createdAt: DateTime.now().subtract(const Duration(days: 20)),
+      joinDate: DateTime.now().subtract(const Duration(days: 20)),
       lastLogin: DateTime.now(),
     ),
     UserModel(
@@ -50,6 +53,7 @@ class AuthController extends GetxController {
       phone: '+1234567893',
       role: UserRole.member,
       createdAt: DateTime.now().subtract(const Duration(days: 15)),
+      joinDate: DateTime.now().subtract(const Duration(days: 15)),
       lastLogin: DateTime.now(),
     ),
   ];
