@@ -86,80 +86,70 @@ class ChecklistItemModel {
 
 class PremiumChecklistModel {
   final String id;
-  final String memberId;
-  final String memberName;
-  final String membershipId;
+  final String? memberName;
+  final String? membershipId;
   final List<ChecklistItemModel> items;
-  final bool isCompleted;
-  final DateTime createdAt;
-  final DateTime? completedAt;
-  final int daysSinceStart;
+  final String? status;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   PremiumChecklistModel({
     required this.id,
-    required this.memberId,
-    required this.memberName,
-    required this.membershipId,
+    this.memberName,
+    this.membershipId,
     required this.items,
-    required this.isCompleted,
-    required this.createdAt,
-    this.completedAt,
-    required this.daysSinceStart,
+    this.status,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory PremiumChecklistModel.fromJson(Map<String, dynamic> json) {
     return PremiumChecklistModel(
       id: json['id'] ?? '',
-      memberId: json['memberId'] ?? '',
-      memberName: json['memberName'] ?? '',
-      membershipId: json['membershipId'] ?? '',
+      memberName: json['memberName'],
+      membershipId: json['membershipId'],
       items: (json['items'] as List<dynamic>?)
           ?.map((item) => ChecklistItemModel.fromJson(item))
           .toList() ?? [],
-      isCompleted: json['isCompleted'] ?? false,
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
-      completedAt: json['completedAt'] != null 
-          ? DateTime.parse(json['completedAt']) 
+      status: json['status'],
+      createdAt: json['createdAt'] != null 
+          ? DateTime.parse(json['createdAt']) 
           : null,
-      daysSinceStart: json['daysSinceStart'] ?? 0,
+      updatedAt: json['updatedAt'] != null 
+          ? DateTime.parse(json['updatedAt']) 
+          : null,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'memberId': memberId,
       'memberName': memberName,
       'membershipId': membershipId,
       'items': items.map((item) => item.toJson()).toList(),
-      'isCompleted': isCompleted,
-      'createdAt': createdAt.toIso8601String(),
-      'completedAt': completedAt?.toIso8601String(),
-      'daysSinceStart': daysSinceStart,
+      'status': status,
+      'createdAt': createdAt?.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 
   PremiumChecklistModel copyWith({
     String? id,
-    String? memberId,
     String? memberName,
     String? membershipId,
     List<ChecklistItemModel>? items,
-    bool? isCompleted,
+    String? status,
     DateTime? createdAt,
-    DateTime? completedAt,
-    int? daysSinceStart,
+    DateTime? updatedAt,
   }) {
     return PremiumChecklistModel(
       id: id ?? this.id,
-      memberId: memberId ?? this.memberId,
       memberName: memberName ?? this.memberName,
       membershipId: membershipId ?? this.membershipId,
       items: items ?? this.items,
-      isCompleted: isCompleted ?? this.isCompleted,
+      status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
-      completedAt: completedAt ?? this.completedAt,
-      daysSinceStart: daysSinceStart ?? this.daysSinceStart,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 

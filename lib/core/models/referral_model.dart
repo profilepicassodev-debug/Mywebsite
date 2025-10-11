@@ -1,101 +1,109 @@
 class ReferralModel {
   final String id;
-  final String referringMemberId;
-  final String referringMemberName;
-  final String referredMemberId;
-  final String referredMemberName;
-  final String referredMemberPhone;
-  final DateTime referralDate;
+  final String? referrerName;
+  final String? referrerPhone;
+  final String? referrerEmail;
+  final String? referredName;
+  final String? referredPhone;
+  final String? referredEmail;
+  final String? referralType;
   final String status; // pending, successful, failed
-  final String? rewardType; // membership_extension, accessory_gift
-  final String? rewardDetails;
-  final DateTime? rewardDate;
-  final String? assignedBy;
   final String? notes;
+  final double? rewardAmount;
+  final String? rewardStatus;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   ReferralModel({
     required this.id,
-    required this.referringMemberId,
-    required this.referringMemberName,
-    required this.referredMemberId,
-    required this.referredMemberName,
-    required this.referredMemberPhone,
-    required this.referralDate,
+    this.referrerName,
+    this.referrerPhone,
+    this.referrerEmail,
+    this.referredName,
+    this.referredPhone,
+    this.referredEmail,
+    this.referralType,
     required this.status,
-    this.rewardType,
-    this.rewardDetails,
-    this.rewardDate,
-    this.assignedBy,
     this.notes,
+    this.rewardAmount,
+    this.rewardStatus,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory ReferralModel.fromJson(Map<String, dynamic> json) {
     return ReferralModel(
       id: json['id'] ?? '',
-      referringMemberId: json['referringMemberId'] ?? '',
-      referringMemberName: json['referringMemberName'] ?? '',
-      referredMemberId: json['referredMemberId'] ?? '',
-      referredMemberName: json['referredMemberName'] ?? '',
-      referredMemberPhone: json['referredMemberPhone'] ?? '',
-      referralDate: DateTime.parse(json['referralDate'] ?? DateTime.now().toIso8601String()),
+      referrerName: json['referrerName'],
+      referrerPhone: json['referrerPhone'],
+      referrerEmail: json['referrerEmail'],
+      referredName: json['referredName'],
+      referredPhone: json['referredPhone'],
+      referredEmail: json['referredEmail'],
+      referralType: json['referralType'],
       status: json['status'] ?? 'pending',
-      rewardType: json['rewardType'],
-      rewardDetails: json['rewardDetails'],
-      rewardDate: json['rewardDate'] != null 
-          ? DateTime.parse(json['rewardDate']) 
-          : null,
-      assignedBy: json['assignedBy'],
       notes: json['notes'],
+      rewardAmount: json['rewardAmount']?.toDouble(),
+      rewardStatus: json['rewardStatus'],
+      createdAt: json['createdAt'] != null 
+          ? DateTime.parse(json['createdAt']) 
+          : null,
+      updatedAt: json['updatedAt'] != null 
+          ? DateTime.parse(json['updatedAt']) 
+          : null,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'referringMemberId': referringMemberId,
-      'referringMemberName': referringMemberName,
-      'referredMemberId': referredMemberId,
-      'referredMemberName': referredMemberName,
-      'referredMemberPhone': referredMemberPhone,
-      'referralDate': referralDate.toIso8601String(),
+      'referrerName': referrerName,
+      'referrerPhone': referrerPhone,
+      'referrerEmail': referrerEmail,
+      'referredName': referredName,
+      'referredPhone': referredPhone,
+      'referredEmail': referredEmail,
+      'referralType': referralType,
       'status': status,
-      'rewardType': rewardType,
-      'rewardDetails': rewardDetails,
-      'rewardDate': rewardDate?.toIso8601String(),
-      'assignedBy': assignedBy,
       'notes': notes,
+      'rewardAmount': rewardAmount,
+      'rewardStatus': rewardStatus,
+      'createdAt': createdAt?.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
     };
   }
 
   ReferralModel copyWith({
     String? id,
-    String? referringMemberId,
-    String? referringMemberName,
-    String? referredMemberId,
-    String? referredMemberName,
-    String? referredMemberPhone,
-    DateTime? referralDate,
+    String? referrerName,
+    String? referrerPhone,
+    String? referrerEmail,
+    String? referredName,
+    String? referredPhone,
+    String? referredEmail,
+    String? referralType,
     String? status,
-    String? rewardType,
-    String? rewardDetails,
-    DateTime? rewardDate,
-    String? assignedBy,
     String? notes,
+    double? rewardAmount,
+    String? rewardStatus,
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return ReferralModel(
       id: id ?? this.id,
-      referringMemberId: referringMemberId ?? this.referringMemberId,
-      referringMemberName: referringMemberName ?? this.referringMemberName,
-      referredMemberId: referredMemberId ?? this.referredMemberId,
-      referredMemberName: referredMemberName ?? this.referredMemberName,
-      referredMemberPhone: referredMemberPhone ?? this.referredMemberPhone,
-      referralDate: referralDate ?? this.referralDate,
+      referrerName: referrerName ?? this.referrerName,
+      referrerPhone: referrerPhone ?? this.referrerPhone,
+      referrerEmail: referrerEmail ?? this.referrerEmail,
+      referredName: referredName ?? this.referredName,
+      referredPhone: referredPhone ?? this.referredPhone,
+      referredEmail: referredEmail ?? this.referredEmail,
+      referralType: referralType ?? this.referralType,
       status: status ?? this.status,
-      rewardType: rewardType ?? this.rewardType,
-      rewardDetails: rewardDetails ?? this.rewardDetails,
-      rewardDate: rewardDate ?? this.rewardDate,
-      assignedBy: assignedBy ?? this.assignedBy,
       notes: notes ?? this.notes,
+      rewardAmount: rewardAmount ?? this.rewardAmount,
+      rewardStatus: rewardStatus ?? this.rewardStatus,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 

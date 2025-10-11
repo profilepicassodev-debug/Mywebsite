@@ -10,6 +10,27 @@ class AttendanceProvider extends ChangeNotifier {
   List<AttendanceModel> get attendances => _attendances;
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
+  
+  // Get absent members (members who haven't attended in the last 5 days)
+  List<AttendanceModel> get absentMembers {
+    final fiveDaysAgo = DateTime.now().subtract(const Duration(days: 5));
+    final activeMembers = <String, AttendanceModel>{};
+    
+    // Get all unique members from attendance records
+    for (final attendance in _attendances) {
+      if (attendance.memberId != null && attendance.memberId!.isNotEmpty) {
+        if (!activeMembers.containsKey(attendance.memberId) ||
+            attendance.date.isAfter(activeMembers[attendance.memberId]!.date)) {
+          activeMembers[attendance.memberId!] = attendance;
+        }
+      }
+    }
+    
+    // Filter members who haven't attended in the last 5 days
+    return activeMembers.values
+        .where((attendance) => attendance.date.isBefore(fiveDaysAgo))
+        .toList();
+  }
 
   // Initialize with mock data
   void initializeMockData() {

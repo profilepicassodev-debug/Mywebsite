@@ -2,31 +2,35 @@ class FollowUpModel {
   final String id;
   final String memberId;
   final String memberName;
-  final String counselorId;
-  final String counselorName;
-  final String callingNumber;
-  final DateTime followUpDate;
+  final String? membershipId;
+  final String? type;
   final String status; // pending, completed, overdue
+  final String? outcome; // followed, not_followed, no_answer, etc.
+  final String? notes;
   final String? comments;
+  final DateTime? date;
   final DateTime? promisedRejoinDate;
+  final String? assignedCounselor;
+  final String? counselorName;
   final DateTime createdAt;
   final DateTime? completedAt;
-  final String? outcome; // followed, not_followed, no_answer, etc.
 
   FollowUpModel({
     required this.id,
     required this.memberId,
     required this.memberName,
-    required this.counselorId,
-    required this.counselorName,
-    required this.callingNumber,
-    required this.followUpDate,
+    this.membershipId,
+    this.type,
     required this.status,
+    this.outcome,
+    this.notes,
     this.comments,
+    this.date,
     this.promisedRejoinDate,
+    this.assignedCounselor,
+    this.counselorName,
     required this.createdAt,
     this.completedAt,
-    this.outcome,
   });
 
   factory FollowUpModel.fromJson(Map<String, dynamic> json) {
@@ -34,20 +38,22 @@ class FollowUpModel {
       id: json['id'] ?? '',
       memberId: json['memberId'] ?? '',
       memberName: json['memberName'] ?? '',
-      counselorId: json['counselorId'] ?? '',
-      counselorName: json['counselorName'] ?? '',
-      callingNumber: json['callingNumber'] ?? '',
-      followUpDate: DateTime.parse(json['followUpDate'] ?? DateTime.now().toIso8601String()),
+      membershipId: json['membershipId'],
+      type: json['type'],
       status: json['status'] ?? 'pending',
+      outcome: json['outcome'],
+      notes: json['notes'],
       comments: json['comments'],
+      date: json['date'] != null ? DateTime.parse(json['date']) : null,
       promisedRejoinDate: json['promisedRejoinDate'] != null 
           ? DateTime.parse(json['promisedRejoinDate']) 
           : null,
+      assignedCounselor: json['assignedCounselor'],
+      counselorName: json['counselorName'],
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
       completedAt: json['completedAt'] != null 
           ? DateTime.parse(json['completedAt']) 
           : null,
-      outcome: json['outcome'],
     );
   }
 
@@ -56,16 +62,18 @@ class FollowUpModel {
       'id': id,
       'memberId': memberId,
       'memberName': memberName,
-      'counselorId': counselorId,
-      'counselorName': counselorName,
-      'callingNumber': callingNumber,
-      'followUpDate': followUpDate.toIso8601String(),
+      'membershipId': membershipId,
+      'type': type,
       'status': status,
+      'outcome': outcome,
+      'notes': notes,
       'comments': comments,
+      'date': date?.toIso8601String(),
       'promisedRejoinDate': promisedRejoinDate?.toIso8601String(),
+      'assignedCounselor': assignedCounselor,
+      'counselorName': counselorName,
       'createdAt': createdAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
-      'outcome': outcome,
     };
   }
 
@@ -73,31 +81,35 @@ class FollowUpModel {
     String? id,
     String? memberId,
     String? memberName,
-    String? counselorId,
-    String? counselorName,
-    String? callingNumber,
-    DateTime? followUpDate,
+    String? membershipId,
+    String? type,
     String? status,
+    String? outcome,
+    String? notes,
     String? comments,
+    DateTime? date,
     DateTime? promisedRejoinDate,
+    String? assignedCounselor,
+    String? counselorName,
     DateTime? createdAt,
     DateTime? completedAt,
-    String? outcome,
   }) {
     return FollowUpModel(
       id: id ?? this.id,
       memberId: memberId ?? this.memberId,
       memberName: memberName ?? this.memberName,
-      counselorId: counselorId ?? this.counselorId,
-      counselorName: counselorName ?? this.counselorName,
-      callingNumber: callingNumber ?? this.callingNumber,
-      followUpDate: followUpDate ?? this.followUpDate,
+      membershipId: membershipId ?? this.membershipId,
+      type: type ?? this.type,
       status: status ?? this.status,
+      outcome: outcome ?? this.outcome,
+      notes: notes ?? this.notes,
       comments: comments ?? this.comments,
+      date: date ?? this.date,
       promisedRejoinDate: promisedRejoinDate ?? this.promisedRejoinDate,
+      assignedCounselor: assignedCounselor ?? this.assignedCounselor,
+      counselorName: counselorName ?? this.counselorName,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
-      outcome: outcome ?? this.outcome,
     );
   }
 
