@@ -12,6 +12,9 @@ class FollowUpModel {
   final DateTime? promisedRejoinDate;
   final String? assignedCounselor;
   final String? counselorName;
+  final String? counselorId;
+  final String? callingNumber;
+  final DateTime? followUpDate;
   final DateTime createdAt;
   final DateTime? completedAt;
 
@@ -29,6 +32,9 @@ class FollowUpModel {
     this.promisedRejoinDate,
     this.assignedCounselor,
     this.counselorName,
+    this.counselorId,
+    this.callingNumber,
+    this.followUpDate,
     required this.createdAt,
     this.completedAt,
   });
@@ -50,6 +56,11 @@ class FollowUpModel {
           : null,
       assignedCounselor: json['assignedCounselor'],
       counselorName: json['counselorName'],
+      counselorId: json['counselorId'],
+      callingNumber: json['callingNumber'],
+      followUpDate: json['followUpDate'] != null 
+          ? DateTime.parse(json['followUpDate']) 
+          : null,
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
       completedAt: json['completedAt'] != null 
           ? DateTime.parse(json['completedAt']) 
@@ -72,6 +83,9 @@ class FollowUpModel {
       'promisedRejoinDate': promisedRejoinDate?.toIso8601String(),
       'assignedCounselor': assignedCounselor,
       'counselorName': counselorName,
+      'counselorId': counselorId,
+      'callingNumber': callingNumber,
+      'followUpDate': followUpDate?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
     };
@@ -91,6 +105,9 @@ class FollowUpModel {
     DateTime? promisedRejoinDate,
     String? assignedCounselor,
     String? counselorName,
+    String? counselorId,
+    String? callingNumber,
+    DateTime? followUpDate,
     DateTime? createdAt,
     DateTime? completedAt,
   }) {
@@ -108,6 +125,9 @@ class FollowUpModel {
       promisedRejoinDate: promisedRejoinDate ?? this.promisedRejoinDate,
       assignedCounselor: assignedCounselor ?? this.assignedCounselor,
       counselorName: counselorName ?? this.counselorName,
+      counselorId: counselorId ?? this.counselorId,
+      callingNumber: callingNumber ?? this.callingNumber,
+      followUpDate: followUpDate ?? this.followUpDate,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
     );

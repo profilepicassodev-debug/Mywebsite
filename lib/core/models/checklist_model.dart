@@ -88,6 +88,7 @@ class PremiumChecklistModel {
   final String id;
   final String? memberName;
   final String? membershipId;
+  final String? memberId;
   final List<ChecklistItemModel> items;
   final String? status;
   final bool isCompleted;
@@ -100,6 +101,7 @@ class PremiumChecklistModel {
     required this.id,
     this.memberName,
     this.membershipId,
+    this.memberId,
     required this.items,
     this.status,
     this.isCompleted = false,
@@ -114,6 +116,7 @@ class PremiumChecklistModel {
       id: json['id'] ?? '',
       memberName: json['memberName'],
       membershipId: json['membershipId'],
+      memberId: json['memberId'],
       items: (json['items'] as List<dynamic>?)
           ?.map((item) => ChecklistItemModel.fromJson(item))
           .toList() ?? [],
@@ -137,6 +140,7 @@ class PremiumChecklistModel {
       'id': id,
       'memberName': memberName,
       'membershipId': membershipId,
+      'memberId': memberId,
       'items': items.map((item) => item.toJson()).toList(),
       'status': status,
       'isCompleted': isCompleted,
@@ -151,6 +155,7 @@ class PremiumChecklistModel {
     String? id,
     String? memberName,
     String? membershipId,
+    String? memberId,
     List<ChecklistItemModel>? items,
     String? status,
     bool? isCompleted,
@@ -163,6 +168,7 @@ class PremiumChecklistModel {
       id: id ?? this.id,
       memberName: memberName ?? this.memberName,
       membershipId: membershipId ?? this.membershipId,
+      memberId: memberId ?? this.memberId,
       items: items ?? this.items,
       status: status ?? this.status,
       isCompleted: isCompleted ?? this.isCompleted,

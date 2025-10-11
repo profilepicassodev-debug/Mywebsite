@@ -151,7 +151,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                referral.referredMemberName,
+                                referral.referredMemberName ?? 'Unknown',
                                 style: GoogleFonts.poppins(
                                   fontSize: 24.sp,
                                   fontWeight: FontWeight.bold,
@@ -215,11 +215,11 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
               SizedBox(height: 16.h),
 
               _buildInfoCard([
-                _buildInfoRow(FontAwesomeIcons.user, 'Referring Member', referral.referringMemberName),
-                _buildInfoRow(FontAwesomeIcons.idCard, 'Referring Member ID', referral.referringMemberId),
-                _buildInfoRow(FontAwesomeIcons.user, 'Referred Member', referral.referredMemberName),
-                _buildInfoRow(FontAwesomeIcons.phone, 'Phone Number', referral.referredMemberPhone),
-                _buildInfoRow(FontAwesomeIcons.calendar, 'Referral Date', _formatDate(referral.referralDate)),
+                _buildInfoRow(FontAwesomeIcons.user, 'Referring Member', referral.referringMemberName ?? 'Unknown'),
+                _buildInfoRow(FontAwesomeIcons.idCard, 'Referring Member ID', referral.referringMemberId ?? 'N/A'),
+                _buildInfoRow(FontAwesomeIcons.user, 'Referred Member', referral.referredMemberName ?? 'Unknown'),
+                _buildInfoRow(FontAwesomeIcons.phone, 'Phone Number', referral.referredMemberPhone ?? 'N/A'),
+                _buildInfoRow(FontAwesomeIcons.calendar, 'Referral Date', referral.referralDate != null ? _formatDate(referral.referralDate!) : 'N/A'),
               ]),
 
               SizedBox(height: 30.h),

@@ -275,7 +275,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        checklist.memberName,
+                        checklist.memberName ?? 'Unknown Member',
                         style: GoogleFonts.poppins(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,

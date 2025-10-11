@@ -268,7 +268,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        referral.referredMemberName,
+                        referral.referredMemberName ?? 'Unknown',
                         style: GoogleFonts.poppins(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
@@ -316,7 +316,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                 ),
                 SizedBox(width: 8.w),
                 Text(
-                  referral.referredMemberPhone,
+                  referral.referredMemberPhone ?? 'N/A',
                   style: GoogleFonts.poppins(
                     fontSize: 12.sp,
                     color: AppTheme.textSecondary,
@@ -330,7 +330,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                 ),
                 SizedBox(width: 8.w),
                 Text(
-                  'Referred ${_getTimeAgo(referral.referralDate)}',
+                  'Referred ${referral.referralDate != null ? _getTimeAgo(referral.referralDate!) : 'Unknown'}',
                   style: GoogleFonts.poppins(
                     fontSize: 12.sp,
                     color: AppTheme.textSecondary,

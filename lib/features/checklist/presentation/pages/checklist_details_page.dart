@@ -419,9 +419,9 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 ),
                 child: Column(
                   children: [
-                    _buildInfoRow('Member Name', checklist.memberName),
-                    _buildInfoRow('Membership ID', checklist.membershipId),
-                    _buildInfoRow('Created Date', _formatDate(checklist.createdAt)),
+                    _buildInfoRow('Member Name', checklist.memberName ?? 'Unknown'),
+                    _buildInfoRow('Membership ID', checklist.membershipId ?? 'N/A'),
+                    _buildInfoRow('Created Date', checklist.createdAt != null ? _formatDate(checklist.createdAt!) : 'N/A'),
                     _buildInfoRow('Days Since Start', '${checklist.daysSinceStart} days'),
                     if (checklist.completedAt != null)
                       _buildInfoRow('Completed Date', _formatDate(checklist.completedAt!)),

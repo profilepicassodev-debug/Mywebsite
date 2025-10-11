@@ -377,15 +377,15 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
         memberId: _memberIdController.text,
         reason: _selectedReason,
         status: _selectedStatus,
-        freezeStartDate: _freezeStartDate,
-        freezeEndDate: _freezeEndDate,
+        startDate: _freezeStartDate,
+        endDate: _freezeEndDate,
         notes: _notesController.text,
         requestedAt: DateTime.now(),
         approvedAt: null,
         approvedBy: null,
       );
 
-      Provider.of<MembershipFreezeProvider>(context, listen: false).addFreezeRequest(freezeRequest);
+      Provider.of<MembershipFreezeProvider>(context, listen: false).createFreezeRequest(freezeRequest);
       
       Get.back();
       
