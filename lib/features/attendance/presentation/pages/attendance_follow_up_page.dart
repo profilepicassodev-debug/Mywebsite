@@ -90,7 +90,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                         child: _buildStatCard(
                           'Overdue',
                           followUpProvider.overdueFollowUps.length.toString(),
-                          FontAwesomeIcons.exclamationTriangle,
+                          FontAwesomeIcons.triangleExclamation,
                           AppTheme.errorColor,
                         ),
                       ),
@@ -180,7 +180,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -332,7 +332,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -350,7 +350,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                   width: 50.w,
                   height: 50.w,
                   decoration: BoxDecoration(
-                    color: AppTheme.warningColor.withOpacity(0.1),
+                    color: AppTheme.warningColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                   child: Icon(
@@ -389,7 +389,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                     vertical: 6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.warningColor.withOpacity(0.1),
+                    color: AppTheme.warningColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
@@ -459,7 +459,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => Get.to(() => FollowUpHistoryPage(memberId: member.memberId)),
-                    icon: Icon(FontAwesomeIcons.history, size: 14.sp),
+                    icon: Icon(FontAwesomeIcons.clockRotateLeft, size: 14.sp),
                     label: Text('History'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.primaryColor,
@@ -486,7 +486,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -501,7 +501,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                 width: 50.w,
                 height: 50.w,
                 decoration: BoxDecoration(
-                  color: _getStatusColor(followUp.status).withOpacity(0.1),
+                  color: _getStatusColor(followUp.status).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(25.r),
                 ),
                 child: Icon(
@@ -540,7 +540,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                   vertical: 6.h,
                 ),
                 decoration: BoxDecoration(
-                  color: _getStatusColor(followUp.status).withOpacity(0.1),
+                  color: _getStatusColor(followUp.status).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Text(
