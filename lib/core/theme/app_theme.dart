@@ -17,6 +17,7 @@ class AppTheme {
   static const Color textPrimary = Color(0xFF2C3E50);
   static const Color textSecondary = Color(0xFF7F8C8D);
   static const Color textLight = Color(0xFFBDC3C7);
+  static const Color textColor = textPrimary; // Alias for textPrimary
   
   // Gradient Colors
   static const LinearGradient primaryGradient = LinearGradient(

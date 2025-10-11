@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../core/models/user_role.dart';
-import '../../../core/providers/auth_controller.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../../core/models/user_role.dart';
+import '../../../../core/providers/auth_controller.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/routing/app_router.dart';
 import 'login_page.dart';
 
 class RoleSelectionPage extends StatefulWidget {

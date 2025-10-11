@@ -102,7 +102,7 @@ class AppRouter {
     // Authentication
     GetPage(
       name: '/login',
-      page: () => const LoginPage(),
+      page: () => const LoginPage(selectedRole: UserRole.member),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 300),
     ),

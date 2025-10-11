@@ -11,6 +11,7 @@ class UserModel {
   final DateTime createdAt;
   final DateTime? lastLogin;
   final bool isActive;
+  final String membershipType;
   final Map<String, dynamic>? additionalData;
 
   const UserModel({
@@ -23,6 +24,7 @@ class UserModel {
     required this.createdAt,
     this.lastLogin,
     this.isActive = true,
+    this.membershipType = 'basic',
     this.additionalData,
   });
 
@@ -40,6 +42,7 @@ class UserModel {
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
       lastLogin: json['lastLogin'] != null ? DateTime.parse(json['lastLogin']) : null,
       isActive: json['isActive'] ?? true,
+      membershipType: json['membershipType'] ?? 'basic',
       additionalData: json['additionalData'],
     );
   }
@@ -55,6 +58,7 @@ class UserModel {
       'createdAt': createdAt.toIso8601String(),
       'lastLogin': lastLogin?.toIso8601String(),
       'isActive': isActive,
+      'membershipType': membershipType,
       'additionalData': additionalData,
     };
   }
@@ -69,6 +73,7 @@ class UserModel {
     DateTime? createdAt,
     DateTime? lastLogin,
     bool? isActive,
+    String? membershipType,
     Map<String, dynamic>? additionalData,
   }) {
     return UserModel(
@@ -81,6 +86,7 @@ class UserModel {
       createdAt: createdAt ?? this.createdAt,
       lastLogin: lastLogin ?? this.lastLogin,
       isActive: isActive ?? this.isActive,
+      membershipType: membershipType ?? this.membershipType,
       additionalData: additionalData ?? this.additionalData,
     );
   }

@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/models/user_role.dart';
 import 'login_page.dart';
 import 'role_selection_page.dart';
 
@@ -407,7 +408,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     TextButton(
                       onPressed: () {
-                        Get.to(() => const LoginPage());
+                        Get.to(() => const LoginPage(selectedRole: UserRole.member));
                       },
                       child: Text(
                         'Sign In',

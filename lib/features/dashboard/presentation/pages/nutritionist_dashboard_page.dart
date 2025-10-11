@@ -50,16 +50,17 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
             });
           },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           selectedItemColor: AppTheme.primaryColor,
-          unselectedItemColor: Colors.grey[400],
+          unselectedItemColor: AppTheme.textSecondary,
           selectedLabelStyle: GoogleFonts.poppins(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
           ),
           unselectedLabelStyle: GoogleFonts.poppins(
             fontSize: 12.sp,
-            fontWeight: FontWeight.w400,
+            fontWeight: FontWeight.w500,
           ),
           items: [
             BottomNavigationBarItem(
@@ -68,13 +69,13 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
               label: 'Dashboard',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.people_outlined, size: 24.sp),
+              icon: Icon(Icons.people_outline, size: 24.sp),
               activeIcon: Icon(Icons.people, size: 24.sp),
-              label: 'Clients',
+              label: 'Members',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.restaurant_outlined, size: 24.sp),
-              activeIcon: Icon(Icons.restaurant, size: 24.sp),
+              icon: Icon(Icons.restaurant_menu_outlined, size: 24.sp),
+              activeIcon: Icon(Icons.restaurant_menu, size: 24.sp),
               label: 'Diet Plans',
             ),
             BottomNavigationBarItem(
@@ -442,138 +443,9 @@ class NutritionistHomePage extends StatelessWidget {
         ],
       ),
     );
-}
-                          horizontal: 12.w,
-                          vertical: 6.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.successColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          'ACTIVE',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.successColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              
-              SizedBox(height: 30.h),
-              
-              // Quick Actions
-              Text(
-                'Quick Actions',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Create Diet Plan',
-                      FontAwesomeIcons.plus,
-                      AppTheme.accentColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'View Reports',
-                      FontAwesomeIcons.chartBar,
-                      AppTheme.secondaryColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Client Consultations',
-                      FontAwesomeIcons.comments,
-                      AppTheme.primaryColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Meal Database',
-                      FontAwesomeIcons.database,
-                      AppTheme.infoColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 30.h),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: color, size: 24.sp),
-              Text(
-                value,
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActionCard(String title, IconData icon, Color color) {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
@@ -596,15 +468,27 @@ class NutritionistHomePage extends StatelessWidget {
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(25.r),
             ),
-            child: Icon(icon, color: color, size: 24.sp),
+            child: Icon(
+              icon,
+              color: color,
+              size: 24.sp,
+            ),
           ),
           SizedBox(height: 12.h),
           Text(
+            value,
+            style: GoogleFonts.poppins(
+              fontSize: 24.sp,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textColor,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
+              fontSize: 12.sp,
+              color: AppTheme.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -613,4 +497,3 @@ class NutritionistHomePage extends StatelessWidget {
     );
   }
 }
-
