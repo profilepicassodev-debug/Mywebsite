@@ -35,9 +35,10 @@ workflows:
           flutter test
       - name: Build APK
         script: |
-          flutter build apk --release
+          flutter build apk --debug
     artifacts:
       - build/app/outputs/**/*.apk
+      - build/app/outputs/**/*.aab
       - build/app/outputs/**/mapping.txt
       - flutter_drive.log
     publishing:
