@@ -10,9 +10,23 @@ workflows:
       - name: Set up local.properties
         script: |
           echo "flutter.sdk=$HOME/programs/flutter" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Get Flutter packages
+      - name: Clean and get Flutter packages
         script: |
+          flutter clean
+          flutter pub cache clean
           flutter packages pub get
+      - name: Verify dependencies
+        script: |
+          echo "Checking pubspec.lock for problematic packages..."
+          if grep -q "flutter_local_notifications" pubspec.lock; then
+            echo "ERROR: flutter_local_notifications still in dependencies!"
+            exit 1
+          fi
+          if grep -q "permission_handler" pubspec.lock; then
+            echo "ERROR: permission_handler still in dependencies!"
+            exit 1
+          fi
+          echo "Dependencies verified - no problematic packages found"
       - name: Flutter analyze
         script: |
           flutter analyze
@@ -45,8 +59,10 @@ workflows:
       - name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles
-      - name: Get Flutter packages
+      - name: Clean and get Flutter packages
         script: |
+          flutter clean
+          flutter pub cache clean
           flutter packages pub get
       - name: Flutter analyze
         script: |
