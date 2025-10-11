@@ -27,10 +27,13 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
       id: '',
       memberName: 'Sample Member',
       membershipId: 'MEM001',
-      status: 'pending',
       items: [],
+      status: 'pending',
+      isCompleted: false,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
+      completedAt: null,
+      daysSinceStart: 0,
     );
   }
 
@@ -139,7 +142,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                checklist.memberName,
+                                checklist.memberName ?? 'Unknown Member',
                                 style: GoogleFonts.poppins(
                                   fontSize: 24.sp,
                                   fontWeight: FontWeight.bold,
@@ -148,7 +151,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                               ),
                               SizedBox(height: 4.h),
                               Text(
-                                'ID: ${checklist.membershipId}',
+                                'ID: ${checklist.membershipId ?? 'N/A'}',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16.sp,
                                   color: Colors.white.withOpacity(0.9),
