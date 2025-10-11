@@ -404,3 +404,4 @@ class DietPage extends StatelessWidget {
       ),
     );
   }
+}
