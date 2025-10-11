@@ -4,11 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:get/get.dart';
-import 'package:flutter_form_builder/flutter_form_builder.dart';
-import 'package:form_builder_validators/form_builder_validators.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/providers/follow_up_provider.dart';
+import '../../../../core/providers/attendance_provider.dart';
 import '../../../../core/models/follow_up_model.dart';
 import '../../../../core/models/attendance_model.dart';
 
@@ -22,10 +21,15 @@ class FollowUpFormPage extends StatefulWidget {
 }
 
 class _FollowUpFormPageState extends State<FollowUpFormPage> {
-  final _formKey = GlobalKey<FormBuilderState>();
+  final _formKey = GlobalKey<FormState>();
+  final _notesController = TextEditingController();
+  final _commentsController = TextEditingController();
+  
   String? _selectedMemberId;
-  String? _selectedCounselorId;
-  String? _selectedCallingNumber;
+  String _selectedType = 'Phone Call';
+  String _selectedStatus = 'pending';
+  String _selectedOutcome = 'Contacted';
+  DateTime _selectedDate = DateTime.now();
   DateTime? _promisedRejoinDate;
 
   @override
@@ -37,12 +41,19 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
   }
 
   @override
+  void dispose() {
+    _notesController.dispose();
+    _commentsController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: Text(
-          'Create Follow-up',
+          'New Follow-up',
           style: GoogleFonts.poppins(
             fontSize: 20.sp,
             fontWeight: FontWeight.w600,
@@ -67,7 +78,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20.w),
-          child: FormBuilder(
+          child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,7 +110,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                           ),
                           SizedBox(width: 12.w),
                           Text(
-                            'Follow-up Call',
+                            'Follow-up Form',
                             style: GoogleFonts.poppins(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.bold,
@@ -110,7 +121,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                       ),
                       SizedBox(height: 8.h),
                       Text(
-                        'Schedule a follow-up call for absent member',
+                        'Record follow-up details for absent members',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
                           color: Colors.white.withOpacity(0.9),
@@ -123,188 +134,207 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                 SizedBox(height: 30.h),
 
                 // Member Selection
-                Text(
-                  'Member Selection',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                Consumer<FollowUpProvider>(
-                  builder: (context, followUpProvider, child) {
-                    return FormBuilderDropdown<String>(
-                      name: 'memberId',
-                      initialValue: _selectedMemberId,
-                      decoration: InputDecoration(
-                        labelText: 'Select Member',
-                        prefixIcon: Icon(FontAwesomeIcons.user),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
-                      items: followUpProvider.membersAbsentForThreeDays.map((member) {
-                        return DropdownMenuItem(
-                          value: member.memberId,
-                          child: Text('${member.memberName} (${member.membershipId})'),
-                        );
-                      }).toList(),
-                      validator: FormBuilderValidators.required(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedMemberId = value;
-                        });
-                      },
-                    );
-                  },
-                ),
-
-                SizedBox(height: 30.h),
-
-                // Counselor Assignment
-                Text(
-                  'Counselor Assignment',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                Consumer<FollowUpProvider>(
-                  builder: (context, followUpProvider, child) {
-                    return FormBuilderDropdown<String>(
-                      name: 'counselorId',
-                      decoration: InputDecoration(
-                        labelText: 'Select Counselor',
-                        prefixIcon: Icon(FontAwesomeIcons.userTie),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
-                      items: followUpProvider.counselors.asMap().entries.map((entry) {
-                        return DropdownMenuItem(
-                          value: entry.key.toString(),
-                          child: Text(entry.value),
-                        );
-                      }).toList(),
-                      validator: FormBuilderValidators.required(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedCounselorId = value;
-                        });
-                      },
-                    );
-                  },
-                ),
-
-                SizedBox(height: 30.h),
-
-                // Calling Number
-                Text(
-                  'Calling Number',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                Consumer<FollowUpProvider>(
-                  builder: (context, followUpProvider, child) {
-                    return FormBuilderDropdown<String>(
-                      name: 'callingNumber',
-                      decoration: InputDecoration(
-                        labelText: 'Select Calling Number',
-                        prefixIcon: Icon(FontAwesomeIcons.phone),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
-                      items: followUpProvider.callingNumbers.map((number) {
-                        return DropdownMenuItem(
-                          value: number,
-                          child: Text(number),
-                        );
-                      }).toList(),
-                      validator: FormBuilderValidators.required(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedCallingNumber = value;
-                        });
-                      },
-                    );
-                  },
-                ),
-
-                SizedBox(height: 30.h),
-
-                // Follow-up Date
-                Text(
-                  'Follow-up Details',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                FormBuilderDateTimePicker(
-                  name: 'followUpDate',
+                DropdownButtonFormField<String>(
+                  value: _selectedMemberId,
                   decoration: InputDecoration(
-                    labelText: 'Follow-up Date',
-                    prefixIcon: Icon(FontAwesomeIcons.calendar),
+                    labelText: 'Select Member',
+                    prefixIcon: Icon(FontAwesomeIcons.user),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                  validator: FormBuilderValidators.required(),
-                  initialValue: DateTime.now().add(const Duration(days: 1)),
-                ),
-
-                SizedBox(height: 16.h),
-
-                FormBuilderDateTimePicker(
-                  name: 'promisedRejoinDate',
-                  decoration: InputDecoration(
-                    labelText: 'Promised Rejoin Date (Optional)',
-                    prefixIcon: Icon(FontAwesomeIcons.calendarCheck),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
+                  items: Provider.of<AttendanceProvider>(context).absentMembers.map((member) {
+                    return DropdownMenuItem<String>(
+                      value: member.memberId,
+                      child: Text('${member.memberName ?? 'Unknown'} (${member.membershipId ?? 'N/A'})'),
+                    );
+                  }).toList(),
                   onChanged: (value) {
                     setState(() {
-                      _promisedRejoinDate = value;
+                      _selectedMemberId = value;
+                    });
+                  },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please select a member';
+                    }
+                    return null;
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Follow-up Type
+                DropdownButtonFormField<String>(
+                  value: _selectedType,
+                  decoration: InputDecoration(
+                    labelText: 'Follow-up Type',
+                    prefixIcon: Icon(FontAwesomeIcons.list),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  items: [
+                    'Phone Call',
+                    'WhatsApp',
+                    'Email',
+                    'SMS',
+                    'Visit',
+                    'Other',
+                  ].map((type) => DropdownMenuItem(
+                    value: type,
+                    child: Text(type),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedType = value!;
                     });
                   },
                 ),
 
-                SizedBox(height: 30.h),
-
-                // Comments
-                Text(
-                  'Comments',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
                 SizedBox(height: 16.h),
 
-                FormBuilderTextField(
-                  name: 'comments',
+                // Status
+                DropdownButtonFormField<String>(
+                  value: _selectedStatus,
+                  decoration: InputDecoration(
+                    labelText: 'Status',
+                    prefixIcon: Icon(FontAwesomeIcons.checkCircle),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  items: [
+                    'pending',
+                    'completed',
+                    'failed',
+                    'rescheduled',
+                  ].map((status) => DropdownMenuItem(
+                    value: status,
+                    child: Text(status.toUpperCase()),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedStatus = value!;
+                    });
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Outcome
+                DropdownButtonFormField<String>(
+                  value: _selectedOutcome,
+                  decoration: InputDecoration(
+                    labelText: 'Outcome',
+                    prefixIcon: Icon(FontAwesomeIcons.flag),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  items: [
+                    'Contacted',
+                    'No Answer',
+                    'Busy',
+                    'Wrong Number',
+                    'Not Interested',
+                    'Will Return',
+                    'Other',
+                  ].map((outcome) => DropdownMenuItem(
+                    value: outcome,
+                    child: Text(outcome),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedOutcome = value!;
+                    });
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Date
+                InkWell(
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedDate,
+                      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+                      lastDate: DateTime.now().add(const Duration(days: 30)),
+                    );
+                    if (date != null) {
+                      setState(() {
+                        _selectedDate = date;
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(FontAwesomeIcons.calendar, color: Colors.grey.shade600),
+                        SizedBox(width: 12.w),
+                        Text(
+                          'Date: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                          style: GoogleFonts.poppins(fontSize: 16.sp),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Promised Rejoin Date
+                InkWell(
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now().add(const Duration(days: 7)),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 90)),
+                    );
+                    if (date != null) {
+                      setState(() {
+                        _promisedRejoinDate = date;
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(FontAwesomeIcons.calendarCheck, color: Colors.grey.shade600),
+                        SizedBox(width: 12.w),
+                        Text(
+                          _promisedRejoinDate != null
+                              ? 'Promised Return: ${_promisedRejoinDate!.day}/${_promisedRejoinDate!.month}/${_promisedRejoinDate!.year}'
+                              : 'Promised Return Date (Optional)',
+                          style: GoogleFonts.poppins(fontSize: 16.sp),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Notes
+                TextFormField(
+                  controller: _notesController,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: 'Add comments or notes',
-                    hintText: 'Enter any additional notes...',
-                    prefixIcon: Icon(FontAwesomeIcons.comment),
+                    labelText: 'Notes',
+                    hintText: 'Enter follow-up notes...',
+                    prefixIcon: Icon(FontAwesomeIcons.stickyNote),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -346,32 +376,29 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
   }
 
   void _submitForm() {
-    if (_formKey.currentState?.saveAndValidate() ?? false) {
-      final formData = _formKey.currentState!.value;
-      
-      // Get member details
-      final followUpProvider = Provider.of<FollowUpProvider>(context, listen: false);
-      final member = followUpProvider.membersAbsentForThreeDays.firstWhere(
-        (m) => m.memberId == formData['memberId'],
-      );
-      
-      final counselorName = followUpProvider.counselors[int.parse(formData['counselorId'])];
-      
+    if (_formKey.currentState?.validate() ?? false) {
+      final member = Provider.of<AttendanceProvider>(context, listen: false)
+          .absentMembers
+          .firstWhere((m) => m.memberId == _selectedMemberId);
+
       final followUp = FollowUpModel(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        memberId: formData['memberId'],
-        memberName: member.memberName,
-        counselorId: formData['counselorId'],
-        counselorName: counselorName,
-        callingNumber: formData['callingNumber'],
-        followUpDate: formData['followUpDate'],
-        status: 'pending',
-        comments: formData['comments'],
-        promisedRejoinDate: formData['promisedRejoinDate'],
+        memberId: _selectedMemberId!,
+        memberName: member.memberName ?? 'Unknown',
+        membershipId: member.membershipId ?? '',
+        type: _selectedType,
+        status: _selectedStatus,
+        outcome: _selectedOutcome,
+        notes: _notesController.text,
+        comments: _commentsController.text,
+        date: _selectedDate,
+        promisedRejoinDate: _promisedRejoinDate,
+        assignedCounselor: member.assignedCounselor ?? 'Unknown',
+        counselorName: member.assignedCounselor ?? 'Unknown',
         createdAt: DateTime.now(),
       );
 
-      followUpProvider.createFollowUp(followUp);
+      Provider.of<FollowUpProvider>(context, listen: false).createFollowUp(followUp);
       
       Get.back();
       

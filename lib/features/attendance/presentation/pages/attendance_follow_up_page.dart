@@ -365,7 +365,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        member.memberName,
+                        member.memberName ?? 'Unknown',
                         style: GoogleFonts.poppins(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,

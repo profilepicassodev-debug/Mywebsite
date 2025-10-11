@@ -44,7 +44,7 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
       body: SafeArea(
         child: Consumer<FollowUpProvider>(
           builder: (context, followUpProvider, child) {
-            final followUpHistory = followUpProvider.getFollowUpHistory(widget.memberId);
+            final followUpHistory = followUpProvider.getFollowUpHistory(widget.memberId ?? '');
             
             if (followUpHistory.isEmpty) {
               return Center(

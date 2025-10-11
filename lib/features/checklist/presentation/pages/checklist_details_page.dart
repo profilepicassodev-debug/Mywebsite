@@ -23,7 +23,15 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
   @override
   void initState() {
     super.initState();
-    checklist = widget.checklist;
+    checklist = widget.checklist ?? PremiumChecklistModel(
+      id: '',
+      memberName: 'Sample Member',
+      membershipId: 'MEM001',
+      status: 'pending',
+      items: [],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
   }
 
   @override

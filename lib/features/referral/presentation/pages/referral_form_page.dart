@@ -4,8 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:get/get.dart';
-import 'package:flutter_form_builder/flutter_form_builder.dart';
-import 'package:form_builder_validators/form_builder_validators.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/providers/referral_provider.dart';
@@ -19,7 +17,29 @@ class ReferralFormPage extends StatefulWidget {
 }
 
 class _ReferralFormPageState extends State<ReferralFormPage> {
-  final _formKey = GlobalKey<FormBuilderState>();
+  final _formKey = GlobalKey<FormState>();
+  final _referrerNameController = TextEditingController();
+  final _referrerPhoneController = TextEditingController();
+  final _referrerEmailController = TextEditingController();
+  final _referredNameController = TextEditingController();
+  final _referredPhoneController = TextEditingController();
+  final _referredEmailController = TextEditingController();
+  final _notesController = TextEditingController();
+  
+  String _selectedStatus = 'pending';
+  String _selectedReferralType = 'Member';
+
+  @override
+  void dispose() {
+    _referrerNameController.dispose();
+    _referrerPhoneController.dispose();
+    _referrerEmailController.dispose();
+    _referredNameController.dispose();
+    _referredPhoneController.dispose();
+    _referredEmailController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +72,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20.w),
-          child: FormBuilder(
+          child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +115,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                       ),
                       SizedBox(height: 8.h),
                       Text(
-                        'Add a new member referral',
+                        'Record member referrals and track rewards',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
                           color: Colors.white.withOpacity(0.9),
@@ -107,9 +127,9 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 SizedBox(height: 30.h),
 
-                // Referring Member
+                // Referrer Information
                 Text(
-                  'Referring Member',
+                  'Referrer Information',
                   style: GoogleFonts.poppins(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.w600,
@@ -118,99 +138,157 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                 ),
                 SizedBox(height: 16.h),
 
-                FormBuilderTextField(
-                  name: 'referringMemberName',
+                // Referrer Name
+                TextFormField(
+                  controller: _referrerNameController,
                   decoration: InputDecoration(
-                    labelText: 'Referring Member Name',
-                    hintText: 'Enter referring member name',
+                    labelText: 'Referrer Name',
+                    hintText: 'Enter referrer name',
                     prefixIcon: Icon(FontAwesomeIcons.user),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                  validator: FormBuilderValidators.compose([
-                    FormBuilderValidators.required(),
-                    FormBuilderValidators.minLength(2),
-                  ]),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referrer name';
+                    }
+                    if (value.length < 2) {
+                      return 'Name must be at least 2 characters';
+                    }
+                    return null;
+                  },
                 ),
 
                 SizedBox(height: 16.h),
 
-                FormBuilderTextField(
-                  name: 'referringMemberId',
+                // Referrer Phone
+                TextFormField(
+                  controller: _referrerPhoneController,
                   decoration: InputDecoration(
-                    labelText: 'Referring Member ID',
-                    hintText: 'Enter referring member ID',
-                    prefixIcon: Icon(FontAwesomeIcons.idCard),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  validator: FormBuilderValidators.compose([
-                    FormBuilderValidators.required(),
-                    FormBuilderValidators.minLength(2),
-                  ]),
-                ),
-
-                SizedBox(height: 30.h),
-
-                // Referred Member
-                Text(
-                  'Referred Member',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                FormBuilderTextField(
-                  name: 'referredMemberName',
-                  decoration: InputDecoration(
-                    labelText: 'Referred Member Name',
-                    hintText: 'Enter referred member name',
-                    prefixIcon: Icon(FontAwesomeIcons.user),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  validator: FormBuilderValidators.compose([
-                    FormBuilderValidators.required(),
-                    FormBuilderValidators.minLength(2),
-                  ]),
-                ),
-
-                SizedBox(height: 16.h),
-
-                FormBuilderTextField(
-                  name: 'referredMemberPhone',
-                  decoration: InputDecoration(
-                    labelText: 'Phone Number',
-                    hintText: 'Enter phone number',
+                    labelText: 'Referrer Phone',
+                    hintText: 'Enter referrer phone number',
                     prefixIcon: Icon(FontAwesomeIcons.phone),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                  validator: FormBuilderValidators.compose([
-                    FormBuilderValidators.required(),
-                    FormBuilderValidators.minLength(10),
-                  ]),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referrer phone';
+                    }
+                    if (value.length < 10) {
+                      return 'Phone must be at least 10 digits';
+                    }
+                    return null;
+                  },
                 ),
 
                 SizedBox(height: 16.h),
 
-                FormBuilderTextField(
-                  name: 'referredMemberId',
+                // Referrer Email
+                TextFormField(
+                  controller: _referrerEmailController,
                   decoration: InputDecoration(
-                    labelText: 'Referred Member ID (Optional)',
-                    hintText: 'Enter referred member ID if available',
-                    prefixIcon: Icon(FontAwesomeIcons.idCard),
+                    labelText: 'Referrer Email',
+                    hintText: 'Enter referrer email',
+                    prefixIcon: Icon(FontAwesomeIcons.envelope),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referrer email';
+                    }
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+
+                SizedBox(height: 30.h),
+
+                // Referred Person Information
+                Text(
+                  'Referred Person Information',
+                  style: GoogleFonts.poppins(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 16.h),
+
+                // Referred Name
+                TextFormField(
+                  controller: _referredNameController,
+                  decoration: InputDecoration(
+                    labelText: 'Referred Name',
+                    hintText: 'Enter referred person name',
+                    prefixIcon: Icon(FontAwesomeIcons.user),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referred person name';
+                    }
+                    if (value.length < 2) {
+                      return 'Name must be at least 2 characters';
+                    }
+                    return null;
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Referred Phone
+                TextFormField(
+                  controller: _referredPhoneController,
+                  decoration: InputDecoration(
+                    labelText: 'Referred Phone',
+                    hintText: 'Enter referred person phone',
+                    prefixIcon: Icon(FontAwesomeIcons.phone),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referred person phone';
+                    }
+                    if (value.length < 10) {
+                      return 'Phone must be at least 10 digits';
+                    }
+                    return null;
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Referred Email
+                TextFormField(
+                  controller: _referredEmailController,
+                  decoration: InputDecoration(
+                    labelText: 'Referred Email',
+                    hintText: 'Enter referred person email',
+                    prefixIcon: Icon(FontAwesomeIcons.envelope),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter referred person email';
+                    }
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
                 ),
 
                 SizedBox(height: 30.h),
@@ -226,13 +304,74 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                 ),
                 SizedBox(height: 16.h),
 
-                FormBuilderTextField(
-                  name: 'notes',
+                // Referral Type
+                DropdownButtonFormField<String>(
+                  value: _selectedReferralType,
+                  decoration: InputDecoration(
+                    labelText: 'Referral Type',
+                    prefixIcon: Icon(FontAwesomeIcons.tag),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  items: [
+                    'Member',
+                    'Personal Training',
+                    'Diet Consultation',
+                    'Massage',
+                    'Swimming',
+                    'Other',
+                  ].map((type) => DropdownMenuItem(
+                    value: type,
+                    child: Text(type),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedReferralType = value!;
+                    });
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Status
+                DropdownButtonFormField<String>(
+                  value: _selectedStatus,
+                  decoration: InputDecoration(
+                    labelText: 'Status',
+                    prefixIcon: Icon(FontAwesomeIcons.checkCircle),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  items: [
+                    'pending',
+                    'contacted',
+                    'interested',
+                    'signed_up',
+                    'not_interested',
+                    'expired',
+                  ].map((status) => DropdownMenuItem(
+                    value: status,
+                    child: Text(status.toUpperCase()),
+                  )).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedStatus = value!;
+                    });
+                  },
+                ),
+
+                SizedBox(height: 16.h),
+
+                // Notes
+                TextFormField(
+                  controller: _notesController,
                   maxLines: 3,
                   decoration: InputDecoration(
                     labelText: 'Notes',
-                    hintText: 'Add any additional notes...',
-                    prefixIcon: Icon(FontAwesomeIcons.comment),
+                    hintText: 'Enter referral notes...',
+                    prefixIcon: Icon(FontAwesomeIcons.stickyNote),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -274,19 +413,22 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
   }
 
   void _submitForm() {
-    if (_formKey.currentState?.saveAndValidate() ?? false) {
-      final formData = _formKey.currentState!.value;
-      
+    if (_formKey.currentState?.validate() ?? false) {
       final referral = ReferralModel(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        referringMemberId: formData['referringMemberId'],
-        referringMemberName: formData['referringMemberName'],
-        referredMemberId: formData['referredMemberId'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
-        referredMemberName: formData['referredMemberName'],
-        referredMemberPhone: formData['referredMemberPhone'],
-        referralDate: DateTime.now(),
-        status: 'pending',
-        notes: formData['notes'],
+        referrerName: _referrerNameController.text,
+        referrerPhone: _referrerPhoneController.text,
+        referrerEmail: _referrerEmailController.text,
+        referredName: _referredNameController.text,
+        referredPhone: _referredPhoneController.text,
+        referredEmail: _referredEmailController.text,
+        referralType: _selectedReferralType,
+        status: _selectedStatus,
+        notes: _notesController.text,
+        rewardAmount: 0.0,
+        rewardStatus: 'pending',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
       );
 
       Provider.of<ReferralProvider>(context, listen: false).addReferral(referral);

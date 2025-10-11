@@ -24,7 +24,22 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
   @override
   void initState() {
     super.initState();
-    referral = widget.referral;
+    referral = widget.referral ?? ReferralModel(
+      id: '',
+      referrerName: 'Sample Referrer',
+      referrerPhone: '1234567890',
+      referrerEmail: 'referrer@example.com',
+      referredName: 'Sample Referred',
+      referredPhone: '0987654321',
+      referredEmail: 'referred@example.com',
+      referralType: 'Member',
+      status: 'pending',
+      notes: 'Sample referral',
+      rewardAmount: 0.0,
+      rewardStatus: 'pending',
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
   }
 
   @override

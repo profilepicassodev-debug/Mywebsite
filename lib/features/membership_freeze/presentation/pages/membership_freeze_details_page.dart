@@ -24,7 +24,19 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
   @override
   void initState() {
     super.initState();
-    freezeRequest = widget.freezeRequest;
+    freezeRequest = widget.freezeRequest ?? MembershipFreezeModel(
+      id: '',
+      memberName: 'Sample Member',
+      memberId: 'MEM001',
+      reason: 'Medical',
+      status: 'pending',
+      freezeStartDate: DateTime.now(),
+      freezeEndDate: DateTime.now().add(const Duration(days: 30)),
+      notes: 'Sample freeze request',
+      requestedAt: DateTime.now(),
+      approvedAt: null,
+      approvedBy: null,
+    );
   }
 
   @override
