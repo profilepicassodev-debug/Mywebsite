@@ -104,7 +104,7 @@ class BookingProvider extends ChangeNotifier {
     return _bookings.where((booking) {
       return booking.userName.toLowerCase().contains(query.toLowerCase()) ||
              booking.type.toLowerCase().contains(query.toLowerCase()) ||
-             booking.notes.toLowerCase().contains(query.toLowerCase());
+             booking.notes?.toLowerCase().contains(query.toLowerCase()) ?? false;
     }).toList();
   }
 

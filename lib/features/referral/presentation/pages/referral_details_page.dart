@@ -10,9 +10,9 @@ import '../../../../core/providers/referral_provider.dart';
 import '../../../../core/models/referral_model.dart';
 
 class ReferralDetailsPage extends StatefulWidget {
-  final ReferralModel referral;
+  final ReferralModel? referral;
 
-  const ReferralDetailsPage({super.key, required this.referral});
+  const ReferralDetailsPage({super.key, this.referral});
 
   @override
   State<ReferralDetailsPage> createState() => _ReferralDetailsPageState();

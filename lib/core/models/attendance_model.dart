@@ -10,6 +10,13 @@ class AttendanceModel {
   final String? notes;
   final String? location;
   final Map<String, dynamic>? metadata;
+  
+  // Additional properties for follow-up system
+  final String? memberId;
+  final String? memberName;
+  final String? membershipId;
+  final DateTime? lastAttendanceDate;
+  final String? assignedCounselor;
 
   AttendanceModel({
     required this.id,
@@ -23,6 +30,11 @@ class AttendanceModel {
     this.notes,
     this.location,
     this.metadata,
+    this.memberId,
+    this.memberName,
+    this.membershipId,
+    this.lastAttendanceDate,
+    this.assignedCounselor,
   });
 
   factory AttendanceModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +54,13 @@ class AttendanceModel {
       notes: json['notes'],
       location: json['location'],
       metadata: json['metadata'],
+      memberId: json['memberId'],
+      memberName: json['memberName'],
+      membershipId: json['membershipId'],
+      lastAttendanceDate: json['lastAttendanceDate'] != null 
+          ? DateTime.parse(json['lastAttendanceDate']) 
+          : null,
+      assignedCounselor: json['assignedCounselor'],
     );
   }
 
@@ -58,6 +77,11 @@ class AttendanceModel {
       'notes': notes,
       'location': location,
       'metadata': metadata,
+      'memberId': memberId,
+      'memberName': memberName,
+      'membershipId': membershipId,
+      'lastAttendanceDate': lastAttendanceDate?.toIso8601String(),
+      'assignedCounselor': assignedCounselor,
     };
   }
 
@@ -73,6 +97,11 @@ class AttendanceModel {
     String? notes,
     String? location,
     Map<String, dynamic>? metadata,
+    String? memberId,
+    String? memberName,
+    String? membershipId,
+    DateTime? lastAttendanceDate,
+    String? assignedCounselor,
   }) {
     return AttendanceModel(
       id: id ?? this.id,
@@ -86,6 +115,11 @@ class AttendanceModel {
       notes: notes ?? this.notes,
       location: location ?? this.location,
       metadata: metadata ?? this.metadata,
+      memberId: memberId ?? this.memberId,
+      memberName: memberName ?? this.memberName,
+      membershipId: membershipId ?? this.membershipId,
+      lastAttendanceDate: lastAttendanceDate ?? this.lastAttendanceDate,
+      assignedCounselor: assignedCounselor ?? this.assignedCounselor,
     );
   }
 

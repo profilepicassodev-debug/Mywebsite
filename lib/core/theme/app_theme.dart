@@ -30,6 +30,30 @@ class AppTheme {
     end: Alignment.bottomRight,
     colors: [accentColor, Color(0xFFFF8E53)],
   );
+  
+  static const LinearGradient successGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [successColor, Color(0xFF2ECC71)],
+  );
+  
+  static const LinearGradient warningGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [warningColor, Color(0xFFF1C40F)],
+  );
+  
+  static const LinearGradient errorGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [errorColor, Color(0xFFE67E22)],
+  );
+  
+  static const LinearGradient textGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [textPrimary, textSecondary],
+  );
 
   // Light Theme
   static ThemeData get lightTheme {

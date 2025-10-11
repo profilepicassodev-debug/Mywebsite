@@ -10,9 +10,9 @@ import '../../../../core/providers/membership_freeze_provider.dart';
 import '../../../../core/models/membership_freeze_model.dart';
 
 class MembershipFreezeDetailsPage extends StatefulWidget {
-  final MembershipFreezeModel freezeRequest;
+  final MembershipFreezeModel? freezeRequest;
 
-  const MembershipFreezeDetailsPage({super.key, required this.freezeRequest});
+  const MembershipFreezeDetailsPage({super.key, this.freezeRequest});
 
   @override
   State<MembershipFreezeDetailsPage> createState() => _MembershipFreezeDetailsPageState();

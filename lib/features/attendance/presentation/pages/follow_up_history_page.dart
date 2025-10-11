@@ -9,9 +9,9 @@ import '../../../../core/providers/follow_up_provider.dart';
 import '../../../../core/models/follow_up_model.dart';
 
 class FollowUpHistoryPage extends StatefulWidget {
-  final String memberId;
+  final String? memberId;
 
-  const FollowUpHistoryPage({super.key, required this.memberId});
+  const FollowUpHistoryPage({super.key, this.memberId});
 
   @override
   State<FollowUpHistoryPage> createState() => _FollowUpHistoryPageState();

@@ -302,7 +302,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                   value: _selectedSource,
                   decoration: InputDecoration(
                     labelText: 'Source',
-                    prefixIcon: Icon(FontAwesomeIcons.source),
+                    prefixIcon: Icon(FontAwesomeIcons.globe),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

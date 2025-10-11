@@ -10,9 +10,9 @@ import '../../../../core/providers/enquiry_provider.dart';
 import '../../../../core/models/enquiry_model.dart';
 
 class EnquiryDetailsPage extends StatefulWidget {
-  final EnquiryModel enquiry;
+  final EnquiryModel? enquiry;
 
-  const EnquiryDetailsPage({super.key, required this.enquiry});
+  const EnquiryDetailsPage({super.key, this.enquiry});
 
   @override
   State<EnquiryDetailsPage> createState() => _EnquiryDetailsPageState();
@@ -25,7 +25,19 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
   @override
   void initState() {
     super.initState();
-    enquiry = widget.enquiry;
+    enquiry = widget.enquiry ?? EnquiryModel(
+      id: '',
+      name: 'Sample Enquiry',
+      email: 'sample@example.com',
+      phone: '1234567890',
+      whatsappNumber: '1234567890',
+      enquiryType: 'Membership',
+      message: 'Sample message',
+      status: 'pending',
+      createdAt: DateTime.now(),
+      isAutoAssigned: false,
+      source: 'Website',
+    );
     _notesController.text = enquiry.notes ?? '';
   }
 
@@ -203,7 +215,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                 _buildInfoRow(FontAwesomeIcons.envelope, 'Email', enquiry.email),
                 _buildInfoRow(FontAwesomeIcons.phone, 'Phone', enquiry.phone),
                 _buildInfoRow(FontAwesomeIcons.whatsapp, 'WhatsApp', enquiry.whatsappNumber),
-                _buildInfoRow(FontAwesomeIcons.source, 'Source', enquiry.source ?? 'Unknown'),
+                _buildInfoRow(FontAwesomeIcons.globe, 'Source', enquiry.source ?? 'Unknown'),
               ]),
 
               SizedBox(height: 30.h),

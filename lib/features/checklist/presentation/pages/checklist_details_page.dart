@@ -9,9 +9,9 @@ import '../../../../core/providers/checklist_provider.dart';
 import '../../../../core/models/checklist_model.dart';
 
 class ChecklistDetailsPage extends StatefulWidget {
-  final PremiumChecklistModel checklist;
+  final PremiumChecklistModel? checklist;
 
-  const ChecklistDetailsPage({super.key, required this.checklist});
+  const ChecklistDetailsPage({super.key, this.checklist});
 
   @override
   State<ChecklistDetailsPage> createState() => _ChecklistDetailsPageState();
