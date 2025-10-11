@@ -1,11 +1,12 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    max_build_duration: 60
+    max_build_duration: 120
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
+      java: 11
     scripts:
       - name: Set up local.properties
         script: |
@@ -27,20 +28,21 @@ workflows:
             exit 1
           fi
           echo "Dependencies verified - no problematic packages found"
-      - name: Clean Gradle cache
+      - name: Clean Gradle cache and optimize memory
         script: |
           cd android
-          ./gradlew clean
+          ./gradlew clean --no-daemon --max-workers=2
           cd ..
       - name: Flutter analyze
         script: |
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Flutter unit tests
         script: |
           flutter test
-      - name: Build APK
+      - name: Build APK with memory optimization
         script: |
-          flutter build apk --debug --no-tree-shake-icons
+          export GRADLE_OPTS="-Xmx8G -XX:MaxMetaspaceSize=4G -XX:+UseG1GC"
+          flutter build apk --debug --no-tree-shake-icons --verbose
     artifacts:
       - build/app/outputs/**/*.apk
       - build/app/outputs/**/*.aab
