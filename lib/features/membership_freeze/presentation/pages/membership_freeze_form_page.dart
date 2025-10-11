@@ -375,6 +375,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         memberName: _memberNameController.text,
         memberId: _memberIdController.text,
+        membershipId: _memberIdController.text, // Using memberId as membershipId for now
         reason: _selectedReason,
         status: _selectedStatus,
         startDate: _freezeStartDate,
