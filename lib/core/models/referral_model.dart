@@ -11,6 +11,16 @@ class ReferralModel {
   final String? notes;
   final double? rewardAmount;
   final String? rewardStatus;
+  final String? rewardType;
+  final String? rewardDetails;
+  final DateTime? rewardDate;
+  final String? assignedBy;
+  final String? referringMemberId;
+  final String? referringMemberName;
+  final String? referredMemberId;
+  final String? referredMemberName;
+  final String? referredMemberPhone;
+  final DateTime? referralDate;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -27,6 +37,16 @@ class ReferralModel {
     this.notes,
     this.rewardAmount,
     this.rewardStatus,
+    this.rewardType,
+    this.rewardDetails,
+    this.rewardDate,
+    this.assignedBy,
+    this.referringMemberId,
+    this.referringMemberName,
+    this.referredMemberId,
+    this.referredMemberName,
+    this.referredMemberPhone,
+    this.referralDate,
     this.createdAt,
     this.updatedAt,
   });
@@ -45,6 +65,20 @@ class ReferralModel {
       notes: json['notes'],
       rewardAmount: json['rewardAmount']?.toDouble(),
       rewardStatus: json['rewardStatus'],
+      rewardType: json['rewardType'],
+      rewardDetails: json['rewardDetails'],
+      rewardDate: json['rewardDate'] != null 
+          ? DateTime.parse(json['rewardDate']) 
+          : null,
+      assignedBy: json['assignedBy'],
+      referringMemberId: json['referringMemberId'],
+      referringMemberName: json['referringMemberName'],
+      referredMemberId: json['referredMemberId'],
+      referredMemberName: json['referredMemberName'],
+      referredMemberPhone: json['referredMemberPhone'],
+      referralDate: json['referralDate'] != null 
+          ? DateTime.parse(json['referralDate']) 
+          : null,
       createdAt: json['createdAt'] != null 
           ? DateTime.parse(json['createdAt']) 
           : null,

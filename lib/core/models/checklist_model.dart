@@ -90,8 +90,11 @@ class PremiumChecklistModel {
   final String? membershipId;
   final List<ChecklistItemModel> items;
   final String? status;
+  final bool isCompleted;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? completedAt;
+  final int daysSinceStart;
 
   PremiumChecklistModel({
     required this.id,
@@ -99,8 +102,11 @@ class PremiumChecklistModel {
     this.membershipId,
     required this.items,
     this.status,
+    this.isCompleted = false,
     this.createdAt,
     this.updatedAt,
+    this.completedAt,
+    this.daysSinceStart = 0,
   });
 
   factory PremiumChecklistModel.fromJson(Map<String, dynamic> json) {
@@ -112,12 +118,17 @@ class PremiumChecklistModel {
           ?.map((item) => ChecklistItemModel.fromJson(item))
           .toList() ?? [],
       status: json['status'],
+      isCompleted: json['isCompleted'] ?? false,
       createdAt: json['createdAt'] != null 
           ? DateTime.parse(json['createdAt']) 
           : null,
       updatedAt: json['updatedAt'] != null 
           ? DateTime.parse(json['updatedAt']) 
           : null,
+      completedAt: json['completedAt'] != null 
+          ? DateTime.parse(json['completedAt']) 
+          : null,
+      daysSinceStart: json['daysSinceStart'] ?? 0,
     );
   }
 
@@ -128,8 +139,11 @@ class PremiumChecklistModel {
       'membershipId': membershipId,
       'items': items.map((item) => item.toJson()).toList(),
       'status': status,
+      'isCompleted': isCompleted,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'completedAt': completedAt?.toIso8601String(),
+      'daysSinceStart': daysSinceStart,
     };
   }
 
@@ -139,8 +153,11 @@ class PremiumChecklistModel {
     String? membershipId,
     List<ChecklistItemModel>? items,
     String? status,
+    bool? isCompleted,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? completedAt,
+    int? daysSinceStart,
   }) {
     return PremiumChecklistModel(
       id: id ?? this.id,
@@ -148,8 +165,11 @@ class PremiumChecklistModel {
       membershipId: membershipId ?? this.membershipId,
       items: items ?? this.items,
       status: status ?? this.status,
+      isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      completedAt: completedAt ?? this.completedAt,
+      daysSinceStart: daysSinceStart ?? this.daysSinceStart,
     );
   }
 

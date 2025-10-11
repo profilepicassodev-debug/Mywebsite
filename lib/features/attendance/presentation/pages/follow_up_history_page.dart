@@ -173,9 +173,9 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
           
           // Follow-up Details
           _buildDetailRow(
-            FontAwesomeIcons.phone,
-            'Calling Number',
-            followUp.callingNumber,
+            FontAwesomeIcons.user,
+            'Counselor',
+            followUp.counselorName ?? 'Unknown',
           ),
           
           SizedBox(height: 8.h),
@@ -183,7 +183,9 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
           _buildDetailRow(
             FontAwesomeIcons.calendar,
             'Follow-up Date',
-            _formatDate(followUp.followUpDate),
+            followUp.date != null 
+                ? '${followUp.date!.day}/${followUp.date!.month}/${followUp.date!.year}'
+                : 'Not set',
           ),
           
           if (followUp.completedAt != null) ...[
