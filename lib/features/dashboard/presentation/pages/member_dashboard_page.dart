@@ -13,6 +13,8 @@ import '../../../../core/providers/diet_provider.dart';
 import '../../../../core/providers/attendance_provider.dart';
 import '../../../../core/providers/notification_provider.dart';
 import '../../../../core/providers/auth_controller.dart';
+import '../../../../core/providers/media_controller.dart';
+import '../../../../core/models/media_models.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../diet/presentation/pages/diet_page.dart';
@@ -27,7 +29,8 @@ class MemberDashboardPage extends StatefulWidget {
   State<MemberDashboardPage> createState() => _MemberDashboardPageState();
 }
 
-class _MemberDashboardPageState extends State<MemberDashboardPage> {
+class _MemberDashboardPageState extends State<MemberDashboardPage>
+    with TickerProviderStateMixin {
   int _currentIndex = 0;
 
   final List<Widget> _pages = [
@@ -74,16 +77,17 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
             });
           },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           selectedItemColor: AppTheme.primaryColor,
-          unselectedItemColor: Colors.grey[400],
+          unselectedItemColor: AppTheme.textSecondary,
           selectedLabelStyle: GoogleFonts.poppins(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
           ),
           unselectedLabelStyle: GoogleFonts.poppins(
             fontSize: 12.sp,
-            fontWeight: FontWeight.w400,
+            fontWeight: FontWeight.w500,
           ),
           items: [
             BottomNavigationBarItem(
@@ -94,11 +98,11 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
             BottomNavigationBarItem(
               icon: Icon(Icons.calendar_today_outlined, size: 24.sp),
               activeIcon: Icon(Icons.calendar_today, size: 24.sp),
-              label: 'Bookings',
+              label: 'Booking',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.restaurant_outlined, size: 24.sp),
-              activeIcon: Icon(Icons.restaurant, size: 24.sp),
+              icon: Icon(Icons.restaurant_menu_outlined, size: 24.sp),
+              activeIcon: Icon(Icons.restaurant_menu, size: 24.sp),
               label: 'Diet',
             ),
             BottomNavigationBarItem(
@@ -118,12 +122,71 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
   }
 }
 
-class DashboardHomePage extends StatelessWidget {
+class DashboardHomePage extends StatefulWidget {
   const DashboardHomePage({super.key});
+
+  @override
+  State<DashboardHomePage> createState() => _DashboardHomePageState();
+}
+
+class _DashboardHomePageState extends State<DashboardHomePage>
+    with TickerProviderStateMixin {
+  late AnimationController _flipController;
+  late AnimationController _slideController;
+  late AnimationController _fadeController;
+  late PageController _carouselController;
+  int _currentCarouselIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _flipController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    );
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 1000),
+      vsync: this,
+    );
+    _carouselController = PageController();
+
+    // Start animations
+    _fadeController.forward();
+    _slideController.forward();
+    
+    // Auto-play carousel
+    _startCarouselAutoPlay();
+  }
+
+  void _startCarouselAutoPlay() {
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        _carouselController.nextPage(
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
+        _startCarouselAutoPlay();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _flipController.dispose();
+    _slideController.dispose();
+    _fadeController.dispose();
+    _carouselController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final authController = Get.find<AuthController>();
+    final mediaController = Get.find<MediaController>();
     
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -150,150 +213,33 @@ class DashboardHomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Welcome Card
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.accentGradient,
-                  borderRadius: BorderRadius.circular(16.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentColor.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Welcome back, ${authController.currentUserName}!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Track your fitness journey and achieve your goals',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16.sp,
-                        color: Colors.white.withOpacity(0.9),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Welcome Card with Flip Animation
+              _buildWelcomeCard(authController),
               
-              // Member Stats
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Workouts This Week',
-                      '5',
-                      FontAwesomeIcons.dumbbell,
-                      AppTheme.primaryColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Diet Plans',
-                      '2',
-                      FontAwesomeIcons.appleWhole,
-                      AppTheme.secondaryColor,
-                    ),
-                  ),
-                ],
-              ),
+              SizedBox(height: 30.h),
               
-              SizedBox(height: 16.h),
+              // Videos/Live Sessions Carousel
+              _buildVideosCarousel(mediaController),
               
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Bookings',
-                      '3',
-                      FontAwesomeIcons.calendarCheck,
-                      Colors.green,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Progress',
-                      '85%',
-                      FontAwesomeIcons.chartLine,
-                      Colors.purple,
-                    ),
-                  ),
-                ],
-              ),
+              SizedBox(height: 30.h),
+              
+              // Recent Sessions
+              _buildRecentSessions(mediaController),
+              
+              SizedBox(height: 30.h),
+              
+              // Media Gallery
+              _buildMediaGallery(mediaController),
+              
+              SizedBox(height: 30.h),
+              
+              // Statistics with Animations
+              _buildStatisticsSection(),
               
               SizedBox(height: 30.h),
               
               // Quick Actions
-              Text(
-                'Quick Actions',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textColor,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildActionCard(
-                      'Book Session',
-                      FontAwesomeIcons.calendarPlus,
-                      AppTheme.primaryColor,
-                      () => Get.toNamed('/booking'),
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildActionCard(
-                      'View Diet Plans',
-                      FontAwesomeIcons.appleWhole,
-                      AppTheme.secondaryColor,
-                      () => Get.toNamed('/diet'),
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildActionCard(
-                      'Track Progress',
-                      FontAwesomeIcons.chartLine,
-                      Colors.purple,
-                      () => Get.toNamed('/progress'),
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildActionCard(
-                      'My Profile',
-                      FontAwesomeIcons.user,
-                      Colors.orange,
-                      () => Get.toNamed('/profile'),
-                    ),
-                  ),
-                ],
-              ),
+              _buildQuickActions(),
             ],
           ),
         ),
@@ -301,7 +247,619 @@ class DashboardHomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildWelcomeCard(AuthController authController) {
+    return AnimatedBuilder(
+      animation: _flipController,
+      builder: (context, child) {
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateY(_flipController.value * 3.14159),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(20.w),
+            decoration: BoxDecoration(
+              gradient: AppTheme.accentGradient,
+              borderRadius: BorderRadius.circular(20.r),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.accentColor.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome back,',
+                            style: GoogleFonts.poppins(
+                              fontSize: 18.sp,
+                              color: Colors.white.withOpacity(0.9),
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            authController.currentUserName,
+                            style: GoogleFonts.poppins(
+                              fontSize: 24.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        _flipController.forward().then((_) {
+                          _flipController.reverse();
+                        });
+                      },
+                      child: Container(
+                        width: 60.w,
+                        height: 60.w,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(30.r),
+                        ),
+                        child: Icon(
+                          Icons.fitness_center,
+                          color: Colors.white,
+                          size: 30.sp,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  'Ready to crush your fitness goals today?',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16.sp,
+                    color: Colors.white.withOpacity(0.9),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.2, end: 0);
+  }
+
+  Widget _buildVideosCarousel(MediaController mediaController) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Live Sessions & Videos',
+              style: GoogleFonts.poppins(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textColor,
+              ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text(
+                'View All',
+                style: GoogleFonts.poppins(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        SizedBox(
+          height: 200.h,
+          child: PageView.builder(
+            controller: _carouselController,
+            onPageChanged: (index) {
+              setState(() {
+                _currentCarouselIndex = index;
+              });
+            },
+            itemCount: mediaController.videos.length,
+            itemBuilder: (context, index) {
+              final video = mediaController.videos[index];
+              return _buildVideoCard(video, index);
+            },
+          ),
+        ),
+        SizedBox(height: 12.h),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            mediaController.videos.length,
+            (index) => Container(
+              margin: EdgeInsets.symmetric(horizontal: 4.w),
+              width: _currentCarouselIndex == index ? 20.w : 8.w,
+              height: 8.h,
+              decoration: BoxDecoration(
+                color: _currentCarouselIndex == index
+                    ? AppTheme.primaryColor
+                    : AppTheme.primaryColor.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ).animate().slideX(begin: 0.3, end: 0, delay: 200.ms);
+  }
+
+  Widget _buildVideoCard(VideoModel video, int index) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 8.w),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16.r),
+        child: Stack(
+          children: [
+            // Background Image
+            Container(
+              width: double.infinity,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: NetworkImage(video.thumbnailUrl),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            // Gradient Overlay
+            Container(
+              width: double.infinity,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withOpacity(0.7),
+                  ],
+                ),
+              ),
+            ),
+            // Content
+            Positioned(
+              bottom: 16.w,
+              left: 16.w,
+              right: 16.w,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (video.isLive)
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6.w,
+                                height: 6.h,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: 4.w),
+                              Text(
+                                'LIVE',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Spacer(),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Text(
+                          _formatDuration(video.duration),
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    video.title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 4.h),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 12.r,
+                        backgroundImage: NetworkImage(video.instructorImageUrl),
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          video.instructorName,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.sp,
+                            color: Colors.white.withOpacity(0.8),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.play_circle_filled,
+                        color: Colors.white,
+                        size: 24.sp,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().scale(delay: (index * 100).ms);
+  }
+
+  Widget _buildRecentSessions(MediaController mediaController) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Recent Sessions',
+              style: GoogleFonts.poppins(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textColor,
+              ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text(
+                'View All',
+                style: GoogleFonts.poppins(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        ...mediaController.recentSessions.map((session) => 
+          _buildSessionCard(session, mediaController.recentSessions.indexOf(session))
+        ),
+      ],
+    ).animate().slideY(begin: 0.3, end: 0, delay: 400.ms);
+  }
+
+  Widget _buildSessionCard(SessionModel session, int index) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50.w,
+            height: 50.w,
+            decoration: BoxDecoration(
+              color: _getSessionColor(session.status).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(25.r),
+            ),
+            child: Icon(
+              _getSessionIcon(session.type),
+              color: _getSessionColor(session.status),
+              size: 24.sp,
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  session.title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textColor,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  session.description,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.sp,
+                    color: AppTheme.textSecondary,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 8.h),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.access_time,
+                      size: 14.sp,
+                      color: AppTheme.textSecondary,
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      _formatDateTime(session.scheduledTime),
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.sp,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: _getSessionColor(session.status).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        session.status.toUpperCase(),
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.sp,
+                          color: _getSessionColor(session.status),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().slideX(begin: 0.3, end: 0, delay: (index * 100).ms);
+  }
+
+  Widget _buildMediaGallery(MediaController mediaController) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Media Gallery',
+              style: GoogleFonts.poppins(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textColor,
+              ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text(
+                'View All',
+                style: GoogleFonts.poppins(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        SizedBox(
+          height: 120.h,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: mediaController.recentGalleryItems.length,
+            itemBuilder: (context, index) {
+              final item = mediaController.recentGalleryItems[index];
+              return _buildGalleryItem(item, index);
+            },
+          ),
+        ),
+      ],
+    ).animate().slideY(begin: 0.3, end: 0, delay: 600.ms);
+  }
+
+  Widget _buildGalleryItem(MediaGalleryItem item, int index) {
+    return Container(
+      width: 150.w,
+      margin: EdgeInsets.only(right: 12.w),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: Stack(
+          children: [
+            Container(
+              width: double.infinity,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: NetworkImage(item.imageUrl),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withOpacity(0.7),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 8.w,
+              left: 8.w,
+              right: 8.w,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    item.type.toUpperCase(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 10.sp,
+                      color: Colors.white.withOpacity(0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().scale(delay: (index * 100).ms);
+  }
+
+  Widget _buildStatisticsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Your Statistics',
+          style: GoogleFonts.poppins(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.textColor,
+          ),
+        ),
+        SizedBox(height: 16.h),
+        Row(
+          children: [
+            Expanded(
+              child: _buildAnimatedStatCard(
+                'Workouts This Week',
+                '5',
+                FontAwesomeIcons.dumbbell,
+                AppTheme.primaryColor,
+                0,
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: _buildAnimatedStatCard(
+                'Diet Plans',
+                '2',
+                FontAwesomeIcons.appleWhole,
+                AppTheme.secondaryColor,
+                1,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        Row(
+          children: [
+            Expanded(
+              child: _buildAnimatedStatCard(
+                'Bookings',
+                '3',
+                FontAwesomeIcons.calendarCheck,
+                Colors.green,
+                2,
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: _buildAnimatedStatCard(
+                'Progress',
+                '85%',
+                FontAwesomeIcons.chartLine,
+                Colors.purple,
+                3,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ).animate().slideY(begin: 0.3, end: 0, delay: 800.ms);
+  }
+
+  Widget _buildAnimatedStatCard(String title, String value, IconData icon, Color color, int delay) {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
@@ -350,10 +908,74 @@ class DashboardHomePage extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).animate().scale(delay: (delay * 100).ms).then().shimmer(duration: 1000.ms);
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildQuickActions() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: GoogleFonts.poppins(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.textColor,
+          ),
+        ),
+        SizedBox(height: 16.h),
+        Row(
+          children: [
+            Expanded(
+              child: _buildAnimatedActionCard(
+                'Book Session',
+                FontAwesomeIcons.calendarPlus,
+                AppTheme.primaryColor,
+                () => Get.toNamed('/booking'),
+                0,
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: _buildAnimatedActionCard(
+                'View Diet Plans',
+                FontAwesomeIcons.appleWhole,
+                AppTheme.secondaryColor,
+                () => Get.toNamed('/diet'),
+                1,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        Row(
+          children: [
+            Expanded(
+              child: _buildAnimatedActionCard(
+                'Track Progress',
+                FontAwesomeIcons.chartLine,
+                Colors.purple,
+                () => Get.toNamed('/progress'),
+                2,
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: _buildAnimatedActionCard(
+                'My Profile',
+                FontAwesomeIcons.user,
+                Colors.orange,
+                () => Get.toNamed('/profile'),
+                3,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ).animate().slideY(begin: 0.3, end: 0, delay: 1000.ms);
+  }
+
+  Widget _buildAnimatedActionCard(String title, IconData icon, Color color, VoidCallback onTap, int delay) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -397,482 +1019,56 @@ class DashboardHomePage extends StatelessWidget {
           ],
         ),
       ),
-    );
-}
-                    child: _buildStatCard(
-                      'Workouts',
-                      '12',
-                      'This Week',
-                      FontAwesomeIcons.dumbbell,
-                      AppTheme.primaryColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Calories',
-                      '2,450',
-                      'Burned',
-                      FontAwesomeIcons.fire,
-                      AppTheme.accentColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Weight',
-                      '75.2',
-                      'kg',
-                      FontAwesomeIcons.weightScale,
-                      AppTheme.secondaryColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Streak',
-                      '7',
-                      'Days',
-                      FontAwesomeIcons.calendarCheck,
-                      AppTheme.infoColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Today's Schedule
-              Text(
-                "Today's Schedule",
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              // Schedule Cards
-              Consumer<BookingProvider>(
-                builder: (context, bookingProvider, child) {
-                  final todayBookings = bookingProvider.bookings
-                      .where((booking) => 
-                          booking.date.day == DateTime.now().day &&
-                          booking.date.month == DateTime.now().month)
-                      .toList();
-                  
-                  if (todayBookings.isEmpty) {
-                    return Container(
-                      padding: EdgeInsets.all(20.w),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 48.sp,
-                            color: Colors.grey[400],
-                          ),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No bookings today',
-                            style: GoogleFonts.poppins(
-                              fontSize: 16.sp,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                          SizedBox(height: 8.h),
-                          Text(
-                            'Book a session to get started',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14.sp,
-                              color: Colors.grey[500],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  
-                  return Column(
-                    children: todayBookings.map((booking) {
-                      return Container(
-                        margin: EdgeInsets.only(bottom: 12.h),
-                        padding: EdgeInsets.all(16.w),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 50.w,
-                              height: 50.w,
-                              decoration: BoxDecoration(
-                                color: _getBookingColor(booking.type).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                              child: Icon(
-                                _getBookingIcon(booking.type),
-                                color: _getBookingColor(booking.type),
-                                size: 24.sp,
-                              ),
-                            ),
-                            SizedBox(width: 16.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _getBookingTitle(booking.type),
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 16.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    '${booking.time} • ${booking.duration} min',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 14.sp,
-                                      color: AppTheme.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 6.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _getStatusColor(booking.status).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20.r),
-                              ),
-                              child: Text(
-                                booking.status.toUpperCase(),
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: _getStatusColor(booking.status),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  );
-                },
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Progress Chart
-              Text(
-                'Weekly Progress',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Container(
-                height: 200.h,
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: LineChart(
-                  LineChartData(
-                    gridData: FlGridData(show: false),
-                    titlesData: FlTitlesData(show: false),
-                    borderData: FlBorderData(show: false),
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: [
-                          const FlSpot(0, 3),
-                          const FlSpot(1, 4),
-                          const FlSpot(2, 2),
-                          const FlSpot(3, 5),
-                          const FlSpot(4, 3),
-                          const FlSpot(5, 4),
-                          const FlSpot(6, 6),
-                        ],
-                        isCurved: true,
-                        color: AppTheme.primaryColor,
-                        barWidth: 3,
-                        dotData: FlDotData(show: false),
-                        belowBarData: BarAreaData(
-                          show: true,
-                          color: AppTheme.primaryColor.withOpacity(0.1),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Quick Actions
-              Text(
-                'Quick Actions',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Book Session',
-                      FontAwesomeIcons.calendarPlus,
-                      AppTheme.primaryColor,
-                      () => Get.toNamed('/booking'),
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'View Diet',
-                      FontAwesomeIcons.appleWhole,
-                      AppTheme.secondaryColor,
-                      () => Get.toNamed('/diet'),
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Check In',
-                      FontAwesomeIcons.locationDot,
-                      AppTheme.accentColor,
-                      () => Get.toNamed('/attendance'),
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Progress',
-                      FontAwesomeIcons.chartLine,
-                      AppTheme.infoColor,
-                      () => Get.toNamed('/progress'),
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 30.h),
-            ],
-          ),
-        ),
-      ),
-    );
+    ).animate().scale(delay: (delay * 100).ms).then().shimmer(duration: 800.ms);
   }
 
-  Widget _buildStatCard(String title, String value, String subtitle, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: color, size: 24.sp),
-              Text(
-                value,
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          Text(
-            subtitle,
-            style: GoogleFonts.poppins(
-              fontSize: 12.sp,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16.r),
-        child: Container(
-          padding: EdgeInsets.all(20.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 50.w,
-                height: 50.w,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(25.r),
-                ),
-                child: Icon(icon, color: color, size: 24.sp),
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Color _getBookingColor(String type) {
-    switch (type) {
-      case 'massage':
-        return AppTheme.accentColor;
-      case 'swimming':
-        return AppTheme.infoColor;
-      case 'training':
-        return AppTheme.primaryColor;
-      case 'nutrition':
-        return AppTheme.secondaryColor;
+  Color _getSessionColor(String status) {
+    switch (status) {
+      case 'upcoming':
+        return Colors.blue;
+      case 'live':
+        return Colors.red;
+      case 'completed':
+        return Colors.green;
       default:
-        return AppTheme.primaryColor;
+        return Colors.grey;
     }
   }
 
-  IconData _getBookingIcon(String type) {
+  IconData _getSessionIcon(String type) {
     switch (type) {
-      case 'massage':
-        return FontAwesomeIcons.handSparkles;
-      case 'swimming':
-        return FontAwesomeIcons.personSwimming;
-      case 'training':
+      case 'workout':
         return FontAwesomeIcons.dumbbell;
       case 'nutrition':
         return FontAwesomeIcons.appleWhole;
+      case 'consultation':
+        return FontAwesomeIcons.userDoctor;
       default:
-        return FontAwesomeIcons.calendarCheck;
+        return FontAwesomeIcons.calendar;
     }
   }
 
-  String _getBookingTitle(String type) {
-    switch (type) {
-      case 'massage':
-        return 'Massage Session';
-      case 'swimming':
-        return 'Swimming Session';
-      case 'training':
-        return 'Personal Training';
-      case 'nutrition':
-        return 'Nutrition Consultation';
-      default:
-        return 'Session';
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    if (hours > 0) {
+      return '${hours}h ${minutes}m';
     }
+    return '${minutes}m';
   }
 
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'confirmed':
-        return AppTheme.successColor;
-      case 'pending':
-        return AppTheme.warningColor;
-      case 'cancelled':
-        return AppTheme.errorColor;
-      default:
-        return AppTheme.textSecondary;
+  String _formatDateTime(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = dateTime.difference(now);
+    
+    if (difference.isNegative) {
+      return 'Completed';
+    } else if (difference.inDays > 0) {
+      return '${difference.inDays}d ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${difference.inMinutes}m ago';
     }
   }
 }
-
