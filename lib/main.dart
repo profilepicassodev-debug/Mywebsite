@@ -8,10 +8,14 @@ import 'package:get/get.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'core/providers/app_providers.dart';
+import 'core/providers/auth_controller.dart';
 import 'features/splash/presentation/pages/splash_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize GetX controllers
+  Get.put(AuthController());
   
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(

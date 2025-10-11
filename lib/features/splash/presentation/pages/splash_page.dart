@@ -6,13 +6,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../auth/presentation/pages/login_page.dart';
-import '../../../dashboard/presentation/pages/member_dashboard_page.dart';
-import '../../../dashboard/presentation/pages/trainer_dashboard_page.dart';
-import '../../../dashboard/presentation/pages/nutritionist_dashboard_page.dart';
-import '../../../dashboard/presentation/pages/admin_dashboard_page.dart';
-import '../../../dashboard/presentation/pages/front_desk_dashboard_page.dart';
-import '../../../dashboard/presentation/pages/cafe_dashboard_page.dart';
+import '../../../auth/presentation/pages/role_selection_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -71,35 +65,8 @@ class _SplashPageState extends State<SplashPage>
   }
 
   void _navigateToNextScreen() {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
-    if (authProvider.isAuthenticated) {
-      // Navigate to appropriate dashboard based on user role
-      switch (authProvider.userRole) {
-        case 'member':
-          Get.offAllNamed('/member-dashboard');
-          break;
-        case 'trainer':
-          Get.offAllNamed('/trainer-dashboard');
-          break;
-        case 'nutritionist':
-          Get.offAllNamed('/nutritionist-dashboard');
-          break;
-        case 'admin':
-          Get.offAllNamed('/admin-dashboard');
-          break;
-        case 'front_desk':
-          Get.offAllNamed('/front-desk-dashboard');
-          break;
-        case 'cafe':
-          Get.offAllNamed('/cafe-dashboard');
-          break;
-        default:
-          Get.offAllNamed('/login');
-      }
-    } else {
-      Get.offAllNamed('/login');
-    }
+    // Navigate to role selection page
+    Get.offAllNamed('/role-selection');
   }
 
   @override

@@ -12,6 +12,7 @@ import '../../../../core/providers/booking_provider.dart';
 import '../../../../core/providers/diet_provider.dart';
 import '../../../../core/providers/attendance_provider.dart';
 import '../../../../core/providers/notification_provider.dart';
+import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../diet/presentation/pages/diet_page.dart';
@@ -122,103 +123,282 @@ class DashboardHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        title: Text(
+          'My Dashboard',
+          style: GoogleFonts.poppins(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          IconButton(
+            onPressed: () => authController.logout(),
+            icon: Icon(Icons.logout, size: 24.sp),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // Welcome Card
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(20.w),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.accentGradient,
+                  borderRadius: BorderRadius.circular(16.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.accentColor.withOpacity(0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome back, ${authController.currentUserName}!',
+                      style: GoogleFonts.poppins(
+                        fontSize: 24.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Track your fitness journey and achieve your goals',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16.sp,
+                        color: Colors.white.withOpacity(0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              // Member Stats
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Welcome back!',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16.sp,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      SizedBox(height: 4.h),
-                      Consumer<UserProvider>(
-                        builder: (context, userProvider, child) {
-                          return Text(
-                            userProvider.currentUser?.name ?? 'Member',
-                            style: GoogleFonts.poppins(
-                              fontSize: 24.sp,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                  Expanded(
+                    child: _buildStatCard(
+                      'Workouts This Week',
+                      '5',
+                      FontAwesomeIcons.dumbbell,
+                      AppTheme.primaryColor,
+                    ),
                   ),
-                  Consumer<NotificationProvider>(
-                    builder: (context, notificationProvider, child) {
-                      return Stack(
-                        children: [
-                          Container(
-                            width: 50.w,
-                            height: 50.w,
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor,
-                              borderRadius: BorderRadius.circular(25.r),
-                            ),
-                            child: IconButton(
-                              onPressed: () => Get.to(() => const NotificationCenterPage()),
-                              icon: Icon(
-                                Icons.notifications_outlined,
-                                color: Colors.white,
-                                size: 24.sp,
-                              ),
-                            ),
-                          ),
-                          if (notificationProvider.unreadCount > 0)
-                            Positioned(
-                              right: 0,
-                              top: 0,
-                              child: Container(
-                                padding: EdgeInsets.all(4.w),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.errorColor,
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                                constraints: BoxConstraints(
-                                  minWidth: 20.w,
-                                  minHeight: 20.w,
-                                ),
-                                child: Text(
-                                  notificationProvider.unreadCount > 99 
-                                      ? '99+' 
-                                      : notificationProvider.unreadCount.toString(),
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildStatCard(
+                      'Diet Plans',
+                      '2',
+                      FontAwesomeIcons.appleWhole,
+                      AppTheme.secondaryColor,
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 16.h),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      'Bookings',
+                      '3',
+                      FontAwesomeIcons.calendarCheck,
+                      Colors.green,
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildStatCard(
+                      'Progress',
+                      '85%',
+                      FontAwesomeIcons.chartLine,
+                      Colors.purple,
+                    ),
                   ),
                 ],
               ),
               
               SizedBox(height: 30.h),
               
-              // Quick Stats
+              // Quick Actions
+              Text(
+                'Quick Actions',
+                style: GoogleFonts.poppins(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textColor,
+                ),
+              ),
+              
+              SizedBox(height: 16.h),
+              
               Row(
                 children: [
                   Expanded(
+                    child: _buildActionCard(
+                      'Book Session',
+                      FontAwesomeIcons.calendarPlus,
+                      AppTheme.primaryColor,
+                      () => Get.toNamed('/booking'),
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildActionCard(
+                      'View Diet Plans',
+                      FontAwesomeIcons.appleWhole,
+                      AppTheme.secondaryColor,
+                      () => Get.toNamed('/diet'),
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 16.h),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildActionCard(
+                      'Track Progress',
+                      FontAwesomeIcons.chartLine,
+                      Colors.purple,
+                      () => Get.toNamed('/progress'),
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildActionCard(
+                      'My Profile',
+                      FontAwesomeIcons.user,
+                      Colors.orange,
+                      () => Get.toNamed('/profile'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 50.w,
+            height: 50.w,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(25.r),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 24.sp,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            value,
+            style: GoogleFonts.poppins(
+              fontSize: 24.sp,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textColor,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 12.sp,
+              color: AppTheme.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 50.w,
+              height: 50.w,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(25.r),
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 24.sp,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.textColor,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+}
                     child: _buildStatCard(
                       'Workouts',
                       '12',

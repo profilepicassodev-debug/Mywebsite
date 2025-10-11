@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/providers/auth_controller.dart';
+import '../../../../core/models/user_role.dart';
 
 class DietPage extends StatelessWidget {
   const DietPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    final canEditDietPlans = authController.hasPermission('edit_all_diet_plans') || 
+                           authController.hasPermission('create_diet_plans');
+    
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -23,10 +30,11 @@ class DietPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.add_outlined, size: 24.sp),
-          ),
+          if (canEditDietPlans)
+            IconButton(
+              onPressed: () => _showCreateDietPlanDialog(context),
+              icon: Icon(Icons.add_outlined, size: 24.sp),
+            ),
         ],
       ),
       body: SafeArea(
@@ -35,16 +43,44 @@ class DietPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Current Diet Plan
-              Text(
-                'Current Diet Plan',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+              // Role-based header
+              if (authController.currentUserRole == UserRole.member) ...[
+                Text(
+                  'Your Diet Plans',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
-              ),
-              SizedBox(height: 16.h),
+                SizedBox(height: 8.h),
+                Text(
+                  'View your assigned nutrition plans',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14.sp,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  'Diet Plan Management',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Manage member nutrition plans',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14.sp,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+              
+              SizedBox(height: 24.h),
               
               Container(
                 padding: EdgeInsets.all(20.w),
@@ -311,4 +347,60 @@ class DietPage extends StatelessWidget {
       ),
     );
   }
-}
+
+  void _showCreateDietPlanDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Create New Diet Plan',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: InputDecoration(
+                labelText: 'Plan Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            TextField(
+              decoration: InputDecoration(
+                labelText: 'Member Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            TextField(
+              decoration: InputDecoration(
+                labelText: 'Duration (days)',
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Get.snackbar(
+                'Success',
+                'Diet plan created successfully!',
+                snackPosition: SnackPosition.TOP,
+                backgroundColor: Colors.green,
+                colorText: Colors.white,
+              );
+            },
+            child: Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }

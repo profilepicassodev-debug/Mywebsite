@@ -1,34 +1,29 @@
+import 'package:flutter/material.dart';
+import 'user_role.dart';
+
 class UserModel {
   final String id;
   final String name;
   final String email;
   final String phone;
-  final String role;
-  final String membershipType;
-  final DateTime joinDate;
-  final String profileImage;
+  final UserRole role;
+  final String? profileImageUrl;
+  final DateTime createdAt;
+  final DateTime? lastLogin;
   final bool isActive;
-  final String? whatsappNumber;
-  final String? assignedTrainerId;
-  final String? assignedNutritionistId;
-  final Map<String, dynamic>? medicalDetails;
-  final Map<String, dynamic>? preferences;
+  final Map<String, dynamic>? additionalData;
 
-  UserModel({
+  const UserModel({
     required this.id,
     required this.name,
     required this.email,
     required this.phone,
     required this.role,
-    required this.membershipType,
-    required this.joinDate,
-    required this.profileImage,
-    required this.isActive,
-    this.whatsappNumber,
-    this.assignedTrainerId,
-    this.assignedNutritionistId,
-    this.medicalDetails,
-    this.preferences,
+    this.profileImageUrl,
+    required this.createdAt,
+    this.lastLogin,
+    this.isActive = true,
+    this.additionalData,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -37,16 +32,15 @@ class UserModel {
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       phone: json['phone'] ?? '',
-      role: json['role'] ?? '',
-      membershipType: json['membershipType'] ?? '',
-      joinDate: DateTime.parse(json['joinDate'] ?? DateTime.now().toIso8601String()),
-      profileImage: json['profileImage'] ?? '',
+      role: UserRole.values.firstWhere(
+        (role) => role.name == json['role'],
+        orElse: () => UserRole.member,
+      ),
+      profileImageUrl: json['profileImageUrl'],
+      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
+      lastLogin: json['lastLogin'] != null ? DateTime.parse(json['lastLogin']) : null,
       isActive: json['isActive'] ?? true,
-      whatsappNumber: json['whatsappNumber'],
-      assignedTrainerId: json['assignedTrainerId'],
-      assignedNutritionistId: json['assignedNutritionistId'],
-      medicalDetails: json['medicalDetails'],
-      preferences: json['preferences'],
+      additionalData: json['additionalData'],
     );
   }
 
@@ -56,16 +50,12 @@ class UserModel {
       'name': name,
       'email': email,
       'phone': phone,
-      'role': role,
-      'membershipType': membershipType,
-      'joinDate': joinDate.toIso8601String(),
-      'profileImage': profileImage,
+      'role': role.name,
+      'profileImageUrl': profileImageUrl,
+      'createdAt': createdAt.toIso8601String(),
+      'lastLogin': lastLogin?.toIso8601String(),
       'isActive': isActive,
-      'whatsappNumber': whatsappNumber,
-      'assignedTrainerId': assignedTrainerId,
-      'assignedNutritionistId': assignedNutritionistId,
-      'medicalDetails': medicalDetails,
-      'preferences': preferences,
+      'additionalData': additionalData,
     };
   }
 
@@ -74,16 +64,12 @@ class UserModel {
     String? name,
     String? email,
     String? phone,
-    String? role,
-    String? membershipType,
-    DateTime? joinDate,
-    String? profileImage,
+    UserRole? role,
+    String? profileImageUrl,
+    DateTime? createdAt,
+    DateTime? lastLogin,
     bool? isActive,
-    String? whatsappNumber,
-    String? assignedTrainerId,
-    String? assignedNutritionistId,
-    Map<String, dynamic>? medicalDetails,
-    Map<String, dynamic>? preferences,
+    Map<String, dynamic>? additionalData,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -91,29 +77,51 @@ class UserModel {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       role: role ?? this.role,
-      membershipType: membershipType ?? this.membershipType,
-      joinDate: joinDate ?? this.joinDate,
-      profileImage: profileImage ?? this.profileImage,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      createdAt: createdAt ?? this.createdAt,
+      lastLogin: lastLogin ?? this.lastLogin,
       isActive: isActive ?? this.isActive,
-      whatsappNumber: whatsappNumber ?? this.whatsappNumber,
-      assignedTrainerId: assignedTrainerId ?? this.assignedTrainerId,
-      assignedNutritionistId: assignedNutritionistId ?? this.assignedNutritionistId,
-      medicalDetails: medicalDetails ?? this.medicalDetails,
-      preferences: preferences ?? this.preferences,
+      additionalData: additionalData ?? this.additionalData,
     );
   }
 
-  @override
-  String toString() {
-    return 'UserModel(id: $id, name: $name, email: $email, role: $role)';
+  bool hasPermission(String permission) {
+    return role.hasPermission(permission);
   }
 
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is UserModel && other.id == id;
+  bool canAccessMember(String memberId) {
+    switch (role) {
+      case UserRole.admin:
+        return true; // Admin can access all members
+      case UserRole.trainer:
+      case UserRole.nutritionist:
+        // In a real app, you'd check if this member is assigned to this trainer/nutritionist
+        // For now, we'll allow access to all members
+        return true;
+      case UserRole.member:
+        return id == memberId; // Members can only access their own data
+    }
   }
 
-  @override
-  int get hashCode => id.hashCode;
+  bool canEditDietPlan(String planId) {
+    switch (role) {
+      case UserRole.admin:
+      case UserRole.nutritionist:
+        return true;
+      case UserRole.trainer:
+      case UserRole.member:
+        return false;
+    }
+  }
+
+  bool canViewStatistics() {
+    switch (role) {
+      case UserRole.admin:
+      case UserRole.trainer:
+      case UserRole.nutritionist:
+        return true;
+      case UserRole.member:
+        return true; // Members can view their own statistics
+    }
+  }
 }

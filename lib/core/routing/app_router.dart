@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../models/user_role.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
@@ -36,6 +37,59 @@ import '../../features/membership_freeze/presentation/pages/membership_freeze_fo
 import '../../features/membership_freeze/presentation/pages/membership_freeze_details_page.dart';
 
 class AppRouter {
+  // Get initial route based on user role
+  static String getInitialRoute(UserRole role) {
+    switch (role) {
+      case UserRole.admin:
+        return '/admin-dashboard';
+      case UserRole.trainer:
+        return '/trainer-dashboard';
+      case UserRole.nutritionist:
+        return '/nutritionist-dashboard';
+      case UserRole.member:
+        return '/member-dashboard';
+    }
+  }
+
+  // Check if user has permission to access a route
+  static bool canAccessRoute(String routeName, UserRole role) {
+    switch (routeName) {
+      // Admin only routes
+      case '/admin-dashboard':
+      case '/members':
+      case '/enquiry-management':
+      case '/referral-management':
+      case '/membership-freeze':
+        return role == UserRole.admin;
+      
+      // Trainer routes
+      case '/trainer-dashboard':
+      case '/attendance':
+      case '/attendance-follow-up':
+        return role == UserRole.trainer || role == UserRole.admin;
+      
+      // Nutritionist routes
+      case '/nutritionist-dashboard':
+      case '/diet':
+        return role == UserRole.nutritionist || role == UserRole.admin;
+      
+      // Member routes
+      case '/member-dashboard':
+      case '/profile':
+      case '/booking':
+      case '/progress':
+        return role == UserRole.member || role == UserRole.admin;
+      
+      // Common routes
+      case '/settings':
+      case '/notification-center':
+        return true; // All roles can access
+      
+      default:
+        return true; // Allow access to other routes
+    }
+  }
+
   static final List<GetPage> routes = [
     // Splash
     GetPage(

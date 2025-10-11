@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/providers/auth_controller.dart';
 import '../../../members/presentation/pages/members_page.dart';
 import '../../../diet/presentation/pages/diet_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -92,6 +94,9 @@ class NutritionistHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    final assignedMembers = authController.getAssignedMembers();
+    
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -106,8 +111,8 @@ class NutritionistHomePage extends StatelessWidget {
         elevation: 0,
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.notifications_outlined, size: 24.sp),
+            onPressed: () => authController.logout(),
+            icon: Icon(Icons.logout, size: 24.sp),
           ),
         ],
       ),
@@ -136,7 +141,7 @@ class NutritionistHomePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Welcome back, Dr. Emily!',
+                      'Welcome back, ${authController.currentUserName}!',
                       style: GoogleFonts.poppins(
                         fontSize: 24.sp,
                         fontWeight: FontWeight.bold,
@@ -162,8 +167,8 @@ class NutritionistHomePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildStatCard(
-                      'Active Clients',
-                      '8',
+                      'Assigned Members',
+                      '${assignedMembers.length}',
                       FontAwesomeIcons.peopleGroup,
                       AppTheme.accentColor,
                     ),
@@ -171,8 +176,8 @@ class NutritionistHomePage extends StatelessWidget {
                   SizedBox(width: 16.w),
                   Expanded(
                     child: _buildStatCard(
-                      'Diet Plans',
-                      '24',
+                      'Active Diet Plans',
+                      '12',
                       FontAwesomeIcons.appleWhole,
                       AppTheme.secondaryColor,
                     ),
@@ -186,19 +191,19 @@ class NutritionistHomePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildStatCard(
-                      'Consultations',
-                      '12',
-                      FontAwesomeIcons.comments,
-                      AppTheme.primaryColor,
+                      'Pending Reviews',
+                      '5',
+                      FontAwesomeIcons.clipboardCheck,
+                      Colors.orange,
                     ),
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
                     child: _buildStatCard(
-                      'Success Rate',
-                      '95%',
-                      FontAwesomeIcons.trophy,
-                      AppTheme.successColor,
+                      'This Month',
+                      '28',
+                      FontAwesomeIcons.calendarDays,
+                      Colors.green,
                     ),
                   ),
                 ],
@@ -206,75 +211,238 @@ class NutritionistHomePage extends StatelessWidget {
               
               SizedBox(height: 30.h),
               
-              // Recent Diet Plans
+              // Quick Actions
               Text(
-                'Recent Diet Plans',
+                'Quick Actions',
                 style: GoogleFonts.poppins(
                   fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textColor,
                 ),
               ),
               
               SizedBox(height: 16.h),
               
-              // Diet Plans List
-              ...List.generate(3, (index) {
-                return Container(
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildActionCard(
+                      'View Members',
+                      FontAwesomeIcons.users,
+                      AppTheme.primaryColor,
+                      () => Get.toNamed('/members'),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 50.w,
-                        height: 50.w,
-                        decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(25.r),
-                        ),
-                        child: Icon(
-                          FontAwesomeIcons.appleWhole,
-                          color: AppTheme.accentColor,
-                          size: 24.sp,
-                        ),
-                      ),
-                      SizedBox(width: 16.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Weight Loss Diet Plan',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              'John Doe • Created 2 days ago',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14.sp,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildActionCard(
+                      'Diet Plans',
+                      FontAwesomeIcons.appleWhole,
+                      AppTheme.secondaryColor,
+                      () => Get.toNamed('/diet'),
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 16.h),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildActionCard(
+                      'Member Stats',
+                      FontAwesomeIcons.chartLine,
+                      Colors.purple,
+                      () => _showMemberStatistics(context, assignedMembers),
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: _buildActionCard(
+                      'Create Plan',
+                      FontAwesomeIcons.plus,
+                      Colors.green,
+                      () => Get.toNamed('/diet'),
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 30.h),
+              
+              // Recent Activity
+              Text(
+                'Recent Member Activity',
+                style: GoogleFonts.poppins(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textColor,
+                ),
+              ),
+              
+              SizedBox(height: 16.h),
+              
+              // Member List
+              ...assignedMembers.take(3).map((member) => _buildMemberCard(member)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 50.w,
+              height: 50.w,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(25.r),
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 24.sp,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.textColor,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMemberCard(dynamic member) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 25.r,
+            backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+            child: Text(
+              member.name.substring(0, 1).toUpperCase(),
+              style: GoogleFonts.poppins(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.name,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textColor,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Last consultation: 2 days ago',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.sp,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.arrow_forward_ios,
+            size: 16.sp,
+            color: AppTheme.textSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMemberStatistics(BuildContext context, List<dynamic> members) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Member Statistics',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Total Assigned Members: ${members.length}',
+              style: GoogleFonts.poppins(),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Active Diet Plans: 12',
+              style: GoogleFonts.poppins(),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Pending Reviews: 5',
+              style: GoogleFonts.poppins(),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Success Rate: 95%',
+              style: GoogleFonts.poppins(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Close'),
+          ),
+        ],
+      ),
+    );
+}
                           horizontal: 12.w,
                           vertical: 6.h,
                         ),
