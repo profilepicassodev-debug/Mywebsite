@@ -132,7 +132,7 @@ class CardShimmerWidget extends StatelessWidget {
 
 class ListShimmerWidget extends StatelessWidget {
   final int itemCount;
-  final Widget Function(int index)? itemBuilder;
+  final Widget Function(BuildContext context, int index)? itemBuilder;
 
   const ListShimmerWidget({
     super.key,

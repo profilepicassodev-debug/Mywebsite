@@ -249,7 +249,7 @@ Don't miss out on this amazing deal! 💪
   /// Check if WhatsApp is installed
   static Future<bool> isWhatsAppInstalled() async {
     try {
-      final Uri uri = Uri.parse('$_whatsappUrl1234567890');
+      final Uri uri = Uri.parse('$_whatsappUrl');
       return await canLaunchUrl(uri);
     } catch (e) {
       return false;
