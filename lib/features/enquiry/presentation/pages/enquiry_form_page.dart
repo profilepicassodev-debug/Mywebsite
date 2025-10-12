@@ -244,7 +244,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedEnquiryType,
+                  value: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -260,7 +260,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Swimming',
                     'General Information',
                   ].map((type) => DropdownMenuItem(
-                    initialValue: type,
+                    value: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {
@@ -299,7 +299,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Source Field
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedSource,
+                  value: _selectedSource,
                   decoration: InputDecoration(
                     labelText: 'Source',
                     prefixIcon: Icon(FontAwesomeIcons.globe),
@@ -315,7 +315,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Advertisement',
                     'Other',
                   ].map((source) => DropdownMenuItem(
-                    initialValue: source,
+                    value: source,
                     child: Text(source),
                   )).toList(),
                   onChanged: (value) {

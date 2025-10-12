@@ -46,7 +46,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                 onSelected: _handleMenuAction,
                 itemBuilder: (context) => [
                   PopupMenuItem(
-                    initialValue: 'mark_all_read',
+                    value: 'mark_all_read',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.check, size: 16.sp),
@@ -56,7 +56,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                     ),
                   ),
                   PopupMenuItem(
-                    initialValue: 'clear_read',
+                    value: 'clear_read',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.trash, size: 16.sp),
@@ -66,7 +66,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                     ),
                   ),
                   PopupMenuItem(
-                    initialValue: 'clear_all',
+                    value: 'clear_all',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.trashCan, size: 16.sp, color: AppTheme.errorColor),
@@ -156,11 +156,11 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                   child: Row(
                     children: [
                       Switch(
-                        initialValue: notificationProvider.unreadOnly,
+                        value: notificationProvider.unreadOnly,
                         onChanged: (value) {
                           notificationProvider.setUnreadOnly(value);
                         },
-                        activeColor: AppTheme.primaryColor,
+                        activeThumbColor: AppTheme.primaryColor,
                       ),
                       SizedBox(width: 8.w),
                       Text(

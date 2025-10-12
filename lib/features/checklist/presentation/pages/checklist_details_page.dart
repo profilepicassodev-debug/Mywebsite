@@ -60,7 +60,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
               PopupMenuItem(
-                initialValue: 'complete',
+                value: 'complete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -70,7 +70,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                initialValue: 'reset',
+                value: 'reset',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.undo, size: 16.sp),
@@ -80,7 +80,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                initialValue: 'delete',
+                value: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),
@@ -243,7 +243,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                     ),
                     SizedBox(height: 12.h),
                     LinearProgressIndicator(
-                      initialValue: progress,
+                      value: progress,
                       backgroundColor: Colors.grey[200],
                       valueColor: AlwaysStoppedAnimation<Color>(
                         checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor,

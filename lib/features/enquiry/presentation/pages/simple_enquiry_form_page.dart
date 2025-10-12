@@ -184,7 +184,7 @@ class _SimpleEnquiryFormPageState extends State<SimpleEnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedEnquiryType,
+                  value: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -200,7 +200,7 @@ class _SimpleEnquiryFormPageState extends State<SimpleEnquiryFormPage> {
                     'Swimming',
                     'General Information',
                   ].map((type) => DropdownMenuItem(
-                    initialValue: type,
+                    value: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {

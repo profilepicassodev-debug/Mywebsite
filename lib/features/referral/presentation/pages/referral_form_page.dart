@@ -306,7 +306,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Referral Type
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedReferralType,
+                  value: _selectedReferralType,
                   decoration: InputDecoration(
                     labelText: 'Referral Type',
                     prefixIcon: Icon(FontAwesomeIcons.tag),
@@ -322,7 +322,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'Swimming',
                     'Other',
                   ].map((type) => DropdownMenuItem(
-                    initialValue: type,
+                    value: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {
@@ -336,7 +336,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedStatus,
+                  value: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.checkCircle),
@@ -352,7 +352,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'not_interested',
                     'expired',
                   ].map((status) => DropdownMenuItem(
-                    initialValue: status,
+                    value: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
                   onChanged: (value) {

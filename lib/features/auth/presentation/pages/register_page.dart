@@ -319,7 +319,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         Row(
                           children: [
                             Checkbox(
-                              initialValue: _agreeToTerms,
+                              value: _agreeToTerms,
                               onChanged: (value) {
                                 setState(() {
                                   _agreeToTerms = value ?? false;

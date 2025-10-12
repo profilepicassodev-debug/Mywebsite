@@ -192,7 +192,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Reason
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedReason,
+                  value: _selectedReason,
                   decoration: InputDecoration(
                     labelText: 'Reason',
                     prefixIcon: Icon(FontAwesomeIcons.exclamationTriangle),
@@ -208,7 +208,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'Work',
                     'Other',
                   ].map((reason) => DropdownMenuItem(
-                    initialValue: reason,
+                    value: reason,
                     child: Text(reason),
                   )).toList(),
                   onChanged: (value) {
@@ -222,7 +222,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedStatus,
+                  value: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.checkCircle),
@@ -237,7 +237,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'active',
                     'expired',
                   ].map((status) => DropdownMenuItem(
-                    initialValue: status,
+                    value: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
                   onChanged: (value) {

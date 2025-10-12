@@ -325,7 +325,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
               children: [
                 Expanded(
                   child: LinearProgressIndicator(
-                    initialValue: progress,
+                    value: progress,
                     backgroundColor: Colors.grey[200],
                     valueColor: AlwaysStoppedAnimation<Color>(
                       checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor,

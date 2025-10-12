@@ -62,7 +62,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
             itemBuilder: (context) => [
               if (referral.status == 'pending') ...[
                 PopupMenuItem(
-                  initialValue: 'mark_successful',
+                  value: 'mark_successful',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -72,7 +72,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                   ),
                 ),
                 PopupMenuItem(
-                  initialValue: 'mark_failed',
+                  value: 'mark_failed',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
@@ -83,7 +83,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                 ),
               ],
               PopupMenuItem(
-                initialValue: 'assign_reward',
+                value: 'assign_reward',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.gift, size: 16.sp),
@@ -93,7 +93,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                initialValue: 'delete',
+                value: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),

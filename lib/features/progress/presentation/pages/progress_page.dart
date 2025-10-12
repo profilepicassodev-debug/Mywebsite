@@ -287,7 +287,7 @@ class ProgressPage extends StatelessWidget {
                       ),
                       SizedBox(height: 12.h),
                       LinearProgressIndicator(
-                        initialValue: progress[index],
+                        value: progress[index],
                         backgroundColor: colors[index].withValues(alpha: 0.2),
                         valueColor: AlwaysStoppedAnimation<Color>(colors[index]),
                         minHeight: 6.h,
