@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -148,7 +149,7 @@ class _SettingsPageState extends State<SettingsPage>
                 Icons.language,
                 AppTheme.secondaryColor,
                 _selectedLanguage,
-                _languages.map((lang) => lang['name']).toList(),
+                _languages.map((lang) => lang['name'] as String).toList(),
                 (value) => setState(() => _selectedLanguage = value),
               ),
               _buildDropdownOption(
@@ -156,7 +157,7 @@ class _SettingsPageState extends State<SettingsPage>
                 Icons.palette,
                 AppTheme.accentColor,
                 _selectedTheme,
-                _themes.map((theme) => theme['name']).toList(),
+                _themes.map((theme) => theme['name'] as String).toList(),
                 (value) => setState(() => _selectedTheme = value),
               ),
               
@@ -327,7 +328,7 @@ class _SettingsPageState extends State<SettingsPage>
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    user?.role.displayName ?? 'Unknown Role',
+                    user?.role?.displayName ?? 'Unknown Role',
                     style: GoogleFonts.poppins(
                       fontSize: 12.sp,
                       color: Colors.white,
@@ -348,7 +349,7 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ],
       ),
-    ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.3);
+    ).animate().fadeIn(duration: const Duration(milliseconds: 600)).slideY(begin: -0.3);
   }
 
   Widget _buildSectionHeader(String title, {bool isDanger = false}) {
@@ -359,7 +360,7 @@ class _SettingsPageState extends State<SettingsPage>
         fontWeight: FontWeight.bold,
         color: isDanger ? AppTheme.errorColor : AppTheme.textPrimary,
       ),
-    ).animate().fadeIn(duration: 800.ms).slideX(begin: -0.3);
+    ).animate().fadeIn(duration: const Duration(milliseconds: 800)).slideX(begin: -0.3);
   }
 
   Widget _buildSettingsOption(String title, IconData icon, Color color, VoidCallback onTap) {
@@ -415,7 +416,7 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ),
       ),
-    ).animate().fadeIn(duration: 1000.ms).slideX(begin: 0.3);
+    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
   }
 
   Widget _buildToggleOption(String title, IconData icon, Color color, bool value, Function(bool) onChanged) {
@@ -457,14 +458,14 @@ class _SettingsPageState extends State<SettingsPage>
               ),
             ),
             Switch(
-              value: value,
+              initialValue: value,
               onChanged: onChanged,
-              activeColor: AppTheme.primaryColor,
+              activeThumbColor: AppTheme.primaryColor,
             ),
           ],
         ),
       ),
-    ).animate().fadeIn(duration: 1000.ms).slideX(begin: 0.3);
+    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
   }
 
   Widget _buildDropdownOption(String title, IconData icon, Color color, String value, List<String> options, Function(String) onChanged) {
@@ -506,17 +507,17 @@ class _SettingsPageState extends State<SettingsPage>
               ),
             ),
             DropdownButton<String>(
-              value: value,
+              initialValue: value,
               onChanged: (newValue) => onChanged(newValue!),
               items: options.map((option) => DropdownMenuItem(
-                value: option,
+                initialValue: option,
                 child: Text(option),
               )).toList(),
             ),
           ],
         ),
       ),
-    ).animate().fadeIn(duration: 1000.ms).slideX(begin: 0.3);
+    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
   }
 
   // Dialog methods

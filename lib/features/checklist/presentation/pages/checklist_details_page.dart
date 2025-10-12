@@ -60,7 +60,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
               PopupMenuItem(
-                value: 'complete',
+                initialValue: 'complete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -70,7 +70,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'reset',
+                initialValue: 'reset',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.undo, size: 16.sp),
@@ -80,7 +80,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'delete',
+                initialValue: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),
@@ -110,7 +110,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: (checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor).withOpacity(0.3),
+                      color: (checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor).withValues(alpha: 0.3),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -125,7 +125,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -154,7 +154,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                                 'ID: ${checklist.membershipId ?? 'N/A'}',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16.sp,
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: Colors.white.withValues(alpha: 0.9),
                                 ),
                               ),
                             ],
@@ -166,7 +166,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                             vertical: 6.h,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
@@ -185,7 +185,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                       'Premium Membership Checklist',
                       style: GoogleFonts.poppins(
                         fontSize: 14.sp,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -212,7 +212,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -243,7 +243,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                     ),
                     SizedBox(height: 12.h),
                     LinearProgressIndicator(
-                      value: progress,
+                      initialValue: progress,
                       backgroundColor: Colors.grey[200],
                       valueColor: AlwaysStoppedAnimation<Color>(
                         checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor,
@@ -283,7 +283,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                     borderRadius: BorderRadius.circular(12.r),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -411,7 +411,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                   borderRadius: BorderRadius.circular(12.r),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),

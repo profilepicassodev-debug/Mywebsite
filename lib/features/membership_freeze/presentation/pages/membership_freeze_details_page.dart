@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/providers/membership_freeze_provider.dart';
@@ -59,7 +58,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
               onSelected: _handleMenuAction,
               itemBuilder: (context) => [
                 PopupMenuItem(
-                  value: 'approve',
+                  initialValue: 'approve',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -69,7 +68,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                   ),
                 ),
                 PopupMenuItem(
-                  value: 'reject',
+                  initialValue: 'reject',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
@@ -98,7 +97,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: _getStatusColor(freezeRequest.status).withOpacity(0.3),
+                      color: _getStatusColor(freezeRequest.status).withValues(alpha: 0.3),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -113,7 +112,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -140,7 +139,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                                 'ID: ${freezeRequest.membershipId}',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16.sp,
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: Colors.white.withValues(alpha: 0.9),
                                 ),
                               ),
                             ],
@@ -152,7 +151,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                             vertical: 6.h,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
@@ -171,7 +170,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                       freezeRequest.reason,
                       style: GoogleFonts.poppins(
                         fontSize: 14.sp,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -221,7 +220,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     borderRadius: BorderRadius.circular(12.r),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -373,7 +372,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),

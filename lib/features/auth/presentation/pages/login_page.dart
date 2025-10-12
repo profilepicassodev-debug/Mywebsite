@@ -130,7 +130,7 @@ class _LoginPageState extends State<LoginPage>
                             width: 80,
                             height: 80,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(40),
                             ),
                             child: Icon(
@@ -180,7 +180,7 @@ class _LoginPageState extends State<LoginPage>
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
@@ -310,10 +310,10 @@ class _LoginPageState extends State<LoginPage>
                                 Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.secondaryColor.withOpacity(0.1),
+                                    color: AppTheme.secondaryColor.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppTheme.secondaryColor.withOpacity(0.3),
+                                      color: AppTheme.secondaryColor.withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Column(

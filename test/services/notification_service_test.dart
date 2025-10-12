@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thexl_gym/core/services/notification_service.dart';
 
@@ -37,7 +38,7 @@ void main() {
       const id = 3;
       const title = 'Recurring Notification';
       const body = 'This is a recurring notification';
-      const time = TimeOfDay(hour: 9, minute: 0);
+      final time = const TimeOfDay(hour: 9, minute: 0);
       const daysOfWeek = [1, 2, 3, 4, 5]; // Monday to Friday
       
       // Test recurring notification parameters

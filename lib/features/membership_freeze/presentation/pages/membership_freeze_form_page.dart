@@ -82,7 +82,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -114,7 +114,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                         'Request membership freeze for members',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -192,7 +192,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Reason
                 DropdownButtonFormField<String>(
-                  value: _selectedReason,
+                  initialValue: _selectedReason,
                   decoration: InputDecoration(
                     labelText: 'Reason',
                     prefixIcon: Icon(FontAwesomeIcons.exclamationTriangle),
@@ -208,7 +208,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'Work',
                     'Other',
                   ].map((reason) => DropdownMenuItem(
-                    value: reason,
+                    initialValue: reason,
                     child: Text(reason),
                   )).toList(),
                   onChanged: (value) {
@@ -222,7 +222,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.checkCircle),
@@ -237,7 +237,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'active',
                     'expired',
                   ].map((status) => DropdownMenuItem(
-                    value: status,
+                    initialValue: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
                   onChanged: (value) {

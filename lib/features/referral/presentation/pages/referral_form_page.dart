@@ -86,7 +86,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -118,7 +118,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                         'Record member referrals and track rewards',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -306,7 +306,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Referral Type
                 DropdownButtonFormField<String>(
-                  value: _selectedReferralType,
+                  initialValue: _selectedReferralType,
                   decoration: InputDecoration(
                     labelText: 'Referral Type',
                     prefixIcon: Icon(FontAwesomeIcons.tag),
@@ -322,7 +322,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'Swimming',
                     'Other',
                   ].map((type) => DropdownMenuItem(
-                    value: type,
+                    initialValue: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {
@@ -336,7 +336,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.checkCircle),
@@ -352,7 +352,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'not_interested',
                     'expired',
                   ].map((status) => DropdownMenuItem(
-                    value: status,
+                    initialValue: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
                   onChanged: (value) {

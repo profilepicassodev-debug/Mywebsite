@@ -60,7 +60,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
               PopupMenuItem(
-                value: 'assign',
+                initialValue: 'assign',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.userTie, size: 16.sp),
@@ -70,7 +70,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'status',
+                initialValue: 'status',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.flag, size: 16.sp),
@@ -80,7 +80,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'whatsapp',
+                initialValue: 'whatsapp',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.whatsapp, size: 16.sp),
@@ -90,7 +90,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'delete',
+                initialValue: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),
@@ -118,7 +118,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -133,7 +133,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -160,7 +160,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                                 enquiry.enquiryType,
                                 style: GoogleFonts.poppins(
                                   fontSize: 16.sp,
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: Colors.white.withValues(alpha: 0.9),
                                 ),
                               ),
                             ],
@@ -172,7 +172,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                             vertical: 6.h,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
@@ -191,7 +191,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                       enquiry.message,
                       style: GoogleFonts.poppins(
                         fontSize: 14.sp,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -275,7 +275,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   borderRadius: BorderRadius.circular(12.r),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -348,7 +348,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -518,9 +518,8 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
 
   void _sendWhatsAppMessage() {
     final message = 'Hello ${enquiry.name}, thank you for your enquiry about ${enquiry.enquiryType}. We will get back to you soon!';
-    final url = 'https://wa.me/${enquiry.whatsappNumber.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}';
-    
     // In a real app, you would use url_launcher here
+    // final url = 'https://wa.me/${enquiry.whatsappNumber.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('WhatsApp message prepared'),

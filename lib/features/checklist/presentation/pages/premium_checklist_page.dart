@@ -170,7 +170,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -236,7 +236,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -255,8 +255,8 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                   height: 50.w,
                   decoration: BoxDecoration(
                     color: checklist.isCompleted 
-                        ? AppTheme.successColor.withOpacity(0.1)
-                        : AppTheme.primaryColor.withOpacity(0.1),
+                        ? AppTheme.successColor.withValues(alpha: 0.1)
+                        : AppTheme.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                   child: Icon(
@@ -300,8 +300,8 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                   ),
                   decoration: BoxDecoration(
                     color: checklist.isCompleted 
-                        ? AppTheme.successColor.withOpacity(0.1)
-                        : AppTheme.warningColor.withOpacity(0.1),
+                        ? AppTheme.successColor.withValues(alpha: 0.1)
+                        : AppTheme.warningColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
@@ -325,7 +325,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
               children: [
                 Expanded(
                   child: LinearProgressIndicator(
-                    value: progress,
+                    initialValue: progress,
                     backgroundColor: Colors.grey[200],
                     valueColor: AlwaysStoppedAnimation<Color>(
                       checklist.isCompleted ? AppTheme.successColor : AppTheme.primaryColor,

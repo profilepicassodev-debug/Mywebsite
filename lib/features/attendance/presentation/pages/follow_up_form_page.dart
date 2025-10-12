@@ -92,7 +92,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -124,7 +124,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                         'Record follow-up details for absent members',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -135,7 +135,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Member Selection
                 DropdownButtonFormField<String>(
-                  value: _selectedMemberId,
+                  initialValue: _selectedMemberId,
                   decoration: InputDecoration(
                     labelText: 'Select Member',
                     prefixIcon: Icon(FontAwesomeIcons.user),
@@ -145,7 +145,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                   ),
                   items: Provider.of<AttendanceProvider>(context).absentMembers.map((member) {
                     return DropdownMenuItem<String>(
-                      value: member.memberId,
+                      initialValue: member.memberId,
                       child: Text('${member.memberName ?? 'Unknown'} (${member.membershipId ?? 'N/A'})'),
                     );
                   }).toList(),
@@ -166,7 +166,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Follow-up Type
                 DropdownButtonFormField<String>(
-                  value: _selectedType,
+                  initialValue: _selectedType,
                   decoration: InputDecoration(
                     labelText: 'Follow-up Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -182,7 +182,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'Visit',
                     'Other',
                   ].map((type) => DropdownMenuItem(
-                    value: type,
+                    initialValue: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {
@@ -196,7 +196,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.checkCircle),
@@ -210,7 +210,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'failed',
                     'rescheduled',
                   ].map((status) => DropdownMenuItem(
-                    value: status,
+                    initialValue: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
                   onChanged: (value) {
@@ -224,7 +224,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Outcome
                 DropdownButtonFormField<String>(
-                  value: _selectedOutcome,
+                  initialValue: _selectedOutcome,
                   decoration: InputDecoration(
                     labelText: 'Outcome',
                     prefixIcon: Icon(FontAwesomeIcons.flag),
@@ -241,7 +241,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'Will Return',
                     'Other',
                   ].map((outcome) => DropdownMenuItem(
-                    value: outcome,
+                    initialValue: outcome,
                     child: Text(outcome),
                   )).toList(),
                   onChanged: (value) {

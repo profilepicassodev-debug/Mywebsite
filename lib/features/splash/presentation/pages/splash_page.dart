@@ -14,7 +14,6 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage>
     with TickerProviderStateMixin {
-  late VideoPlayerController _videoController;
   late AnimationController _logoController;
   late AnimationController _textController;
   late Animation<double> _logoScaleAnimation;

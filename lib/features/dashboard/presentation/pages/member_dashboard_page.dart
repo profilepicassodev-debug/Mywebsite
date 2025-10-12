@@ -63,7 +63,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage>
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -264,7 +264,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
               borderRadius: BorderRadius.circular(20.r),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.accentColor.withOpacity(0.3),
+                  color: AppTheme.accentColor.withValues(alpha: 0.3),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -283,7 +283,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                             'Welcome back,',
                         style: GoogleFonts.poppins(
                               fontSize: 18.sp,
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                       SizedBox(height: 4.h),
@@ -308,7 +308,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                         width: 60.w,
                         height: 60.w,
                     decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(30.r),
                     ),
                     child: Icon(
@@ -325,7 +325,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                   'Ready to crush your fitness goals today?',
                   style: GoogleFonts.poppins(
                     fontSize: 16.sp,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
               ],
@@ -392,7 +392,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
               decoration: BoxDecoration(
                 color: _currentCarouselIndex == index
                     ? AppTheme.primaryColor
-                    : AppTheme.primaryColor.withOpacity(0.3),
+                    : AppTheme.primaryColor.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(4.r),
               ),
             ),
@@ -409,7 +409,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                         borderRadius: BorderRadius.circular(16.r),
                         boxShadow: [
                           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 10,
                             offset: const Offset(0, 5),
                           ),
@@ -440,7 +440,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withValues(alpha: 0.7),
                   ],
                 ),
               ),
@@ -489,7 +489,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.6),
+                          color: Colors.black.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: Text(
@@ -526,7 +526,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                           video.instructorName,
                           style: GoogleFonts.poppins(
                             fontSize: 12.sp,
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                           ),
                         ),
                       ),
@@ -590,7 +590,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                           borderRadius: BorderRadius.circular(16.r),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 10,
                               offset: const Offset(0, 5),
                             ),
@@ -602,7 +602,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                               width: 50.w,
                               height: 50.w,
                               decoration: BoxDecoration(
-              color: _getSessionColor(session.status).withOpacity(0.1),
+              color: _getSessionColor(session.status).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(25.r),
                               ),
                               child: Icon(
@@ -654,7 +654,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                               decoration: BoxDecoration(
-                        color: _getSessionColor(session.status).withOpacity(0.1),
+                        color: _getSessionColor(session.status).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
@@ -913,7 +913,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -925,7 +925,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
             width: 50.w,
             height: 50.w,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(25.r),
             ),
             child: Icon(
@@ -1031,7 +1031,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
             borderRadius: BorderRadius.circular(16.r),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 5),
               ),
@@ -1043,7 +1043,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                 width: 50.w,
                 height: 50.w,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(25.r),
                 ),
               child: Icon(

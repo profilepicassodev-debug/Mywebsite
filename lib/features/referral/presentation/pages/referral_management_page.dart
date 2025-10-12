@@ -173,7 +173,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -235,7 +235,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -253,7 +253,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                   width: 50.w,
                   height: 50.w,
                   decoration: BoxDecoration(
-                    color: _getStatusColor(referral.status).withOpacity(0.1),
+                    color: _getStatusColor(referral.status).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                   child: Icon(
@@ -292,7 +292,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                     vertical: 6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: _getStatusColor(referral.status).withOpacity(0.1),
+                    color: _getStatusColor(referral.status).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(

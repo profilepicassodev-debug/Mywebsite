@@ -78,7 +78,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -110,7 +110,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
                         'Fill in the details to create a new enquiry',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -184,7 +184,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  value: _selectedEnquiryType,
+                  initialValue: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -200,7 +200,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
                     'Swimming',
                     'General Information',
                   ].map((type) => DropdownMenuItem(
-                    value: type,
+                    initialValue: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {

@@ -44,7 +44,7 @@ class ProgressPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -97,7 +97,7 @@ class ProgressPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -138,7 +138,7 @@ class ProgressPage extends StatelessWidget {
                               dotData: FlDotData(show: false),
                               belowBarData: BarAreaData(
                                 show: true,
-                                color: AppTheme.primaryColor.withOpacity(0.1),
+                                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                               ),
                             ),
                           ],
@@ -159,7 +159,7 @@ class ProgressPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -255,7 +255,7 @@ class ProgressPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -287,8 +287,8 @@ class ProgressPage extends StatelessWidget {
                       ),
                       SizedBox(height: 12.h),
                       LinearProgressIndicator(
-                        value: progress[index],
-                        backgroundColor: colors[index].withOpacity(0.2),
+                        initialValue: progress[index],
+                        backgroundColor: colors[index].withValues(alpha: 0.2),
                         valueColor: AlwaysStoppedAnimation<Color>(colors[index]),
                         minHeight: 6.h,
                       ),
@@ -320,7 +320,7 @@ class ProgressPage extends StatelessWidget {
           label,
           style: GoogleFonts.poppins(
             fontSize: 12.sp,
-            color: color.withOpacity(0.8),
+            color: color.withValues(alpha: 0.8),
           ),
         ),
       ],
@@ -331,7 +331,7 @@ class ProgressPage extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Column(

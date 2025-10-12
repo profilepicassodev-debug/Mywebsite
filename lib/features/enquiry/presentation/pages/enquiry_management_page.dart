@@ -75,7 +75,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
                       borderRadius: BorderRadius.circular(12.r),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 5),
                         ),
@@ -214,7 +214,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -276,7 +276,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -294,7 +294,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
                   width: 50.w,
                   height: 50.w,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                   child: Icon(
@@ -333,7 +333,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
                     vertical: 6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: _getStatusColor(enquiry.status).withOpacity(0.1),
+                    color: _getStatusColor(enquiry.status).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
@@ -510,7 +510,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
             onPressed: () {
               Navigator.pop(context);
               // Implement CSV export
-              final csvData = Provider.of<EnquiryProvider>(context, listen: false).generateCSV();
+              Provider.of<EnquiryProvider>(context, listen: false).generateCSV();
               // Show success message
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('CSV exported successfully')),

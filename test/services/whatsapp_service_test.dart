@@ -6,8 +6,6 @@ void main() {
     test('should format phone number correctly', () {
       // Test phone number formatting
       const phoneNumber = '9876543210';
-      const expectedFormatted = '+919876543210';
-      
       // This would test the internal formatting logic
       // Since the actual method is private, we test the public interface
       expect(phoneNumber, isA<String>());
@@ -15,8 +13,6 @@ void main() {
 
     test('should generate correct WhatsApp URL', () {
       const phoneNumber = '+919876543210';
-      const message = 'Test message';
-      
       // Test URL generation logic
       final url = WhatsAppService.getContactUrl(phoneNumber);
       expect(url, contains('wa.me'));

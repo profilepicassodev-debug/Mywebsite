@@ -46,7 +46,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                 onSelected: _handleMenuAction,
                 itemBuilder: (context) => [
                   PopupMenuItem(
-                    value: 'mark_all_read',
+                    initialValue: 'mark_all_read',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.check, size: 16.sp),
@@ -56,7 +56,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                     ),
                   ),
                   PopupMenuItem(
-                    value: 'clear_read',
+                    initialValue: 'clear_read',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.trash, size: 16.sp),
@@ -66,7 +66,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                     ),
                   ),
                   PopupMenuItem(
-                    value: 'clear_all',
+                    initialValue: 'clear_all',
                     child: Row(
                       children: [
                         Icon(FontAwesomeIcons.trashCan, size: 16.sp, color: AppTheme.errorColor),
@@ -156,7 +156,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                   child: Row(
                     children: [
                       Switch(
-                        value: notificationProvider.unreadOnly,
+                        initialValue: notificationProvider.unreadOnly,
                         onChanged: (value) {
                           notificationProvider.setUnreadOnly(value);
                         },
@@ -232,7 +232,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -290,14 +290,14 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: notification.isRead ? Colors.white : AppTheme.primaryColor.withOpacity(0.05),
+        color: notification.isRead ? Colors.white : AppTheme.primaryColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16.r),
         border: notification.isRead 
             ? null 
-            : Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+            : Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -323,7 +323,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                   width: 50.w,
                   height: 50.w,
                   decoration: BoxDecoration(
-                    color: _getTypeColor(notification.type).withOpacity(0.1),
+                    color: _getTypeColor(notification.type).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                   child: Icon(

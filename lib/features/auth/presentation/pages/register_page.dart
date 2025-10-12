@@ -118,7 +118,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         borderRadius: BorderRadius.circular(20.r),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -144,7 +144,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       'Join TheXL Gym and start your fitness journey',
                       style: GoogleFonts.poppins(
                         fontSize: 16.sp,
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -161,7 +161,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     borderRadius: BorderRadius.circular(20.r),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -319,7 +319,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         Row(
                           children: [
                             Checkbox(
-                              value: _agreeToTerms,
+                              initialValue: _agreeToTerms,
                               onChanged: (value) {
                                 setState(() {
                                   _agreeToTerms = value ?? false;
@@ -401,7 +401,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       'Already have an account? ',
                       style: GoogleFonts.poppins(
                         fontSize: 14.sp,
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                       ),
                     ),
                     TextButton(

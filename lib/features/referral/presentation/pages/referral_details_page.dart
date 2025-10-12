@@ -62,7 +62,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
             itemBuilder: (context) => [
               if (referral.status == 'pending') ...[
                 PopupMenuItem(
-                  value: 'mark_successful',
+                  initialValue: 'mark_successful',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -72,7 +72,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                   ),
                 ),
                 PopupMenuItem(
-                  value: 'mark_failed',
+                  initialValue: 'mark_failed',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
@@ -83,7 +83,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                 ),
               ],
               PopupMenuItem(
-                value: 'assign_reward',
+                initialValue: 'assign_reward',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.gift, size: 16.sp),
@@ -93,7 +93,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                 ),
               ),
               PopupMenuItem(
-                value: 'delete',
+                initialValue: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),
@@ -121,7 +121,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                   borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
-                      color: _getStatusColor(referral.status).withOpacity(0.3),
+                      color: _getStatusColor(referral.status).withValues(alpha: 0.3),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -136,7 +136,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -163,7 +163,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                                 'Referred by: ${referral.referringMemberName}',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16.sp,
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: Colors.white.withValues(alpha: 0.9),
                                 ),
                               ),
                             ],
@@ -175,7 +175,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                             vertical: 6.h,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
@@ -194,7 +194,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                       'Member Referral',
                       style: GoogleFonts.poppins(
                         fontSize: 14.sp,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ],
@@ -267,7 +267,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                     borderRadius: BorderRadius.circular(12.r),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -355,7 +355,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),

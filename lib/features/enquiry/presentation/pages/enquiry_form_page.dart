@@ -83,7 +83,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -115,7 +115,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                         'Fill in the details to create a new enquiry',
                         style: GoogleFonts.poppins(
                           fontSize: 14.sp,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],
@@ -244,7 +244,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  value: _selectedEnquiryType,
+                  initialValue: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -260,7 +260,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Swimming',
                     'General Information',
                   ].map((type) => DropdownMenuItem(
-                    value: type,
+                    initialValue: type,
                     child: Text(type),
                   )).toList(),
                   onChanged: (value) {
@@ -299,7 +299,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Source Field
                 DropdownButtonFormField<String>(
-                  value: _selectedSource,
+                  initialValue: _selectedSource,
                   decoration: InputDecoration(
                     labelText: 'Source',
                     prefixIcon: Icon(FontAwesomeIcons.globe),
@@ -315,7 +315,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Advertisement',
                     'Other',
                   ].map((source) => DropdownMenuItem(
-                    value: source,
+                    initialValue: source,
                     child: Text(source),
                   )).toList(),
                   onChanged: (value) {
