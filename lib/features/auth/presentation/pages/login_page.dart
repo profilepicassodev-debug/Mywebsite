@@ -71,7 +71,7 @@ class _LoginPageState extends State<LoginPage>
         _emailController.text = 'mike@thexlgym.com';
         break;
       case UserRole.caffe:
-        _emailController.text = 'lisa@thexlgym.com';
+        _emailController.text = 'cafe@thexlgym.com';
         break;
     }
     _passwordController.text = 'password123';

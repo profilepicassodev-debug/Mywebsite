@@ -329,7 +329,7 @@ class _SettingsPageState extends State<SettingsPage>
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    user?.role.displayName ?? 'Unknown Role',
+                    user?.role?.displayName ?? 'Unknown Role',
                     style: GoogleFonts.poppins(
                       fontSize: 12.sp,
                       color: Colors.white,
@@ -350,7 +350,7 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ],
       ),
-    ).animate().fadeIn(duration: const Duration(milliseconds: 600)).slideY(begin: -0.3);
+    );
   }
 
   Widget _buildSectionHeader(String title, {bool isDanger = false}) {
@@ -361,7 +361,7 @@ class _SettingsPageState extends State<SettingsPage>
         fontWeight: FontWeight.bold,
         color: isDanger ? AppTheme.errorColor : AppTheme.textPrimary,
       ),
-    ).animate().fadeIn(duration: const Duration(milliseconds: 800)).slideX(begin: -0.3);
+    );
   }
 
   Widget _buildSettingsOption(String title, IconData icon, Color color, VoidCallback onTap) {
@@ -417,7 +417,7 @@ class _SettingsPageState extends State<SettingsPage>
           ),
         ),
       ),
-    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
+    );
   }
 
   Widget _buildToggleOption(String title, IconData icon, Color color, bool value, Function(bool) onChanged) {
@@ -466,7 +466,7 @@ class _SettingsPageState extends State<SettingsPage>
           ],
         ),
       ),
-    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
+    );
   }
 
   Widget _buildDropdownOption(String title, IconData icon, Color color, String value, List<String> options, Function(String) onChanged) {
@@ -518,7 +518,7 @@ class _SettingsPageState extends State<SettingsPage>
           ],
         ),
       ),
-    ).animate().fadeIn(duration: const Duration(milliseconds: 1000)).slideX(begin: 0.3);
+    );
   }
 
   // Dialog methods
