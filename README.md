@@ -1,84 +1,109 @@
-# TheXL Gym - Modern Fitness Center Management App
+# TheXL Gym - Fitness Center Management App
 
-A modern, animated, and feature-rich Flutter application for fitness center management with role-based access control.
+<div align="center">
+  <img src="assets/images/thexl_gym_logo.png" alt="TheXL Gym Logo" width="200" height="200">
+  
+  **Fitness is Life** 🏋️‍♂️
+  
+  [![Flutter](https://img.shields.io/badge/Flutter-3.0+-blue.svg)](https://flutter.dev/)
+  [![Dart](https://img.shields.io/badge/Dart-3.0+-blue.svg)](https://dart.dev/)
+  [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+</div>
 
-## 🏋️ Features
+## 📱 Overview
 
-### 🎯 Core Features
-- **Role-based Authentication** - Member, Trainer, Nutritionist, Front Desk, Admin, Café
-- **Modern UI/UX** - Beautiful animations and smooth transitions
-- **Real-time Dashboard** - Role-specific dashboards with live data
-- **Booking System** - Massage, Swimming, Training, Nutrition sessions
-- **Diet Management** - Comprehensive diet plan creation and tracking
-- **Attendance Tracking** - Check-in/out system with analytics
-- **Progress Monitoring** - Weight tracking, body measurements, goals
-- **Member Management** - Complete member lifecycle management
+TheXL Gym is a comprehensive fitness center management application built with Flutter. It provides a complete solution for gym operations, member management, and fitness tracking with modern UI/UX and robust features.
 
-### 🎨 Design Features
-- **Modern Material Design 3** - Clean and intuitive interface
-- **Smooth Animations** - Powered by flutter_animate
-- **Responsive Design** - Works on all screen sizes
-- **Dark/Light Theme** - User preference support
-- **Gradient Backgrounds** - Beautiful visual elements
-- **Custom Icons** - FontAwesome integration
+## ✨ Features
 
-### 📱 User Roles & Capabilities
+### 🎯 **Multi-Role System**
+- **Admin**: Full access to all features and business analytics
+- **Trainer**: Member workouts, progress tracking, and scheduling
+- **Nutritionist**: Diet plan management and member nutrition data
+- **Member**: Personal dashboard, progress tracking, and bookings
+- **Café Staff**: Meal management and member diet tracking
 
-#### 👤 Member
-- View personalized dashboard
-- Book sessions (training, massage, swimming)
-- Track diet plans and progress
-- Check attendance and workout history
-- View progress reports and goals
+### 🎬 **Rich Media Experience**
+- Video-based splash screen with animations
+- Video playback in media gallery
+- Interactive collage cards with video support
+- Professional animations and transitions
 
-#### 🏋️ Trainer
-- Manage assigned clients
-- Create workout plans
-- Schedule training sessions
-- Track client progress
-- View client medical details
+### 📊 **Business Intelligence**
+- Comprehensive admin reports (Membership, Enquiry, Accounts)
+- Interactive charts and analytics
+- Revenue tracking and membership growth
+- Export functionality for reports
 
-#### 🥗 Nutritionist
-- Create and manage diet plans
-- Track client nutrition progress
-- Schedule consultations
-- Manage meal databases
-- Monitor dietary compliance
+### 🔗 **Third-Party Integrations**
+- **WhatsApp Integration**: Automated messages and notifications
+- **SPIVI Machine**: Deep linking for cycling sessions
+- **Local Notifications**: Scheduled reminders and alerts
+- **Video Player**: Media playback support
 
-#### 🖥️ Front Desk
-- Register new members
-- Process payments
-- Manage bookings
-- Handle memberships
-- Generate reports
+### 🏋️‍♂️ **Fitness Features**
+- Individual landing pages for Gym, Nutri Café, Massage Space
+- Workout tracking and progress monitoring
+- Diet plan management with follow-ups
+- Membership freezing and referral system
+- Attendance tracking and follow-up automation
 
-#### 👑 Admin
-- Full system access
-- Manage all users and roles
-- View comprehensive reports
-- System configuration
-- User access control
+### 🎨 **Modern UI/UX**
+- Global quality design standards
+- Consistent TheXL Gym branding
+- Responsive design with ScreenUtil
+- Smooth animations and micro-interactions
+- Professional color schemes and typography
 
-#### ☕ Café Staff
-- Manage meal orders
-- Update menu items
-- Track nutrition compliance
-- Process café payments
+## 🏗️ **Architecture**
 
-## 🚀 Getting Started
+### **Tech Stack**
+- **Framework**: Flutter 3.0+
+- **Language**: Dart 3.0+
+- **State Management**: GetX + Provider
+- **UI Components**: Material Design 3
+- **Charts**: FL Chart
+- **Animations**: Flutter Animate
+- **Storage**: Shared Preferences
+- **Notifications**: Flutter Local Notifications
 
-### Prerequisites
-- Flutter SDK (3.0.0 or higher)
-- Dart SDK
+### **Project Structure**
+```
+lib/
+├── core/
+│   ├── constants/          # App constants
+│   ├── models/            # Data models
+│   ├── providers/         # State management
+│   ├── routing/           # Navigation
+│   ├── services/          # Business logic
+│   ├── theme/             # App theming
+│   └── widgets/           # Reusable widgets
+├── features/
+│   ├── auth/              # Authentication
+│   ├── dashboard/         # Dashboard pages
+│   ├── members/           # Member management
+│   ├── diet/              # Diet planning
+│   ├── booking/           # Session booking
+│   ├── progress/          # Progress tracking
+│   ├── settings/          # App settings
+│   └── ...               # Other features
+└── main.dart             # App entry point
+```
+
+## 🚀 **Getting Started**
+
+### **Prerequisites**
+- Flutter SDK 3.0 or higher
+- Dart SDK 3.0 or higher
 - Android Studio / VS Code
 - Git
 
-### Installation
+### **Installation**
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
-   cd thexl_gym_app
+   git clone https://github.com/FluxxPG/TheXL-Gym.git
+   cd TheXL-Gym
    ```
 
 2. **Install dependencies**
@@ -91,167 +116,204 @@ A modern, animated, and feature-rich Flutter application for fitness center mana
    flutter run
    ```
 
-### 📁 Project Structure
+### **Build for Production**
 
-```
-lib/
-├── core/
-│   ├── constants/          # App constants and enums
-│   ├── models/            # Data models
-│   ├── providers/         # State management
-│   ├── routing/           # Navigation and routing
-│   ├── theme/             # App themes and styling
-│   └── utils/             # Utility functions
-├── features/
-│   ├── auth/              # Authentication features
-│   ├── dashboard/         # Role-specific dashboards
-│   ├── booking/           # Booking management
-│   ├── diet/              # Diet plan management
-│   ├── attendance/        # Attendance tracking
-│   ├── members/           # Member management
-│   ├── progress/          # Progress tracking
-│   ├── profile/           # User profile
-│   └── settings/          # App settings
-└── main.dart              # App entry point
-```
-
-## 🛠️ Tech Stack
-
-- **Framework**: Flutter 3.0+
-- **State Management**: Provider + GetX
-- **Navigation**: GetX Navigation
-- **Animations**: flutter_animate
-- **Charts**: fl_chart
-- **Icons**: FontAwesome Flutter
-- **Fonts**: Google Fonts (Poppins)
-- **UI Components**: Material Design 3
-
-## 📦 Dependencies
-
-### Core Dependencies
-- `flutter` - Flutter SDK
-- `provider` - State management
-- `get` - Navigation and state management
-- `flutter_screenutil` - Responsive design
-- `google_fonts` - Custom fonts
-
-### UI & Animations
-- `flutter_animate` - Smooth animations
-- `lottie` - Lottie animations
-- `shimmer` - Loading animations
-- `flutter_staggered_animations` - Staggered animations
-- `animated_text_kit` - Text animations
-
-### Charts & Visualization
-- `fl_chart` - Beautiful charts
-
-### Icons & Images
-- `font_awesome_flutter` - FontAwesome icons
-- `flutter_svg` - SVG support
-- `cached_network_image` - Image caching
-
-### Forms & Validation
-- `flutter_form_builder` - Form building
-- `form_builder_validators` - Form validation
-
-### Utilities
-- `shared_preferences` - Local storage
-- `uuid` - Unique ID generation
-- `intl` - Internationalization
-
-## 🎨 Design System
-
-### Colors
-- **Primary**: `#6C5CE7` (Purple)
-- **Secondary**: `#00D4AA` (Teal)
-- **Accent**: `#FF6B6B` (Coral)
-- **Success**: `#27AE60` (Green)
-- **Warning**: `#F39C12` (Orange)
-- **Error**: `#E74C3C` (Red)
-- **Info**: `#3498DB` (Blue)
-
-### Typography
-- **Font Family**: Poppins
-- **Weights**: Regular, Medium, SemiBold, Bold
-- **Sizes**: Responsive using ScreenUtil
-
-### Spacing
-- **Base Unit**: 8px
-- **Responsive**: Using ScreenUtil for different screen sizes
-
-## 🔧 Configuration
-
-### Environment Setup
-1. Update `lib/core/constants/app_constants.dart` with your API endpoints
-2. Configure Firebase (if using backend services)
-3. Update app icons and splash screen
-4. Configure push notifications
-
-### Customization
-- **Branding**: Update colors in `app_theme.dart`
-- **Features**: Enable/disable features in `app_constants.dart`
-- **Roles**: Modify user roles in `app_constants.dart`
-
-## 📱 Screenshots
-
-### Authentication
-- Modern login/register screens
-- Role selection interface
-- Animated splash screen
-
-### Dashboards
-- Role-specific dashboards
-- Real-time statistics
-- Quick action cards
-
-### Features
-- Booking management
-- Diet plan tracking
-- Progress monitoring
-- Attendance system
-
-## 🚀 Deployment
-
-### Android
+**Android APK**
 ```bash
 flutter build apk --release
 ```
 
-### iOS
+**Android App Bundle**
+```bash
+flutter build appbundle --release
+```
+
+**iOS**
 ```bash
 flutter build ios --release
 ```
 
-### Web
+## 📱 **Screenshots**
+
+<div align="center">
+  <img src="assets/screenshots/splash.png" alt="Splash Screen" width="200">
+  <img src="assets/screenshots/dashboard.png" alt="Dashboard" width="200">
+  <img src="assets/screenshots/member_dashboard.png" alt="Member Dashboard" width="200">
+  <img src="assets/screenshots/reports.png" alt="Reports" width="200">
+</div>
+
+## 🔧 **Configuration**
+
+### **Environment Setup**
+1. Update `android/app/build.gradle.kts` with your app configuration
+2. Configure `ios/Runner/Info.plist` for iOS settings
+3. Add your app icons to `assets/images/`
+
+### **API Configuration**
+- Update API endpoints in `lib/core/constants/api_constants.dart`
+- Configure authentication tokens
+- Set up push notification certificates
+
+### **Third-Party Services**
+- **WhatsApp**: Configure WhatsApp Business API
+- **SPIVI**: Update SPIVI app package names
+- **Notifications**: Configure Firebase for push notifications
+
+## 🧪 **Testing**
+
+Run tests with:
 ```bash
-flutter build web --release
+# Unit tests
+flutter test
+
+# Integration tests
+flutter test integration_test/
+
+# Coverage report
+flutter test --coverage
 ```
 
-## 🤝 Contributing
+## 📦 **Dependencies**
+
+### **Core Dependencies**
+- `flutter`: SDK
+- `get`: State management
+- `provider`: Additional state management
+- `flutter_screenutil`: Responsive design
+
+### **UI & Animations**
+- `flutter_animate`: Animations
+- `lottie`: Lottie animations
+- `shimmer`: Loading effects
+- `google_fonts`: Typography
+
+### **Services**
+- `flutter_local_notifications`: Local notifications
+- `url_launcher`: External app launching
+- `shared_preferences`: Local storage
+- `video_player`: Video playback
+
+### **Charts & Data**
+- `fl_chart`: Data visualization
+- `csv`: CSV export functionality
+
+## 🎯 **Key Features Implementation**
+
+### **Role-Based Access Control**
+```dart
+enum UserRole {
+  admin, trainer, nutritionist, member, caffe
+}
+
+extension UserRoleExtension on UserRole {
+  bool hasPermission(String permission) {
+    // Permission logic based on role
+  }
+}
+```
+
+### **WhatsApp Integration**
+```dart
+await WhatsAppService.sendWelcomeMessage(
+  memberName: 'John Doe',
+  phoneNumber: '+919876543210',
+  membershipType: 'Premium',
+);
+```
+
+### **SPIVI Integration**
+```dart
+await SPIVIService.launchCyclingSession(
+  memberId: 'member_123',
+  memberName: 'Jane Smith',
+  workoutPlan: 'Endurance Training',
+);
+```
+
+### **Notification System**
+```dart
+await NotificationService.scheduleDietFollowUpReminder(
+  memberName: 'Mike Johnson',
+);
+```
+
+## 📊 **Business Reports**
+
+The app includes comprehensive business reporting:
+
+- **Membership Reports**: New signups, renewals, cancellations
+- **Enquiry Reports**: Lead sources, conversion rates
+- **Accounts Reports**: Revenue breakdown, payment methods
+- **Analytics**: Interactive charts and trends
+
+## 🔐 **Security**
+
+- Role-based access control
+- Secure authentication
+- Data encryption for sensitive information
+- API key management
+- Secure storage for user data
+
+## 🚀 **Deployment**
+
+### **Codemagic CI/CD**
+The app is configured for automatic deployment via Codemagic:
+
+1. **Android Build**: Automated APK/AAB generation
+2. **iOS Build**: Automated IPA generation
+3. **Testing**: Automated test execution
+4. **Distribution**: Automatic app store uploads
+
+### **Build Configuration**
+- Optimized Gradle settings
+- Memory allocation tuning
+- Core library desugaring
+- ProGuard/R8 optimization
+
+## 📈 **Performance**
+
+- **Optimized Build**: Reduced APK size and build time
+- **Memory Management**: Efficient state management
+- **Caching**: Smart data caching strategies
+- **Lazy Loading**: On-demand resource loading
+- **Image Optimization**: Compressed assets
+
+## 🤝 **Contributing**
 
 1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## 📄 License
+## 📄 **License**
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 📞 Support
+## 👥 **Team**
 
-For support and questions:
-- Email: support@thexlgym.com
-- Website: www.thexlgym.com
+- **Development**: TheXL Gym Development Team
+- **Design**: UI/UX Design Team
+- **Testing**: Quality Assurance Team
 
-## 🙏 Acknowledgments
+## 📞 **Support**
+
+For support and inquiries:
+- **Email**: support@thexlgym.com
+- **Website**: [www.thexlgym.com](https://www.thexlgym.com)
+- **Documentation**: [docs.thexlgym.com](https://docs.thexlgym.com)
+
+## 🎉 **Acknowledgments**
 
 - Flutter team for the amazing framework
-- Material Design team for design guidelines
-- FontAwesome for beautiful icons
 - All contributors and testers
+- TheXL Gym management for the vision
+- Fitness community for inspiration
 
 ---
 
-**TheXL Gym** - Transform Your Body, Transform Your Life! 💪
+<div align="center">
+  <strong>Built with ❤️ for the fitness community</strong>
+  
+  **TheXL Gym - Where Fitness Meets Technology** 🏋️‍♂️💪
+</div>
