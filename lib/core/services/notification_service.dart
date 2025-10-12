@@ -54,7 +54,6 @@ class NotificationService {
     required String title,
     required String body,
     String? payload,
-    AndroidNotificationPriority priority = AndroidNotificationPriority.defaultPriority,
   }) async {
     if (!_initialized) await initialize();
 
