@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/providers/auth_controller.dart';
+import '../../../../core/models/user_role.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
