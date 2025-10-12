@@ -274,19 +274,19 @@ class _DashboardHomePageState extends State<DashboardHomePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  children: [
+                children: [
                     Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                             'Welcome back,',
-                            style: GoogleFonts.poppins(
+                        style: GoogleFonts.poppins(
                               fontSize: 18.sp,
                               color: Colors.white.withOpacity(0.9),
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
                           Text(
                             authController.currentUserName,
                             style: GoogleFonts.poppins(
@@ -294,9 +294,9 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
-                          ),
-                        ],
                       ),
+                    ],
+                  ),
                     ),
                     GestureDetector(
                       onTap: () {
@@ -307,19 +307,19 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                       child: Container(
                         width: 60.w,
                         height: 60.w,
-                        decoration: BoxDecoration(
+                    decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(30.r),
-                        ),
-                        child: Icon(
+                    ),
+                    child: Icon(
                           Icons.fitness_center,
-                          color: Colors.white,
+                      color: Colors.white,
                           size: 30.sp,
                         ),
-                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
                 SizedBox(height: 12.h),
                 Text(
                   'Ready to crush your fitness goals today?',
@@ -342,7 +342,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+                children: [
             Text(
               'Live Sessions & Videos',
               style: GoogleFonts.poppins(
@@ -359,11 +359,11 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                   color: AppTheme.primaryColor,
                   fontWeight: FontWeight.w600,
                 ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
-        SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
         SizedBox(
           height: 200.h,
           child: PageView.builder(
@@ -396,25 +396,25 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                 borderRadius: BorderRadius.circular(4.r),
               ),
             ),
-          ),
-        ),
-      ],
+                    ),
+                  ),
+                ],
     ).animate().slideX(begin: 0.3, end: 0, delay: 200.ms);
   }
 
   Widget _buildVideoCard(VideoModel video, int index) {
-    return Container(
+                    return Container(
       margin: EdgeInsets.symmetric(horizontal: 8.w),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16.r),
+                        boxShadow: [
+                          BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16.r),
         child: Stack(
@@ -450,9 +450,9 @@ class _DashboardHomePageState extends State<DashboardHomePage>
               bottom: 16.w,
               left: 16.w,
               right: 16.w,
-              child: Column(
+                      child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                        children: [
                   Row(
                     children: [
                       if (video.isLive)
@@ -474,9 +474,9 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                                 ),
                               ),
                               SizedBox(width: 4.w),
-                              Text(
+                          Text(
                                 'LIVE',
-                                style: GoogleFonts.poppins(
+                            style: GoogleFonts.poppins(
                                   color: Colors.white,
                                   fontSize: 10.sp,
                                   fontWeight: FontWeight.bold,
@@ -501,11 +501,11 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                         ),
                       ),
                     ],
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
+                          ),
+                          SizedBox(height: 8.h),
+                          Text(
                     video.title,
-                    style: GoogleFonts.poppins(
+                            style: GoogleFonts.poppins(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -534,9 +534,9 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                         Icons.play_circle_filled,
                         color: Colors.white,
                         size: 24.sp,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -547,7 +547,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
   }
 
   Widget _buildRecentSessions(MediaController mediaController) {
-    return Column(
+                  return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -582,55 +582,55 @@ class _DashboardHomePageState extends State<DashboardHomePage>
   }
 
   Widget _buildSessionCard(SessionModel session, int index) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50.w,
-            height: 50.w,
-            decoration: BoxDecoration(
+                      return Container(
+                        margin: EdgeInsets.only(bottom: 12.h),
+                        padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 50.w,
+                              height: 50.w,
+                              decoration: BoxDecoration(
               color: _getSessionColor(session.status).withOpacity(0.1),
               borderRadius: BorderRadius.circular(25.r),
-            ),
-            child: Icon(
+                              ),
+                              child: Icon(
               _getSessionIcon(session.type),
               color: _getSessionColor(session.status),
-              size: 24.sp,
-            ),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+                                size: 24.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
                   session.title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w600,
                     color: AppTheme.textColor,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
                   session.description,
-                  style: GoogleFonts.poppins(
+                                    style: GoogleFonts.poppins(
                     fontSize: 12.sp,
-                    color: AppTheme.textSecondary,
-                  ),
+                                      color: AppTheme.textSecondary,
+                                    ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -653,21 +653,21 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                     const Spacer(),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
+                              decoration: BoxDecoration(
                         color: _getSessionColor(session.status).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
+                              ),
+                              child: Text(
                         session.status.toUpperCase(),
-                        style: GoogleFonts.poppins(
+                                style: GoogleFonts.poppins(
                           fontSize: 10.sp,
                           color: _getSessionColor(session.status),
-                          fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -683,11 +683,11 @@ class _DashboardHomePageState extends State<DashboardHomePage>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+              Text(
               'Media Gallery',
-              style: GoogleFonts.poppins(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
+                style: GoogleFonts.poppins(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
                 color: AppTheme.textColor,
               ),
             ),
@@ -703,7 +703,7 @@ class _DashboardHomePageState extends State<DashboardHomePage>
             ),
           ],
         ),
-        SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
         SizedBox(
           height: 120.h,
           child: ListView.builder(
@@ -720,76 +720,122 @@ class _DashboardHomePageState extends State<DashboardHomePage>
   }
 
   Widget _buildGalleryItem(MediaGalleryItem item, int index) {
-    return Container(
-      width: 150.w,
-      margin: EdgeInsets.only(right: 12.w),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12.r),
-        child: Stack(
-          children: [
-            Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: NetworkImage(item.imageUrl),
-                  fit: BoxFit.cover,
+    return GestureDetector(
+      onTap: () => _showMediaDetails(item),
+      child: Container(
+        width: 150.w,
+        margin: EdgeInsets.only(right: 12.w),
+                decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12.r),
+                  boxShadow: [
+                    BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12.r),
+          child: Stack(
+            children: [
+              Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: NetworkImage(item.imageUrl),
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
-            ),
-            Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.7),
+              Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.7),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Video Play Button Overlay
+              if (item.videoUrl != null)
+                Positioned(
+                  top: 8.w,
+                  right: 8.w,
+                  child: Container(
+                    width: 32.w,
+                    height: 32.w,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: Icon(
+                      Icons.play_arrow,
+                      color: Colors.white,
+                      size: 20.sp,
+                    ),
+                  ),
+                ),
+              
+              // Video Duration Badge
+              if (item.videoUrl != null)
+                Positioned(
+                  top: 8.w,
+                  left: 8.w,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Text(
+                      'VIDEO',
+                      style: GoogleFonts.poppins(
+                        fontSize: 8.sp,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              
+              Positioned(
+                bottom: 8.w,
+                left: 8.w,
+                right: 8.w,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+              Text(
+                      item.title,
+                style: GoogleFonts.poppins(
+                        fontSize: 12.sp,
+                  fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      item.type.toUpperCase(),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.sp,
+                        color: Colors.white.withValues(alpha: 0.8),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-            Positioned(
-              bottom: 8.w,
-              left: 8.w,
-              right: 8.w,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    item.type.toUpperCase(),
-                    style: GoogleFonts.poppins(
-                      fontSize: 10.sp,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ).animate().scale(delay: (index * 100).ms);
@@ -807,55 +853,55 @@ class _DashboardHomePageState extends State<DashboardHomePage>
             color: AppTheme.textColor,
           ),
         ),
-        SizedBox(height: 16.h),
-        Row(
-          children: [
-            Expanded(
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
               child: _buildAnimatedStatCard(
                 'Workouts This Week',
                 '5',
                 FontAwesomeIcons.dumbbell,
-                AppTheme.primaryColor,
+                      AppTheme.primaryColor,
                 0,
-              ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
               child: _buildAnimatedStatCard(
                 'Diet Plans',
                 '2',
-                FontAwesomeIcons.appleWhole,
-                AppTheme.secondaryColor,
+                      FontAwesomeIcons.appleWhole,
+                      AppTheme.secondaryColor,
                 1,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
-        SizedBox(height: 16.h),
-        Row(
-          children: [
-            Expanded(
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
               child: _buildAnimatedStatCard(
                 'Bookings',
                 '3',
                 FontAwesomeIcons.calendarCheck,
                 Colors.green,
                 2,
-              ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
               child: _buildAnimatedStatCard(
-                'Progress',
+                      'Progress',
                 '85%',
-                FontAwesomeIcons.chartLine,
+                      FontAwesomeIcons.chartLine,
                 Colors.purple,
                 3,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
     ).animate().slideY(begin: 0.3, end: 0, delay: 800.ms);
   }
 
@@ -889,14 +935,14 @@ class _DashboardHomePageState extends State<DashboardHomePage>
             ),
           ),
           SizedBox(height: 12.h),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
+              Text(
+                value,
+                style: GoogleFonts.poppins(
               fontSize: 24.sp,
-              fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.bold,
               color: AppTheme.textColor,
-            ),
-          ),
+                ),
+              ),
           SizedBox(height: 4.h),
           Text(
             title,
@@ -915,9 +961,9 @@ class _DashboardHomePageState extends State<DashboardHomePage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+          Text(
           'Quick Actions',
-          style: GoogleFonts.poppins(
+            style: GoogleFonts.poppins(
             fontSize: 20.sp,
             fontWeight: FontWeight.w600,
             color: AppTheme.textColor,
@@ -943,10 +989,10 @@ class _DashboardHomePageState extends State<DashboardHomePage>
                 AppTheme.secondaryColor,
                 () => Get.toNamed('/diet'),
                 1,
-              ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
         SizedBox(height: 16.h),
         Row(
           children: [
@@ -977,48 +1023,48 @@ class _DashboardHomePageState extends State<DashboardHomePage>
 
   Widget _buildAnimatedActionCard(String title, IconData icon, Color color, VoidCallback onTap, int delay) {
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(20.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 50.w,
-              height: 50.w,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(25.r),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
               ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 50.w,
+                height: 50.w,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(25.r),
+                ),
               child: Icon(
                 icon,
                 color: color,
                 size: 24.sp,
               ),
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                fontSize: 14.sp,
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textColor,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
     ).animate().scale(delay: (delay * 100).ms).then().shimmer(duration: 800.ms);
   }
 
@@ -1070,5 +1116,267 @@ class _DashboardHomePageState extends State<DashboardHomePage>
     } else {
       return '${difference.inMinutes}m ago';
     }
+  }
+
+  void _showMediaDetails(MediaGalleryItem item) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.8,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(20.r),
+            topRight: Radius.circular(20.r),
+          ),
+        ),
+        child: Column(
+          children: [
+            // Handle
+            Container(
+              width: 40.w,
+              height: 4.h,
+              margin: EdgeInsets.symmetric(vertical: 12.h),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2.r),
+              ),
+            ),
+            
+            // Media Content
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(20.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Media Preview
+                    Container(
+                      width: double.infinity,
+                      height: 200.h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12.r),
+                        image: DecorationImage(
+                          image: NetworkImage(item.imageUrl),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      child: Stack(
+                        children: [
+                          // Video Play Button
+                          if (item.videoUrl != null)
+                            Center(
+                              child: GestureDetector(
+                                onTap: () => _playVideo(item),
+                                child: Container(
+                                  width: 80.w,
+                                  height: 80.w,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.7),
+                                    borderRadius: BorderRadius.circular(40.r),
+                                  ),
+                                  child: Icon(
+                                    Icons.play_arrow,
+                                    color: Colors.white,
+                                    size: 40.sp,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    
+                    SizedBox(height: 20.h),
+                    
+                    // Media Info
+                    Text(
+                      item.title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      item.description,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14.sp,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    
+                    SizedBox(height: 16.h),
+                    
+                    // Media Details
+                    Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                          child: Text(
+                            item.type.toUpperCase(),
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.sp,
+                              color: AppTheme.primaryColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        if (item.videoUrl != null) ...[
+                          SizedBox(width: 8.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                            decoration: BoxDecoration(
+                              color: AppTheme.secondaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(16.r),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.play_circle_outline,
+                                  size: 16.sp,
+                                  color: AppTheme.secondaryColor,
+                                ),
+                                SizedBox(width: 4.w),
+                                Text(
+                                  'VIDEO',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.sp,
+                                    color: AppTheme.secondaryColor,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    
+                    if (item.instructorName != null) ...[
+                      SizedBox(height: 16.h),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.person,
+                            size: 16.sp,
+                            color: AppTheme.textSecondary,
+                          ),
+                          SizedBox(width: 8.w),
+                          Text(
+                            'Instructor: ${item.instructorName}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 14.sp,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    
+                    if (item.tags.isNotEmpty) ...[
+                      SizedBox(height: 16.h),
+                      Text(
+                        'Tags:',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Wrap(
+                        spacing: 8.w,
+                        runSpacing: 8.h,
+                        children: item.tags.map((tag) => Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Text(
+                            '#$tag',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.sp,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        )).toList(),
+                      ),
+                    ],
+                    
+                    const Spacer(),
+                    
+                    // Action Buttons
+                    if (item.videoUrl != null)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50.h,
+                        child: ElevatedButton(
+                          onPressed: () => _playVideo(item),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.play_arrow,
+                                color: Colors.white,
+                                size: 20.sp,
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                'Play Video',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _playVideo(MediaGalleryItem item) {
+    Get.back(); // Close the modal
+    Get.snackbar(
+      'Video Player',
+      'Playing: ${item.title}',
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: AppTheme.primaryColor,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 2),
+    );
+    
+    // In a real app, you would:
+    // 1. Launch a video player screen
+    // 2. Use video_player package to play the video
+    // 3. Track video analytics
+    // 4. Handle video controls and fullscreen
+    
+    // Example implementation:
+    // Get.to(() => VideoPlayerScreen(videoUrl: item.videoUrl!, title: item.title));
   }
 }

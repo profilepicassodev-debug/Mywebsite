@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../members/presentation/pages/members_page.dart';
 import '../../../progress/presentation/pages/progress_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
+import 'admin_reports_page.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -106,6 +107,10 @@ class AdminHomePage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          IconButton(
+            onPressed: () => Get.to(() => const AdminReportsPage()),
+            icon: Icon(Icons.analytics_outlined, size: 24.sp),
+          ),
           IconButton(
             onPressed: () {},
             icon: Icon(Icons.notifications_outlined, size: 24.sp),
