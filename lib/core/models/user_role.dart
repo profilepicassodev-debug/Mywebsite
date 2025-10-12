@@ -3,6 +3,7 @@ enum UserRole {
   trainer,
   nutritionist,
   member,
+  caffe,
 }
 
 extension UserRoleExtension on UserRole {
@@ -16,6 +17,8 @@ extension UserRoleExtension on UserRole {
         return 'Nutritionist';
       case UserRole.member:
         return 'Member';
+      case UserRole.caffe:
+        return 'Café Staff';
     }
   }
 
@@ -29,6 +32,8 @@ extension UserRoleExtension on UserRole {
         return 'Access to member nutrition data and diet plan management';
       case UserRole.member:
         return 'View personal data, workouts, and nutrition plans';
+      case UserRole.caffe:
+        return 'Manage café operations, view member diets, and update meal status';
     }
   }
 
@@ -85,6 +90,13 @@ extension UserRoleExtension on UserRole {
           'view_own_statistics',
           'view_own_attendance',
           'book_sessions',
+        ];
+      case UserRole.caffe:
+        return [
+          'view_member_diets',
+          'update_meal_status',
+          'view_cafe_orders',
+          'manage_cafe_inventory',
         ];
     }
   }

@@ -267,6 +267,8 @@ class _RoleSelectionPageState extends State<RoleSelectionPage>
         return Icons.restaurant_menu;
       case UserRole.member:
         return Icons.person;
+      case UserRole.caffe:
+        return Icons.local_cafe;
     }
   }
 

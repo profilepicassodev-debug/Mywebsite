@@ -48,6 +48,8 @@ class AppRouter {
         return '/nutritionist-dashboard';
       case UserRole.member:
         return '/member-dashboard';
+      case UserRole.caffe:
+        return '/cafe-dashboard';
     }
   }
 
@@ -79,6 +81,10 @@ class AppRouter {
       case '/booking':
       case '/progress':
         return role == UserRole.member || role == UserRole.admin;
+      
+      // Café routes
+      case '/cafe-dashboard':
+        return role == UserRole.caffe || role == UserRole.admin;
       
       // Common routes
       case '/settings':
