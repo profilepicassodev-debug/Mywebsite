@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -329,7 +328,7 @@ class _SettingsPageState extends State<SettingsPage>
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    user?.role?.displayName ?? 'Unknown Role',
+                    user?.role.displayName ?? 'Unknown Role',
                     style: GoogleFonts.poppins(
                       fontSize: 12.sp,
                       color: Colors.white,
