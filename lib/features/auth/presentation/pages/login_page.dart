@@ -70,6 +70,9 @@ class _LoginPageState extends State<LoginPage>
       case UserRole.member:
         _emailController.text = 'mike@thexlgym.com';
         break;
+      case UserRole.caffe:
+        _emailController.text = 'lisa@thexlgym.com';
+        break;
     }
     _passwordController.text = 'password123';
   }
@@ -369,6 +372,8 @@ class _LoginPageState extends State<LoginPage>
         return Icons.restaurant_menu;
       case UserRole.member:
         return Icons.person;
+      case UserRole.caffe:
+        return Icons.local_cafe;
     }
   }
 

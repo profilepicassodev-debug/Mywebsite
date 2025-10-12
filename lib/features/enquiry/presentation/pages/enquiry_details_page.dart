@@ -59,8 +59,8 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
           PopupMenuButton<String>(
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
-              PopupMenuItem(
-                initialValue: 'assign',
+                PopupMenuItem(
+                  value: 'assign',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.userTie, size: 16.sp),
@@ -69,8 +69,8 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   ],
                 ),
               ),
-              PopupMenuItem(
-                initialValue: 'status',
+                PopupMenuItem(
+                  value: 'status',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.flag, size: 16.sp),
@@ -79,8 +79,8 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   ],
                 ),
               ),
-              PopupMenuItem(
-                initialValue: 'whatsapp',
+                PopupMenuItem(
+                  value: 'whatsapp',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.whatsapp, size: 16.sp),
@@ -89,8 +89,8 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   ],
                 ),
               ),
-              PopupMenuItem(
-                initialValue: 'delete',
+                PopupMenuItem(
+                  value: 'delete',
                 child: Row(
                   children: [
                     Icon(FontAwesomeIcons.trash, size: 16.sp, color: AppTheme.errorColor),

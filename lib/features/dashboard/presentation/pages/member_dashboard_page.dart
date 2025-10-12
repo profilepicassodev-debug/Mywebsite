@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:fl_chart/fl_chart.dart';
 
 import '../../../../core/providers/user_provider.dart';
 import '../../../../core/providers/booking_provider.dart';
@@ -20,7 +19,6 @@ import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../diet/presentation/pages/diet_page.dart';
 import '../../../progress/presentation/pages/progress_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
-import '../../../notifications/presentation/pages/notification_center_page.dart';
 
 class MemberDashboardPage extends StatefulWidget {
   const MemberDashboardPage({super.key});

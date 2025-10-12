@@ -57,8 +57,8 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
             PopupMenuButton<String>(
               onSelected: _handleMenuAction,
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  initialValue: 'approve',
+                  PopupMenuItem(
+                    value: 'approve',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
@@ -67,8 +67,8 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     ],
                   ),
                 ),
-                PopupMenuItem(
-                  initialValue: 'reject',
+                  PopupMenuItem(
+                    value: 'reject',
                   child: Row(
                     children: [
                       Icon(FontAwesomeIcons.timesCircle, size: 16.sp),

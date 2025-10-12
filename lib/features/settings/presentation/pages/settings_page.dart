@@ -328,7 +328,7 @@ class _SettingsPageState extends State<SettingsPage>
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    user?.role?.displayName ?? 'Unknown Role',
+                    user?.role.displayName ?? 'Unknown Role',
                     style: GoogleFonts.poppins(
                       fontSize: 12.sp,
                       color: Colors.white,
@@ -458,7 +458,7 @@ class _SettingsPageState extends State<SettingsPage>
               ),
             ),
             Switch(
-              initialValue: value,
+              value: value,
               onChanged: onChanged,
               activeThumbColor: AppTheme.primaryColor,
             ),
@@ -507,10 +507,10 @@ class _SettingsPageState extends State<SettingsPage>
               ),
             ),
             DropdownButton<String>(
-              initialValue: value,
+              value: value,
               onChanged: (newValue) => onChanged(newValue!),
               items: options.map((option) => DropdownMenuItem(
-                initialValue: option,
+                value: option,
                 child: Text(option),
               )).toList(),
             ),
