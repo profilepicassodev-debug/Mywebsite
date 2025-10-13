@@ -100,7 +100,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                       crossAxisCount: 2,
                       crossAxisSpacing: 16,
                       mainAxisSpacing: 16,
-                      childAspectRatio: 0.90, // Increased from 0.85 to fix overflow
+                      childAspectRatio: 1.0, // Increased from 0.90 to fix all overflow issues
                     ),
                     itemCount: UserRole.values.length,
                     itemBuilder: (context, index) {

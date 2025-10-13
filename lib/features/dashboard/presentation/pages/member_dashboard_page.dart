@@ -384,7 +384,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
           crossAxisCount: 2,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
+          childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
           children: [
             _buildActionCard('Check In', Icons.qr_code_scanner_rounded, AppTheme.primaryBlue, () => Get.toNamed('/member-qr-checkin')),
             _buildActionCard('Book Session', Icons.event_available_rounded, AppTheme.success, () => Get.toNamed('/booking')),

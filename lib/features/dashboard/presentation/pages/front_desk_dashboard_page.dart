@@ -106,7 +106,7 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
+                        childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
                         children: [
                           _buildActionCard('Register', Icons.person_add_rounded, const Color(0xFF00BCD4), () => Get.toNamed('/front-desk-registration')),
                           _buildActionCard('Members', Icons.people_rounded, AppTheme.primaryBlue, () => Get.toNamed('/front-desk-member-directory')),

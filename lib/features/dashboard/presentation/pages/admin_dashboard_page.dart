@@ -190,7 +190,7 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
+                        childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
                         children: [
                           _buildActionCard('Staff', Icons.badge_rounded, AppTheme.primaryBlue, () => Get.toNamed('/admin-staff-management')),
                           _buildActionCard('Payments', Icons.payment_rounded, AppTheme.success, () => Get.toNamed('/admin-payment-management')),

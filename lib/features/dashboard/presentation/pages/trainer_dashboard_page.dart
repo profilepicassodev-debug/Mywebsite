@@ -106,7 +106,7 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> with Single
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
+                        childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
                         children: [
                           _buildActionCard('My Members', Icons.people_rounded, AppTheme.success, () => Get.toNamed('/trainer-assigned-members')),
                           _buildActionCard('Create Plan', Icons.create_rounded, AppTheme.primaryBlue, () => Get.toNamed('/trainer-training-plan-builder')),

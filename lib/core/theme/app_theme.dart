@@ -296,15 +296,14 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         backgroundColor: pureWhite,
-        foregroundColor: pureBlack,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: GoogleFonts.inter(
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: pureBlack,
           letterSpacing: 0,
         ),
-        iconTheme: const IconThemeData(color: pureBlack, size: 24),
+        iconTheme: const IconThemeData(size: 24),
+        // Removed foregroundColor to allow individual AppBars to set their own colors
       ),
       
       // Card

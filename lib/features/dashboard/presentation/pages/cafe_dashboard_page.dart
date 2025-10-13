@@ -106,7 +106,7 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
+                        childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
                         children: [
                           _buildActionCard('Diet Queue', Icons.queue_rounded, const Color(0xFF8E24AA), () => Get.toNamed('/cafe-diet-queue')),
                           _buildActionCard('Mark Served', Icons.done_all_rounded, AppTheme.success, () => Get.toNamed('/cafe-meal-served')),
