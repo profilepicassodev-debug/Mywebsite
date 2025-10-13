@@ -260,7 +260,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
     Get.dialog(
       AlertDialog(
         title: const Text('WhatsApp Settings'),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

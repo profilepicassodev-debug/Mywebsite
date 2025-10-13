@@ -121,7 +121,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                         : null,
                     icon: Icon(Icons.remove_circle_outline),
                     color: AppTheme.primaryBlue,
-                    iconsize: 32.sp,
+                    iconSize: 32.sp,
                   ),
                   Text(
                     '$_numberOfPeople',
@@ -137,7 +137,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                         : null,
                     icon: const Icon(Icons.add_circle_outline),
                     color: AppTheme.primaryBlue,
-                    iconsize: 32.sp,
+                    iconSize: 32.sp,
                   ),
                 ],
               ),
