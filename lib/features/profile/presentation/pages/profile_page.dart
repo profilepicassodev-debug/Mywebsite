@@ -88,7 +88,14 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                                   ),
                                 ],
                               ),
-                              child: const Icon(Icons.person_rounded, size: 60, color: AppTheme.primaryBlue),
+                              padding: const EdgeInsets.all(24),
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(Icons.person_rounded, size: 60, color: AppTheme.primaryBlue);
+                                },
+                              ),
                             ),
                             Positioned(
                               bottom: 0,

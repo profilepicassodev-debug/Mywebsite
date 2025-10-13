@@ -66,6 +66,16 @@ class AuthController extends GetxController {
       joinDate: DateTime.now().subtract(const Duration(days: 10)),
       lastLogin: DateTime.now(),
     ),
+    UserModel(
+      id: 'frontdesk_001',
+      name: 'Front Desk Staff',
+      email: 'frontdesk@thexlgym.com',
+      phone: '+1234567895',
+      role: UserRole.frontDesk,
+      createdAt: DateTime.now().subtract(const Duration(days: 5)),
+      joinDate: DateTime.now().subtract(const Duration(days: 5)),
+      lastLogin: DateTime.now(),
+    ),
   ];
 
   @override

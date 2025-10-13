@@ -314,6 +314,6 @@ For support and inquiries:
 
 <div align="center">
   <strong>Built with ❤️ for the fitness community</strong>
-  
+
   **TheXL Gym - Where Fitness Meets Technology** 🏋️‍♂️💪
 </div>

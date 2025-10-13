@@ -196,7 +196,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                     ),
                     child: Row(
                       children: [
-                        // Avatar
+                        // Avatar/Logo
                         Container(
                           width: 64,
                           height: 64,
@@ -205,7 +205,14 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                             shape: BoxShape.circle,
                             border: Border.all(color: AppTheme.pureWhite, width: 3),
                           ),
-                          child: const Icon(Icons.person_rounded, size: 32, color: AppTheme.primaryBlue),
+                          padding: const EdgeInsets.all(12),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(Icons.person_rounded, size: 32, color: AppTheme.primaryBlue);
+                            },
+                          ),
                         ),
                         
                         const SizedBox(width: 16),

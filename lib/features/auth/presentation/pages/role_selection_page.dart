@@ -98,14 +98,21 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                         width: 80,
                         height: 80,
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          color: AppTheme.pureWhite,
                           shape: BoxShape.circle,
                           boxShadow: AppTheme.glowShadow,
                         ),
-                        child: const Icon(
-                          Icons.fitness_center_rounded,
-                          size: 40,
-                          color: AppTheme.pureWhite,
+                        padding: const EdgeInsets.all(12),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.fitness_center_rounded,
+                              size: 40,
+                              color: AppTheme.primaryBlue,
+                            );
+                          },
                         ),
                       ),
                       

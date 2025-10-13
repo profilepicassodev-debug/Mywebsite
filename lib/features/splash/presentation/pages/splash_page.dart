@@ -129,7 +129,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                   height: 160,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    gradient: AppTheme.primaryGradient,
+                                    color: AppTheme.pureWhite,
                                     boxShadow: [
                                       BoxShadow(
                                         color: AppTheme.primaryBlue.withOpacity(0.5),
@@ -143,10 +143,17 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.fitness_center_rounded,
-                                    size: 80,
-                                    color: AppTheme.pureWhite,
+                                  padding: const EdgeInsets.all(20),
+                                  child: Image.asset(
+                                    'assets/images/logo.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.fitness_center_rounded,
+                                        size: 80,
+                                        color: AppTheme.primaryBlue,
+                                      );
+                                    },
                                   ),
                                 ),
                               );

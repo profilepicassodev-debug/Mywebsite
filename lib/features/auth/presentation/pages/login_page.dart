@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:provider/provider.dart';
-import '../../../../core/providers/auth_provider.dart';
+import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/models/user_role.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/routing/app_router.dart';
 
 class LoginPage extends StatefulWidget {
   final UserRole? selectedRole;
@@ -64,7 +64,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final authController = Get.find<AuthController>();
       
       // Show loading
       showDialog(
@@ -89,16 +89,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
         ),
       );
       
-      final success = await authProvider.login(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        role: widget.selectedRole?.name ?? 'member',
+      final success = await authController.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+        widget.selectedRole ?? UserRole.member,
       );
       
       if (mounted) Navigator.pop(context);
       
       if (success) {
-        // Navigation is handled by the provider
+        // Navigate based on role
+        final route = AppRouter.getInitialRoute(widget.selectedRole ?? UserRole.member);
+        Get.offAllNamed(route);
       } else {
         _showError('Invalid credentials. Please try again.');
       }
@@ -121,22 +123,22 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   void _fillDemoCredentials(UserRole role) {
     setState(() {
-      _passwordController.text = 'password';
+      _passwordController.text = 'password123';
       switch (role) {
         case UserRole.member:
-          _emailController.text = 'member@thexlgym.com';
+          _emailController.text = 'mike@thexlgym.com';
           break;
         case UserRole.admin:
           _emailController.text = 'admin@thexlgym.com';
           break;
         case UserRole.trainer:
-          _emailController.text = 'trainer@thexlgym.com';
+          _emailController.text = 'john@thexlgym.com';
           break;
         case UserRole.nutritionist:
-          _emailController.text = 'nutritionist@thexlgym.com';
+          _emailController.text = 'sarah@thexlgym.com';
           break;
         case UserRole.caffe:
-          _emailController.text = 'cafe@thexlgym.com';
+          _emailController.text = 'lisa@thexlgym.com';
           break;
         case UserRole.frontDesk:
           _emailController.text = 'frontdesk@thexlgym.com';
