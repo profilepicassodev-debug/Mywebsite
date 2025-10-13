@@ -38,7 +38,7 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
             const SizedBox(height: 8),
             Expanded(
               child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.6),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8.h, crossAxisSpacing: 8.w, childAspectRatio: 3.2),
                 itemCount: _slots.length,
                 itemBuilder: (_, int i) {
                   final String t = _slots[i];

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CafeDietQueuePage extends StatelessWidget {
   const CafeDietQueuePage({super.key});

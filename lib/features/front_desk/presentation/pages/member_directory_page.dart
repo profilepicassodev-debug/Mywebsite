@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/member_directory_provider.dart';
 
 class MemberDirectoryPage extends StatefulWidget {

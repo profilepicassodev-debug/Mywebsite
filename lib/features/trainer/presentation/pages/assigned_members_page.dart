@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class _TrainerMemberItem {
   _TrainerMemberItem(this.id, this.name, this.goal);

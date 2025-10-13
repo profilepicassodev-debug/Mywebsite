@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/spivi_service.dart' as spivi;
 
 class TrainingPlanViewPage extends StatelessWidget {

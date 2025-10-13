@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/audit_trail_provider.dart';
 class AuditTrailPage extends StatefulWidget {
   const AuditTrailPage({super.key});
