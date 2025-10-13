@@ -98,7 +98,7 @@ class _EventListPageState extends State<EventListPage> {
             child: filteredEvents.isEmpty
                 ? _buildEmptyState()
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16.w),
+                    padding: EdgeInsets.all(16.w),
                     itemCount: filteredEvents.length,
                     itemBuilder: (context, index) {
                       final event = filteredEvents[index];
@@ -115,7 +115,7 @@ class _EventListPageState extends State<EventListPage> {
     final filters = ['All', 'Wellness', 'Nutrition', 'Fitness', 'Sports', 'Dance'];
     
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12.h),
+      padding: EdgeInsets.symmetric(vertical: 12.h),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -128,12 +128,12 @@ class _EventListPageState extends State<EventListPage> {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16.w),
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
         child: Row(
           children: filters.map((filter) {
             final isSelected = filter == _selectedFilter;
             return Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 label: Text(filter),
                 selected: isSelected,
@@ -159,7 +159,7 @@ class _EventListPageState extends State<EventListPage> {
     final date = event['date'] as DateTime;
     
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: 16),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: Column(
@@ -189,7 +189,7 @@ class _EventListPageState extends State<EventListPage> {
                   top: 12,
                   right: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                     decoration: BoxDecoration(
                       color: isCompleted ? Colors.grey : (isFull ? Colors.red : Colors.green),
                       borderRadius: BorderRadius.circular(20.r),
@@ -205,7 +205,7 @@ class _EventListPageState extends State<EventListPage> {
           ),
           
           Padding(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -214,26 +214,26 @@ class _EventListPageState extends State<EventListPage> {
                   event['title'],
                   style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 4.h),
+                SizedBox(height: 4.h),
                 Text(
                   event['category'],
                   style: TextStyle(color: AppTheme.primary, fontSize: 12.sp, fontWeight: FontWeight.w600),
                 ),
                 
-                const SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
                 
                 // Date & Time
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today, size: 16.sp, color: Colors.grey),
-                    const SizedBox(width: 8.w),
+                    Icon(Icons.calendar_today, size: 16.sp, color: Colors.grey),
+                    SizedBox(width: 8.w),
                     Text(
                       DateFormat('EEE, MMM d, yyyy').format(date),
                       style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
                     ),
-                    const SizedBox(width: 16.w),
-                    const Icon(Icons.access_time, size: 16.sp, color: Colors.grey),
-                    const SizedBox(width: 8.w),
+                    SizedBox(width: 16.w),
+                    Icon(Icons.access_time, size: 16.sp, color: Colors.grey),
+                    SizedBox(width: 8.w),
                     Text(
                       DateFormat('h:mm a').format(date),
                       style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
@@ -241,13 +241,13 @@ class _EventListPageState extends State<EventListPage> {
                   ],
                 ),
                 
-                const SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
                 
                 // Location
                 Row(
                   children: [
-                    const Icon(Icons.location_on, size: 16.sp, color: Colors.grey),
-                    const SizedBox(width: 8.w),
+                    Icon(Icons.location_on, size: 16.sp, color: Colors.grey),
+                    SizedBox(width: 8.w),
                     Text(
                       event['location'],
                       style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
@@ -255,13 +255,13 @@ class _EventListPageState extends State<EventListPage> {
                   ],
                 ),
                 
-                const SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
                 
                 // Instructor
                 Row(
                   children: [
-                    const Icon(Icons.person, size: 16.sp, color: Colors.grey),
-                    const SizedBox(width: 8.w),
+                    Icon(Icons.person, size: 16.sp, color: Colors.grey),
+                    SizedBox(width: 8.w),
                     Text(
                       event['instructor'],
                       style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
@@ -269,7 +269,7 @@ class _EventListPageState extends State<EventListPage> {
                   ],
                 ),
                 
-                const SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
                 
                 // Description
                 Text(
@@ -279,7 +279,7 @@ class _EventListPageState extends State<EventListPage> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 
-                const SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
                 
                 // Registration Status
                 Row(
@@ -293,7 +293,7 @@ class _EventListPageState extends State<EventListPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12.w),
+                    SizedBox(width: 12.w),
                     Text(
                       '${event['registered']}/${event['slots']}',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
@@ -301,7 +301,7 @@ class _EventListPageState extends State<EventListPage> {
                   ],
                 ),
                 
-                const SizedBox(height: 16.h),
+                SizedBox(height: 16.h),
                 
                 // Action Buttons
                 Row(
@@ -312,7 +312,7 @@ class _EventListPageState extends State<EventListPage> {
                         child: const Text('View Details'),
                       ),
                     ),
-                    const SizedBox(width: 12.w),
+                    SizedBox(width: 12.w),
                     Expanded(
                       child: ElevatedButton(
                         onPressed: isCompleted || isFull ? null : () => _registerForEvent(event),
@@ -339,12 +339,12 @@ class _EventListPageState extends State<EventListPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.event_busy, size: 80.sp, color: Colors.grey.shade300),
-          const SizedBox(height: 16.h),
+          SizedBox(height: 16.h),
           Text(
             'No events found',
             style: TextStyle(color: Colors.grey.shade600, fontSize: 16.sp),
           ),
-          const SizedBox(height: 8.h),
+          SizedBox(height: 8.h),
           Text(
             'Try changing your filter',
             style: TextStyle(color: Colors.grey.shade500, fontSize: 14.sp),
@@ -387,7 +387,7 @@ class _EventListPageState extends State<EventListPage> {
           builder: (context, scrollController) {
             return SingleChildScrollView(
               controller: scrollController,
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -401,17 +401,17 @@ class _EventListPageState extends State<EventListPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20.h),
+                  SizedBox(height: 20.h),
                   Text(
                     event['title'],
                     style: const TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 8.h),
+                  SizedBox(height: 8.h),
                   Chip(
                     label: Text(event['category']),
                     backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
                   ),
-                  const SizedBox(height: 20.h),
+                  SizedBox(height: 20.h),
                   _buildDetailRow(Icons.calendar_today, 'Date',
                       DateFormat('EEEE, MMMM d, yyyy').format(event['date'])),
                   _buildDetailRow(Icons.access_time, 'Time',
@@ -420,17 +420,15 @@ class _EventListPageState extends State<EventListPage> {
                   _buildDetailRow(Icons.person, 'Instructor', event['instructor']),
                   _buildDetailRow(Icons.people, 'Slots',
                       '${event['registered']}/${event['slots']} registered'),
-                  const SizedBox(height: 20.h),
-                  const Text(
-                    'Description',
-                    style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                  SizedBox(height: 20.h),
+                  Text('Description', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 8.h),
+                  SizedBox(height: 8.h),
                   Text(
                     event['description'],
                     style: const TextStyle(fontSize: 14.sp, height: 1.5),
                   ),
-                  const SizedBox(height: 30.h),
+                  SizedBox(height: 30.h),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -441,7 +439,7 @@ class _EventListPageState extends State<EventListPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(16.w),
+                        padding: EdgeInsets.all(16.w),
                       ),
                       child: const Text('Register for Event'),
                     ),
@@ -457,11 +455,11 @@ class _EventListPageState extends State<EventListPage> {
 
   Widget _buildDetailRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
           Icon(icon, size: 20.sp, color: AppTheme.primary),
-          const SizedBox(width: 12.w),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

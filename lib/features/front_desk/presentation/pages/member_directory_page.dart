@@ -38,10 +38,10 @@ class _MemberDirectoryPageState extends State<MemberDirectoryPage> {
       appBar: AppBar(title: const Text('Member List'), actions: <Widget>[IconButton(onPressed: _exportCsv, icon: const Icon(Icons.download))]),
       body: Column(children: <Widget>[
         Padding(
-          padding: const EdgeInsets.all(12.w),
+          padding: EdgeInsets.all(12.w),
           child: Row(children: <Widget>[
             Expanded(child: TextField(controller: _q, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search member'), onChanged: (_) => setState(() {}))),
-            const SizedBox(width: 12.w),
+            SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _status,
               items: const <DropdownMenuItem<String>>[
@@ -52,7 +52,7 @@ class _MemberDirectoryPageState extends State<MemberDirectoryPage> {
               ],
               onChanged: (String? v) => setState(() => _status = v ?? 'all'),
             ),
-            const SizedBox(width: 12.w),
+            SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _plan,
               items: const <DropdownMenuItem<String>>[

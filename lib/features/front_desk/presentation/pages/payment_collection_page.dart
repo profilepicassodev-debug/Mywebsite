@@ -33,17 +33,17 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Payment Collection')),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: <Widget>[
           Form(
             key: _formKey,
             child: Column(children: <Widget>[
               TextFormField(controller: _memberName, decoration: const InputDecoration(labelText: 'Member Name'), validator: (String? v) => (v == null || v.isEmpty) ? 'Required' : null),
-              const SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               TextFormField(controller: _memberId, decoration: const InputDecoration(labelText: 'Member ID'), validator: (String? v) => (v == null || v.isEmpty) ? 'Required' : null),
-              const SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               TextFormField(controller: _amount, decoration: const InputDecoration(labelText: 'Amount'), keyboardType: TextInputType.number, validator: (String? v) => (v == null || double.tryParse(v) == null) ? 'Enter amount' : null),
-              const SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               DropdownButtonFormField<PaymentMethod>(
                 value: _method,
                 decoration: const InputDecoration(labelText: 'Method'),
@@ -52,13 +52,13 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
                     .toList(),
                 onChanged: (PaymentMethod? v) => setState(() => _method = v ?? PaymentMethod.cash),
               ),
-              const SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
               ElevatedButton(onPressed: _submit, child: const Text('Record Payment')),
             ]),
           ),
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
           const Divider(),
-          const SizedBox(height: 12.h),
+          SizedBox(height: 12.h),
           const Text('Recent Payments'),
           ListView.separated(
             shrinkWrap: true,

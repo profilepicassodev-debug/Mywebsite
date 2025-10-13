@@ -19,7 +19,7 @@ class QrCheckinPage extends StatelessWidget {
               alignment: Alignment.center,
               child: const Text('QR CODE'),
             ),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             const Text('Member ID: TXL-001234'),
           ],
         ),

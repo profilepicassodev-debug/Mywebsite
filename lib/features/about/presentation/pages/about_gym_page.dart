@@ -34,29 +34,24 @@ class AboutGymPage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(20.w),
+                    padding: EdgeInsets.all(20.w),
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.fitness_center,
-                      size: 60.sp,
+                    child: Icon(
+                      Icons.fitness_center, size: 60.sp,
                       color: AppTheme.primary,
                     ),
                   ),
-                  const SizedBox(height: 16.h),
-                  const Text(
-                    'TheXL Gym',
-                    style: TextStyle(
+                  SizedBox(height: 16.h),
+                  Text('TheXL Gym', style: TextStyle(
                       color: Colors.white,
                       fontSize: 28.sp,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const Text(
-                    'Fitness Is Life...',
-                    style: TextStyle(
+                  Text('Fitness Is Life...', style: TextStyle(
                       color: Colors.white,
                       fontSize: 16.sp,
                       fontStyle: FontStyle.italic,
@@ -67,28 +62,24 @@ class AboutGymPage extends StatelessWidget {
             ),
             
             Padding(
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // About Section
-                  const Text(
-                    'About Us',
-                    style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
+                  Text('About Us', style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   const Text(
                     'TheXL Gym is a premium fitness center dedicated to helping you achieve your health and fitness goals. With state-of-the-art equipment, expert trainers, and personalized nutrition guidance, we provide a comprehensive wellness experience.',
                     style: TextStyle(fontSize: 15.sp, height: 1.6),
                   ),
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // Facilities
-                  const Text(
-                    'Our Facilities',
-                    style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+                  Text('Our Facilities', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   _buildFacilityCard(
                     icon: Icons.fitness_center,
                     title: 'Modern Gym',
@@ -120,14 +111,12 @@ class AboutGymPage extends StatelessWidget {
                     color: Colors.orange,
                   ),
                   
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // Services
-                  const Text(
-                    'Our Services',
-                    style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+                  Text('Our Services', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   _buildServiceItem('Personal Training'),
                   _buildServiceItem('Customized Diet Plans'),
                   _buildServiceItem('Group Fitness Classes'),
@@ -137,14 +126,12 @@ class AboutGymPage extends StatelessWidget {
                   _buildServiceItem('Nutrition Counseling'),
                   _buildServiceItem('Fitness Assessments'),
                   
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // Contact Information
-                  const Text(
-                    'Contact Us',
-                    style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+                  Text('Contact Us', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   _buildContactCard(
                     icon: Icons.location_on,
                     title: 'Address',
@@ -164,14 +151,12 @@ class AboutGymPage extends StatelessWidget {
                     onTap: () => _launchEmail(),
                   ),
                   
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // Social Media
-                  const Text(
-                    'Follow Us',
-                    style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+                  Text('Follow Us', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -202,16 +187,14 @@ class AboutGymPage extends StatelessWidget {
                     ],
                   ),
                   
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // Hours
-                  const Text(
-                    'Operating Hours',
-                    style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+                  Text('Operating Hours', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   Container(
-                    padding: const EdgeInsets.all(16.w),
+                    padding: EdgeInsets.all(16.w),
                     decoration: BoxDecoration(
                       color: AppTheme.primary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(12.r),
@@ -226,7 +209,7 @@ class AboutGymPage extends StatelessWidget {
                     ),
                   ),
                   
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
                   
                   // App Version
                   Center(
@@ -236,12 +219,12 @@ class AboutGymPage extends StatelessWidget {
                           'TheXL Gym Mobile App',
                           style: TextStyle(color: Colors.grey.shade600, fontSize: 14.sp),
                         ),
-                        const SizedBox(height: 4.h),
+                        SizedBox(height: 4.h),
                         Text(
                           'Version 1.3.11',
                           style: TextStyle(color: Colors.grey.shade500, fontSize: 12.sp),
                         ),
-                        const SizedBox(height: 8.h),
+                        SizedBox(height: 8.h),
                         Text(
                           '© ${DateTime.now().year} TheXL Gym. All rights reserved.',
                           style: TextStyle(color: Colors.grey.shade500, fontSize: 12.sp),
@@ -265,8 +248,8 @@ class AboutGymPage extends StatelessWidget {
     required Color color,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16.w),
+      margin: EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12.r),
@@ -275,14 +258,14 @@ class AboutGymPage extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12.w),
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
               color: color,
               borderRadius: BorderRadius.circular(8.r),
             ),
             child: Icon(icon, color: Colors.white, size: 24.sp),
           ),
-          const SizedBox(width: 16.w),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,7 +274,7 @@ class AboutGymPage extends StatelessWidget {
                   title,
                   style: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 4.h),
+                SizedBox(height: 4.h),
                 Text(
                   description,
                   style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
@@ -306,11 +289,11 @@ class AboutGymPage extends StatelessWidget {
 
   Widget _buildServiceItem(String service) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, color: AppTheme.primary, size: 20.sp),
-          const SizedBox(width: 12.w),
+          Icon(Icons.check_circle, color: AppTheme.primary, size: 20.sp),
+          SizedBox(width: 12.w),
           Text(service, style: const TextStyle(fontSize: 15.sp)),
         ],
       ),
@@ -327,8 +310,8 @@ class AboutGymPage extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12.r),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16.w),
+        margin: EdgeInsets.only(bottom: 12),
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: Colors.grey.shade50,
           borderRadius: BorderRadius.circular(12.r),
@@ -337,7 +320,7 @@ class AboutGymPage extends StatelessWidget {
         child: Row(
           children: [
             Icon(icon, color: AppTheme.primary, size: 24.sp),
-            const SizedBox(width: 16.w),
+            SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +329,7 @@ class AboutGymPage extends StatelessWidget {
                     title,
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
                   ),
-                  const SizedBox(height: 2.h),
+                  SizedBox(height: 2.h),
                   Text(
                     content,
                     style: const TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
@@ -354,7 +337,7 @@ class AboutGymPage extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 16.sp, color: Colors.grey),
+            Icon(Icons.arrow_forward_ios, size: 16.sp, color: Colors.grey),
           ],
         ),
       ),
@@ -373,7 +356,7 @@ class AboutGymPage extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(30.r),
           child: Container(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
@@ -381,7 +364,7 @@ class AboutGymPage extends StatelessWidget {
             child: FaIcon(icon, color: Colors.white, size: 24.sp),
           ),
         ),
-        const SizedBox(height: 8.h),
+        SizedBox(height: 8.h),
         Text(label, style: const TextStyle(fontSize: 12.sp)),
       ],
     );

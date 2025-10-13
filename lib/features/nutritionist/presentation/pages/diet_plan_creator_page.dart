@@ -29,7 +29,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
       body: Row(children: <Widget>[
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             children: <Widget>[
               const Text('Templates'),
               ..._templates.map((String t) => ListTile(title: Text(t), trailing: IconButton(icon: const Icon(Icons.add), onPressed: () => _add(t)))),
@@ -45,7 +45,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
         const VerticalDivider(width: 1),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             itemCount: _plan.length,
             itemBuilder: (_, int i) => ListTile(title: Text(_plan[i])),
           ),

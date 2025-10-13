@@ -119,7 +119,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   // Animated Logo with Glow
                   const SplashLogo(size: 180.sp),
                   
-                  const SizedBox(height: 40.h),
+                  SizedBox(height: 40.h),
                   
                   // App Name with Shimmer
                   ShaderMask(
@@ -139,9 +139,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                         ],
                       ).createShader(bounds);
                     },
-                    child: const Text(
-                      'TheXL Gym',
-                      style: TextStyle(
+                    child: Text('TheXL Gym', style: TextStyle(
                         fontSize: 48.sp,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
@@ -150,12 +148,10 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     ),
                   ),
                   
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   
                   // Tagline
-                  const Text(
-                    'Fitness is Life',
-                    style: TextStyle(
+                  Text('Fitness is Life', style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w300,
                       color: AppTheme.accentBlue,
@@ -163,7 +159,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     ),
                   ),
                   
-                  const SizedBox(height: 80.h),
+                  SizedBox(height: 80.h),
                   
                   // Animated Loading Indicator
                   SizedBox(
@@ -220,7 +216,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     ),
                   ),
                   
-                  const SizedBox(height: 20.h),
+                  SizedBox(height: 20.h),
                   
                   // Loading Text
                   AnimatedBuilder(

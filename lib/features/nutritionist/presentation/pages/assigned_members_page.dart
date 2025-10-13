@@ -13,7 +13,7 @@ class NutritionistAssignedMembersPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nutritionist Assigned Members')),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

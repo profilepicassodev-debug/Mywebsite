@@ -21,7 +21,7 @@ class TrainingPlanViewPage extends StatelessWidget {
           const Divider(height: 1),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               itemCount: plan.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (_, int i) {
@@ -41,8 +41,8 @@ class TrainingPlanViewPage extends StatelessWidget {
 
   Widget _buildSpiviCtaBanner() {
     return Container(
-      margin: const EdgeInsets.all(16.w),
-      padding: const EdgeInsets.all(16.w),
+      margin: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF6B46C1), Color(0xFF9333EA)],
@@ -60,21 +60,19 @@ class TrainingPlanViewPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.directions_bike, color: Colors.white, size: 40.sp),
-          const SizedBox(width: 16.w),
+          Icon(Icons.directions_bike, color: Colors.white, size: 40.sp),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Book SPIVI Cycling',
-                  style: TextStyle(
+                Text('Book SPIVI Cycling', style: TextStyle(
                     color: Colors.white,
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 4.h),
+                SizedBox(height: 4.h),
                 Text(
                   'Reserve your spot for interactive cycling sessions',
                   style: TextStyle(
@@ -92,7 +90,7 @@ class TrainingPlanViewPage extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFF9333EA),
-              padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
             ),
             child: const Text('Book Now'),
           ),

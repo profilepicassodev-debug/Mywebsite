@@ -20,22 +20,22 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Trainer Slot Allocation')),
       body: Padding(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const Text('Weekly Calendar'),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             Expanded(
               child: Column(
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      const SizedBox(width: 70.w),
+                      SizedBox(width: 70.w),
                       ..._days.map((String d) => Expanded(child: Center(child: Text(d)))),
                     ],
                   ),
-                  const SizedBox(height: 8.h),
+                  SizedBox(height: 8.h),
                   Expanded(
                     child: ListView.builder(
                       itemCount: _times.length,
@@ -50,7 +50,7 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
                                 final bool on = _allocated.contains(k);
                                 return Expanded(
                                   child: Padding(
-                                    padding: const EdgeInsets.all(4.w),
+                                    padding: EdgeInsets.all(4.w),
                                     child: ElevatedButton(
                                       style: ElevatedButton.styleFrom(backgroundColor: on ? Colors.green : null),
                                       onPressed: () => setState(() {
@@ -74,7 +74,7 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             ElevatedButton(
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slots saved'))),
               child: const Text('Save Slots'),

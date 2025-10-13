@@ -51,7 +51,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: [
           // Info Card
           Card(
@@ -73,20 +73,18 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
 
           // Export Configuration
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Configure Export',
-                    style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                  Text('Configure Export', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 20.h),
+                  SizedBox(height: 20.h),
 
                   // Data Type
                   DropdownButtonFormField<String>(
@@ -100,7 +98,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedDataType = val!),
                   ),
 
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
 
                   // Format
                   DropdownButtonFormField<String>(
@@ -114,7 +112,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedFormat = val!),
                   ),
 
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
 
                   // Date Range
                   InkWell(
@@ -136,7 +134,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
 
                   // Status Filter
                   DropdownButtonFormField<String>(
@@ -152,19 +150,19 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),
 
-                  const SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
 
                   // Export Button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: _performExport,
-                      icon: const Icon(Icons.file_download, size: 20.sp),
+                      icon: Icon(Icons.file_download, size: 20.sp),
                       label: const Text('Generate Export'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(16.w),
+                        padding: EdgeInsets.all(16.w),
                         textStyle: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -174,14 +172,12 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
 
           // Quick Export Templates
-          const Text(
-            'Quick Export Templates',
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+          Text('Quick Export Templates', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12.h),
+          SizedBox(height: 12.h),
 
           _buildQuickExportCard(
             'Active Members List',
@@ -215,21 +211,19 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             () => _quickExport('Enquiries', 'Excel', 'All'),
           ),
 
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
 
           // Recent Exports
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Recent Exports',
-                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                      Text('Recent Exports', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                       TextButton(
                         onPressed: _showExportHistory,
@@ -237,7 +231,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   ..._exportHistory.take(3).map((export) {
                     IconData formatIcon = Icons.file_present;
                     Color formatColor = Colors.grey;
@@ -266,12 +260,12 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.share, size: 20.sp),
+                                icon: Icon(Icons.share, size: 20.sp),
                                 onPressed: () => _shareExport(export),
                                 tooltip: 'Share',
                               ),
                               IconButton(
-                                icon: const Icon(Icons.download, size: 20.sp),
+                                icon: Icon(Icons.download, size: 20.sp),
                                 onPressed: () => _downloadExport(export),
                                 tooltip: 'Download',
                               ),
@@ -287,13 +281,13 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
 
           // Scheduled Exports
           Card(
             child: ListTile(
               leading: const Icon(Icons.schedule, color: AppTheme.primary),
-              title: const Text('Scheduled Exports', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text('Scheduled Exports', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Set up automatic exports'),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openScheduledExports,
@@ -306,7 +300,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
   Widget _buildQuickExportCard(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withValues(alpha: 0.1),
@@ -319,7 +313,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           style: ElevatedButton.styleFrom(
             backgroundColor: color,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           ),
           child: const Text('Export'),
         ),
@@ -349,7 +343,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const CircularProgressIndicator(),
-            const SizedBox(height: 16.h),
+            SizedBox(height: 16.h),
             Text('Creating $_selectedFormat file...'),
           ],
         ),
@@ -388,7 +382,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
   void _shareExport(Map<String, dynamic> export) {
     Get.bottomSheet(
       Container(
-        padding: const EdgeInsets.all(20.w),
+        padding: EdgeInsets.all(20.w),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -396,8 +390,8 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Share Export', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 20.h),
+            Text('Share Export', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
+            SizedBox(height: 20.h),
             ListTile(
               leading: const Icon(Icons.email, color: AppTheme.primary),
               title: const Text('Email'),

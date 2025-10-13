@@ -80,13 +80,13 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: [
           // Status Card
           Card(
             color: AppTheme.primary.withValues(alpha: 0.1),
             child: Padding(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -100,20 +100,20 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   const Text('Test notification deep links by tapping on any notification below.'),
                   if (_lastDeepLink != null) ...[
-                    const SizedBox(height: 12.h),
+                    SizedBox(height: 12.h),
                     Container(
-                      padding: const EdgeInsets.all(8.w),
+                      padding: EdgeInsets.all(8.w),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.link, size: 16.sp, color: Colors.green),
-                          const SizedBox(width: 8.w),
+                          Icon(Icons.link, size: 16.sp, color: Colors.green),
+                          SizedBox(width: 8.w),
                           Expanded(
                             child: Text(
                               'Last triggered: $_lastDeepLink',
@@ -129,18 +129,16 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20.h),
+          SizedBox(height: 20.h),
 
-          const Text(
-            'Test Notifications',
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+          Text('Test Notifications', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12.h),
+          SizedBox(height: 12.h),
 
           // Test Notification Cards
           ..._testNotifications.map((notification) {
             return Card(
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: EdgeInsets.only(bottom: 12),
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: (notification['color'] as Color).withValues(alpha: 0.2),
@@ -153,9 +151,9 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 4.h),
+                    SizedBox(height: 4.h),
                     Text(notification['body']),
-                    const SizedBox(height: 4.h),
+                    SizedBox(height: 4.h),
                     Text(
                       'Route: ${notification['route']}',
                       style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
@@ -167,7 +165,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   ),
                   child: const Text('Send'),
                 ),
@@ -175,20 +173,18 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             );
           }),
 
-          const SizedBox(height: 20.h),
+          SizedBox(height: 20.h),
 
           // Custom Notification Tester
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Custom Notification',
-                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                  Text('Custom Notification', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Title',
@@ -196,7 +192,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: 'Test Notification'),
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Body',
@@ -204,7 +200,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: 'This is a test'),
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Deep Link Route',
@@ -213,7 +209,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: '/member-dashboard'),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -223,7 +219,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.secondary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(14.w),
+                        padding: EdgeInsets.all(14.w),
                       ),
                     ),
                   ),
@@ -232,16 +228,16 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20.h),
+          SizedBox(height: 20.h),
 
           // Deep Link Routes Reference
           Card(
             child: ExpansionTile(
               leading: const Icon(Icons.route, color: AppTheme.primary),
-              title: const Text('Available Deep Link Routes', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text('Available Deep Link Routes', style: TextStyle(fontWeight: FontWeight.w600)),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16.w),
+                  padding: EdgeInsets.all(16.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -262,13 +258,13 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20.h),
+          SizedBox(height: 20.h),
 
           // Scheduled Notification Test
           Card(
             child: ListTile(
               leading: const Icon(Icons.schedule, color: AppTheme.primary),
-              title: const Text('Schedule Test Notification', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text('Schedule Test Notification', style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: const Text('Send a notification in 5 seconds'),
               trailing: ElevatedButton(
                 onPressed: _scheduleTestNotification,
@@ -283,11 +279,11 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
 
   Widget _buildRouteItem(String route, String description) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          const Icon(Icons.chevron_right, size: 16.sp, color: Colors.grey),
-          const SizedBox(width: 8.w),
+          Icon(Icons.chevron_right, size: 16.sp, color: Colors.grey),
+          SizedBox(width: 8.w),
           Expanded(
             child: RichText(
               text: TextSpan(

@@ -86,7 +86,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
         children: [
           // Member Info Header
           Container(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: AppTheme.primary.withValues(alpha: 0.05),
               border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
@@ -101,7 +101,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     style: const TextStyle(fontSize: 20.sp, color: Colors.white),
                   ),
                 ),
-                const SizedBox(width: 12.w),
+                SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +118,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
@@ -139,7 +139,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           // Observations List
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               itemCount: _observations.length,
               itemBuilder: (context, index) {
                 final observation = _observations[index];
@@ -164,7 +164,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
     final categoryIcon = _getCategoryIcon(observation['category']);
     
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: 16),
       elevation: 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.r),
@@ -175,7 +175,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: priorityColor.withValues(alpha: 0.05),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
@@ -186,7 +186,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                 Row(
                   children: [
                     Icon(categoryIcon, color: priorityColor, size: 20.sp),
-                    const SizedBox(width: 8.w),
+                    SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
                         observation['title'],
@@ -194,7 +194,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                       decoration: BoxDecoration(
                         color: priorityColor,
                         borderRadius: BorderRadius.circular(12.r),
@@ -206,18 +206,18 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     ),
                   ],
                 ),
-                const SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
                 Row(
                   children: [
                     Icon(Icons.calendar_today, size: 14.sp, color: Colors.grey.shade600),
-                    const SizedBox(width: 4.w),
+                    SizedBox(width: 4.w),
                     Text(
                       DateFormat('MMM d, yyyy').format(observation['date']),
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
                     ),
-                    const SizedBox(width: 16.w),
+                    SizedBox(width: 16.w),
                     Icon(Icons.person, size: 14.sp, color: Colors.grey.shade600),
-                    const SizedBox(width: 4.w),
+                    SizedBox(width: 4.w),
                     Text(
                       observation['nutritionist'],
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
@@ -230,37 +230,33 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           
           // Content
           Padding(
-            padding: const EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Observation Text
-                const Text(
-                  'Observation:',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                Text('Observation:', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                 ),
-                const SizedBox(height: 6.h),
+                SizedBox(height: 6.h),
                 Text(
                   observation['observation'],
                   style: const TextStyle(fontSize: 14.sp, height: 1.5),
                 ),
                 
-                const SizedBox(height: 16.h),
+                SizedBox(height: 16.h),
                 
                 // Recommendations
-                const Text(
-                  'Recommendations:',
-                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                Text('Recommendations:', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                 ),
-                const SizedBox(height: 8.h),
+                SizedBox(height: 8.h),
                 ...(observation['recommendations'] as List<String>).map((rec) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: EdgeInsets.only(bottom: 6),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.arrow_right, color: priorityColor, size: 20.sp),
-                        const SizedBox(width: 8.w),
+                        SizedBox(width: 8.w),
                         Expanded(
                           child: Text(rec, style: const TextStyle(fontSize: 13.sp)),
                         ),
@@ -269,19 +265,19 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                   );
                 }),
                 
-                const SizedBox(height: 16.h),
+                SizedBox(height: 16.h),
                 
                 // Next Review
                 Container(
-                  padding: const EdgeInsets.all(12.w),
+                  padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.event, color: Colors.blue, size: 18.sp),
-                      const SizedBox(width: 8.w),
+                      Icon(Icons.event, color: Colors.blue, size: 18.sp),
+                      SizedBox(width: 8.w),
                       Text(
                         'Next Review: ${DateFormat('MMM d, yyyy').format(observation['nextReview'])}',
                         style: const TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.blue),
@@ -290,7 +286,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                   ),
                 ),
                 
-                const SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
                 
                 // Actions
                 Row(
@@ -298,15 +294,15 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _viewDetails(observation),
-                        icon: const Icon(Icons.visibility, size: 16.sp),
+                        icon: Icon(Icons.visibility, size: 16.sp),
                         label: const Text('View Details'),
                       ),
                     ),
-                    const SizedBox(width: 12.w),
+                    SizedBox(width: 12.w),
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _markAsRead(observation),
-                        icon: const Icon(Icons.check, size: 16.sp),
+                        icon: Icon(Icons.check, size: 16.sp),
                         label: const Text('Mark Read'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: priorityColor,
@@ -410,7 +406,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           builder: (context, scrollController) {
             return SingleChildScrollView(
               controller: scrollController,
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -424,30 +420,28 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20.h),
+                  SizedBox(height: 20.h),
                   Text(
                     observation['title'],
                     style: const TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 16.h),
+                  SizedBox(height: 16.h),
                   Text(
                     observation['observation'],
                     style: const TextStyle(fontSize: 15.sp, height: 1.6),
                   ),
-                  const SizedBox(height: 24.h),
-                  const Text(
-                    'Detailed Recommendations:',
-                    style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                  SizedBox(height: 24.h),
+                  Text('Detailed Recommendations:', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12.h),
+                  SizedBox(height: 12.h),
                   ...(observation['recommendations'] as List<String>).map((rec) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: EdgeInsets.only(bottom: 12),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            margin: const EdgeInsets.only(top: 4),
+                            margin: EdgeInsets.only(top: 4),
                             width: 6.w,
                             height: 6.h,
                             decoration: const BoxDecoration(
@@ -455,7 +449,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                               shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 12.w),
+                          SizedBox(width: 12.w),
                           Expanded(
                             child: Text(rec, style: const TextStyle(fontSize: 14.sp, height: 1.5)),
                           ),

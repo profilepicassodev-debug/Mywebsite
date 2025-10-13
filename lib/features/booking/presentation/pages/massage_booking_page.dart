@@ -73,18 +73,18 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.w),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Service Selection
             Text('Select Service', style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16.h),
+            SizedBox(height: 16.h),
             ...List.generate(_services.length, (index) {
               final service = _services[index];
               final isSelected = _selectedService == service['id'];
               return Container(
-                margin: const EdgeInsets.only(bottom: 16),
+                margin: EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
                   color: AppTheme.pureWhite,
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -102,7 +102,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                   },
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                   child: Padding(
-                    padding: const EdgeInsets.all(16.w),
+                    padding: EdgeInsets.all(16.w),
                     child: Row(
                       children: [
                         Container(
@@ -118,7 +118,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                             color: AppTheme.accentColor,
                           ),
                         ),
-                        const SizedBox(width: 16.w),
+                        SizedBox(width: 16.w),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,24 +129,24 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(height: 4.h),
+                              SizedBox(height: 4.h),
                               Text(
                                 service['description'],
                                 style: AppTheme.bodySmall.copyWith(
                                   color: AppTheme.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 8.h),
+                              SizedBox(height: 8.h),
                               Row(
                                 children: [
-                                  const Icon(Icons.access_time, size: 16.sp, color: AppTheme.textSecondary),
-                                  const SizedBox(width: 4.w),
+                                  Icon(Icons.access_time, size: 16.sp, color: AppTheme.textSecondary),
+                                  SizedBox(width: 4.w),
                                   Text(
                                     service['duration'],
                                     style: AppTheme.bodySmall,
                                   ),
-                                  const SizedBox(width: 16.w),
-                                  const Icon(Icons.currency_rupee, size: 16.sp, color: AppTheme.success),
+                                  SizedBox(width: 16.w),
+                                  Icon(Icons.currency_rupee, size: 16.sp, color: AppTheme.success),
                                   Text(
                                     '${service['price']}',
                                     style: AppTheme.bodySmall.copyWith(
@@ -160,10 +160,9 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                           ),
                         ),
                         if (isSelected)
-                          const Icon(
+                          Icon(
                             Icons.check_circle,
-                            color: AppTheme.accentColor,
-                            size: 32.sp,
+                            color: AppTheme.accentColor, size: 32.sp,
                           ),
                       ],
                     ),
@@ -172,13 +171,13 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
               );
             }),
 
-            const SizedBox(height: 24.h),
+            SizedBox(height: 24.h),
 
             // Therapist Selection
             Text('Select Therapist', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: AppTheme.pureWhite,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -214,13 +213,13 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
               ),
             ),
 
-            const SizedBox(height: 24.h),
+            SizedBox(height: 24.h),
 
             // Date Selection
             Text('Select Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: AppTheme.pureWhite,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -255,11 +254,11 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
               ),
             ),
 
-            const SizedBox(height: 24.h),
+            SizedBox(height: 24.h),
 
             // Time Slot Selection
             Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -272,7 +271,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                     decoration: BoxDecoration(
                       gradient: isSelected ? LinearGradient(
                         colors: [AppTheme.accentColor, AppTheme.accentColor.withValues(alpha: 0.8)],
@@ -296,12 +295,12 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
               }).toList(),
             ),
 
-            const SizedBox(height: 32.h),
+            SizedBox(height: 32.h),
           ],
         ),
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(20.w),
+        padding: EdgeInsets.all(20.w),
         decoration: BoxDecoration(
           color: AppTheme.pureWhite,
           boxShadow: [
@@ -315,7 +314,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
         child: ElevatedButton(
           onPressed: _canProceed() ? _confirmBooking : null,
           style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16.h),
+            padding: EdgeInsets.symmetric(vertical: 16.h),
             backgroundColor: AppTheme.accentColor,
             foregroundColor: AppTheme.pureWhite,
             disabledBackgroundColor: AppTheme.lightGray,

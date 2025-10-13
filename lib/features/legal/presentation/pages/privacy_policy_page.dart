@@ -14,20 +14,18 @@ class PrivacyPolicyPage extends StatelessWidget {
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.w),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Privacy Policy for TheXL Gym',
-              style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
+            Text('Privacy Policy for TheXL Gym', style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8.h),
+            SizedBox(height: 8.h),
             Text(
               'Last Updated: ${DateTime.now().year}',
               style: TextStyle(color: Colors.grey.shade600),
             ),
-            const SizedBox(height: 24.h),
+            SizedBox(height: 24.h),
             
             _buildSection(
               'Introduction',
@@ -110,9 +108,9 @@ class PrivacyPolicyPage extends StatelessWidget {
               'Address: Sangli, Maharashtra, India',
             ),
             
-            const SizedBox(height: 24.h),
+            SizedBox(height: 24.h),
             Container(
-              padding: const EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: AppTheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8.r),
@@ -144,12 +142,12 @@ class PrivacyPolicyPage extends StatelessWidget {
           title,
           style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8.h),
+        SizedBox(height: 8.h),
         Text(
           content,
           style: const TextStyle(fontSize: 14.sp, height: 1.6),
         ),
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
       ],
     );
   }

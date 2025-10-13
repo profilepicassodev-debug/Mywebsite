@@ -102,7 +102,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           // Progress Indicator
           Container(
             color: AppTheme.pureWhite,
-            padding: const EdgeInsets.all(20.w),
+            padding: EdgeInsets.all(20.w),
             child: Row(
               children: List.generate(3, (index) {
                 final isActive = index == _currentStep;
@@ -124,7 +124,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                           ),
                         ),
                       ),
-                      if (index < 2) const SizedBox(width: 8.w),
+                      if (index < 2) SizedBox(width: 8.w),
                     ],
                   ),
                 );
@@ -135,14 +135,14 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           // Content
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: _buildStepContent(),
             ),
           ),
 
           // Action Buttons
           Container(
-            padding: const EdgeInsets.all(20.w),
+            padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               boxShadow: [
@@ -162,21 +162,21 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                         setState(() => _currentStep--);
                       },
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16.h),
+                        padding: EdgeInsets.symmetric(vertical: 16.h),
                         side: const BorderSide(color: AppTheme.secondaryColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppTheme.radiusFull),
                         ),
                       ),
-                      child: const Text('Back', style: TextStyle(color: AppTheme.secondaryColor)),
+                      child: Text('Back', style: TextStyle(color: AppTheme.secondaryColor)),
                     ),
                   ),
-                if (_currentStep > 0) const SizedBox(width: 16.w),
+                if (_currentStep > 0) SizedBox(width: 16.w),
                 Expanded(
                   child: ElevatedButton(
                     onPressed: _canProceed() ? _handleNext : null,
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16.h),
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
                       backgroundColor: AppTheme.secondaryColor,
                       foregroundColor: AppTheme.pureWhite,
                       disabledBackgroundColor: AppTheme.lightGray,
@@ -216,12 +216,12 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           'Choose Your Meal Plan',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
         ...List.generate(_mealPlans.length, (index) {
           final plan = _mealPlans[index];
           final isSelected = _selectedMealPlan == plan['id'];
           return Container(
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -239,7 +239,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
               },
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
               child: Padding(
-                padding: const EdgeInsets.all(16.w),
+                padding: EdgeInsets.all(16.w),
                 child: Row(
                   children: [
                     Container(
@@ -255,7 +255,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                         color: AppTheme.secondaryColor,
                       ),
                     ),
-                    const SizedBox(width: 16.w),
+                    SizedBox(width: 16.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,14 +266,14 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 4.h),
+                          SizedBox(height: 4.h),
                           Text(
                             plan['description'],
                             style: AppTheme.bodySmall.copyWith(
                               color: AppTheme.textSecondary,
                             ),
                           ),
-                          const SizedBox(height: 8.h),
+                          SizedBox(height: 8.h),
                           Wrap(
                             spacing: 12,
                             runSpacing: 4,
@@ -283,7 +283,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                               _buildInfoChip(Icons.calendar_today, plan['duration']),
                             ],
                           ),
-                          const SizedBox(height: 8.h),
+                          SizedBox(height: 8.h),
                           Text(
                             '₹${plan['price']}/month',
                             style: AppTheme.titleMedium.copyWith(
@@ -295,10 +295,9 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                       ),
                     ),
                     if (isSelected)
-                      const Icon(
+                      Icon(
                         Icons.check_circle,
-                        color: AppTheme.secondaryColor,
-                        size: 32.sp,
+                        color: AppTheme.secondaryColor, size: 32.sp,
                       ),
                   ],
                 ),
@@ -315,7 +314,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 14.sp, color: AppTheme.textSecondary),
-        const SizedBox(width: 4.w),
+        SizedBox(width: 4.w),
         Text(label, style: AppTheme.bodySmall),
       ],
     );
@@ -329,13 +328,13 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           'Customize Your Plan',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
 
         // Goal Selection
         Text('Your Goal', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -360,13 +359,13 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           ),
         ),
 
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
 
         // Nutritionist Selection
         Text('Select Nutritionist', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -402,11 +401,11 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           ),
         ),
 
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
 
         // Dietary Preferences
         Text('Dietary Preferences', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -423,7 +422,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                 });
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                 decoration: BoxDecoration(
                   gradient: isSelected
                       ? LinearGradient(
@@ -449,13 +448,13 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           }).toList(),
         ),
 
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
 
         // Start Date
         Text('Start Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Container(
-          padding: const EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -504,11 +503,11 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           'Confirm Your Plan',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
 
         // Plan Summary
         Container(
-          padding: const EdgeInsets.all(20.w),
+          padding: EdgeInsets.all(20.w),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -548,11 +547,11 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           ),
         ),
 
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
 
         // Additional Info
         Container(
-          padding: const EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
             color: AppTheme.infoColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -561,7 +560,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           child: Row(
             children: [
               const Icon(Icons.info_outline, color: AppTheme.infoColor),
-              const SizedBox(width: 12.w),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Text(
                   'Your nutritionist will contact you within 24 hours to finalize the meal plan',
@@ -589,7 +588,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
             ),
           ),
         ),
-        const SizedBox(width: 16.w),
+        SizedBox(width: 16.w),
         Expanded(
           flex: 3,
           child: Text(

@@ -68,7 +68,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           // Progress Indicator
           Container(
             color: AppTheme.pureWhite,
-            padding: const EdgeInsets.all(20.w),
+            padding: EdgeInsets.all(20.w),
             child: Row(
               children: List.generate(3, (index) {
                 final isActive = index == _currentStep;
@@ -88,7 +88,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                           ),
                         ),
                       ),
-                      if (index < 2) const SizedBox(width: 8.w),
+                      if (index < 2) SizedBox(width: 8.w),
                     ],
                   ),
                 );
@@ -99,14 +99,14 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           // Content
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20.w),
+              padding: EdgeInsets.all(20.w),
               child: _buildStepContent(),
             ),
           ),
 
           // Action Buttons
           Container(
-            padding: const EdgeInsets.all(20.w),
+            padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               boxShadow: [
@@ -126,21 +126,21 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                         setState(() => _currentStep--);
                       },
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16.h),
+                        padding: EdgeInsets.symmetric(vertical: 16.h),
                         side: const BorderSide(color: AppTheme.primaryBlue),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppTheme.radiusFull),
                         ),
                       ),
-                      child: const Text('Back', style: TextStyle(color: AppTheme.primaryBlue)),
+                      child: Text('Back', style: TextStyle(color: AppTheme.primaryBlue)),
                     ),
                   ),
-                if (_currentStep > 0) const SizedBox(width: 16.w),
+                if (_currentStep > 0) SizedBox(width: 16.w),
                 Expanded(
                   child: ElevatedButton(
                     onPressed: _canProceed() ? _handleNext : null,
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16.h),
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
                       backgroundColor: AppTheme.primaryBlue,
                       foregroundColor: AppTheme.pureWhite,
                       disabledBackgroundColor: AppTheme.lightGray,
@@ -180,12 +180,12 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           'Select Your Trainer',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
         ...List.generate(_trainers.length, (index) {
           final trainer = _trainers[index];
           final isSelected = _selectedTrainer == trainer['id'];
           return Container(
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -203,7 +203,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
               },
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
               child: Padding(
-                padding: const EdgeInsets.all(16.w),
+                padding: EdgeInsets.all(16.w),
                 child: Row(
                   children: [
                     Container(
@@ -219,7 +219,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                         color: AppTheme.primaryBlue,
                       ),
                     ),
-                    const SizedBox(width: 16.w),
+                    SizedBox(width: 16.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,25 +230,25 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 4.h),
+                          SizedBox(height: 4.h),
                           Text(
                             trainer['specialization'],
                             style: AppTheme.bodyMedium.copyWith(
                               color: AppTheme.textSecondary,
                             ),
                           ),
-                          const SizedBox(height: 8.h),
+                          SizedBox(height: 8.h),
                           Row(
                             children: [
-                              const Icon(Icons.star, size: 16.sp, color: Colors.amber),
-                              const SizedBox(width: 4.w),
+                              Icon(Icons.star, size: 16.sp, color: Colors.amber),
+                              SizedBox(width: 4.w),
                               Text(
                                 '${trainer['rating']}',
                                 style: AppTheme.bodySmall,
                               ),
-                              const SizedBox(width: 16.w),
-                              const Icon(Icons.schedule, size: 16.sp, color: AppTheme.textSecondary),
-                              const SizedBox(width: 4.w),
+                              SizedBox(width: 16.w),
+                              Icon(Icons.schedule, size: 16.sp, color: AppTheme.textSecondary),
+                              SizedBox(width: 4.w),
                               Text(
                                 trainer['experience'],
                                 style: AppTheme.bodySmall,
@@ -259,10 +259,9 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                       ),
                     ),
                     if (isSelected)
-                      const Icon(
+                      Icon(
                         Icons.check_circle,
-                        color: AppTheme.primaryBlue,
-                        size: 32.sp,
+                        color: AppTheme.primaryBlue, size: 32.sp,
                       ),
                   ],
                 ),
@@ -282,33 +281,33 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           'Select Date & Time',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
 
         // Duration Selection
         Text('Session Duration', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Row(
           children: [
             Expanded(
               child: _buildDurationChip('30', '30 min'),
             ),
-            const SizedBox(width: 12.w),
+            SizedBox(width: 12.w),
             Expanded(
               child: _buildDurationChip('60', '60 min'),
             ),
-            const SizedBox(width: 12.w),
+            SizedBox(width: 12.w),
             Expanded(
               child: _buildDurationChip('90', '90 min'),
             ),
           ],
         ),
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
 
         // Date Selection
         Text('Select Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Container(
-          padding: const EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -342,11 +341,11 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
             ),
           ),
         ),
-        const SizedBox(height: 24.h),
+        SizedBox(height: 24.h),
 
         // Time Slot Selection
         Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12.h),
+        SizedBox(height: 12.h),
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -359,7 +358,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                 });
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                 decoration: BoxDecoration(
                   gradient: isSelected ? AppTheme.primaryGradient : null,
                   color: isSelected ? null : AppTheme.pureWhite,
@@ -393,7 +392,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
         });
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12.h),
+        padding: EdgeInsets.symmetric(vertical: 12.h),
         decoration: BoxDecoration(
           gradient: isSelected ? AppTheme.primaryGradient : null,
           color: isSelected ? null : AppTheme.pureWhite,
@@ -423,11 +422,11 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           'Confirm Your Booking',
           style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20.h),
+        SizedBox(height: 20.h),
 
         // Booking Summary
         Container(
-          padding: const EdgeInsets.all(20.w),
+          padding: EdgeInsets.all(20.w),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusLG),

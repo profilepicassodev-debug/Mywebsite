@@ -23,7 +23,7 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Assign/Update Diet Plan')),
       body: Padding(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
           const Text('Member'),
           DropdownButton<String>(
@@ -33,7 +33,7 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
             items: _members.map((String m) => DropdownMenuItem<String>(value: m, child: Text(m))).toList(),
             onChanged: (String? v) => setState(() => _selectedMember = v),
           ),
-          const SizedBox(height: 16.h),
+          SizedBox(height: 16.h),
           const Text('Plan Version'),
           DropdownButton<String>(
             value: _selectedVersion,
@@ -42,7 +42,7 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
             items: _versions.map((String v) => DropdownMenuItem<String>(value: v, child: Text(v))).toList(),
             onChanged: (String? v) => setState(() => _selectedVersion = v),
           ),
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
           ElevatedButton(onPressed: _assign, child: const Text('Assign/Update')),
         ]),
       ),

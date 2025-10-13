@@ -9,7 +9,7 @@ class MemberMedicalViewPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Member Medical Details')),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: const <Widget>[
           ListTile(title: Text('Allergies'), subtitle: Text('Peanuts, Lactose')),
           Divider(),

@@ -43,13 +43,13 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
       body: RefreshIndicator(
         onRefresh: _performManualSync,
         child: ListView(
-          padding: const EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(16.w),
           children: [
             // Status Card
             Card(
               elevation: 2,
               child: Padding(
-                padding: const EdgeInsets.all(20.w),
+                padding: EdgeInsets.all(20.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -60,7 +60,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                           color: _syncStatus == 'Success' ? Colors.green : Colors.red,
                           size: 32.sp,
                         ),
-                        const SizedBox(width: 12.w),
+                        SizedBox(width: 12.w),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +79,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                         ),
                         ElevatedButton.icon(
                           onPressed: _performManualSync,
-                          icon: const Icon(Icons.sync, size: 18.sp),
+                          icon: Icon(Icons.sync, size: 18.sp),
                           label: const Text('Sync Now'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primary,
@@ -94,7 +94,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                         Expanded(
                           child: _buildStatTile('Records Synced', '$_recordsSynced', Icons.sync, Colors.blue),
                         ),
-                        const SizedBox(width: 16.w),
+                        SizedBox(width: 16.w),
                         Expanded(
                           child: _buildStatTile('Pending', '$_pendingRecords', Icons.pending, Colors.orange),
                         ),
@@ -105,12 +105,12 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
               ),
             ),
 
-            const SizedBox(height: 20.h),
+            SizedBox(height: 20.h),
 
             // Auto-Sync Toggle
             Card(
               child: SwitchListTile(
-                title: const Text('Auto-Sync Enabled', style: TextStyle(fontWeight: FontWeight.w500)),
+                title: Text('Auto-Sync Enabled', style: TextStyle(fontWeight: FontWeight.w500)),
                 subtitle: const Text('Automatically sync attendance every 15 minutes'),
                 value: _isAutoSyncEnabled,
                 onChanged: (val) => setState(() => _isAutoSyncEnabled = val),
@@ -118,25 +118,23 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
               ),
             ),
 
-            const SizedBox(height: 20.h),
+            SizedBox(height: 20.h),
 
             // Manual CSV Import
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16.w),
+                padding: EdgeInsets.all(16.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Manual CSV Import',
-                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                    Text('Manual CSV Import', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 8.h),
+                    SizedBox(height: 8.h),
                     Text(
                       'Import attendance data from Thumb Machine CSV export',
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
                     ),
-                    const SizedBox(height: 16.h),
+                    SizedBox(height: 16.h),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -146,7 +144,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.secondary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.all(14.w),
+                          padding: EdgeInsets.all(14.w),
                         ),
                       ),
                     ),
@@ -155,21 +153,19 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
               ),
             ),
 
-            const SizedBox(height: 20.h),
+            SizedBox(height: 20.h),
 
             // Recent Sync History
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16.w),
+                padding: EdgeInsets.all(16.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Recent Sync History',
-                          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                        Text('Recent Sync History', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                         ),
                         TextButton(
                           onPressed: () => Get.snackbar('Export', 'Sync history exported'),
@@ -177,7 +173,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12.h),
+                    SizedBox(height: 12.h),
                     ..._recentSyncs.map((sync) {
                       final isSuccess = sync['status'] == 'Success';
                       return Column(
@@ -208,7 +204,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
               ),
             ),
 
-            const SizedBox(height: 20.h),
+            SizedBox(height: 20.h),
 
             // Configuration
             Card(
@@ -228,7 +224,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
 
   Widget _buildStatTile(String label, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(12.w),
+      padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8.r),
@@ -236,12 +232,12 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
       child: Column(
         children: [
           Icon(icon, color: color, size: 28.sp),
-          const SizedBox(height: 8.h),
+          SizedBox(height: 8.h),
           Text(
             value,
             style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: color),
           ),
-          const SizedBox(height: 4.h),
+          SizedBox(height: 4.h),
           Text(label, style: const TextStyle(fontSize: 12.sp, color: Colors.grey)),
         ],
       ),
@@ -275,10 +271,10 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('File: $fileName'),
-              const SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               const Text('This will import attendance records and merge with existing data.'),
-              const SizedBox(height: 12.h),
-              const Text('Continue?', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 12.h),
+              Text('Continue?', style: TextStyle(fontWeight: FontWeight.bold)),
             ],
           ),
           actions: [
@@ -314,13 +310,13 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
               decoration: const InputDecoration(labelText: 'IP Address', border: OutlineInputBorder()),
               controller: TextEditingController(text: '192.168.1.100'),
             ),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             TextField(
               decoration: const InputDecoration(labelText: 'Port', border: OutlineInputBorder()),
               controller: TextEditingController(text: '8080'),
               keyboardType: TextInputType.number,
             ),
-            const SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
             TextField(
               decoration: const InputDecoration(labelText: 'Sync Interval (minutes)', border: OutlineInputBorder()),
               controller: TextEditingController(text: '15'),

@@ -34,7 +34,7 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
         ],
       ),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         itemBuilder: (BuildContext _, int i) {
           final PaymentRecord p = _provider.payments[i];
           return ListTile(

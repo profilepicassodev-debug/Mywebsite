@@ -9,7 +9,7 @@ class HelpCenterPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Help & Support')),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: const <Widget>[
           ListTile(title: Text('FAQ'), subtitle: Text('How to reset password?')), 
           Divider(),

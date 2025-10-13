@@ -40,26 +40,26 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
               SliverToBoxAdapter(
                 child: Container(
                   height: 280.h,
-                  margin: const EdgeInsets.all(20.w),
+                  margin: EdgeInsets.all(20.w),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
                     boxShadow: [BoxShadow(color: const Color(0xFF8E24AA).withOpacity(0.3), blurRadius: 24)],
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(32.w),
+                    padding: EdgeInsets.all(32.w),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(16.w),
+                          padding: EdgeInsets.all(16.w),
                           decoration: BoxDecoration(color: AppTheme.pureWhite.withOpacity(0.2), borderRadius: BorderRadius.circular(AppTheme.radiusLG)),
-                          child: const Icon(Icons.restaurant_menu_rounded, size: 48.sp, color: AppTheme.pureWhite),
+                          child: Icon(Icons.restaurant_menu_rounded, size: 48.sp, color: AppTheme.pureWhite),
                         ),
-                        const SizedBox(height: 24.h),
+                        SizedBox(height: 24.h),
                         Text('NUTRI CAFE', style: AppTheme.displayMedium.copyWith(color: AppTheme.pureWhite, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                        const SizedBox(height: 8.h),
+                        SizedBox(height: 8.h),
                         Text('Healthy Meals, Delicious Taste', style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite.withOpacity(0.9))),
                       ],
                     ),
@@ -68,12 +68,12 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Menu Categories', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16.h),
+                      SizedBox(height: 16.h),
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -95,16 +95,16 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
               const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Featured Items', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16.h),
+                      SizedBox(height: 16.h),
                       _buildFeaturedItem('Power Protein Bowl', '420 kcal • 35g Protein', Icons.rice_bowl_rounded, const Color(0xFF8E24AA)),
-                      const SizedBox(height: 12.h),
+                      SizedBox(height: 12.h),
                       _buildFeaturedItem('Green Detox Smoothie', '180 kcal • Rich in Vitamins', Icons.local_drink_rounded, const Color(0xFF00BCD4)),
-                      const SizedBox(height: 12.h),
+                      SizedBox(height: 12.h),
                       _buildFeaturedItem('Quinoa Salad Bowl', '320 kcal • High Fiber', Icons.eco_rounded, const Color(0xFF4CAF50)),
                     ],
                   ),
@@ -120,17 +120,17 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
 
   Widget _buildMenuCard(String title, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20.w),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(14.w),
+            padding: EdgeInsets.all(14.w),
             decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
             child: Icon(icon, color: color, size: 28.sp),
           ),
-          const SizedBox(height: 12.h),
+          SizedBox(height: 12.h),
           Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
         ],
       ),
@@ -139,7 +139,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
 
   Widget _buildFeaturedItem(String title, String subtitle, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20.w),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
       child: Row(
         children: [
@@ -149,18 +149,18 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
             decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
             child: Icon(icon, color: color, size: 30.sp),
           ),
-          const SizedBox(width: 16.w),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4.h),
+                SizedBox(height: 4.h),
                 Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
+          Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
         ],
       ),
     );

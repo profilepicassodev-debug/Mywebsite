@@ -27,14 +27,14 @@ class _SystemConfigPageState extends State<SystemConfigPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('System Configuration')),
       body: ListView(
-        padding: const EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(16.w),
         children: <Widget>[
           const Text('WhatsApp Template'),
           TextField(controller: _wa, maxLines: 3),
-          const SizedBox(height: 16.h),
+          SizedBox(height: 16.h),
           const Text('SPIVI Deep Link'),
           TextField(controller: _spivi),
-          const SizedBox(height: 16.h),
+          SizedBox(height: 16.h),
           Row(children: <Widget>[
             const Expanded(child: Text('Absentee days threshold')),
             DropdownButton<int>(
@@ -48,7 +48,7 @@ class _SystemConfigPageState extends State<SystemConfigPage> {
               onChanged: (int? v) => setState(() => _days = v ?? 3),
             ),
           ]),
-          const SizedBox(height: 24.h),
+          SizedBox(height: 24.h),
           ElevatedButton(
             onPressed: () {
               _provider.updateWhatsappTemplate(_wa.text);
