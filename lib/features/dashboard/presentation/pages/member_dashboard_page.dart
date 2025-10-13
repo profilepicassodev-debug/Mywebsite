@@ -285,7 +285,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+            SliverToBoxAdapter(child: SizedBox(height: 24.h)),
               
               // Quick Actions
             SliverToBoxAdapter(
@@ -295,7 +295,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+            SliverToBoxAdapter(child: SizedBox(height: 24.h)),
             
             // Today's Schedule
             SliverToBoxAdapter(
@@ -305,7 +305,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+            SliverToBoxAdapter(child: SizedBox(height: 24.h)),
             
             // Media Gallery
             SliverToBoxAdapter(
@@ -315,7 +315,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+            SliverToBoxAdapter(child: SizedBox(height: 32.h)),
           ],
         ),
       ),

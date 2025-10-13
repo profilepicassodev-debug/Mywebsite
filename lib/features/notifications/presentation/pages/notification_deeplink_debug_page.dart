@@ -73,7 +73,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
         title: const Text('Notification Deep Link Debug'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.help_outline),
+            icon: Icon(Icons.help_outline),
             onPressed: _showHelp,
             tooltip: 'Help',
           ),
@@ -90,7 +90,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.notifications_active, color: AppTheme.primary, size: 28.sp),
                       SizedBox(width: 12.w),
@@ -117,7 +117,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                           Expanded(
                             child: Text(
                               'Last triggered: $_lastDeepLink',
-                              style: const TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
+                              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
                             ),
                           ),
                         ],
@@ -233,7 +233,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
           // Deep Link Routes Reference
           Card(
             child: ExpansionTile(
-              leading: const Icon(Icons.route, color: AppTheme.primary),
+              leading: Icon(Icons.route, color: AppTheme.primary),
               title: Text('Available Deep Link Routes', style: TextStyle(fontWeight: FontWeight.w600)),
               children: [
                 Padding(

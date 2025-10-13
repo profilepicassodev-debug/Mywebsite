@@ -49,7 +49,7 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> with Single
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF00C853), Color(0xFF00E676)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: const Color(0xFF00C853).withValues(alpha: 0.3), blurRadius: 20.r)],
+                    boxShadow: [BoxShadow(color: Color(0xFF00C853).withValues(alpha: 0.3), blurRadius: 20.r)],
                   ),
                   child: Row(
                     children: [
@@ -57,7 +57,7 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> with Single
                         width: 56.w,
                         height: 56.w,
                         decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle),
-                        child: Icon(Icons.fitness_center_rounded, size: 28.sp, color: const Color(0xFF00C853)),
+                        child: Icon(Icons.fitness_center_rounded, size: 28.sp, color: Color(0xFF00C853)),
                       ),
                       SizedBox(width: 14.w),
                       Expanded(

@@ -184,7 +184,7 @@ class EmptyStateWidget extends StatelessWidget {
                   backgroundColor: color,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

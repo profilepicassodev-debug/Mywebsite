@@ -140,12 +140,12 @@ class PrivacyPolicyPage extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
         ),
         SizedBox(height: 8.h),
         Text(
           content,
-          style: const TextStyle(fontSize: 14.sp, height: 1.6),
+          style: TextStyle(fontSize: 14.sp, height: 1.6),
         ),
         SizedBox(height: 24.h),
       ],

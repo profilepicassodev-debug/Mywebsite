@@ -191,7 +191,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
+                SliverToBoxAdapter(child: SizedBox(height: 28.h)),
                 
                 // Menu Options
                 SliverToBoxAdapter(
@@ -274,7 +274,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+                SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                 
                 // Danger Zone
                 SliverToBoxAdapter(
@@ -309,7 +309,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
+                SliverToBoxAdapter(child: SizedBox(height: 28.h)),
                 
                 // Version Info
                 SliverToBoxAdapter(
@@ -331,7 +331,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+                SliverToBoxAdapter(child: SizedBox(height: 32.h)),
               ],
             ),
           ),

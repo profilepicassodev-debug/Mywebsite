@@ -44,7 +44,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         title: const Text('Export Utilities'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history),
+            icon: Icon(Icons.history),
             onPressed: _showExportHistory,
             tooltip: 'Export History',
           ),
@@ -56,7 +56,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           // Info Card
           Card(
             color: AppTheme.primary.withValues(alpha: 0.1),
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.all(16.w),
               child: Row(
                 children: [
@@ -163,7 +163,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.all(16.w),
-                        textStyle: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                        textStyle: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -306,8 +306,8 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           backgroundColor: color.withValues(alpha: 0.1),
           child: Icon(icon, color: color),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.sp)),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w500)),
+        subtitle: Text(subtitle, style: TextStyle(fontSize: 12.sp)),
         trailing: ElevatedButton(
           onPressed: onTap,
           style: ElevatedButton.styleFrom(
@@ -401,7 +401,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
               },
             ),
             ListTile(
-              leading: const Icon(FontAwesomeIcons.whatsapp, color: Colors.green),
+              leading: Icon(FontAwesomeIcons.whatsapp, color: Colors.green),
               title: const Text('WhatsApp'),
               onTap: () {
                 Get.back();

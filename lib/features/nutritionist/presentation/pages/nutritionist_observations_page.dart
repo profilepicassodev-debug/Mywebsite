@@ -98,7 +98,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                   backgroundColor: AppTheme.primary,
                   child: Text(
                     user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                    style: const TextStyle(fontSize: 20.sp, color: Colors.white),
+                    style: TextStyle(fontSize: 20.sp, color: Colors.white),
                   ),
                 ),
                 SizedBox(width: 12.w),
@@ -108,7 +108,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     children: [
                       Text(
                         user?.name ?? 'Member',
-                        style: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                       Text(
                         'Total Observations: ${_observations.length}',
@@ -123,7 +123,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.trending_up, color: Colors.green, size: 16.sp),
@@ -190,7 +190,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                     Expanded(
                       child: Text(
                         observation['title'],
-                        style: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                     ),
                     Container(
@@ -201,7 +201,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                       ),
                       child: Text(
                         (observation['priority'] as String).toUpperCase(),
-                        style: const TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -240,7 +240,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                 SizedBox(height: 6.h),
                 Text(
                   observation['observation'],
-                  style: const TextStyle(fontSize: 14.sp, height: 1.5),
+                  style: TextStyle(fontSize: 14.sp, height: 1.5),
                 ),
                 
                 SizedBox(height: 16.h),
@@ -258,7 +258,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                         Icon(Icons.arrow_right, color: priorityColor, size: 20.sp),
                         SizedBox(width: 8.w),
                         Expanded(
-                          child: Text(rec, style: const TextStyle(fontSize: 13.sp)),
+                          child: Text(rec, style: TextStyle(fontSize: 13.sp)),
                         ),
                       ],
                     ),
@@ -280,7 +280,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                       SizedBox(width: 8.w),
                       Text(
                         'Next Review: ${DateFormat('MMM d, yyyy').format(observation['nextReview'])}',
-                        style: const TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.blue),
+                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.blue),
                       ),
                     ],
                   ),
@@ -423,12 +423,12 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                   SizedBox(height: 20.h),
                   Text(
                     observation['title'],
-                    style: const TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 16.h),
                   Text(
                     observation['observation'],
-                    style: const TextStyle(fontSize: 15.sp, height: 1.6),
+                    style: TextStyle(fontSize: 15.sp, height: 1.6),
                   ),
                   SizedBox(height: 24.h),
                   Text('Detailed Recommendations:', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
@@ -451,7 +451,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
                           ),
                           SizedBox(width: 12.w),
                           Expanded(
-                            child: Text(rec, style: const TextStyle(fontSize: 14.sp, height: 1.5)),
+                            child: Text(rec, style: TextStyle(fontSize: 14.sp, height: 1.5)),
                           ),
                         ],
                       ),

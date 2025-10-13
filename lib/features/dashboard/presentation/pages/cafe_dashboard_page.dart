@@ -49,7 +49,7 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: const Color(0xFF8E24AA).withValues(alpha: 0.3), blurRadius: 20.r)],
+                    boxShadow: [BoxShadow(color: Color(0xFF8E24AA).withValues(alpha: 0.3), blurRadius: 20.r)],
                   ),
                   child: Row(
                     children: [
@@ -57,7 +57,7 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
                         width: 56.w,
                         height: 56.w,
                         decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle),
-                        child: Icon(Icons.local_cafe_rounded, size: 28.sp, color: const Color(0xFF8E24AA)),
+                        child: Icon(Icons.local_cafe_rounded, size: 28.sp, color: Color(0xFF8E24AA)),
                       ),
                       SizedBox(width: 14.w),
                       Expanded(

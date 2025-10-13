@@ -116,7 +116,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Account Section
               SliverToBoxAdapter(
@@ -154,7 +154,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Notifications Section
               SliverToBoxAdapter(
@@ -205,7 +205,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Preferences Section
               SliverToBoxAdapter(
@@ -235,7 +235,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // App Info Section
               SliverToBoxAdapter(
@@ -252,7 +252,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Action Buttons
               SliverToBoxAdapter(
@@ -280,7 +280,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 32.h)),
             ],
           ),
         ),

@@ -46,7 +46,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history),
+            icon: Icon(Icons.history),
             onPressed: _showHistory,
             tooltip: 'View History',
           ),
@@ -69,7 +69,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                       backgroundColor: AppTheme.primary,
                       child: Text(
                         user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                        style: const TextStyle(fontSize: 24.sp, color: Colors.white),
+                        style: TextStyle(fontSize: 24.sp, color: Colors.white),
                       ),
                     ),
                     SizedBox(width: 16.w),
@@ -79,7 +79,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                         children: [
                           Text(
                             user?.name ?? 'Member',
-                            style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                           ),
                           SizedBox(height: 4.h),
                           Text(
@@ -121,7 +121,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.warning_amber, color: Colors.red, size: 20.sp),
                       SizedBox(width: 8.w),
@@ -228,7 +228,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.tips_and_updates, color: AppTheme.primary, size: 24.sp),
                       SizedBox(width: 12.w),
@@ -283,7 +283,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
         SizedBox(width: 12.w),
         Text(
           title,
-          style: const TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -339,7 +339,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+              Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               Text(
                 '$current / $target $unit',
                 style: TextStyle(
@@ -377,7 +377,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
         children: [
           Icon(Icons.arrow_right, color: AppTheme.primary, size: 20.sp),
           SizedBox(width: 8.w),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14.sp))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14.sp))),
         ],
       ),
     );
@@ -395,7 +395,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
     Get.snackbar(
       'Exporting',
       'Your nutritional assessment is being exported...',
-      icon: const Icon(Icons.download, color: Colors.white),
+      icon: Icon(Icons.download, color: Colors.white),
       backgroundColor: AppTheme.primary,
       colorText: Colors.white,
     );

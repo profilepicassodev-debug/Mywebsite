@@ -34,7 +34,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
         title: const Text('Thumb Machine Sync'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.help_outline),
+            icon: Icon(Icons.help_outline),
             onPressed: _showHelp,
             tooltip: 'Help',
           ),
@@ -67,7 +67,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                             children: [
                               Text(
                                 _syncStatus == 'Success' ? 'Sync Active' : 'Sync Error',
-                                style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                               ),
                               if (_lastSyncTime != null)
                                 Text(
@@ -186,10 +186,10 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                             ),
                             title: Text(sync['date']),
                             subtitle: sync['error'] != null
-                                ? Text('Error: ${sync['error']}', style: const TextStyle(color: Colors.red))
+                                ? Text('Error: ${sync['error']}', style: TextStyle(color: Colors.red))
                                 : Text('${sync['records']} records • ${sync['duration']}'),
                             trailing: Chip(
-                              label: Text(sync['status'], style: const TextStyle(fontSize: 12.sp)),
+                              label: Text(sync['status'], style: TextStyle(fontSize: 12.sp)),
                               backgroundColor: isSuccess
                                   ? Colors.green.withValues(alpha: 0.1)
                                   : Colors.red.withValues(alpha: 0.1),
@@ -238,7 +238,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
             style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: color),
           ),
           SizedBox(height: 4.h),
-          Text(label, style: const TextStyle(fontSize: 12.sp, color: Colors.grey)),
+          Text(label, style: TextStyle(fontSize: 12.sp, color: Colors.grey)),
         ],
       ),
     );

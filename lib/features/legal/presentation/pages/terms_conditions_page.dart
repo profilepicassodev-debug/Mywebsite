@@ -150,7 +150,7 @@ class TermsConditionsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8.r),
                 border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.warning_amber_rounded, color: Colors.orange),
                   SizedBox(width: 12.w),
@@ -175,12 +175,12 @@ class TermsConditionsPage extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
         ),
         SizedBox(height: 8.h),
         Text(
           content,
-          style: const TextStyle(fontSize: 14.sp, height: 1.6),
+          style: TextStyle(fontSize: 14.sp, height: 1.6),
         ),
         SizedBox(height: 24.h),
       ],

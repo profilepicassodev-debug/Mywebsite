@@ -47,7 +47,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history),
+            icon: Icon(Icons.history),
             onPressed: _showHistory,
             tooltip: 'View History',
           ),
@@ -70,7 +70,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
                       backgroundColor: AppTheme.primary,
                       child: Text(
                         user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                        style: const TextStyle(fontSize: 24.sp, color: Colors.white),
+                        style: TextStyle(fontSize: 24.sp, color: Colors.white),
                       ),
                     ),
                     SizedBox(width: 16.w),
@@ -80,7 +80,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
                         children: [
                           Text(
                             user?.name ?? 'Member',
-                            style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                           ),
                           SizedBox(height: 4.h),
                           Text(
@@ -214,7 +214,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
         SizedBox(width: 12.w),
         Text(
           title,
-          style: const TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -250,7 +250,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
             SizedBox(height: 4.h),
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 11.sp, color: Colors.black87),
+              style: TextStyle(fontSize: 11.sp, color: Colors.black87),
             ),
           ],
         ],
@@ -276,7 +276,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
               ),
               Text(
                 '$score / $maxScore',

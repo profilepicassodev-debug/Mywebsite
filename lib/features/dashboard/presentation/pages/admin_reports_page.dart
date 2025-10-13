@@ -404,7 +404,7 @@ class _AdminReportsPageState extends State<AdminReportsPage>
                         ],
                         isCurved: true,
                         color: AppTheme.primaryColor,
-                        barwidth: 3.w,
+                        barWidth: 3.w,
                         dotData: FlDotData(show: false),
                         belowBarData: BarAreaData(
                           show: true,

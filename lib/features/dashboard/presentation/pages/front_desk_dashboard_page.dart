@@ -49,7 +49,7 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF00BCD4), Color(0xFF00ACC1)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: const Color(0xFF00BCD4).withValues(alpha: 0.3), blurRadius: 20.r)],
+                    boxShadow: [BoxShadow(color: Color(0xFF00BCD4).withValues(alpha: 0.3), blurRadius: 20.r)],
                   ),
                   child: Row(
                     children: [
@@ -57,7 +57,7 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                         width: 56.w,
                         height: 56.w,
                         decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle),
-                        child: Icon(Icons.desk_rounded, size: 28.sp, color: const Color(0xFF00BCD4)),
+                        child: Icon(Icons.desk_rounded, size: 28.sp, color: Color(0xFF00BCD4)),
                       ),
                       SizedBox(width: 14.w),
                       Expanded(

@@ -117,7 +117,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Animated Logo with Glow
-                  const SplashLogo(size: 180.sp),
+                  SplashLogo(size: 180.sp),
                   
                   SizedBox(height: 40.h),
                   

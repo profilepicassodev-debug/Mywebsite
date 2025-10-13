@@ -535,7 +535,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
                     ),
                     SizedBox(height: 4.h),
                     Text(
@@ -561,7 +561,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
     Get.snackbar(
       'Downloading',
       'BC Machine result sheet is being downloaded...',
-      icon: const Icon(Icons.download, color: Colors.white),
+      icon: Icon(Icons.download, color: Colors.white),
       backgroundColor: AppTheme.primary,
       colorText: Colors.white,
     );

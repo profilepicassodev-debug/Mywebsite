@@ -135,7 +135,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 28.h)),
 
               // Programs
               SliverToBoxAdapter(
@@ -178,7 +178,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 28.h)),
 
               // Video Testimonials
               SliverToBoxAdapter(
@@ -227,7 +227,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 32.h)),
             ],
           ),
         ),

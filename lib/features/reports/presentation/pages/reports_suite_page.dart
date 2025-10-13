@@ -105,7 +105,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                           _dateRange != null
                               ? '${DateFormat('MMM d').format(_dateRange!.start)} - ${DateFormat('MMM d, y').format(_dateRange!.end)}'
                               : 'Select Date Range',
-                          style: const TextStyle(fontSize: 14.sp),
+                          style: TextStyle(fontSize: 14.sp),
                         ),
                       ],
                     ),
@@ -211,7 +211,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   title: Text(item['name']!),
                   subtitle: Text('${item['plan']} • Joined ${item['joined']}'),
                   trailing: Chip(
-                    label: Text(item['status']!, style: const TextStyle(fontSize: 12.sp)),
+                    label: Text(item['status']!, style: TextStyle(fontSize: 12.sp)),
                     backgroundColor: item['status'] == 'Active'
                         ? Colors.green.withValues(alpha: 0.1)
                         : Colors.orange.withValues(alpha: 0.1),
@@ -272,7 +272,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   subtitle: Text('${item['type']} • ${item['mode']} • ${item['date']}'),
                   trailing: Text(
                     item['amount']!,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
                   ),
                 ),
               );
@@ -337,7 +337,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   title: Text(item['name']!),
                   subtitle: Text('${item['interest']} • ${item['source']} • ${item['date']}'),
                   trailing: Chip(
-                    label: Text(item['status']!, style: const TextStyle(fontSize: 12.sp)),
+                    label: Text(item['status']!, style: TextStyle(fontSize: 12.sp)),
                     backgroundColor: statusColor.withValues(alpha: 0.2),
                   ),
                 ),
@@ -391,7 +391,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   leading: const Icon(Icons.login, color: AppTheme.primary),
                   title: Text(item['member']!),
                   subtitle: Text('${item['checkIn']} - ${item['checkOut']} • ${item['duration']}'),
-                  trailing: Text(item['date']!, style: const TextStyle(fontSize: 12.sp, color: Colors.grey)),
+                  trailing: Text(item['date']!, style: TextStyle(fontSize: 12.sp, color: Colors.grey)),
                 ),
               );
             },
@@ -426,7 +426,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     SizedBox(height: 4.h),
                     Text(
                       card['title'] as String,
-                      style: const TextStyle(fontSize: 11.sp, color: Colors.grey),
+                      style: TextStyle(fontSize: 11.sp, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
                   ],

@@ -119,7 +119,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                             });
                           }
                         : null,
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: Icon(Icons.remove_circle_outline),
                     color: AppTheme.primaryBlue,
                     iconsize: 32.sp,
                   ),

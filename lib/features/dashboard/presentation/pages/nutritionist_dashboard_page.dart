@@ -49,7 +49,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFFFFA726), Color(0xFFFFB74D)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: const Color(0xFFFFA726).withValues(alpha: 0.3), blurRadius: 20.r)],
+                    boxShadow: [BoxShadow(color: Color(0xFFFFA726).withValues(alpha: 0.3), blurRadius: 20.r)],
                   ),
                   child: Row(
                     children: [
@@ -57,7 +57,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
                         width: 56.w,
                         height: 56.w,
                         decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle),
-                        child: Icon(Icons.restaurant_menu_rounded, size: 28.sp, color: const Color(0xFFFFA726)),
+                        child: Icon(Icons.restaurant_menu_rounded, size: 28.sp, color: Color(0xFFFFA726)),
                       ),
                       SizedBox(width: 14.w),
                       Expanded(

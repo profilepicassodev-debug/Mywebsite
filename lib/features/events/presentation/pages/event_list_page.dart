@@ -196,7 +196,7 @@ class _EventListPageState extends State<EventListPage> {
                     ),
                     child: Text(
                       isCompleted ? 'Completed' : (isFull ? 'Full' : 'Available'),
-                      style: const TextStyle(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -212,7 +212,7 @@ class _EventListPageState extends State<EventListPage> {
                 // Title & Category
                 Text(
                   event['title'],
-                  style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 4.h),
                 Text(
@@ -229,14 +229,14 @@ class _EventListPageState extends State<EventListPage> {
                     SizedBox(width: 8.w),
                     Text(
                       DateFormat('EEE, MMM d, yyyy').format(date),
-                      style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
+                      style: TextStyle(color: Colors.grey, fontSize: 14.sp),
                     ),
                     SizedBox(width: 16.w),
                     Icon(Icons.access_time, size: 16.sp, color: Colors.grey),
                     SizedBox(width: 8.w),
                     Text(
                       DateFormat('h:mm a').format(date),
-                      style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
+                      style: TextStyle(color: Colors.grey, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -250,7 +250,7 @@ class _EventListPageState extends State<EventListPage> {
                     SizedBox(width: 8.w),
                     Text(
                       event['location'],
-                      style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
+                      style: TextStyle(color: Colors.grey, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -264,7 +264,7 @@ class _EventListPageState extends State<EventListPage> {
                     SizedBox(width: 8.w),
                     Text(
                       event['instructor'],
-                      style: const TextStyle(color: Colors.grey, fontSize: 14.sp),
+                      style: TextStyle(color: Colors.grey, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -274,7 +274,7 @@ class _EventListPageState extends State<EventListPage> {
                 // Description
                 Text(
                   event['description'],
-                  style: const TextStyle(color: Colors.black87, fontSize: 13.sp),
+                  style: TextStyle(color: Colors.black87, fontSize: 13.sp),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -296,7 +296,7 @@ class _EventListPageState extends State<EventListPage> {
                     SizedBox(width: 12.w),
                     Text(
                       '${event['registered']}/${event['slots']}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -404,7 +404,7 @@ class _EventListPageState extends State<EventListPage> {
                   SizedBox(height: 20.h),
                   Text(
                     event['title'],
-                    style: const TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8.h),
                   Chip(
@@ -426,7 +426,7 @@ class _EventListPageState extends State<EventListPage> {
                   SizedBox(height: 8.h),
                   Text(
                     event['description'],
-                    style: const TextStyle(fontSize: 14.sp, height: 1.5),
+                    style: TextStyle(fontSize: 14.sp, height: 1.5),
                   ),
                   SizedBox(height: 30.h),
                   SizedBox(
@@ -470,7 +470,7 @@ class _EventListPageState extends State<EventListPage> {
                 ),
                 Text(
                   value,
-                  style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
                 ),
               ],
             ),

@@ -70,7 +70,7 @@ class AboutGymPage extends StatelessWidget {
                   Text('About Us', style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 12.h),
-                  const Text(
+                  Text(
                     'TheXL Gym is a premium fitness center dedicated to helping you achieve your health and fitness goals. With state-of-the-art equipment, expert trainers, and personalized nutrition guidance, we provide a comprehensive wellness experience.',
                     style: TextStyle(fontSize: 15.sp, height: 1.6),
                   ),
@@ -272,7 +272,7 @@ class AboutGymPage extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 4.h),
                 Text(
@@ -294,7 +294,7 @@ class AboutGymPage extends StatelessWidget {
         children: [
           Icon(Icons.check_circle, color: AppTheme.primary, size: 20.sp),
           SizedBox(width: 12.w),
-          Text(service, style: const TextStyle(fontSize: 15.sp)),
+          Text(service, style: TextStyle(fontSize: 15.sp)),
         ],
       ),
     );
@@ -332,7 +332,7 @@ class AboutGymPage extends StatelessWidget {
                   SizedBox(height: 2.h),
                   Text(
                     content,
-                    style: const TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -365,7 +365,7 @@ class AboutGymPage extends StatelessWidget {
           ),
         ),
         SizedBox(height: 8.h),
-        Text(label, style: const TextStyle(fontSize: 12.sp)),
+        Text(label, style: TextStyle(fontSize: 12.sp)),
       ],
     );
   }
@@ -374,7 +374,7 @@ class AboutGymPage extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(day, style: const TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
+        Text(day, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
         Text(hours, style: TextStyle(color: Colors.grey.shade700, fontSize: 15.sp)),
       ],
     );

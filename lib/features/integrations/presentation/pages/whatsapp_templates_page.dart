@@ -132,7 +132,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                             ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-                                child: const Icon(FontAwesomeIcons.whatsapp, color: Colors.green),
+                                child: Icon(FontAwesomeIcons.whatsapp, color: Colors.green),
                               ),
                               title: Text(
                                 template['name'],
@@ -159,7 +159,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                                 ),
                                 child: Text(
                                   template['message'],
-                                  style: const TextStyle(fontSize: 13.sp, height: 1.4),
+                                  style: TextStyle(fontSize: 13.sp, height: 1.4),
                                 ),
                               ),
                             ),
@@ -170,7 +170,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                                 spacing: 6,
                                 children: (template['variables'] as List<String>).map((v) {
                                   return Chip(
-                                    label: Text(v, style: const TextStyle(fontSize: 11.sp)),
+                                    label: Text(v, style: TextStyle(fontSize: 11.sp)),
                                     backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
                                     padding: EdgeInsets.zero,
                                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -343,7 +343,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
           children: [
             Text(
               'Use Template: ${template['name']}',
-              style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 16.h),
             Text('Fill in the variables:', style: TextStyle(fontWeight: FontWeight.w500)),
@@ -376,7 +376,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                   Get.back();
                   Get.snackbar('Sent', 'Message sent successfully via WhatsApp');
                 },
-                icon: const Icon(FontAwesomeIcons.whatsapp),
+                icon: Icon(FontAwesomeIcons.whatsapp),
                 label: const Text('Send via WhatsApp'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,

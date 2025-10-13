@@ -218,7 +218,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
               child: Icon(route['icon'] as IconData, color: AppTheme.primary, size: 20.sp),
             ),
             title: Text(route['name']),
-            subtitle: Text(route['route'], style: const TextStyle(fontSize: 12.sp)),
+            subtitle: Text(route['route'], style: TextStyle(fontSize: 12.sp)),
             trailing: Icon(Icons.arrow_forward_ios, size: 16.sp),
             onTap: () => _navigateTo(route['route']),
           ),
@@ -259,7 +259,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
                       SizedBox(height: 6.h),
                       Text(
                         action['name'],
-                        style: const TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w500),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -281,7 +281,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
             child: ListTile(
               leading: Icon(route['icon'] as IconData, color: AppTheme.primary),
               title: Text(route['name']),
-              subtitle: Text(route['time'], style: const TextStyle(fontSize: 12.sp)),
+              subtitle: Text(route['time'], style: TextStyle(fontSize: 12.sp)),
               trailing: Icon(Icons.arrow_forward_ios, size: 16.sp),
               onTap: () => _navigateTo(route['route']),
             ),
@@ -299,7 +299,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
             margin: EdgeInsets.only(bottom: 12),
             child: ExpansionTile(
               leading: const Icon(Icons.folder, color: AppTheme.primary),
-              title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(entry.key, style: TextStyle(fontWeight: FontWeight.w600)),
               children: entry.value.map((route) {
                 return ListTile(
                   dense: true,

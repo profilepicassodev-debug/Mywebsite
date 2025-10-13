@@ -67,7 +67,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppTheme.warning,
         colorText: AppTheme.pureWhite,
-        icon: const Icon(Icons.warning_amber_rounded, color: AppTheme.pureWhite),
+        icon: Icon(Icons.warning_amber_rounded, color: AppTheme.pureWhite),
         margin: EdgeInsets.all(16.w),
         borderRadius: AppTheme.radiusMD,
       );
