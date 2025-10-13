@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -43,20 +44,42 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
             slivers: [
               SliverToBoxAdapter(
                 child: Container(
-                  margin: const EdgeInsets.all(20),
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFA726), Color(0xFFFFB74D)]), borderRadius: BorderRadius.circular(AppTheme.radiusXXL), boxShadow: [BoxShadow(color: const Color(0xFFFFA726).withOpacity(0.3), blurRadius: 24)]),
+                  margin: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.all(20.w),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFFFFA726), Color(0xFFFFB74D)]),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
+                    boxShadow: [BoxShadow(color: const Color(0xFFFFA726).withValues(alpha: 0.3), blurRadius: 20.r)],
+                  ),
                   child: Row(
                     children: [
-                      Container(width: 64, height: 64, decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle), child: const Icon(Icons.restaurant_menu_rounded, size: 32, color: Color(0xFFFFA726))),
-                      const SizedBox(width: 16),
+                      Container(
+                        width: 56.w,
+                        height: 56.w,
+                        decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle),
+                        child: Icon(Icons.restaurant_menu_rounded, size: 28.sp, color: const Color(0xFFFFA726)),
+                      ),
+                      SizedBox(width: 14.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Nutritionist Dashboard', style: AppTheme.headlineSmall.copyWith(color: AppTheme.pureWhite, fontWeight: FontWeight.w900)),
-                            const SizedBox(height: 4),
-                            Text(user?.name ?? 'Nutritionist', style: AppTheme.bodySmall.copyWith(color: AppTheme.pureWhite.withOpacity(0.9))),
+                            Text(
+                              'Nutritionist Dashboard',
+                              style: AppTheme.headlineSmall.copyWith(
+                                color: AppTheme.pureWhite,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 18.sp,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              user?.name ?? 'Nutritionist',
+                              style: AppTheme.bodySmall.copyWith(
+                                color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                                fontSize: 13.sp,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -66,24 +89,30 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('My Stats', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      Text(
+                        'My Stats',
+                        style: AppTheme.titleLarge.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20.sp,
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
                       Row(
                         children: [
                           Expanded(child: _buildStatCard('18', 'Clients', Icons.people_rounded, AppTheme.warning)),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 10.w),
                           Expanded(child: _buildStatCard('32', 'Diet Plans', Icons.restaurant_menu_rounded, AppTheme.success)),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 10.h),
                       Row(
                         children: [
                           Expanded(child: _buildStatCard('12', 'Active', Icons.check_circle_rounded, AppTheme.primaryBlue)),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 10.w),
                           Expanded(child: _buildStatCard('5', 'Pending', Icons.pending_rounded, AppTheme.error)),
                         ],
                       ),
@@ -91,22 +120,28 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Quick Actions', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      Text(
+                        'Quick Actions',
+                        style: AppTheme.titleLarge.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20.sp,
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 2.1, // Increased to 2.1 to fix 19px overflow
+                        crossAxisSpacing: 10.w,
+                        mainAxisSpacing: 10.h,
+                        childAspectRatio: 3.0, // Increased to prevent overflow
                         children: [
                           _buildActionCard('My Clients', Icons.people_rounded, AppTheme.warning, () => Get.toNamed('/nutritionist-assigned-members')),
                           _buildActionCard('Create Plan', Icons.create_rounded, AppTheme.success, () => Get.toNamed('/nutritionist-diet-plan-creator')),
@@ -118,25 +153,31 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Recent Consultations', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      Text(
+                        'Recent Consultations',
+                        style: AppTheme.titleLarge.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20.sp,
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
                       _buildConsultationCard('Sarah Wilson', 'Weight Loss Plan', 'Updated today', AppTheme.success),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 10.h),
                       _buildConsultationCard('John Doe', 'Muscle Gain Diet', 'Updated yesterday', AppTheme.primaryBlue),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 10.h),
                       _buildConsultationCard('Emily Brown', 'Balanced Nutrition', '2 days ago', AppTheme.warning),
                     ],
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              SliverToBoxAdapter(child: SizedBox(height: 24.h)),
             ],
           ),
         ),
@@ -146,16 +187,40 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
 
   Widget _buildStatCard(String value, String label, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        boxShadow: AppTheme.cardShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)), child: Icon(icon, color: color, size: 24)),
-          const SizedBox(height: 16),
-          Text(value, style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.w900, color: color)),
-          const SizedBox(height: 4),
-          Text(label, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+            ),
+            child: Icon(icon, color: color, size: 22.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            value,
+            style: AppTheme.headlineMedium.copyWith(
+              fontWeight: FontWeight.w900,
+              color: color,
+              fontSize: 24.sp,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            label,
+            style: AppTheme.bodySmall.copyWith(
+              color: AppTheme.darkGray,
+              fontSize: 12.sp,
+            ),
+          ),
         ],
       ),
     );
@@ -166,14 +231,37 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
       child: Container(
-        padding: const EdgeInsets.all(12), // Reduced from 16 to 12
-        decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
-        child: Column(
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: AppTheme.pureWhite,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]), borderRadius: BorderRadius.circular(AppTheme.radiusMD), boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]), child: Icon(icon, color: AppTheme.pureWhite, size: 24)), // Reduced from 28 to 24
-            const SizedBox(height: 8), // Reduced from 12 to 8
-            Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, fontSize: 13), textAlign: TextAlign.center), // Reduced font size
+            Container(
+              padding: EdgeInsets.all(6.w),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6.r, offset: Offset(0, 2.h))],
+              ),
+              child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
+            ),
+            SizedBox(width: 6.w),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTheme.titleSmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.sp,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -182,23 +270,47 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
 
   Widget _buildConsultationCard(String name, String plan, String time, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        boxShadow: AppTheme.cardShadow,
+      ),
       child: Row(
         children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)), child: Icon(Icons.person_rounded, color: color, size: 24)),
-          const SizedBox(width: 16),
+          Container(
+            width: 44.w,
+            height: 44.w,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+            ),
+            child: Icon(Icons.person_rounded, color: color, size: 22.sp),
+          ),
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text('$plan • $time', style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                Text(
+                  name,
+                  style: AppTheme.titleSmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.sp,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  '$plan • $time',
+                  style: AppTheme.bodySmall.copyWith(
+                    color: AppTheme.darkGray,
+                    fontSize: 12.sp,
+                  ),
+                ),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.mediumGray),
+          Icon(Icons.arrow_forward_ios_rounded, size: 14.sp, color: AppTheme.mediumGray),
         ],
       ),
     );

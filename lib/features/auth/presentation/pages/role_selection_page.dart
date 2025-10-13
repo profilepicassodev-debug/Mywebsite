@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/models/user_role.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -35,114 +36,130 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
           ),
         ),
         child: SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  
-                  // Header with Animated Logo
-                  SlideInAnimation(
-                    direction: SlideDirection.down,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Animated Logo
-                        const AppLogoEnhanced(
-                          size: 100,
-                          animate: true,
-                        ),
+                        SizedBox(height: 20.h),
                         
-                        const SizedBox(height: 24),
-                        
-                        // Title with Shimmer
-                        ShaderMask(
-                          shaderCallback: (bounds) {
-                            return const LinearGradient(
-                              colors: [
-                                AppTheme.primaryBlue,
-                                AppTheme.accentBlue,
-                                AppTheme.primaryBlue,
-                              ],
-                            ).createShader(bounds);
-                          },
-                          child: const Text(
-                            'Welcome to TheXL',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ),
-                        
-                        const SizedBox(height: 12),
-                        
-                        // Subtitle
-                        Text(
-                          'Select your role to continue',
-                          style: AppTheme.bodyLarge.copyWith(
-                            color: AppTheme.pureWhite.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 40),
-                  
-                  // Role Cards Grid with Staggered Animation
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
-                      childAspectRatio: 1.15, // Increased to 1.15 to fix 32px overflow
-                    ),
-                    itemCount: UserRole.values.length,
-                    itemBuilder: (context, index) {
-                      final role = UserRole.values[index];
-                      return _buildAnimatedRoleCard(role, index);
-                    },
-                  ),
-                  
-                  const SizedBox(height: 40),
-                  
-                  // Continue Button (appears when role selected)
-                  if (_selectedRole != null)
-                    ScaleInAnimation(
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: AnimatedButton(
-                          onPressed: () => _navigateToLogin(_selectedRole!),
-                          color: AppTheme.primaryBlue,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                        // Header with Animated Logo
+                        SlideInAnimation(
+                          direction: SlideDirection.down,
+                          child: Column(
                             children: [
-                              Text(
-                                'Continue as ${_selectedRole!.displayName}',
-                                style: AppTheme.titleMedium.copyWith(
-                                  color: AppTheme.pureWhite,
+                              // Animated Logo
+                              AppLogoEnhanced(
+                                size: 80.w,
+                                animate: true,
+                              ),
+                              
+                              SizedBox(height: 20.h),
+                              
+                              // Title with Shimmer
+                              ShaderMask(
+                                shaderCallback: (bounds) {
+                                  return const LinearGradient(
+                                    colors: [
+                                      AppTheme.primaryBlue,
+                                      AppTheme.accentBlue,
+                                      AppTheme.primaryBlue,
+                                    ],
+                                  ).createShader(bounds);
+                                },
+                                child: Text(
+                                  'Welcome to TheXL',
+                                  style: TextStyle(
+                                    fontSize: 28.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: 1,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: AppTheme.pureWhite,
+                              
+                              SizedBox(height: 10.h),
+                              
+                              // Subtitle
+                              Text(
+                                'Select your role to continue',
+                                style: AppTheme.bodyLarge.copyWith(
+                                  color: AppTheme.pureWhite.withValues(alpha: 0.7),
+                                  fontSize: 14.sp,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
+                        
+                        SizedBox(height: 32.h),
+                        
+                        // Role Cards Grid with Staggered Animation
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12.w,
+                            mainAxisSpacing: 14.h,
+                            childAspectRatio: 0.78, // Carefully calculated: width/height ratio
+                          ),
+                          itemCount: UserRole.values.length,
+                          itemBuilder: (context, index) {
+                            final role = UserRole.values[index];
+                            return _buildAnimatedRoleCard(role, index);
+                          },
+                        ),
+                        
+                        SizedBox(height: 24.h),
+                        
+                        // Continue Button (appears when role selected)
+                        if (_selectedRole != null)
+                          ScaleInAnimation(
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: AnimatedButton(
+                                onPressed: () => _navigateToLogin(_selectedRole!),
+                                color: AppTheme.primaryBlue,
+                                padding: EdgeInsets.symmetric(vertical: 16.h),
+                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Continue as ${_selectedRole!.displayName}',
+                                      style: AppTheme.titleMedium.copyWith(
+                                        color: AppTheme.pureWhite,
+                                        fontSize: 16.sp,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      color: AppTheme.pureWhite,
+                                      size: 20.sp,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        
+                        SizedBox(height: 20.h),
+                      ],
                     ),
-                ],
-              ),
-            ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -170,9 +187,9 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
             curve: Curves.easeOutCubic,
             transform: Matrix4.identity()
               ..rotateZ((isSelected ? 0.02 : 0) * (index % 2 == 0 ? -1 : 1))
-              ..scale(isSelected ? 1.05 : (isHovered ? 1.02 : 1.0)),
+              ..scale(isSelected ? 1.03 : (isHovered ? 1.01 : 1.0)),
             child: Container(
-              padding: const EdgeInsets.all(14), // Reduced from 20 to 14
+              padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? AppTheme.primaryGradient
@@ -189,26 +206,27 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                   color: isSelected
                       ? AppTheme.primaryBlue
                       : AppTheme.pureWhite.withValues(alpha: isHovered ? 0.3 : 0.1),
-                  width: isSelected ? 3 : 2,
+                  width: isSelected ? 2.5 : 1.5,
                 ),
                 boxShadow: [
-                    BoxShadow(
-                      color: isSelected
-                          ? AppTheme.primaryBlue.withValues(alpha: 0.5)
-                          : Colors.black.withValues(alpha: 0.3),
-                    blurRadius: isSelected ? 30 : 15,
-                    offset: Offset(0, isSelected ? 10 : 5),
-                    spreadRadius: isSelected ? 2 : 0,
+                  BoxShadow(
+                    color: isSelected
+                        ? AppTheme.primaryBlue.withValues(alpha: 0.4)
+                        : Colors.black.withValues(alpha: 0.2),
+                    blurRadius: isSelected ? 20 : 10,
+                    offset: Offset(0, isSelected ? 8 : 4),
+                    spreadRadius: isSelected ? 1 : 0,
                   ),
                 ],
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Animated Icon
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
-                    padding: const EdgeInsets.all(12), // Reduced from 16 to 12
+                    padding: EdgeInsets.all(10.w),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppTheme.pureWhite.withValues(alpha: 0.2)
@@ -217,25 +235,27 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     ),
                     child: Icon(
                       _getRoleIcon(role),
-                      size: 32, // Reduced from 40 to 32
+                      size: 28.sp,
                       color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                     ),
                   ),
                   
-                  const SizedBox(height: 12), // Reduced from 16 to 12
+                  SizedBox(height: 10.h),
                   
                   // Role Name
                   Text(
                     role.displayName,
                     textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTheme.titleMedium.copyWith(
                       color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withValues(alpha: 0.9),
                       fontWeight: FontWeight.w700,
-                      fontSize: 16, // Reduced size
+                      fontSize: 15.sp,
                     ),
                   ),
                   
-                  const SizedBox(height: 6), // Reduced from 8 to 6
+                  SizedBox(height: 5.h),
                   
                   // Description
                   Text(
@@ -245,17 +265,17 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.bodySmall.copyWith(
                       color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
-                      fontSize: 11, // Reduced from 12 to 11
-                      height: 1.2, // Tighter line height
+                      fontSize: 10.sp,
+                      height: 1.3,
                     ),
                   ),
                   
                   // Selection Indicator
                   if (isSelected) ...[
-                    const SizedBox(height: 8), // Reduced from 12 to 8
+                    SizedBox(height: 8.h),
                     BounceInAnimation(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), // Reduced padding
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                         decoration: BoxDecoration(
                           color: AppTheme.pureWhite,
                           borderRadius: BorderRadius.circular(AppTheme.radiusFull),
@@ -263,17 +283,18 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.check_circle_rounded,
-                              size: 16,
+                              size: 14.sp,
                               color: AppTheme.primaryBlue,
                             ),
-                            const SizedBox(width: 6),
+                            SizedBox(width: 4.w),
                             Text(
                               'Selected',
                               style: AppTheme.labelSmall.copyWith(
                                 color: AppTheme.primaryBlue,
                                 fontWeight: FontWeight.w700,
+                                fontSize: 10.sp,
                               ),
                             ),
                           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/user_provider.dart';
@@ -382,9 +383,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 2.1, // Increased to 2.1 to fix 19px overflow
+          crossAxisSpacing: 10.w,
+          mainAxisSpacing: 10.h,
+          childAspectRatio: 3.0, // Increased to prevent overflow
           children: [
             _buildActionCard('Check In', Icons.qr_code_scanner_rounded, AppTheme.primaryBlue, () => Get.toNamed('/member-qr-checkin')),
             _buildActionCard('Book Session', Icons.event_available_rounded, AppTheme.success, () => Get.toNamed('/booking')),
@@ -401,37 +402,41 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
       child: Container(
-        padding: const EdgeInsets.all(12), // Reduced from 16 to 12
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
         decoration: BoxDecoration(
           color: AppTheme.pureWhite,
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
           boxShadow: AppTheme.cardShadow,
         ),
-        child: Column(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(10), // Reduced from 12 to 10
+              padding: EdgeInsets.all(6.w),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [color, color.withOpacity(0.7)],
+                  colors: [color, color.withValues(alpha: 0.7)],
                 ),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                 boxShadow: [
                   BoxShadow(
-                    color: color.withOpacity(0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: color.withValues(alpha: 0.3),
+                    blurRadius: 6.r,
+                    offset: Offset(0, 2.h),
                   ),
                 ],
               ),
-              child: Icon(icon, color: AppTheme.pureWhite, size: 24), // Reduced from 28 to 24
+              child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
             ),
-            const SizedBox(height: 8), // Reduced from 12 to 8
-            Text(
-              title,
-              style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, fontSize: 13), // Reduced font size
-              textAlign: TextAlign.center,
+            SizedBox(width: 6.w),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, fontSize: 12.sp),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

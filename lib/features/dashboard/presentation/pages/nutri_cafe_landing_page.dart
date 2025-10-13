@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class NutriCafeLandingPage extends StatefulWidget {
@@ -77,9 +78,9 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased to prevent overflow
+                        crossAxisSpacing: 10.w,
+                        mainAxisSpacing: 10.h,
+                        childAspectRatio: 3.0, // Increased to prevent overflow
                         children: [
                           _buildMenuCard('Protein Bowls', Icons.rice_bowl_rounded, const Color(0xFFFF6B6B)),
                           _buildMenuCard('Smoothies', Icons.local_drink_rounded, const Color(0xFF4ECDC4)),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -120,9 +121,9 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.6, // Increased to prevent overflow
+                        crossAxisSpacing: 10.w,
+                        mainAxisSpacing: 10.h,
+                        childAspectRatio: 3.0, // Increased to prevent overflow
                         children: [
                           _buildActionCard('Book Session', Icons.event_available_rounded, AppTheme.primaryBlue, () {}),
                           _buildActionCard('Locate Us', Icons.location_on_rounded, AppTheme.error, _launchMaps),
