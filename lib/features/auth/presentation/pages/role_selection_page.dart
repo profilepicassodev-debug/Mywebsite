@@ -4,6 +4,7 @@ import '../../../../core/models/user_role.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/animations/app_animations.dart';
 import '../../../../core/widgets/app_logo_enhanced.dart';
+import '../../../../core/providers/auth_controller.dart';
 
 class RoleSelectionPage extends StatefulWidget {
   const RoleSelectionPage({super.key});
@@ -207,7 +208,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                   // Animated Icon
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppTheme.pureWhite.withValues(alpha: 0.2)
@@ -216,7 +217,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     ),
                     child: Icon(
                       _getRoleIcon(role),
-                      size: 48,
+                      size: 40,
                       color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                     ),
                   ),
@@ -305,6 +306,34 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
   }
 
   void _navigateToLogin(UserRole role) {
-    Get.toNamed('/login', arguments: {'selectedRole': role});
+    // Navigate directly to role-specific dashboard
+    String route;
+    switch (role) {
+      case UserRole.admin:
+        route = '/admin-dashboard';
+        break;
+      case UserRole.trainer:
+        route = '/trainer-dashboard';
+        break;
+      case UserRole.nutritionist:
+        route = '/nutritionist-dashboard';
+        break;
+      case UserRole.member:
+        route = '/member-dashboard';
+        break;
+      case UserRole.caffe:
+        route = '/cafe-dashboard';
+        break;
+      case UserRole.frontDesk:
+        route = '/front-desk-dashboard';
+        break;
+    }
+    
+    // Update auth controller with selected role first
+    final authController = Get.find<AuthController>();
+    authController.login('user@thexlgym.com', 'password', role);
+    
+    // Navigate to role-specific dashboard
+    Get.offAllNamed(route);
   }
 }
