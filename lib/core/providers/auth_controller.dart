@@ -96,39 +96,34 @@ class AuthController extends GetxController {
     
     try {
       // Simulate API call delay
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(milliseconds: 500));
       
-      // Find user by email and role
-      final user = _mockUsers.firstWhereOrNull(
-        (u) => u.email == email && u.role == selectedRole,
+      // NO VALIDATION - Accept any email/password and create a user for the selected role
+      final user = _mockUsers.firstWhereOrNull((u) => u.role == selectedRole) ??
+          UserModel(
+            id: 'temp_${selectedRole.name}',
+            name: '${selectedRole.displayName} User',
+            email: email.isNotEmpty ? email : '${selectedRole.name}@thexlgym.com',
+            phone: '+1234567890',
+            role: selectedRole,
+            createdAt: DateTime.now(),
+            joinDate: DateTime.now(),
+            lastLogin: DateTime.now(),
+          );
+      
+      _currentUser.value = user;
+      _isLoggedIn.value = true;
+      
+      Get.snackbar(
+        'Welcome!',
+        'Logged in as ${user.role.displayName}',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 1),
       );
       
-      if (user != null && user.isActive) {
-        _currentUser.value = user;
-        _isLoggedIn.value = true;
-        
-        // In a real app, you'd save login state to secure storage
-        // await _saveLoginState(user);
-        
-        Get.snackbar(
-          'Welcome!',
-          'Logged in as ${user.role.displayName}',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
-        
-        return true;
-      } else {
-        Get.snackbar(
-          'Login Failed',
-          'Invalid credentials or inactive account',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-        return false;
-      }
+      return true;
     } catch (e) {
       Get.snackbar(
         'Error',

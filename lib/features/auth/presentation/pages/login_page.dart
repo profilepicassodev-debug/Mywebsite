@@ -63,88 +63,48 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   }
 
   void _handleLogin() async {
-    if (_formKey.currentState!.validate()) {
-      final authController = Get.find<AuthController>();
-      
-      // Show loading
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => Center(
-          child: Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: AppTheme.pureWhite,
-              borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(color: AppTheme.primaryBlue),
-                const SizedBox(height: 20),
-                Text('Signing in...', style: AppTheme.titleMedium),
-              ],
-            ),
+    // No validation - just use whatever is entered (or random if empty)
+    final authController = Get.find<AuthController>();
+    
+    final email = _emailController.text.trim().isEmpty ? 'user@thexlgym.com' : _emailController.text.trim();
+    final password = _passwordController.text.isEmpty ? 'password' : _passwordController.text;
+    
+    // Show loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Center(
+        child: Container(
+          padding: const EdgeInsets.all(32),
+          decoration: BoxDecoration(
+            color: AppTheme.pureWhite,
+            borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: AppTheme.primaryBlue),
+              const SizedBox(height: 20),
+              Text('Signing in...', style: AppTheme.titleMedium),
+            ],
           ),
         ),
-      );
-      
-      final success = await authController.login(
-        _emailController.text.trim(),
-        _passwordController.text,
-        widget.selectedRole ?? UserRole.member,
-      );
-      
-      if (mounted) Navigator.pop(context);
-      
-      if (success) {
-        // Navigate based on role
-        final route = AppRouter.getInitialRoute(widget.selectedRole ?? UserRole.member);
-        Get.offAllNamed(route);
-      } else {
-        _showError('Invalid credentials. Please try again.');
-      }
-    }
-  }
-
-  void _showError(String message) {
-    Get.snackbar(
-      'Login Failed',
-      message,
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: AppTheme.error,
-      colorText: AppTheme.pureWhite,
-      icon: const Icon(Icons.error_outline, color: AppTheme.pureWhite),
-      margin: const EdgeInsets.all(16),
-      borderRadius: AppTheme.radiusMD,
-      duration: const Duration(seconds: 3),
+      ),
     );
-  }
-
-  void _fillDemoCredentials(UserRole role) {
-    setState(() {
-      _passwordController.text = 'password123';
-      switch (role) {
-        case UserRole.member:
-          _emailController.text = 'mike@thexlgym.com';
-          break;
-        case UserRole.admin:
-          _emailController.text = 'admin@thexlgym.com';
-          break;
-        case UserRole.trainer:
-          _emailController.text = 'john@thexlgym.com';
-          break;
-        case UserRole.nutritionist:
-          _emailController.text = 'sarah@thexlgym.com';
-          break;
-        case UserRole.caffe:
-          _emailController.text = 'lisa@thexlgym.com';
-          break;
-        case UserRole.frontDesk:
-          _emailController.text = 'frontdesk@thexlgym.com';
-          break;
-      }
-    });
+    
+    final success = await authController.login(
+      email,
+      password,
+      widget.selectedRole ?? UserRole.member,
+    );
+    
+    if (mounted) Navigator.pop(context);
+    
+    if (success) {
+      // Navigate based on role
+      final route = AppRouter.getInitialRoute(widget.selectedRole ?? UserRole.member);
+      Get.offAllNamed(route);
+    }
   }
 
   @override
@@ -217,13 +177,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Email field
+                            // Email field (no validation)
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               decoration: InputDecoration(
-                                labelText: 'Email Address',
-                                hintText: 'your@email.com',
+                                labelText: 'Email Address (optional)',
+                                hintText: 'Just press login...',
                                 prefixIcon: Container(
                                   margin: const EdgeInsets.all(12),
                                   padding: const EdgeInsets.all(8),
@@ -234,26 +194,17 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                   child: const Icon(Icons.email_outlined, size: 20, color: AppTheme.pureWhite),
                                 ),
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your email';
-                                }
-                                if (!value.contains('@')) {
-                                  return 'Please enter a valid email';
-                                }
-                                return null;
-                              },
                             ),
                             
                             const SizedBox(height: 20),
                             
-                            // Password field
+                            // Password field (no validation)
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
                               decoration: InputDecoration(
-                                labelText: 'Password',
-                                hintText: '••••••••',
+                                labelText: 'Password (optional)',
+                                hintText: 'Just press login...',
                                 prefixIcon: Container(
                                   margin: const EdgeInsets.all(12),
                                   padding: const EdgeInsets.all(8),
@@ -271,15 +222,6 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                 ),
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your password';
-                                }
-                                if (value.length < 6) {
-                                  return 'Password must be at least 6 characters';
-                                }
-                                return null;
-                              },
                             ),
                             
                             const SizedBox(height: 16),
@@ -350,76 +292,31 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                       ),
                     ),
                     
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
                     
-                    // Demo accounts
+                    // Dev mode info
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                        color: AppTheme.success.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                         border: Border.all(
-                          color: AppTheme.primaryBlue.withOpacity(0.2),
+                          color: AppTheme.success.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.primaryGradient,
-                                  borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-                                ),
-                                child: const Icon(Icons.info_outline, size: 16, color: AppTheme.pureWhite),
+                          const Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Dev Mode: Just click Sign In to enter!',
+                              style: AppTheme.bodySmall.copyWith(
+                                color: AppTheme.success,
+                                fontWeight: FontWeight.w600,
                               ),
-                              const SizedBox(width: 12),
-                              Text(
-                                'Quick Login (Demo)',
-                                style: AppTheme.titleSmall.copyWith(
-                                  color: AppTheme.primaryBlue,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: UserRole.values.map((role) {
-                              return InkWell(
-                                onTap: () => _fillDemoCredentials(role),
-                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.pureWhite,
-                                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                                    border: Border.all(
-                                      color: AppTheme.primaryBlue.withOpacity(0.3),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(_getRoleIcon(role), size: 16, color: AppTheme.primaryBlue),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        role.displayName,
-                                        style: AppTheme.labelSmall.copyWith(
-                                          color: AppTheme.primaryBlue,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                            ),
                           ),
                         ],
                       ),
@@ -459,20 +356,4 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     );
   }
 
-  IconData _getRoleIcon(UserRole role) {
-    switch (role) {
-      case UserRole.admin:
-        return Icons.admin_panel_settings_rounded;
-      case UserRole.member:
-        return Icons.person_rounded;
-      case UserRole.trainer:
-        return Icons.fitness_center_rounded;
-      case UserRole.nutritionist:
-        return Icons.restaurant_menu_rounded;
-      case UserRole.caffe:
-        return Icons.local_cafe_rounded;
-      case UserRole.frontDesk:
-        return Icons.desk_rounded;
-    }
-  }
 }
