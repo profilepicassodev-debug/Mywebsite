@@ -122,7 +122,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.4,
+                        childAspectRatio: 1.6, // Increased to prevent overflow
                         children: [
                           _buildActionCard('Book Session', Icons.event_available_rounded, AppTheme.primaryBlue, () {}),
                           _buildActionCard('Locate Us', Icons.location_on_rounded, AppTheme.error, _launchMaps),

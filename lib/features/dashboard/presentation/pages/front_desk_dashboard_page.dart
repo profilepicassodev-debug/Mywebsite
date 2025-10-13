@@ -106,7 +106,7 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.75, // Increased from 1.6 to fix all overflow issues
+                        childAspectRatio: 2.1, // Increased to 2.1 to fix 19px overflow
                         children: [
                           _buildActionCard('Register', Icons.person_add_rounded, const Color(0xFF00BCD4), () => Get.toNamed('/front-desk-registration')),
                           _buildActionCard('Members', Icons.people_rounded, AppTheme.primaryBlue, () => Get.toNamed('/front-desk-member-directory')),
@@ -166,14 +166,14 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12), // Reduced from 16 to 12
         decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]), borderRadius: BorderRadius.circular(AppTheme.radiusMD), boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]), child: Icon(icon, color: AppTheme.pureWhite, size: 28)),
-            const SizedBox(height: 12),
-            Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]), borderRadius: BorderRadius.circular(AppTheme.radiusMD), boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]), child: Icon(icon, color: AppTheme.pureWhite, size: 24)), // Reduced from 28 to 24
+            const SizedBox(height: 8), // Reduced from 12 to 8
+            Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, fontSize: 13), textAlign: TextAlign.center), // Reduced font size
           ],
         ),
       ),

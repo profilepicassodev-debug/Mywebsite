@@ -79,7 +79,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.4,
+                        childAspectRatio: 1.6, // Increased to prevent overflow
                         children: [
                           _buildMenuCard('Protein Bowls', Icons.rice_bowl_rounded, const Color(0xFFFF6B6B)),
                           _buildMenuCard('Smoothies', Icons.local_drink_rounded, const Color(0xFF4ECDC4)),

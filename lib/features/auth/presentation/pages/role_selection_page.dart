@@ -98,9 +98,9 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 1.0, // Increased from 0.90 to fix all overflow issues
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                      childAspectRatio: 1.15, // Increased to 1.15 to fix 32px overflow
                     ),
                     itemCount: UserRole.values.length,
                     itemBuilder: (context, index) {
@@ -172,7 +172,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
               ..rotateZ((isSelected ? 0.02 : 0) * (index % 2 == 0 ? -1 : 1))
               ..scale(isSelected ? 1.05 : (isHovered ? 1.02 : 1.0)),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(14), // Reduced from 20 to 14
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? AppTheme.primaryGradient
@@ -208,7 +208,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                   // Animated Icon
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12), // Reduced from 16 to 12
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppTheme.pureWhite.withValues(alpha: 0.2)
@@ -217,12 +217,12 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     ),
                     child: Icon(
                       _getRoleIcon(role),
-                      size: 40,
+                      size: 32, // Reduced from 40 to 32
                       color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                     ),
                   ),
                   
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12), // Reduced from 16 to 12
                   
                   // Role Name
                   Text(
@@ -231,10 +231,11 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     style: AppTheme.titleMedium.copyWith(
                       color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withValues(alpha: 0.9),
                       fontWeight: FontWeight.w700,
+                      fontSize: 16, // Reduced size
                     ),
                   ),
                   
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6), // Reduced from 8 to 6
                   
                   // Description
                   Text(
@@ -244,16 +245,17 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.bodySmall.copyWith(
                       color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
-                      fontSize: 12,
+                      fontSize: 11, // Reduced from 12 to 11
+                      height: 1.2, // Tighter line height
                     ),
                   ),
                   
                   // Selection Indicator
                   if (isSelected) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8), // Reduced from 12 to 8
                     BounceInAnimation(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), // Reduced padding
                         decoration: BoxDecoration(
                           color: AppTheme.pureWhite,
                           borderRadius: BorderRadius.circular(AppTheme.radiusFull),
