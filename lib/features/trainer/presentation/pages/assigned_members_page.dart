@@ -20,7 +20,7 @@ class TrainerAssignedMembersPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Trainer Assigned Members')),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

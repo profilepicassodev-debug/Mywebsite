@@ -78,7 +78,7 @@ class _StaffManagementPageState extends State<StaffManagementPage> {
         child: const Icon(Icons.add),
       ),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         itemBuilder: (BuildContext _, int i) {
           final StaffMember s = _provider.staff[i];
           return ListTile(

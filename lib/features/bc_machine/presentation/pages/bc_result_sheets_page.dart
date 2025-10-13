@@ -88,7 +88,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       body: _results.isEmpty
           ? _buildEmptyState()
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               itemCount: _results.length,
               itemBuilder: (context, index) {
                 final result = _results[index];
@@ -103,16 +103,16 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.assessment, size: 80, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
+          Icon(Icons.assessment, size: 80.sp, color: Colors.grey.shade300),
+          const SizedBox(height: 16.h),
           Text(
             'No Results Yet',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 18.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 8.h),
           Text(
             'Your BC Machine results will appear here',
-            style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+            style: TextStyle(color: Colors.grey.shade500, fontSize: 14.sp),
           ),
         ],
       ),
@@ -127,14 +127,14 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       margin: const EdgeInsets.only(bottom: 16),
       elevation: isLatest ? 4 : 2,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         side: isLatest ? const BorderSide(color: AppTheme.primary, width: 2) : BorderSide.none,
       ),
       child: Column(
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: isLatest ? AppTheme.primary.withValues(alpha: 0.1) : Colors.grey.shade50,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
@@ -143,10 +143,10 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
               children: [
                 Icon(
                   Icons.calendar_today,
-                  size: 20,
+                  size: 20.sp,
                   color: isLatest ? AppTheme.primary : Colors.grey,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,32 +154,32 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                       Text(
                         DateFormat('MMMM d, yyyy').format(date),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: isLatest ? AppTheme.primary : Colors.black87,
                         ),
                       ),
                       Text(
                         DateFormat('h:mm:ss a').format(date),
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
                       ),
                     ],
                   ),
                 ),
                 if (isLatest)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                     decoration: BoxDecoration(
                       color: AppTheme.primary,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(20.r),
                     ),
                     child: const Text(
                       'Latest',
-                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.bold),
                     ),
                   ),
                 IconButton(
-                  icon: const Icon(Icons.edit, size: 20),
+                  icon: const Icon(Icons.edit, size: 20.sp),
                   onPressed: () => _editResult(result),
                   tooltip: 'Edit',
                   color: AppTheme.primary,
@@ -190,7 +190,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
           
           // Metrics
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16.w),
             child: Column(
               children: [
                 // Weight & Body Fat
@@ -204,7 +204,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                         Colors.blue,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12.w),
                     Expanded(
                       child: _buildMetricTile(
                         'Body Fat',
@@ -215,7 +215,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 12.h),
                 
                 // Muscle Mass & BMR
                 Row(
@@ -228,7 +228,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                         Colors.green,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12.w),
                     Expanded(
                       child: _buildMetricTile(
                         'BMR',
@@ -239,7 +239,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 12.h),
                 
                 // Body Water & Bone Mass
                 Row(
@@ -252,7 +252,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                         Colors.cyan,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12.w),
                     Expanded(
                       child: _buildMetricTile(
                         'Bone Mass',
@@ -263,7 +263,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 12.h),
                 
                 // Visceral Fat & Metabolic Age
                 Row(
@@ -276,7 +276,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                         Colors.amber,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12.w),
                     Expanded(
                       child: _buildMetricTile(
                         'Metabolic Age',
@@ -288,7 +288,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                   ],
                 ),
                 
-                const SizedBox(height: 16),
+                const SizedBox(height: 16.h),
                 
                 // Actions
                 Row(
@@ -296,15 +296,15 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _viewDetailedReport(result),
-                        icon: const Icon(Icons.visibility, size: 18),
+                        icon: const Icon(Icons.visibility, size: 18.sp),
                         label: const Text('View Details'),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 12.w),
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _downloadPDF(result),
-                        icon: const Icon(Icons.download, size: 18),
+                        icon: const Icon(Icons.download, size: 18.sp),
                         label: const Text('Download'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primary,
@@ -324,28 +324,28 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
 
   Widget _buildMetricTile(String label, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(12.w),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(8.r),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 8),
+          Icon(icon, color: color, size: 20.sp),
+          const SizedBox(width: 8.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 11.sp),
                 ),
                 Text(
                   value,
                   style: TextStyle(
                     color: color,
-                    fontSize: 14,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -378,7 +378,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                 ),
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 12.h),
               TextField(
                 controller: bodyFatController,
                 decoration: const InputDecoration(
@@ -387,7 +387,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                 ),
                 keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 12.h),
               TextField(
                 controller: muscleMassController,
                 decoration: const InputDecoration(
@@ -434,38 +434,38 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       ),
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildSize: 0.9,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
+          initialChildsize: 0.9.sp,
+          minChildsize: 0.5.sp,
+          maxChildsize: 0.95.sp,
           expand: false,
           builder: (context, scrollController) {
             return SingleChildScrollView(
               controller: scrollController,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
                     child: Container(
-                      width: 40,
-                      height: 4,
+                      width: 40.w,
+                      height: 4.h,
                       decoration: BoxDecoration(
                         color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 20.h),
                   const Text(
                     'Detailed Body Composition Report',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 8.h),
                   Text(
                     DateFormat('MMMM d, yyyy • h:mm a').format(result['date']),
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 24.h),
                   
                   _buildDetailedMetric('Weight', '${result['weight']} kg', 
                     'Your total body weight', Colors.blue),
@@ -484,7 +484,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                   _buildDetailedMetric('Metabolic Age', '${result['metabolicAge']} years', 
                     'Age your metabolism corresponds to', Colors.pink),
                   
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 24.h),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -497,7 +497,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16.w),
                       ),
                     ),
                   ),
@@ -513,10 +513,10 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
   Widget _buildDetailedMetric(String title, String value, String description, Color color) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -525,36 +525,36 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
           Row(
             children: [
               Container(
-                width: 4,
-                height: 40,
+                width: 4.w,
+                height: 40.h,
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.h),
                     Text(
                       value,
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color),
+                      style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: color),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 8.h),
           Text(
             description,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
           ),
         ],
       ),
@@ -583,13 +583,13 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
             children: [
               Text(
                 'Body Composition Analysis',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
               ),
-              SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Text(
                 'The BC Machine provides comprehensive body composition measurements including:',
               ),
-              SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text('• Total body weight'),
               Text('• Body fat percentage'),
               Text('• Muscle mass'),
@@ -598,7 +598,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
               Text('• Bone mass'),
               Text('• Visceral fat level'),
               Text('• Metabolic age'),
-              SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Text(
                 'Regular tracking helps monitor your fitness progress and adjust your training and nutrition plans accordingly.',
               ),

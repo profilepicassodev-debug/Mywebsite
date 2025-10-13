@@ -64,7 +64,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -91,7 +91,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10.h),
           decoration: BoxDecoration(
             gradient: isActive ? AppTheme.primaryGradient : null,
             borderRadius: BorderRadius.circular(AppTheme.radiusMD),
@@ -101,10 +101,10 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
             children: [
               Icon(
                 isActive ? activeIcon : inactiveIcon,
-                size: 24,
+                size: 24.sp,
                 color: isActive ? AppTheme.pureWhite : AppTheme.darkGray,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 4.h),
               Text(
                 label,
                 style: AppTheme.labelSmall.copyWith(
@@ -188,8 +188,8 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                 child: SlideTransition(
                   position: _headerSlideAnimation,
                   child: Container(
-                    margin: const EdgeInsets.all(20),
-                    padding: const EdgeInsets.all(24),
+                    margin: const EdgeInsets.all(20.w),
+                    padding: const EdgeInsets.all(24.w),
                         decoration: BoxDecoration(
                       gradient: AppTheme.primaryGradient,
                       borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -199,24 +199,24 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                           children: [
                         // Avatar/Logo
                             Container(
-                          width: 64,
-                          height: 64,
+                          width: 64.w,
+                          height: 64.h,
                               decoration: BoxDecoration(
                             color: AppTheme.pureWhite,
                             shape: BoxShape.circle,
                             border: Border.all(color: AppTheme.pureWhite, width: 3),
                           ),
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(12.w),
                           child: Image.asset(
                             'assets/images/logo.png',
                             fit: BoxFit.contain,
                             errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.person_rounded, size: 32, color: AppTheme.primaryBlue);
+                              return const Icon(Icons.person_rounded, size: 32.sp, color: AppTheme.primaryBlue);
                             },
                           ),
                         ),
                         
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 16.w),
                         
                         // User info
                             Expanded(
@@ -229,7 +229,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                                   color: AppTheme.pureWhite.withOpacity(0.9),
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 4.h),
                                   Text(
                                 user?.name ?? 'Member',
                                 style: AppTheme.headlineSmall.copyWith(
@@ -239,9 +239,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 2.h),
                             Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                               decoration: BoxDecoration(
                                   color: AppTheme.pureWhite.withOpacity(0.2),
                                   borderRadius: BorderRadius.circular(AppTheme.radiusFull),
@@ -262,12 +262,12 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                         IconButton(
                           onPressed: () => Get.toNamed('/notification-deeplink-debug'),
                           icon: Container(
-                            padding: const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(10.w),
                 decoration: BoxDecoration(
                               color: AppTheme.pureWhite.withOpacity(0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.notifications_rounded, color: AppTheme.pureWhite, size: 22),
+                            child: const Icon(Icons.notifications_rounded, color: AppTheme.pureWhite, size: 22.sp),
                         ),
                       ),
                     ],
@@ -280,42 +280,42 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
             // Quick Stats
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20.w),
                 child: _buildQuickStats(),
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
               
               // Quick Actions
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20.w),
                 child: _buildQuickActions(),
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
             
             // Today's Schedule
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20.w),
                 child: _buildTodaysSchedule(),
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: 24.h)),
             
             // Media Gallery
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 20.w),
                 child: _buildMediaGallery(),
               ),
             ),
             
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
           ],
         ),
       ),
@@ -328,9 +328,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
       child: Row(
         children: [
           Expanded(child: _buildStatCard('Workouts', '24', Icons.fitness_center_rounded, AppTheme.success)),
-          const SizedBox(width: 12),
+          const SizedBox(width: 12.w),
           Expanded(child: _buildStatCard('Calories', '2,458', Icons.local_fire_department_rounded, AppTheme.error)),
-          const SizedBox(width: 12),
+          const SizedBox(width: 12.w),
           Expanded(child: _buildStatCard('Days', '12', Icons.calendar_today_rounded, AppTheme.primaryBlue)),
         ],
       ),
@@ -339,7 +339,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
 
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -348,14 +348,14 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
       child: Column(
                 children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(10.w),
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: 24.sp),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 12.h),
           Text(
             value,
             style: AppTheme.headlineSmall.copyWith(
@@ -363,7 +363,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               color: color,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 4.h),
           Text(
             label,
             style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray),
@@ -378,7 +378,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Quick Actions', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 16.h),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -458,9 +458,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ],
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 16.h),
         _buildScheduleCard('Personal Training', '10:00 AM - 11:00 AM', 'Trainer: John Doe', Icons.fitness_center_rounded, AppTheme.primaryBlue),
-        const SizedBox(height: 12),
+        const SizedBox(height: 12.h),
         _buildScheduleCard('Yoga Session', '04:00 PM - 05:00 PM', 'Trainer: Jane Smith', Icons.self_improvement_rounded, AppTheme.success),
       ],
     );
@@ -468,7 +468,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
 
   Widget _buildScheduleCard(String title, String time, String trainer, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -477,27 +477,27 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
       child: Row(
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 56.w,
+            height: 56.h,
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: color, size: 28),
+            child: Icon(icon, color: color, size: 28.sp),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
+                const SizedBox(height: 4.h),
                 Text(time, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
                 Text(trainer, style: AppTheme.bodySmall.copyWith(color: AppTheme.mediumGray)),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.mediumGray),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
         ],
       ),
     );
@@ -519,7 +519,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ],
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 16.h),
         Obx(() {
           final videos = mediaController.videos.take(3).toList();
           return GridView.builder(
@@ -559,14 +559,14 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                   colors: [AppTheme.primaryBlue.withOpacity(0.2), AppTheme.accentBlue.withOpacity(0.2)],
                 ),
               ),
-              child: const Icon(Icons.play_circle_outline_rounded, size: 48, color: AppTheme.primaryBlue),
+              child: const Icon(Icons.play_circle_outline_rounded, size: 48.sp, color: AppTheme.primaryBlue),
             ),
             Positioned(
               bottom: 0,
               left: 0,
               right: 0,
               child: Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,

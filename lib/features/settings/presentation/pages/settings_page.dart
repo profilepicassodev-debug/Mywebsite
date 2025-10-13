@@ -73,7 +73,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             slivers: [
               // Header
               SliverAppBar(
-                expandedHeight: 120,
+                expandedheight: 120.h,
                 floating: false,
                 pinned: true,
                 backgroundColor: AppTheme.primaryBlue,
@@ -92,7 +92,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     child: Align(
                       alignment: Alignment.bottomLeft,
                       child: Padding(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.all(20.w),
                         child: Text(
                           'Customize your experience',
                           style: AppTheme.bodySmall.copyWith(
@@ -106,22 +106,22 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 leading: IconButton(
                   onPressed: () => Get.back(),
                   icon: Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(8.w),
                     decoration: BoxDecoration(
                       color: AppTheme.pureWhite.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                     ),
-                    child: const Icon(Icons.arrow_back_ios_new, color: AppTheme.pureWhite, size: 18),
+                    child: const Icon(Icons.arrow_back_ios_new, color: AppTheme.pureWhite, size: 18.sp),
                   ),
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Account Section
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
                     'Account',
                     [
@@ -154,12 +154,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Notifications Section
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
                     'Notifications',
                     [
@@ -205,12 +205,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Preferences Section
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
                     'Preferences',
                     [
@@ -235,12 +235,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // App Info Section
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
                     'App Information',
                     [
@@ -252,12 +252,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
               // Action Buttons
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     children: [
                       _buildActionButton(
@@ -267,7 +267,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         AppTheme.info,
                         _handleClearCache,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 12.h),
                       _buildActionButton(
                         'Reset Settings',
                         'Restore default settings',
@@ -280,7 +280,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
             ],
           ),
         ),
@@ -328,30 +328,30 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 44.w,
+              height: 44.h,
               decoration: BoxDecoration(
                 color: AppTheme.primaryBlue.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
-              child: Icon(icon, color: AppTheme.primaryBlue, size: 22),
+              child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 2.h),
                   Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
-            const Icon(Icons.edit_rounded, size: 18, color: AppTheme.mediumGray),
+            const Icon(Icons.edit_rounded, size: 18.sp, color: AppTheme.mediumGray),
           ],
         ),
       ),
@@ -360,25 +360,25 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
 
   Widget _buildSwitchTile(String title, String subtitle, bool value, IconData icon, Function(bool) onChanged) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 44.w,
+            height: 44.h,
             decoration: BoxDecoration(
               color: value ? AppTheme.primaryBlue.withOpacity(0.1) : AppTheme.lightGray,
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: value ? AppTheme.primaryBlue : AppTheme.darkGray, size: 22),
+            child: Icon(icon, color: value ? AppTheme.primaryBlue : AppTheme.darkGray, size: 22.sp),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
+                const SizedBox(height: 2.h),
                 Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
@@ -395,32 +395,32 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
 
   Widget _buildDropdownTile(String title, String subtitle, String value, List<String> items, IconData icon, Function(String?) onChanged) {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20.w),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 44.w,
+            height: 44.h,
             decoration: BoxDecoration(
               color: AppTheme.primaryBlue.withOpacity(0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: AppTheme.primaryBlue, size: 22),
+            child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
+                const SizedBox(height: 2.h),
                 Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 12.w),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
               color: AppTheme.offWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusSM),
@@ -447,25 +447,25 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
 
   Widget _buildInfoTile(String title, String value, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20.w),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 44.w,
+            height: 44.h,
             decoration: BoxDecoration(
               color: AppTheme.lightGray,
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: AppTheme.darkGray, size: 22),
+            child: Icon(icon, color: AppTheme.darkGray, size: 22.sp),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
-                const SizedBox(height: 2),
+                const SizedBox(height: 2.h),
                 Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
               ],
             ),
@@ -480,7 +480,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         decoration: BoxDecoration(
           color: AppTheme.pureWhite,
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -490,26 +490,26 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 48.w,
+              height: 48.h,
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(icon, color: color, size: 24.sp),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, color: color)),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 2.h),
                   Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: color),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: color),
           ],
         ),
       ),
@@ -538,7 +538,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 backgroundColor: AppTheme.success,
                 colorText: AppTheme.pureWhite,
                 icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
-                margin: const EdgeInsets.all(16),
+                margin: const EdgeInsets.all(16.w),
                 borderRadius: AppTheme.radiusMD,
               );
             },
@@ -580,7 +580,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 backgroundColor: AppTheme.success,
                 colorText: AppTheme.pureWhite,
                 icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
-                margin: const EdgeInsets.all(16),
+                margin: const EdgeInsets.all(16.w),
                 borderRadius: AppTheme.radiusMD,
               );
             },

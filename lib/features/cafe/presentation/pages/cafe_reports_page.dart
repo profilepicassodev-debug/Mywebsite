@@ -13,7 +13,7 @@ class CafeReportsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Cafe Reports'), actions: <Widget>[IconButton(onPressed: () {}, icon: const Icon(Icons.download))]),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         itemCount: rows.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

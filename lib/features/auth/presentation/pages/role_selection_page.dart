@@ -266,7 +266,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     style: AppTheme.bodySmall.copyWith(
                       color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
                       fontSize: 10.sp,
-                      height: 1.3,
+                      height: 1.3.h,
                     ),
                   ),
                   

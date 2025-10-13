@@ -62,8 +62,8 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                 // Profile Header
                 SliverToBoxAdapter(
                   child: Container(
-                    margin: const EdgeInsets.all(20),
-                    padding: const EdgeInsets.all(28),
+                    margin: const EdgeInsets.all(20.w),
+                    padding: const EdgeInsets.all(28.w),
                     decoration: BoxDecoration(
                       gradient: AppTheme.primaryGradient,
                       borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -75,8 +75,8 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                         Stack(
                           children: [
                             Container(
-                              width: 120,
-                              height: 120,
+                              width: 120.w,
+                              height: 120.h,
                               decoration: BoxDecoration(
                                 color: AppTheme.pureWhite,
                                 shape: BoxShape.circle,
@@ -89,12 +89,12 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                                   ),
                                 ],
                               ),
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(24.w),
                               child: Image.asset(
                                 'assets/images/logo.png',
                                 fit: BoxFit.contain,
                                 errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(Icons.person_rounded, size: 60, color: AppTheme.primaryBlue);
+                                  return const Icon(Icons.person_rounded, size: 60.sp, color: AppTheme.primaryBlue);
                                 },
                               ),
                             ),
@@ -102,7 +102,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                               bottom: 0,
                               right: 0,
                               child: Container(
-                                padding: const EdgeInsets.all(8),
+                                padding: const EdgeInsets.all(8.w),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [AppTheme.success, AppTheme.success.withOpacity(0.8)],
@@ -110,13 +110,13 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                                   shape: BoxShape.circle,
                                   border: Border.all(color: AppTheme.pureWhite, width: 3),
                                 ),
-                                child: const Icon(Icons.camera_alt_rounded, color: AppTheme.pureWhite, size: 18),
+                                child: const Icon(Icons.camera_alt_rounded, color: AppTheme.pureWhite, size: 18.sp),
                               ),
                             ),
                           ],
                         ),
                         
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 20.h),
                         
                         // Name
                         Text(
@@ -127,11 +127,11 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                           ),
                         ),
                         
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 8.h),
                         
                         // Member ID
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                           decoration: BoxDecoration(
                             color: AppTheme.pureWhite.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(AppTheme.radiusFull),
@@ -146,11 +146,11 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                           ),
                         ),
                         
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 12.h),
                         
                         // Membership Type
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
                           decoration: BoxDecoration(
                             color: AppTheme.pureWhite,
                             borderRadius: BorderRadius.circular(AppTheme.radiusFull),
@@ -158,8 +158,8 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.star_rounded, color: AppTheme.warning, size: 18),
-                              const SizedBox(width: 8),
+                              const Icon(Icons.star_rounded, color: AppTheme.warning, size: 18.sp),
+                              const SizedBox(width: 8.w),
                               Text(
                                 user?.membershipType ?? 'Premium Member',
                                 style: AppTheme.titleSmall.copyWith(
@@ -178,25 +178,25 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                 // Stats Row
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.w),
                     child: Row(
                       children: [
                         Expanded(child: _buildStatCard('24', 'Workouts', Icons.fitness_center_rounded, AppTheme.success)),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 12.w),
                         Expanded(child: _buildStatCard('12', 'Days Active', Icons.calendar_today_rounded, AppTheme.primaryBlue)),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 12.w),
                         Expanded(child: _buildStatCard('85%', 'Progress', Icons.trending_up_rounded, AppTheme.warning)),
                       ],
                     ),
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
                 
                 // Menu Options
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.w),
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppTheme.pureWhite,
@@ -274,12 +274,12 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                const SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                 
                 // Danger Zone
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.w),
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppTheme.pureWhite,
@@ -309,19 +309,19 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
                 
                 // Version Info
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 20.w),
                     child: Column(
                       children: [
                         Text(
                           'Version 1.3.11',
                           style: AppTheme.bodySmall.copyWith(color: AppTheme.mediumGray),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 4.h),
                         Text(
                           '© 2025 TheXL Gym. All rights reserved.',
                           style: AppTheme.labelSmall.copyWith(color: AppTheme.mediumGray),
@@ -331,7 +331,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
               ],
             ),
           ),
@@ -342,7 +342,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
 
   Widget _buildStatCard(String value, String label, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -350,8 +350,8 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
+          Icon(icon, color: color, size: 24.sp),
+          const SizedBox(height: 8.h),
           Text(
             value,
             style: AppTheme.titleLarge.copyWith(
@@ -359,7 +359,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
               color: color,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 4.h),
           Text(
             label,
             style: AppTheme.labelSmall.copyWith(color: AppTheme.darkGray),
@@ -374,30 +374,30 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 48.w,
+              height: 48.h,
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: color, size: 22.sp),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 2.h),
                   Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.mediumGray),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
           ],
         ),
       ),
@@ -412,14 +412,14 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(10.w),
               decoration: BoxDecoration(
                 color: AppTheme.error.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
-              child: const Icon(Icons.warning_rounded, color: AppTheme.error, size: 28),
+              child: const Icon(Icons.warning_rounded, color: AppTheme.error, size: 28.sp),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 12.w),
             const Expanded(child: Text('Delete Account?')),
           ],
         ),
@@ -442,7 +442,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                 backgroundColor: AppTheme.error,
                 colorText: AppTheme.pureWhite,
                 icon: const Icon(Icons.info_outline, color: AppTheme.pureWhite),
-                margin: const EdgeInsets.all(16),
+                margin: const EdgeInsets.all(16.w),
                 borderRadius: AppTheme.radiusMD,
               );
             },

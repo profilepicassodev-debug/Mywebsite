@@ -47,8 +47,8 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
               // Hero Header
               SliverToBoxAdapter(
                 child: Container(
-                  height: 280,
-                  margin: const EdgeInsets.all(20),
+                  height: 280.h,
+                  margin: const EdgeInsets.all(20.w),
                   decoration: BoxDecoration(
                     gradient: AppTheme.primaryGradient,
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
@@ -67,24 +67,24 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                       ),
                       // Content
                       Padding(
-                        padding: const EdgeInsets.all(32),
+                        padding: const EdgeInsets.all(32.w),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(16.w),
                               decoration: BoxDecoration(
                                 color: AppTheme.pureWhite.withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                               ),
                               child: const Icon(
                                 Icons.fitness_center_rounded,
-                                size: 48,
+                                size: 48.sp,
                                 color: AppTheme.pureWhite,
                               ),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 24.h),
                             Text(
                               'GYM',
                               style: AppTheme.displayMedium.copyWith(
@@ -93,7 +93,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                                 letterSpacing: 2,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 8.h),
                             Text(
                               'Transform Your Body & Mind',
                               style: AppTheme.titleMedium.copyWith(
@@ -111,12 +111,12 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
               // Quick Actions
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Quick Actions', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 16.h),
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -136,38 +136,38 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+              const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
 
               // Programs
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Our Programs', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 16.h),
                       _buildProgramCard(
                         'Strength Training',
                         'Build muscle and increase strength',
                         Icons.fitness_center_rounded,
                         AppTheme.primaryBlue,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 12.h),
                       _buildProgramCard(
                         'Cardio Workouts',
                         'Improve endurance and burn calories',
                         Icons.directions_run_rounded,
                         AppTheme.error,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 12.h),
                       _buildProgramCard(
                         'Yoga & Flexibility',
                         'Enhance flexibility and mindfulness',
                         Icons.self_improvement_rounded,
                         AppTheme.success,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 12.h),
                       _buildProgramCard(
                         'Personal Training',
                         'One-on-one customized sessions',
@@ -179,19 +179,19 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+              const SliverToBoxAdapter(child: SizedBox(height: 28.h)),
 
               // Video Testimonials
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Success Stories', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 16.h),
                       Container(
-                        height: 200,
+                        height: 200.h,
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [AppTheme.primaryBlue.withOpacity(0.1), AppTheme.accentBlue.withOpacity(0.1)],
@@ -204,14 +204,14 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(20),
+                                padding: const EdgeInsets.all(20.w),
                                 decoration: BoxDecoration(
                                   gradient: AppTheme.primaryGradient,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.play_arrow_rounded, color: AppTheme.pureWhite, size: 40),
+                                child: const Icon(Icons.play_arrow_rounded, color: AppTheme.pureWhite, size: 40.sp),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 16.h),
                               Text(
                                 'Watch Our Members Transform',
                                 style: AppTheme.titleMedium.copyWith(
@@ -228,7 +228,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                 ),
               ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              const SliverToBoxAdapter(child: SizedBox(height: 32.h)),
             ],
           ),
         ),
@@ -241,7 +241,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         decoration: BoxDecoration(
           color: AppTheme.pureWhite,
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -251,15 +251,15 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(14.w),
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                 boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
               ),
-              child: Icon(icon, color: AppTheme.pureWhite, size: 28),
+              child: Icon(icon, color: AppTheme.pureWhite, size: 28.sp),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
           ],
         ),
@@ -269,7 +269,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
 
   Widget _buildProgramCard(String title, String description, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -278,26 +278,26 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
       child: Row(
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 60.w,
+            height: 60.h,
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(icon, color: color, size: 30),
+            child: Icon(icon, color: color, size: 30.sp),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
+                const SizedBox(height: 4.h),
                 Text(description, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.mediumGray),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
         ],
       ),
     );

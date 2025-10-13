@@ -79,7 +79,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
 
   Widget _buildFilterBar() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
@@ -92,30 +92,30 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 child: InkWell(
                   onTap: _pickDateRange,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 18),
-                        const SizedBox(width: 8),
+                        const Icon(Icons.calendar_today, size: 18.sp),
+                        const SizedBox(width: 8.w),
                         Text(
                           _dateRange != null
                               ? '${DateFormat('MMM d').format(_dateRange!.start)} - ${DateFormat('MMM d, y').format(_dateRange!.end)}'
                               : 'Select Date Range',
-                          style: const TextStyle(fontSize: 14),
+                          style: const TextStyle(fontSize: 14.sp),
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 12.w),
               ElevatedButton.icon(
                 onPressed: _applyFilters,
-                icon: const Icon(Icons.filter_list, size: 18),
+                icon: const Icon(Icons.filter_list, size: 18.sp),
                 label: const Text('Apply'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,
@@ -125,7 +125,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
             ],
           ),
           if (_tabController.index == 0 || _tabController.index == 3) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Row(
               children: [
                 Expanded(
@@ -133,8 +133,8 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     value: _selectedStatus,
                     decoration: InputDecoration(
                       labelText: 'Status',
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.r)),
                     ),
                     items: ['All', 'Active', 'Inactive', 'Frozen', 'Expired']
                         .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -142,14 +142,14 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 12.w),
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     value: _selectedPlan,
                     decoration: InputDecoration(
                       labelText: 'Plan',
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.r)),
                     ),
                     items: ['All', 'Monthly', 'Quarterly', 'Yearly', 'PT']
                         .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -182,14 +182,14 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ]),
         const Divider(),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Member Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Member Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: () => _exportData('membership'),
-                icon: const Icon(Icons.file_download, size: 18),
+                icon: const Icon(Icons.file_download, size: 18.sp),
                 label: const Text('Export CSV'),
               ),
             ],
@@ -197,7 +197,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16.w),
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
@@ -211,7 +211,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   title: Text(item['name']!),
                   subtitle: Text('${item['plan']} • Joined ${item['joined']}'),
                   trailing: Chip(
-                    label: Text(item['status']!, style: const TextStyle(fontSize: 12)),
+                    label: Text(item['status']!, style: const TextStyle(fontSize: 12.sp)),
                     backgroundColor: item['status'] == 'Active'
                         ? Colors.green.withValues(alpha: 0.1)
                         : Colors.orange.withValues(alpha: 0.1),
@@ -242,14 +242,14 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ]),
         const Divider(),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Transaction Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Transaction Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: () => _exportData('accounts'),
-                icon: const Icon(Icons.file_download, size: 18),
+                icon: const Icon(Icons.file_download, size: 18.sp),
                 label: const Text('Export CSV'),
               ),
             ],
@@ -257,7 +257,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16.w),
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
@@ -272,7 +272,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   subtitle: Text('${item['type']} • ${item['mode']} • ${item['date']}'),
                   trailing: Text(
                     item['amount']!,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
                   ),
                 ),
               );
@@ -300,14 +300,14 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ]),
         const Divider(),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Enquiry Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Enquiry Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: () => _exportData('enquiry'),
-                icon: const Icon(Icons.file_download, size: 18),
+                icon: const Icon(Icons.file_download, size: 18.sp),
                 label: const Text('Export CSV'),
               ),
             ],
@@ -315,7 +315,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16.w),
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
@@ -337,7 +337,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   title: Text(item['name']!),
                   subtitle: Text('${item['interest']} • ${item['source']} • ${item['date']}'),
                   trailing: Chip(
-                    label: Text(item['status']!, style: const TextStyle(fontSize: 12)),
+                    label: Text(item['status']!, style: const TextStyle(fontSize: 12.sp)),
                     backgroundColor: statusColor.withValues(alpha: 0.2),
                   ),
                 ),
@@ -366,14 +366,14 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ]),
         const Divider(),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Attendance Log', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Attendance Log', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: () => _exportData('attendance'),
-                icon: const Icon(Icons.file_download, size: 18),
+                icon: const Icon(Icons.file_download, size: 18.sp),
                 label: const Text('Export CSV'),
               ),
             ],
@@ -381,7 +381,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16.w),
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
@@ -391,7 +391,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   leading: const Icon(Icons.login, color: AppTheme.primary),
                   title: Text(item['member']!),
                   subtitle: Text('${item['checkIn']} - ${item['checkOut']} • ${item['duration']}'),
-                  trailing: Text(item['date']!, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  trailing: Text(item['date']!, style: const TextStyle(fontSize: 12.sp, color: Colors.grey)),
                 ),
               );
             },
@@ -403,30 +403,30 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
 
   Widget _buildSummaryCards(List<Map<String, dynamic>> cards) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       child: Row(
         children: cards.map((card) {
           return Expanded(
             child: Card(
               color: (card['color'] as Color).withValues(alpha: 0.1),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12.w),
                 child: Column(
                   children: [
-                    Icon(card['icon'] as IconData, color: card['color'] as Color, size: 28),
-                    const SizedBox(height: 8),
+                    Icon(card['icon'] as IconData, color: card['color'] as Color, size: 28.sp),
+                    const SizedBox(height: 8.h),
                     Text(
                       card['value'] as String,
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 20.sp,
                         fontWeight: FontWeight.bold,
                         color: card['color'] as Color,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.h),
                     Text(
                       card['title'] as String,
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      style: const TextStyle(fontSize: 11.sp, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
                   ],

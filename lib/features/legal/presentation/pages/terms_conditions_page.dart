@@ -14,20 +14,20 @@ class TermsConditionsPage extends StatelessWidget {
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Terms & Conditions',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 8.h),
             Text(
               'Last Updated: ${DateTime.now().year}',
               style: TextStyle(color: Colors.grey.shade600),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             _buildSection(
               'Agreement to Terms',
@@ -144,22 +144,22 @@ class TermsConditionsPage extends StatelessWidget {
               'Address: Sangli, Maharashtra, India',
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: Colors.orange.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(8.r),
                 border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
               ),
               child: const Row(
                 children: [
                   Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                  SizedBox(width: 12),
+                  SizedBox(width: 12.w),
                   Expanded(
                     child: Text(
                       'By creating an account or using our services, you acknowledge that you have read, understood, and agree to these Terms & Conditions.',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
@@ -177,14 +177,14 @@ class TermsConditionsPage extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 8.h),
         Text(
           content,
-          style: const TextStyle(fontSize: 14, height: 1.6),
+          style: const TextStyle(fontSize: 14.sp, height: 1.6),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 24.h),
       ],
     );
   }

@@ -21,7 +21,7 @@ class TrainingPlanViewPage extends StatelessWidget {
           const Divider(height: 1),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               itemCount: plan.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (_, int i) {
@@ -41,15 +41,15 @@ class TrainingPlanViewPage extends StatelessWidget {
 
   Widget _buildSpiviCtaBanner() {
     return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.all(16.w),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF6B46C1), Color(0xFF9333EA)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
             color: Colors.purple.withValues(alpha: 0.3),
@@ -60,8 +60,8 @@ class TrainingPlanViewPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.directions_bike, color: Colors.white, size: 40),
-          const SizedBox(width: 16),
+          const Icon(Icons.directions_bike, color: Colors.white, size: 40.sp),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,16 +70,16 @@ class TrainingPlanViewPage extends StatelessWidget {
                   'Book SPIVI Cycling',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 4.h),
                 Text(
                   'Reserve your spot for interactive cycling sessions',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 12,
+                    fontSize: 12.sp,
                   ),
                 ),
               ],
@@ -92,7 +92,7 @@ class TrainingPlanViewPage extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: const Color(0xFF9333EA),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
             ),
             child: const Text('Book Now'),
           ),

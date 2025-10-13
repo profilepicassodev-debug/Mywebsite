@@ -20,37 +20,37 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Trainer Slot Allocation')),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const Text('Weekly Calendar'),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Expanded(
               child: Column(
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      const SizedBox(width: 70),
+                      const SizedBox(width: 70.w),
                       ..._days.map((String d) => Expanded(child: Center(child: Text(d)))),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 8.h),
                   Expanded(
                     child: ListView.builder(
                       itemCount: _times.length,
                       itemBuilder: (_, int t) {
                         return SizedBox(
-                          height: 56,
+                          height: 56.h,
                           child: Row(
                             children: <Widget>[
-                              SizedBox(width: 70, child: Text(_times[t])),
+                              SizedBox(width: 70.w, child: Text(_times[t])),
                               ...List<Widget>.generate(_days.length, (int d) {
                                 final String k = _keyOf(d, t);
                                 final bool on = _allocated.contains(k);
                                 return Expanded(
                                   child: Padding(
-                                    padding: const EdgeInsets.all(4),
+                                    padding: const EdgeInsets.all(4.w),
                                     child: ElevatedButton(
                                       style: ElevatedButton.styleFrom(backgroundColor: on ? Colors.green : null),
                                       onPressed: () => setState(() {
@@ -60,7 +60,7 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
                                           _allocated.add(k);
                                         }
                                       }),
-                                      child: Icon(on ? Icons.check : Icons.add, size: 18),
+                                      child: Icon(on ? Icons.check : Icons.add, size: 18.sp),
                                     ),
                                   ),
                                 );
@@ -74,7 +74,7 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             ElevatedButton(
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slots saved'))),
               child: const Text('Save Slots'),

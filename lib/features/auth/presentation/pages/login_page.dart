@@ -76,7 +76,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       barrierDismissible: false,
       builder: (context) => Center(
         child: Container(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(32.w),
           decoration: BoxDecoration(
             color: AppTheme.pureWhite,
             borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -85,7 +85,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             mainAxisSize: MainAxisSize.min,
             children: [
               const CircularProgressIndicator(color: AppTheme.primaryBlue),
-              const SizedBox(height: 20),
+              const SizedBox(height: 20.h),
               Text('Signing in...', style: AppTheme.titleMedium),
             ],
           ),
@@ -128,7 +128,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               position: _slideAnimation,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -136,17 +136,17 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                     IconButton(
                       onPressed: () => Get.back(),
                       icon: Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(8.w),
                         decoration: BoxDecoration(
                           color: AppTheme.pureWhite,
                           borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                           boxShadow: AppTheme.cardShadow,
                         ),
-                        child: const Icon(Icons.arrow_back_ios_new, size: 20),
+                        child: const Icon(Icons.arrow_back_ios_new, size: 20.sp),
                       ),
                     ),
                     
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 32.h),
                     
                     // Header
                     Text(
@@ -155,7 +155,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 8.h),
                     Text(
                       'Sign in to continue your fitness journey',
                       style: AppTheme.bodyLarge.copyWith(
@@ -163,11 +163,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                       ),
                     ),
                     
-                    const SizedBox(height: 48),
+                    const SizedBox(height: 48.h),
                     
                     // Login Form
                     Container(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.all(28.w),
                       decoration: BoxDecoration(
                         color: AppTheme.pureWhite,
                         borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -186,18 +186,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                 labelText: 'Email Address (optional)',
                                 hintText: 'Just press login...',
                                 prefixIcon: Container(
-                                  margin: const EdgeInsets.all(12),
-                                  padding: const EdgeInsets.all(8),
+                                  margin: const EdgeInsets.all(12.w),
+                                  padding: const EdgeInsets.all(8.w),
                                   decoration: BoxDecoration(
                                     gradient: AppTheme.primaryGradient,
                                     borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                                   ),
-                                  child: const Icon(Icons.email_outlined, size: 20, color: AppTheme.pureWhite),
+                                  child: const Icon(Icons.email_outlined, size: 20.sp, color: AppTheme.pureWhite),
                                 ),
                               ),
                             ),
                             
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 20.h),
                             
                             // Password field (no validation)
                             TextFormField(
@@ -207,13 +207,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                 labelText: 'Password (optional)',
                                 hintText: 'Just press login...',
                                 prefixIcon: Container(
-                                  margin: const EdgeInsets.all(12),
-                                  padding: const EdgeInsets.all(8),
+                                  margin: const EdgeInsets.all(12.w),
+                                  padding: const EdgeInsets.all(8.w),
                                   decoration: BoxDecoration(
                                     gradient: AppTheme.primaryGradient,
                                     borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                                   ),
-                                  child: const Icon(Icons.lock_outline, size: 20, color: AppTheme.pureWhite),
+                                  child: const Icon(Icons.lock_outline, size: 20.sp, color: AppTheme.pureWhite),
                                 ),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -225,7 +225,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                               ),
                             ),
                             
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 16.h),
                             
                             // Remember me & Forgot password
                             Row(
@@ -234,8 +234,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                 Row(
                                   children: [
                                     SizedBox(
-                                      width: 24,
-                                      height: 24,
+                                      width: 24.w,
+                                      height: 24.h,
                                       child: Checkbox(
                                         value: _rememberMe,
                                         onChanged: (value) => setState(() => _rememberMe = value ?? false),
@@ -245,7 +245,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 8.w),
                                     Text('Remember me', style: AppTheme.bodySmall),
                                   ],
                                 ),
@@ -262,11 +262,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                               ],
                             ),
                             
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 28.h),
                             
                             // Login button
                             SizedBox(
-                              height: 56,
+                              height: 56.h,
                               child: ElevatedButton(
                                 onPressed: _handleLogin,
                                 style: ElevatedButton.styleFrom(
@@ -282,8 +282,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text('Sign In', style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite)),
-                                    const SizedBox(width: 8),
-                                    const Icon(Icons.arrow_forward_rounded, size: 20),
+                                    const SizedBox(width: 8.w),
+                                    const Icon(Icons.arrow_forward_rounded, size: 20.sp),
                                   ],
                                 ),
                               ),
@@ -293,23 +293,23 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                       ),
                     ),
                     
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 20.h),
                     
                     // Dev mode info
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16.w),
                       decoration: BoxDecoration(
                         color: AppTheme.success.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                         border: Border.all(
                           color: AppTheme.success.withValues(alpha: 0.3),
-                          width: 1,
+                          width: 1.w,
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 20),
-                          const SizedBox(width: 12),
+                          const Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 20.sp),
+                          const SizedBox(width: 12.w),
                           Expanded(
                             child: Text(
                               'Dev Mode: Just click Sign In to enter!',
@@ -323,7 +323,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                       ),
                     ),
                     
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 28.h),
                     
                     // Sign up prompt
                     Center(

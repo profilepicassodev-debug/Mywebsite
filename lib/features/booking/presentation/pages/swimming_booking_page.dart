@@ -49,13 +49,13 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Pool Info Card
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20.w),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [AppTheme.infoColor.withValues(alpha: 0.1), AppTheme.primaryBlue.withValues(alpha: 0.05)],
@@ -68,14 +68,14 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16.w),
                     decoration: BoxDecoration(
                       color: AppTheme.infoColor.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.pool, color: AppTheme.infoColor, size: 32),
+                    child: const Icon(Icons.pool, color: AppTheme.infoColor, size: 32.sp),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 16.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +84,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                           'Olympic Size Pool',
                           style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 4.h),
                         Text(
                           '50m • 4 Lanes • Heated',
                           style: AppTheme.bodySmall.copyWith(color: AppTheme.textSecondary),
@@ -96,13 +96,13 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
 
             // Number of People
             Text('Number of People', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: AppTheme.pureWhite,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -121,7 +121,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                         : null,
                     icon: const Icon(Icons.remove_circle_outline),
                     color: AppTheme.primaryBlue,
-                    iconSize: 32,
+                    iconsize: 32.sp,
                   ),
                   Text(
                     '$_numberOfPeople',
@@ -137,19 +137,19 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                         : null,
                     icon: const Icon(Icons.add_circle_outline),
                     color: AppTheme.primaryBlue,
-                    iconSize: 32,
+                    iconsize: 32.sp,
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
 
             // Lane Selection
             Text('Preferred Lane', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: AppTheme.pureWhite,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -174,13 +174,13 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
 
             // Date Selection
             Text('Select Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: AppTheme.pureWhite,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -215,11 +215,11 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
 
             // Time Slot Selection
             Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             ...List.generate(_timeSlots.length, (index) {
               final slot = _timeSlots[index];
               final isSelected = _selectedTimeSlot == slot;
@@ -232,7 +232,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                   border: Border.all(
                     color: isSelected ? AppTheme.infoColor : Colors.transparent,
-                    width: 2,
+                    width: 2.w,
                   ),
                   boxShadow: AppTheme.cardShadow,
                 ),
@@ -246,7 +246,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                       : null,
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16.w),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -255,9 +255,9 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                             Icon(
                               Icons.access_time,
                               color: isAvailable ? AppTheme.infoColor : AppTheme.lightGray,
-                              size: 24,
+                              size: 24.sp,
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 12.w),
                             Text(
                               slot,
                               style: AppTheme.bodyLarge.copyWith(
@@ -268,7 +268,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                           decoration: BoxDecoration(
                             color: isAvailable
                                 ? AppTheme.success.withValues(alpha: 0.1)
@@ -290,12 +290,12 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               );
             }),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 32.h),
           ],
         ),
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         decoration: BoxDecoration(
           color: AppTheme.pureWhite,
           boxShadow: [
@@ -311,7 +311,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               ? _confirmBooking
               : null,
           style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 16.h),
             backgroundColor: AppTheme.infoColor,
             foregroundColor: AppTheme.pureWhite,
             disabledBackgroundColor: AppTheme.lightGray,

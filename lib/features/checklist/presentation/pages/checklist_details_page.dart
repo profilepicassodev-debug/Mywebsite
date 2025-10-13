@@ -304,7 +304,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                               color: item.isCompleted 
                                   ? AppTheme.successColor
                                   : Colors.grey[400]!,
-                              width: 2,
+                              width: 2.w,
                             ),
                             borderRadius: BorderRadius.circular(12.r),
                           ),

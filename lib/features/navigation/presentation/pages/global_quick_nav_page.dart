@@ -138,7 +138,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
         children: [
           // Search Bar
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: AppTheme.cardBackground,
               boxShadow: [
@@ -165,7 +165,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
                       )
                     : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
@@ -194,8 +194,8 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey.shade300),
-            const SizedBox(height: 16),
+            Icon(Icons.search_off, size: 64.sp, color: Colors.grey.shade300),
+            const SizedBox(height: 16.h),
             Text(
               'No results found for "$_searchQuery"',
               style: TextStyle(color: Colors.grey.shade600),
@@ -206,7 +206,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       itemCount: results.length,
       itemBuilder: (context, index) {
         final route = results[index];
@@ -215,11 +215,11 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-              child: Icon(route['icon'] as IconData, color: AppTheme.primary, size: 20),
+              child: Icon(route['icon'] as IconData, color: AppTheme.primary, size: 20.sp),
             ),
             title: Text(route['name']),
-            subtitle: Text(route['route'], style: const TextStyle(fontSize: 12)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            subtitle: Text(route['route'], style: const TextStyle(fontSize: 12.sp)),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16.sp),
             onTap: () => _navigateTo(route['route']),
           ),
         );
@@ -229,38 +229,39 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
 
   Widget _buildQuickNavHome() {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       children: [
         // Quick Actions
         if (_quickActions.isNotEmpty) ...[
           const Text(
             'Quick Actions',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 12.h),
           GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            mainAxisSpacing: 12.h,
+            crossAxisSpacing: 12.w,
+            childAspectRatio: 1.1,
             children: _quickActions.map((action) {
               return InkWell(
                 onTap: () => _navigateTo(action['route']),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
                 child: Container(
                   decoration: BoxDecoration(
                     color: (action['color'] as Color).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(action['icon'] as IconData, color: action['color'] as Color, size: 28),
-                      const SizedBox(height: 6),
+                      Icon(action['icon'] as IconData, color: action['color'] as Color, size: 28.sp),
+                      const SizedBox(height: 6.h),
                       Text(
                         action['name'],
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w500),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -269,36 +270,36 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 24.h),
         ],
 
         // Recent
         const Text(
           'Recently Visited',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 12.h),
         ..._recentRoutes.map((route) {
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               leading: Icon(route['icon'] as IconData, color: AppTheme.primary),
               title: Text(route['name']),
-              subtitle: Text(route['time'], style: const TextStyle(fontSize: 12)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              subtitle: Text(route['time'], style: const TextStyle(fontSize: 12.sp)),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16.sp),
               onTap: () => _navigateTo(route['route']),
             ),
           );
         }),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 24.h),
 
         // All Routes by Category
         const Text(
           'Browse All',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 12.h),
         ..._allRoutes.entries.map((entry) {
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -308,9 +309,9 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
               children: entry.value.map((route) {
                 return ListTile(
                   dense: true,
-                  leading: Icon(route['icon'] as IconData, size: 20, color: Colors.grey.shade600),
+                  leading: Icon(route['icon'] as IconData, size: 20.sp, color: Colors.grey.shade600),
                   title: Text(route['name']),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 14.sp),
                   onTap: () => _navigateTo(route['route']),
                 );
               }).toList(),

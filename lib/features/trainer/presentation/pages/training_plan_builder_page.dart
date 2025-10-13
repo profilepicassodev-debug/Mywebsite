@@ -30,10 +30,10 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
         children: <Widget>[
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               children: <Widget>[
                 const Text('Templates'),
-                const SizedBox(height: 8),
+                const SizedBox(height: 8.h),
                 ..._exercises.map((String e) => ListTile(
                       title: Text(e),
                       trailing: IconButton(icon: const Icon(Icons.add), onPressed: () => _add(e)),
@@ -50,7 +50,7 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
           const VerticalDivider(width: 1),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               itemCount: _plan.length,
               itemBuilder: (_, int i) => ListTile(title: Text(_plan[i])),
             ),

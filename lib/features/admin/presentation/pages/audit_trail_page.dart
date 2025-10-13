@@ -21,7 +21,7 @@ class _AuditTrailPageState extends State<AuditTrailPage> {
       body: Column(
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(12.w),
             child: Row(children: <Widget>[
               DropdownButton<String>(
                 value: _entity,
@@ -34,7 +34,7 @@ class _AuditTrailPageState extends State<AuditTrailPage> {
                 ],
                 onChanged: (String? v) => setState(() => _entity = v),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 12.w),
               DropdownButton<String>(
                 value: _action,
                 hint: const Text('Action'),

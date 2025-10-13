@@ -13,13 +13,13 @@ class QrCheckinPage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             Container(
-              width: 180,
-              height: 180,
+              width: 180.w,
+              height: 180.h,
               color: Colors.black12,
               alignment: Alignment.center,
               child: const Text('QR CODE'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             const Text('Member ID: TXL-001234'),
           ],
         ),

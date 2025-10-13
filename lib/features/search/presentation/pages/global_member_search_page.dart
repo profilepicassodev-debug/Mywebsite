@@ -21,10 +21,10 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
       appBar: AppBar(title: const Text('Member Directory')),
       body: Column(children: <Widget>[
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(12.w),
           child: Row(children: <Widget>[
             Expanded(child: TextField(controller: _q, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search member'), onChanged: (_) => setState(() {}))),
-            const SizedBox(width: 12),
+            const SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _status,
               items: const <DropdownMenuItem<String>>[
@@ -35,7 +35,7 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
               ],
               onChanged: (String? v) => setState(() => _status = v ?? 'all'),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _plan,
               items: const <DropdownMenuItem<String>>[

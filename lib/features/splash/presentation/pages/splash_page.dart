@@ -117,9 +117,9 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Animated Logo with Glow
-                  const SplashLogo(size: 180),
+                  const SplashLogo(size: 180.sp),
                   
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 40.h),
                   
                   // App Name with Shimmer
                   ShaderMask(
@@ -142,7 +142,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     child: const Text(
                       'TheXL Gym',
                       style: TextStyle(
-                        fontSize: 48,
+                        fontSize: 48.sp,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                         letterSpacing: 2,
@@ -150,25 +150,25 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     ),
                   ),
                   
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   
                   // Tagline
                   const Text(
                     'Fitness is Life',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 18.sp,
                       fontWeight: FontWeight.w300,
                       color: AppTheme.accentBlue,
                       letterSpacing: 4,
                     ),
                   ),
                   
-                  const SizedBox(height: 80),
+                  const SizedBox(height: 80.h),
                   
                   // Animated Loading Indicator
                   SizedBox(
-                    width: 50,
-                    height: 50,
+                    width: 50.w,
+                    height: 50.h,
                     child: Stack(
                       children: [
                         // Spinning circle
@@ -182,7 +182,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: AppTheme.primaryBlue.withOpacity(0.3),
-                                    width: 3,
+                                    width: 3.w,
                                   ),
                                 ),
                               ),
@@ -198,8 +198,8 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                               return Transform.scale(
                                 scale: scale,
                                 child: Container(
-                                  width: 8,
-                                  height: 8,
+                                  width: 8.w,
+                                  height: 8.h,
                                   decoration: BoxDecoration(
                                     color: AppTheme.primaryBlue,
                                     shape: BoxShape.circle,
@@ -220,7 +220,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     ),
                   ),
                   
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 20.h),
                   
                   // Loading Text
                   AnimatedBuilder(

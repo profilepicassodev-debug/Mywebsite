@@ -39,28 +39,28 @@ class _RegistrationPageState extends State<RegistrationPage> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.w),
           children: <Widget>[
             TextFormField(
               controller: _name,
               decoration: const InputDecoration(labelText: 'Full Name'),
               validator: (String? v) => (v == null || v.trim().length < 3) ? 'Enter valid name' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             TextFormField(
               controller: _email,
               decoration: const InputDecoration(labelText: 'Email'),
               keyboardType: TextInputType.emailAddress,
               validator: (String? v) => (v == null || !v.contains('@')) ? 'Enter valid email' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             TextFormField(
               controller: _phone,
               decoration: const InputDecoration(labelText: 'Phone'),
               keyboardType: TextInputType.phone,
               validator: (String? v) => (v == null || v.length < 8) ? 'Enter valid phone' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             DropdownButtonFormField<String>(
               value: _plan,
               decoration: const InputDecoration(labelText: 'Plan'),
@@ -70,14 +70,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
               ],
               onChanged: (String? v) => setState(() => _plan = v ?? 'Standard'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Join Date'),
               subtitle: Text('${_joinDate.toLocal()}'),
               trailing: IconButton(icon: const Icon(Icons.date_range), onPressed: _pickJoinDate),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             ElevatedButton(onPressed: _submit, child: const Text('Register Member')),
           ],
         ),

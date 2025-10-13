@@ -19,7 +19,7 @@ class _CafeMealServedPageState extends State<CafeMealServedPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Mark Meals Served')),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         itemCount: _rows.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

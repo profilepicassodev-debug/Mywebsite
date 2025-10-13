@@ -51,21 +51,21 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         children: [
           // Info Card
           Card(
             color: AppTheme.primary.withValues(alpha: 0.1),
             child: const Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.w),
               child: Row(
                 children: [
                   Icon(Icons.info_outline, color: AppTheme.primary),
-                  SizedBox(width: 12),
+                  SizedBox(width: 12.w),
                   Expanded(
                     child: Text(
                       'Export your data in multiple formats. All exports are encrypted and shareable.',
-                      style: TextStyle(fontSize: 13),
+                      style: TextStyle(fontSize: 13.sp),
                     ),
                   ),
                 ],
@@ -73,20 +73,20 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 24.h),
 
           // Export Configuration
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Configure Export',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 20.h),
 
                   // Data Type
                   DropdownButtonFormField<String>(
@@ -100,7 +100,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedDataType = val!),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16.h),
 
                   // Format
                   DropdownButtonFormField<String>(
@@ -114,7 +114,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedFormat = val!),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16.h),
 
                   // Date Range
                   InkWell(
@@ -136,7 +136,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16.h),
 
                   // Status Filter
                   DropdownButtonFormField<String>(
@@ -152,20 +152,20 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 24.h),
 
                   // Export Button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: _performExport,
-                      icon: const Icon(Icons.file_download, size: 20),
+                      icon: const Icon(Icons.file_download, size: 20.sp),
                       label: const Text('Generate Export'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(16),
-                        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        padding: const EdgeInsets.all(16.w),
+                        textStyle: const TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -174,14 +174,14 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 24.h),
 
           // Quick Export Templates
           const Text(
             'Quick Export Templates',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 12.h),
 
           _buildQuickExportCard(
             'Active Members List',
@@ -215,12 +215,12 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             () => _quickExport('Enquiries', 'Excel', 'All'),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 24.h),
 
           // Recent Exports
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -229,7 +229,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                     children: [
                       const Text(
                         'Recent Exports',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                       ),
                       TextButton(
                         onPressed: _showExportHistory,
@@ -237,7 +237,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   ..._exportHistory.take(3).map((export) {
                     IconData formatIcon = Icons.file_present;
                     Color formatColor = Colors.grey;
@@ -258,7 +258,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                           contentPadding: EdgeInsets.zero,
                           leading: CircleAvatar(
                             backgroundColor: formatColor.withValues(alpha: 0.1),
-                            child: Icon(formatIcon, color: formatColor, size: 20),
+                            child: Icon(formatIcon, color: formatColor, size: 20.sp),
                           ),
                           title: Text(export['name']),
                           subtitle: Text('${export['date']} • ${export['size']}'),
@@ -266,12 +266,12 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.share, size: 20),
+                                icon: const Icon(Icons.share, size: 20.sp),
                                 onPressed: () => _shareExport(export),
                                 tooltip: 'Share',
                               ),
                               IconButton(
-                                icon: const Icon(Icons.download, size: 20),
+                                icon: const Icon(Icons.download, size: 20.sp),
                                 onPressed: () => _downloadExport(export),
                                 tooltip: 'Download',
                               ),
@@ -287,7 +287,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 24.h),
 
           // Scheduled Exports
           Card(
@@ -313,13 +313,13 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           child: Icon(icon, color: color),
         ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12.sp)),
         trailing: ElevatedButton(
           onPressed: onTap,
           style: ElevatedButton.styleFrom(
             backgroundColor: color,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           ),
           child: const Text('Export'),
         ),
@@ -349,7 +349,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const CircularProgressIndicator(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 16.h),
             Text('Creating $_selectedFormat file...'),
           ],
         ),
@@ -388,7 +388,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
   void _shareExport(Map<String, dynamic> export) {
     Get.bottomSheet(
       Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -396,8 +396,8 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Share Export', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 20),
+            const Text('Share Export', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 20.h),
             ListTile(
               leading: const Icon(Icons.email, color: AppTheme.primary),
               title: const Text('Email'),

@@ -53,7 +53,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,7 +61,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             Card(
               elevation: 2,
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16.w),
                 child: Row(
                   children: [
                     CircleAvatar(
@@ -69,27 +69,27 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                       backgroundColor: AppTheme.primary,
                       child: Text(
                         user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                        style: const TextStyle(fontSize: 24, color: Colors.white),
+                        style: const TextStyle(fontSize: 24.sp, color: Colors.white),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 16.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             user?.name ?? 'Member',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 4.h),
                           Text(
                             'ID: ${user?.id ?? 'N/A'}',
                             style: TextStyle(color: Colors.grey.shade600),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 4.h),
                           Text(
                             'Last Assessment: ${DateFormat('MMM d, yyyy').format(_assessment['lastUpdated'])}',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
                           ),
                         ],
                       ),
@@ -99,11 +99,11 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               ),
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Dietary Information
             _buildSectionHeader('Dietary Information', Icons.restaurant_menu),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             _buildInfoCard('Dietary Preference', _assessment['dietaryPreference'], Icons.dining, Colors.green),
             _buildInfoCard('Meal Frequency', '${_assessment['mealFrequency']} meals/day', Icons.schedule, Colors.blue),
             _buildInfoCard('Snacking Habits', _assessment['snackingHabits'], Icons.cookie, Colors.orange),
@@ -112,10 +112,10 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             // Allergies
             Container(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: Colors.red.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
               ),
               child: Column(
@@ -123,12 +123,12 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.warning_amber, color: Colors.red, size: 20),
-                      SizedBox(width: 8),
-                      Text('Allergies & Restrictions', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      Icon(Icons.warning_amber, color: Colors.red, size: 20.sp),
+                      SizedBox(width: 8.w),
+                      Text('Allergies & Restrictions', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 8.h),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -136,7 +136,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                       return Chip(
                         label: Text(allergy),
                         backgroundColor: Colors.red.withValues(alpha: 0.1),
-                        deleteIcon: const Icon(Icons.close, size: 16),
+                        deleteIcon: const Icon(Icons.close, size: 16.sp),
                         onDeleted: () {
                           // Handle removal
                         },
@@ -147,20 +147,20 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               ),
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Lifestyle Factors
             _buildSectionHeader('Lifestyle Factors', Icons.accessibility_new),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             _buildInfoCard('Activity Level', _assessment['activityLevel'], Icons.directions_run, Colors.purple),
             _buildInfoCard('Sleep Duration', '${_assessment['sleepHours']} hours/night', Icons.bedtime, Colors.indigo),
             _buildInfoCard('Stress Level', _assessment['stressLevel'], Icons.mood, Colors.amber),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Current Nutrition Intake
             _buildSectionHeader('Daily Nutrition Intake', Icons.pie_chart),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             
             // Calorie Intake
             _buildNutritionBar(
@@ -180,30 +180,30 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             _buildNutritionBar('Fiber', _assessment['fiberIntake'], 30, 'g', Colors.brown),
             _buildNutritionBar('Sugar', _assessment['sugarIntake'], 50, 'g', Colors.pink, isWarning: true),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Supplements
             _buildSectionHeader('Supplements', Icons.medication),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: Colors.green.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Currently Using:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 12),
+                  const Text('Currently Using:', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 12.h),
                   ...(_assessment['supplementsUsed'] as List<String>).map((supplement) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle, color: Colors.green, size: 20),
-                          const SizedBox(width: 12),
+                          const Icon(Icons.check_circle, color: Colors.green, size: 20.sp),
+                          const SizedBox(width: 12.w),
                           Text(supplement),
                         ],
                       ),
@@ -213,16 +213,16 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               ),
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Recommendations Card
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [AppTheme.primary.withValues(alpha: 0.1), AppTheme.secondary.withValues(alpha: 0.1)],
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
               ),
               child: Column(
@@ -230,12 +230,12 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.tips_and_updates, color: AppTheme.primary, size: 24),
-                      SizedBox(width: 12),
-                      Text('Nutritionist Recommendations', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Icon(Icons.tips_and_updates, color: AppTheme.primary, size: 24.sp),
+                      SizedBox(width: 12.w),
+                      Text('Nutritionist Recommendations', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   _buildRecommendation('Increase protein intake by 30g/day'),
                   _buildRecommendation('Reduce sugar consumption'),
                   _buildRecommendation('Increase water intake to 4L/day'),
@@ -244,7 +244,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               ),
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: 24.h),
             
             // Action Buttons
             Row(
@@ -256,7 +256,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                     label: const Text('Export'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 12.w),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _updateAssessment,
@@ -279,11 +279,11 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget _buildSectionHeader(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: AppTheme.primary, size: 24),
-        const SizedBox(width: 12),
+        Icon(icon, color: AppTheme.primary, size: 24.sp),
+        const SizedBox(width: 12.w),
         Text(
           title,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -292,30 +292,30 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget _buildInfoCard(String label, String value, IconData icon, Color color) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 16),
+          Icon(icon, color: color, size: 24.sp),
+          const SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 4.h),
                 Text(
                   value,
                   style: TextStyle(
                     color: color,
-                    fontSize: 16,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -339,29 +339,29 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(label, style: const TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               Text(
                 '$current / $target $unit',
                 style: TextStyle(
                   color: isOver && isWarning ? Colors.red : color,
-                  fontSize: 14,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 8.h),
           LinearProgressIndicator(
             value: (current / target).clamp(0, 1),
             backgroundColor: Colors.grey.shade200,
             valueColor: AlwaysStoppedAnimation(isOver && isWarning ? Colors.red : color),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 4.h),
           Text(
             '$percentage% of target${isOver && isWarning ? ' (Reduce!)' : ''}',
             style: TextStyle(
               color: isOver && isWarning ? Colors.red : Colors.grey.shade600,
-              fontSize: 11,
+              fontSize: 11.sp,
             ),
           ),
         ],
@@ -375,9 +375,9 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.arrow_right, color: AppTheme.primary, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+          const Icon(Icons.arrow_right, color: AppTheme.primary, size: 20.sp),
+          const SizedBox(width: 8.w),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 14.sp))),
         ],
       ),
     );

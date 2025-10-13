@@ -87,7 +87,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
         children: [
           // Category Filter
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: AppTheme.cardBackground,
               border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
@@ -120,7 +120,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
             child: filteredTemplates.isEmpty
                 ? const Center(child: Text('No templates found'))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16.w),
                     itemCount: filteredTemplates.length,
                     itemBuilder: (context, index) {
                       final template = filteredTemplates[index];
@@ -150,27 +150,27 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 16.w),
                               child: Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(12.w),
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(8.r),
                                 ),
                                 child: Text(
                                   template['message'],
-                                  style: const TextStyle(fontSize: 13, height: 1.4),
+                                  style: const TextStyle(fontSize: 13.sp, height: 1.4),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 8.h),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 16.w),
                               child: Wrap(
                                 spacing: 6,
                                 children: (template['variables'] as List<String>).map((v) {
                                   return Chip(
-                                    label: Text(v, style: const TextStyle(fontSize: 11)),
+                                    label: Text(v, style: const TextStyle(fontSize: 11.sp)),
                                     backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
                                     padding: EdgeInsets.zero,
                                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -179,19 +179,19 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(16.w),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   TextButton.icon(
                                     onPressed: () => _sendTestMessage(template),
-                                    icon: const Icon(Icons.send, size: 16),
+                                    icon: const Icon(Icons.send, size: 16.sp),
                                     label: const Text('Send Test'),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 8.w),
                                   ElevatedButton.icon(
                                     onPressed: () => _useTemplate(template),
-                                    icon: const Icon(Icons.bolt, size: 16),
+                                    icon: const Icon(Icons.bolt, size: 16.sp),
                                     label: const Text('Use Template'),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppTheme.primary,
@@ -222,7 +222,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
             TextField(
               decoration: const InputDecoration(labelText: 'Template Name', border: OutlineInputBorder()),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             DropdownButtonFormField<String>(
               decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
               items: ['Onboarding', 'Billing', 'Membership', 'Nutrition', 'Training', 'Sales']
@@ -230,7 +230,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                   .toList(),
               onChanged: (val) {},
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             TextField(
               maxLines: 4,
               decoration: const InputDecoration(
@@ -264,9 +264,9 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Business Phone: +91 98765 43210', style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text('API Integration: Connected ✓', style: TextStyle(color: Colors.green)),
-            SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Text('Configure your WhatsApp Business API settings here.'),
           ],
         ),
@@ -309,7 +309,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
               ),
               keyboardType: TextInputType.phone,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             Text('Template: ${template['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
         ),
@@ -332,7 +332,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
   void _useTemplate(Map<String, dynamic> template) {
     Get.bottomSheet(
       Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20.w),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -343,11 +343,11 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
           children: [
             Text(
               'Use Template: ${template['name']}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 16.h),
             const Text('Fill in the variables:', style: TextStyle(fontWeight: FontWeight.w500)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12.h),
             ...(template['variables'] as List<String>).map((v) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -359,7 +359,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                 ),
               );
             }),
-            const SizedBox(height: 16),
+            const SizedBox(height: 16.h),
             TextField(
               decoration: const InputDecoration(
                 labelText: 'Recipient Phone',
@@ -368,7 +368,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
               ),
               keyboardType: TextInputType.phone,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 16.h),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -381,7 +381,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16.w),
                 ),
               ),
             ),

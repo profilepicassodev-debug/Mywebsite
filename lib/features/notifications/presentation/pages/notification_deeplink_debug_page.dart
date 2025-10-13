@@ -80,44 +80,44 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         children: [
           // Status Card
           Card(
             color: AppTheme.primary.withValues(alpha: 0.1),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.notifications_active, color: AppTheme.primary, size: 28),
-                      SizedBox(width: 12),
+                      Icon(Icons.notifications_active, color: AppTheme.primary, size: 28.sp),
+                      SizedBox(width: 12.w),
                       Text(
                         'Deep Link Testing',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   const Text('Test notification deep links by tapping on any notification below.'),
                   if (_lastDeepLink != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 12.h),
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(8.w),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(4.r),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.link, size: 16, color: Colors.green),
-                          const SizedBox(width: 8),
+                          const Icon(Icons.link, size: 16.sp, color: Colors.green),
+                          const SizedBox(width: 8.w),
                           Expanded(
                             child: Text(
                               'Last triggered: $_lastDeepLink',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500),
                             ),
                           ),
                         ],
@@ -129,13 +129,13 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 20.h),
 
           const Text(
             'Test Notifications',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 12.h),
 
           // Test Notification Cards
           ..._testNotifications.map((notification) {
@@ -153,12 +153,12 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.h),
                     Text(notification['body']),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.h),
                     Text(
                       'Route: ${notification['route']}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
                     ),
                   ],
                 ),
@@ -167,7 +167,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   ),
                   child: const Text('Send'),
                 ),
@@ -175,20 +175,20 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             );
           }),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 20.h),
 
           // Custom Notification Tester
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Custom Notification',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Title',
@@ -196,7 +196,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: 'Test Notification'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Body',
@@ -204,7 +204,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: 'This is a test'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 12.h),
                   TextField(
                     decoration: const InputDecoration(
                       labelText: 'Deep Link Route',
@@ -213,7 +213,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                     ),
                     controller: TextEditingController(text: '/member-dashboard'),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 16.h),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -223,7 +223,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.secondary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(14.w),
                       ),
                     ),
                   ),
@@ -232,7 +232,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 20.h),
 
           // Deep Link Routes Reference
           Card(
@@ -241,7 +241,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
               title: const Text('Available Deep Link Routes', style: TextStyle(fontWeight: FontWeight.w600)),
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -262,7 +262,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 20.h),
 
           // Scheduled Notification Test
           Card(
@@ -286,8 +286,8 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
-          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right, size: 16.sp, color: Colors.grey),
+          const SizedBox(width: 8.w),
           Expanded(
             child: RichText(
               text: TextSpan(
@@ -367,15 +367,15 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('How it works:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text('1. Send a test notification\n2. Tap the notification\n3. App navigates to the specified route'),
-              SizedBox(height: 16),
+              SizedBox(height: 16.h),
               Text('Routes:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text('Use the route reference below to see all available deep link destinations.'),
-              SizedBox(height: 16),
+              SizedBox(height: 16.h),
               Text('Payload:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
+              SizedBox(height: 8.h),
               Text('The payload field contains the route path. You can also pass additional data like member IDs.'),
             ],
           ),

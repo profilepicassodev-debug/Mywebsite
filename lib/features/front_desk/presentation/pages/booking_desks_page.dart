@@ -17,13 +17,13 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Booking Desks')),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(children: <Widget>[
               const Text('Service:'),
-              const SizedBox(width: 12),
+              const SizedBox(width: 12.w),
               DropdownButton<String>(
                 value: _service,
                 items: const <DropdownMenuItem<String>>[
@@ -33,12 +33,12 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
                 onChanged: (String? v) => setState(() => _service = v ?? 'Massage'),
               ),
             ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 16.h),
             const Text('Availability'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 8.h),
             Expanded(
               child: GridView.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8.h, crossAxisSpacing: 8.w, childAspectRatio: 3.2),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 3.2),
                 itemCount: _slots.length,
                 itemBuilder: (_, int i) {
                   final String t = _slots[i];

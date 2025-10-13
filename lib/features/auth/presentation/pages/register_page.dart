@@ -68,7 +68,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
         backgroundColor: AppTheme.warning,
         colorText: AppTheme.pureWhite,
         icon: const Icon(Icons.warning_amber_rounded, color: AppTheme.pureWhite),
-        margin: const EdgeInsets.all(16),
+        margin: const EdgeInsets.all(16.w),
         borderRadius: AppTheme.radiusMD,
       );
       return;
@@ -81,7 +81,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
         barrierDismissible: false,
         builder: (context) => Center(
           child: Container(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(32.w),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -90,7 +90,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
               mainAxisSize: MainAxisSize.min,
               children: [
                 const CircularProgressIndicator(color: AppTheme.primaryBlue),
-                const SizedBox(height: 20),
+                const SizedBox(height: 20.h),
                 Text('Creating your account...', style: AppTheme.titleMedium),
               ],
             ),
@@ -110,7 +110,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
           backgroundColor: AppTheme.success,
           colorText: AppTheme.pureWhite,
           icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
-          margin: const EdgeInsets.all(16),
+          margin: const EdgeInsets.all(16.w),
           borderRadius: AppTheme.radiusMD,
           duration: const Duration(seconds: 3),
         );
@@ -141,7 +141,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
               position: _slideAnimation,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -149,17 +149,17 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                     IconButton(
                       onPressed: () => Get.back(),
                       icon: Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(8.w),
                         decoration: BoxDecoration(
                           color: AppTheme.pureWhite,
                           borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                           boxShadow: AppTheme.cardShadow,
                         ),
-                        child: const Icon(Icons.arrow_back_ios_new, size: 20),
+                        child: const Icon(Icons.arrow_back_ios_new, size: 20.sp),
                       ),
                     ),
                     
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 24.h),
                     
                     // Header
                     Text(
@@ -168,7 +168,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 8.h),
                     Text(
                       'Start your fitness transformation today',
                       style: AppTheme.bodyLarge.copyWith(
@@ -176,11 +176,11 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                       ),
                     ),
                     
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 40.h),
                     
                     // Registration Form
                     Container(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.all(28.w),
                       decoration: BoxDecoration(
                         color: AppTheme.pureWhite,
                         borderRadius: BorderRadius.circular(AppTheme.radiusXL),
@@ -208,7 +208,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               },
                             ),
                             
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 20.h),
                             
                             // Email
                             TextFormField(
@@ -230,7 +230,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               },
                             ),
                             
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 20.h),
                             
                             // Phone
                             TextFormField(
@@ -249,7 +249,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               },
                             ),
                             
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 20.h),
                             
                             // Password
                             TextFormField(
@@ -278,7 +278,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               },
                             ),
                             
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 20.h),
                             
                             // Confirm Password
                             TextFormField(
@@ -307,15 +307,15 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               },
                             ),
                             
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 24.h),
                             
                             // Terms & Conditions
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 SizedBox(
-                                  width: 24,
-                                  height: 24,
+                                  width: 24.w,
+                                  height: 24.h,
                                   child: Checkbox(
                                     value: _agreeToTerms,
                                     onChanged: (value) => setState(() => _agreeToTerms = value ?? false),
@@ -325,7 +325,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 12.w),
                                 Expanded(
                                   child: Wrap(
                                     children: [
@@ -359,11 +359,11 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                               ],
                             ),
                             
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 32.h),
                             
                             // Register button
                             SizedBox(
-                              height: 56,
+                              height: 56.h,
                               child: ElevatedButton(
                                 onPressed: _handleRegister,
                                 style: ElevatedButton.styleFrom(
@@ -381,8 +381,8 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                                       'Create Account',
                                       style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite),
                                     ),
-                                    const SizedBox(width: 8),
-                                    const Icon(Icons.arrow_forward_rounded, size: 20),
+                                    const SizedBox(width: 8.w),
+                                    const Icon(Icons.arrow_forward_rounded, size: 20.sp),
                                   ],
                                 ),
                               ),
@@ -392,7 +392,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                       ),
                     ),
                     
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 28.h),
                     
                     // Sign in prompt
                     Center(
@@ -417,7 +417,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
                       ),
                     ),
                     
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 20.h),
                   ],
                 ),
               ),
@@ -430,13 +430,13 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
 
   Widget _buildIconContainer(IconData icon) {
     return Container(
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.all(12.w),
+      padding: const EdgeInsets.all(8.w),
       decoration: BoxDecoration(
         gradient: AppTheme.primaryGradient,
         borderRadius: BorderRadius.circular(AppTheme.radiusSM),
       ),
-      child: Icon(icon, size: 20, color: AppTheme.pureWhite),
+      child: Icon(icon, size: 20.sp, color: AppTheme.pureWhite),
     );
   }
 }
