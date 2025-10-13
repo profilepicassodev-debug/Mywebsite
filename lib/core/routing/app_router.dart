@@ -13,6 +13,10 @@ import '../../features/dashboard/presentation/pages/cafe_dashboard_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/booking/presentation/pages/booking_page.dart';
 import '../../features/booking/presentation/pages/booking_details_page.dart';
+import '../../features/booking/presentation/pages/personal_trainer_booking_page.dart';
+import '../../features/booking/presentation/pages/swimming_booking_page.dart';
+import '../../features/booking/presentation/pages/massage_booking_page.dart';
+import '../../features/booking/presentation/pages/nutrition_booking_page.dart';
 import '../../features/diet/presentation/pages/diet_page.dart';
 import '../../features/diet/presentation/pages/diet_details_page.dart';
 import '../../features/attendance/presentation/pages/attendance_page.dart';
@@ -508,34 +512,56 @@ class AppRouter {
        ),
 
     // Admin Extensions
-    GetPage(name: '/staff-management', page: () => const StaffManagementPage()),
-    GetPage(name: '/payment-management', page: () => const PaymentManagementPage()),
-    GetPage(name: '/audit-trail', page: () => const AuditTrailPage()),
-    GetPage(name: '/reports-suite', page: () => const ReportsSuitePage()),
+    // Admin Extensions
+    GetPage(name: '/admin-staff-management', page: () => const StaffManagementPage()),
+    GetPage(name: '/staff-management', page: () => const StaffManagementPage()), // Alias
+    GetPage(name: '/admin-payment-management', page: () => const PaymentManagementPage()),
+    GetPage(name: '/payment-management', page: () => const PaymentManagementPage()), // Alias
+    GetPage(name: '/admin-audit-trail', page: () => const AuditTrailPage()),
+    GetPage(name: '/audit-trail', page: () => const AuditTrailPage()), // Alias
+    GetPage(name: '/admin-reports', page: () => const ReportsSuitePage()),
+    GetPage(name: '/reports-suite', page: () => const ReportsSuitePage()), // Alias
     GetPage(name: '/system-config', page: () => const SystemConfigPage()),
     GetPage(name: '/global-member-search', page: () => const GlobalMemberSearchPage()),
 
     // Front Desk Extensions
-    GetPage(name: '/fd-registration', page: () => const RegistrationPage()),
-    GetPage(name: '/fd-member-directory', page: () => const MemberDirectoryPage()),
-    GetPage(name: '/fd-payment-collection', page: () => const PaymentCollectionPage()),
-    GetPage(name: '/fd-booking-desks', page: () => const BookingDesksPage()),
+    GetPage(name: '/front-desk-registration', page: () => const RegistrationPage()),
+    GetPage(name: '/fd-registration', page: () => const RegistrationPage()), // Alias
+    GetPage(name: '/front-desk-member-directory', page: () => const MemberDirectoryPage()),
+    GetPage(name: '/fd-member-directory', page: () => const MemberDirectoryPage()), // Alias
+    GetPage(name: '/front-desk-payment-collection', page: () => const PaymentCollectionPage()),
+    GetPage(name: '/fd-payment-collection', page: () => const PaymentCollectionPage()), // Alias
+    GetPage(name: '/front-desk-booking-desks', page: () => const BookingDesksPage()),
+    GetPage(name: '/fd-booking-desks', page: () => const BookingDesksPage()), // Alias
 
     // Trainer Extensions
-    GetPage(name: '/trainer-assigned', page: () => const TrainerAssignedMembersPage()),
-    GetPage(name: '/training-plan-builder', page: () => const TrainingPlanBuilderPage()),
+    GetPage(name: '/trainer-assigned-members', page: () => const TrainerAssignedMembersPage()),
+    GetPage(name: '/trainer-assigned', page: () => const TrainerAssignedMembersPage()), // Alias
+    GetPage(name: '/trainer-training-plan-builder', page: () => const TrainingPlanBuilderPage()),
+    GetPage(name: '/training-plan-builder', page: () => const TrainingPlanBuilderPage()), // Alias
     GetPage(name: '/trainer-slot-allocation', page: () => const TrainerSlotAllocationPage()),
-    GetPage(name: '/member-medical-view', page: () => const MemberMedicalViewPage()),
+    GetPage(name: '/trainer-member-medical-view', page: () => const MemberMedicalViewPage()),
+    GetPage(name: '/member-medical-view', page: () => const MemberMedicalViewPage()), // Alias
 
     // Nutritionist Extensions
-    GetPage(name: '/nutritionist-assigned', page: () => const nutr.NutritionistAssignedMembersPage()),
-    GetPage(name: '/diet-plan-creator', page: () => const DietPlanCreatorPage()),
-    GetPage(name: '/diet-plan-assign-update', page: () => const DietPlanAssignUpdatePage()),
+    GetPage(name: '/nutritionist-assigned-members', page: () => const nutr.NutritionistAssignedMembersPage()),
+    GetPage(name: '/nutritionist-assigned', page: () => const nutr.NutritionistAssignedMembersPage()), // Alias
+    GetPage(name: '/nutritionist-diet-plan-creator', page: () => const DietPlanCreatorPage()),
+    GetPage(name: '/diet-plan-creator', page: () => const DietPlanCreatorPage()), // Alias
+    GetPage(name: '/nutritionist-diet-plan-assign-update', page: () => const DietPlanAssignUpdatePage()),
+    GetPage(name: '/diet-plan-assign-update', page: () => const DietPlanAssignUpdatePage()), // Alias
 
     // Member Extensions
     GetPage(name: '/my-bookings', page: () => const MyBookingsPage()),
-    GetPage(name: '/qr-checkin', page: () => const QrCheckinPage()),
+    GetPage(name: '/member-qr-checkin', page: () => const QrCheckinPage()),
+    GetPage(name: '/qr-checkin', page: () => const QrCheckinPage()), // Alias
     GetPage(name: '/billing-invoices', page: () => const BillingInvoicesPage()),
+    
+    // Booking Extensions
+    GetPage(name: '/booking-personal-trainer', page: () => const PersonalTrainerBookingPage()),
+    GetPage(name: '/booking-swimming', page: () => const SwimmingBookingPage()),
+    GetPage(name: '/booking-massage', page: () => const MassageBookingPage()),
+    GetPage(name: '/booking-nutrition', page: () => const NutritionBookingPage()),
     GetPage(name: '/help-center', page: () => const HelpCenterPage()),
     GetPage(name: '/training-plan-view', page: () => const TrainingPlanViewPage()),
 

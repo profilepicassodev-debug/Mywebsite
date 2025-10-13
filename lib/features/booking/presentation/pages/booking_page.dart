@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
@@ -52,6 +53,7 @@ class BookingPage extends StatelessWidget {
                       'Personal Training',
                       FontAwesomeIcons.dumbbell,
                       AppTheme.primaryColor,
+                      context,
                     ),
                   ),
                   SizedBox(width: 16.w),
@@ -60,6 +62,7 @@ class BookingPage extends StatelessWidget {
                       'Massage',
                       FontAwesomeIcons.handSparkles,
                       AppTheme.accentColor,
+                      context,
                     ),
                   ),
                 ],
@@ -72,6 +75,7 @@ class BookingPage extends StatelessWidget {
                       'Swimming',
                       FontAwesomeIcons.personSwimming,
                       AppTheme.infoColor,
+                      context,
                     ),
                   ),
                   SizedBox(width: 16.w),
@@ -80,6 +84,7 @@ class BookingPage extends StatelessWidget {
                       'Nutrition',
                       FontAwesomeIcons.appleWhole,
                       AppTheme.secondaryColor,
+                      context,
                     ),
                   ),
                 ],
@@ -275,43 +280,64 @@ class BookingPage extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickBookCard(String title, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 50.w,
-            height: 50.w,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(25.r),
+  Widget _buildQuickBookCard(String title, IconData icon, Color color, BuildContext context) {
+    return InkWell(
+      onTap: () => _handleBookingNavigation(title, context),
+      borderRadius: BorderRadius.circular(16.r),
+      child: Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
             ),
-            child: Icon(icon, color: color, size: 24.sp),
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 50.w,
+              height: 50.w,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(25.r),
+              ),
+              child: Icon(icon, color: color, size: 24.sp),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            SizedBox(height: 12.h),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  void _handleBookingNavigation(String title, BuildContext context) {
+    switch (title) {
+      case 'Personal Training':
+        Navigator.pushNamed(context, '/booking-personal-trainer');
+        break;
+      case 'Massage':
+        Navigator.pushNamed(context, '/booking-massage');
+        break;
+      case 'Swimming':
+        Navigator.pushNamed(context, '/booking-swimming');
+        break;
+      case 'Nutrition':
+        Navigator.pushNamed(context, '/booking-nutrition');
+        break;
+    }
   }
 }

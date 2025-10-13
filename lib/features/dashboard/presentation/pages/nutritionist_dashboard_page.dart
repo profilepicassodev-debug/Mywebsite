@@ -106,7 +106,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> w
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1.5,
+                        childAspectRatio: 1.6, // Increased from 1.5 to fix overflow
                         children: [
                           _buildActionCard('My Clients', Icons.people_rounded, AppTheme.warning, () => Get.toNamed('/nutritionist-assigned-members')),
                           _buildActionCard('Create Plan', Icons.create_rounded, AppTheme.success, () => Get.toNamed('/nutritionist-diet-plan-creator')),

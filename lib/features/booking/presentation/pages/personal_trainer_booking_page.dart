@@ -1,0 +1,511 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../../core/theme/app_theme.dart';
+
+class PersonalTrainerBookingPage extends StatefulWidget {
+  const PersonalTrainerBookingPage({super.key});
+
+  @override
+  State<PersonalTrainerBookingPage> createState() => _PersonalTrainerBookingPageState();
+}
+
+class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage> with TickerProviderStateMixin {
+  int _currentStep = 0;
+  String? _selectedTrainer;
+  DateTime? _selectedDate;
+  String? _selectedTimeSlot;
+  String _selectedDuration = '60';
+
+  final List<Map<String, dynamic>> _trainers = [
+    {
+      'id': 'trainer_001',
+      'name': 'John Smith',
+      'specialization': 'Strength Training',
+      'rating': 4.8,
+      'experience': '8 years',
+      'image': Icons.person,
+      'availability': 'High',
+    },
+    {
+      'id': 'trainer_002',
+      'name': 'Sarah Johnson',
+      'specialization': 'HIIT & Cardio',
+      'rating': 4.9,
+      'experience': '6 years',
+      'image': Icons.person,
+      'availability': 'Medium',
+    },
+    {
+      'id': 'trainer_003',
+      'name': 'Mike Davis',
+      'specialization': 'Yoga & Flexibility',
+      'rating': 4.7,
+      'experience': '10 years',
+      'image': Icons.person,
+      'availability': 'Low',
+    },
+  ];
+
+  final List<String> _timeSlots = [
+    '6:00 AM', '7:00 AM', '8:00 AM', '9:00 AM', '10:00 AM', '11:00 AM',
+    '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM',
+    '6:00 PM', '7:00 PM', '8:00 PM',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Book Personal Trainer'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
+      body: Column(
+        children: [
+          // Progress Indicator
+          Container(
+            color: AppTheme.pureWhite,
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: List.generate(3, (index) {
+                final isActive = index == _currentStep;
+                final isCompleted = index < _currentStep;
+                return Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            gradient: isCompleted || isActive
+                                ? AppTheme.primaryGradient
+                                : null,
+                            color: isCompleted || isActive ? null : AppTheme.lightGray,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      if (index < 2) const SizedBox(width: 8),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+
+          // Content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: _buildStepContent(),
+            ),
+          ),
+
+          // Action Buttons
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.pureWhite,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.pureBlack.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                if (_currentStep > 0)
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setState(() => _currentStep--);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: const BorderSide(color: AppTheme.primaryBlue),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                        ),
+                      ),
+                      child: const Text('Back', style: TextStyle(color: AppTheme.primaryBlue)),
+                    ),
+                  ),
+                if (_currentStep > 0) const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _canProceed() ? _handleNext : null,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: AppTheme.primaryBlue,
+                      foregroundColor: AppTheme.pureWhite,
+                      disabledBackgroundColor: AppTheme.lightGray,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                      ),
+                    ),
+                    child: Text(_currentStep == 2 ? 'Confirm Booking' : 'Next'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepContent() {
+    switch (_currentStep) {
+      case 0:
+        return _buildTrainerSelection();
+      case 1:
+        return _buildDateTimeSelection();
+      case 2:
+        return _buildConfirmation();
+      default:
+        return const SizedBox();
+    }
+  }
+
+  Widget _buildTrainerSelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Select Your Trainer',
+          style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 20),
+        ...List.generate(_trainers.length, (index) {
+          final trainer = _trainers[index];
+          final isSelected = _selectedTrainer == trainer['id'];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: AppTheme.pureWhite,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+              border: Border.all(
+                color: isSelected ? AppTheme.primaryBlue : Colors.transparent,
+                width: 2,
+              ),
+              boxShadow: AppTheme.cardShadow,
+            ),
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  _selectedTrainer = trainer['id'];
+                });
+              },
+              borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        trainer['image'],
+                        size: 32,
+                        color: AppTheme.primaryBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trainer['name'],
+                            style: AppTheme.titleMedium.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            trainer['specialization'],
+                            style: AppTheme.bodyMedium.copyWith(
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(Icons.star, size: 16, color: Colors.amber),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${trainer['rating']}',
+                                style: AppTheme.bodySmall,
+                              ),
+                              const SizedBox(width: 16),
+                              const Icon(Icons.schedule, size: 16, color: AppTheme.textSecondary),
+                              const SizedBox(width: 4),
+                              Text(
+                                trainer['experience'],
+                                style: AppTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isSelected)
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppTheme.primaryBlue,
+                        size: 32,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildDateTimeSelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Select Date & Time',
+          style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 20),
+
+        // Duration Selection
+        Text('Session Duration', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildDurationChip('30', '30 min'),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildDurationChip('60', '60 min'),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildDurationChip('90', '90 min'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+
+        // Date Selection
+        Text('Select Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppTheme.pureWhite,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+            boxShadow: AppTheme.cardShadow,
+          ),
+          child: InkWell(
+            onTap: () async {
+              final date = await showDatePicker(
+                context: context,
+                initialDate: DateTime.now(),
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 90)),
+              );
+              if (date != null) {
+                setState(() {
+                  _selectedDate = date;
+                });
+              }
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _selectedDate != null
+                      ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                      : 'Choose a date',
+                  style: AppTheme.bodyLarge,
+                ),
+                const Icon(Icons.calendar_today, color: AppTheme.primaryBlue),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Time Slot Selection
+        Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: _timeSlots.map((slot) {
+            final isSelected = _selectedTimeSlot == slot;
+            return InkWell(
+              onTap: () {
+                setState(() {
+                  _selectedTimeSlot = slot;
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: BoxDecoration(
+                  gradient: isSelected ? AppTheme.primaryGradient : null,
+                  color: isSelected ? null : AppTheme.pureWhite,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                  border: Border.all(
+                    color: isSelected ? Colors.transparent : AppTheme.lightGray,
+                  ),
+                  boxShadow: isSelected ? AppTheme.cardShadow : null,
+                ),
+                child: Text(
+                  slot,
+                  style: AppTheme.bodyMedium.copyWith(
+                    color: isSelected ? AppTheme.pureWhite : AppTheme.textPrimary,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDurationChip(String value, String label) {
+    final isSelected = _selectedDuration == value;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _selectedDuration = value;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          gradient: isSelected ? AppTheme.primaryGradient : null,
+          color: isSelected ? null : AppTheme.pureWhite,
+          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+          border: Border.all(
+            color: isSelected ? Colors.transparent : AppTheme.lightGray,
+          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: AppTheme.bodyMedium.copyWith(
+            color: isSelected ? AppTheme.pureWhite : AppTheme.textPrimary,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConfirmation() {
+    final trainer = _trainers.firstWhere((t) => t['id'] == _selectedTrainer);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Confirm Your Booking',
+          style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 20),
+
+        // Booking Summary
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppTheme.pureWhite,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+            boxShadow: AppTheme.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSummaryRow('Trainer', trainer['name']),
+              const Divider(height: 24),
+              _buildSummaryRow('Specialization', trainer['specialization']),
+              const Divider(height: 24),
+              _buildSummaryRow('Date', _selectedDate != null
+                  ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                  : 'N/A'),
+              const Divider(height: 24),
+              _buildSummaryRow('Time', _selectedTimeSlot ?? 'N/A'),
+              const Divider(height: 24),
+              _buildSummaryRow('Duration', '$_selectedDuration minutes'),
+              const Divider(height: 24),
+              _buildSummaryRow('Cost', '₹${int.parse(_selectedDuration) * 10}', isBold: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value, {bool isBold = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: AppTheme.bodyLarge.copyWith(
+            color: AppTheme.textSecondary,
+          ),
+        ),
+        Text(
+          value,
+          style: AppTheme.bodyLarge.copyWith(
+            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            color: isBold ? AppTheme.primaryBlue : AppTheme.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _canProceed() {
+    switch (_currentStep) {
+      case 0:
+        return _selectedTrainer != null;
+      case 1:
+        return _selectedDate != null && _selectedTimeSlot != null;
+      case 2:
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  void _handleNext() {
+    if (_currentStep < 2) {
+      setState(() {
+        _currentStep++;
+      });
+    } else {
+      // Confirm booking
+      Get.snackbar(
+        'Success!',
+        'Your personal training session has been booked',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppTheme.success,
+        colorText: AppTheme.pureWhite,
+        duration: const Duration(seconds: 2),
+      );
+      Navigator.pop(context);
+    }
+  }
+}
+
