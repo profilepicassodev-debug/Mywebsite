@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
+import 'deeplink_service.dart';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
@@ -45,6 +46,14 @@ class NotificationService {
     if (payload != null) {
       // Navigate to specific screen based on payload
       debugPrint('Notification tapped with payload: $payload');
+      
+      // Import deep link service and handle navigation
+      try {
+        final deepLinkService = DeepLinkService();
+        deepLinkService.handleNotificationPayload(payload);
+      } catch (e) {
+        debugPrint('Error handling notification tap: $e');
+      }
     }
   }
 

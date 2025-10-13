@@ -1,226 +1,473 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:get/get.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-
+import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    _animController = AnimationController(
+      duration: const Duration(milliseconds: 700),
+      vsync: this,
+    );
+    
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
+    );
+    
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.2),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic));
+    
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    final user = authController.currentUser;
+    
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          'Profile',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.edit_outlined, size: 24.sp),
-          ),
-        ],
-      ),
+      backgroundColor: AppTheme.offWhite,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            children: [
-              // Profile Header
-              Container(
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SlideTransition(
+            position: _slideAnimation,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // Profile Header
+                SliverToBoxAdapter(
+                  child: Container(
+                    margin: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(28),
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+                      boxShadow: AppTheme.glowShadow,
                     ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Profile Image
-                    Container(
-                      width: 100.w,
-                      height: 100.w,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor,
-                        borderRadius: BorderRadius.circular(50.r),
-                      ),
-                      child: Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 50.sp,
-                      ),
-                    ),
-                    SizedBox(height: 16.h),
-                    Text(
-                      'John Doe',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Premium Member',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16.sp,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                    SizedBox(height: 16.h),
-                    // Member Since
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16.w,
-                        vertical: 8.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Text(
-                        'Member since Jan 2024',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14.sp,
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.w600,
+                    child: Column(
+                      children: [
+                        // Profile Picture
+                        Stack(
+                          children: [
+                            Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                color: AppTheme.pureWhite,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppTheme.pureWhite, width: 4),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.pureBlack.withOpacity(0.1),
+                                    blurRadius: 20,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(Icons.person_rounded, size: 60, color: AppTheme.primaryBlue),
+                            ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [AppTheme.success, AppTheme.success.withOpacity(0.8)],
+                                  ),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppTheme.pureWhite, width: 3),
+                                ),
+                                child: const Icon(Icons.camera_alt_rounded, color: AppTheme.pureWhite, size: 18),
+                              ),
+                            ),
+                          ],
                         ),
+                        
+                        const SizedBox(height: 20),
+                        
+                        // Name
+                        Text(
+                          user?.name ?? 'John Doe',
+                          style: AppTheme.headlineMedium.copyWith(
+                            color: AppTheme.pureWhite,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 8),
+                        
+                        // Member ID
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.pureWhite.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                          ),
+                          child: Text(
+                            'ID: TG00001165',
+                            style: AppTheme.titleSmall.copyWith(
+                              color: AppTheme.pureWhite,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 12),
+                        
+                        // Membership Type
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.pureWhite,
+                            borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star_rounded, color: AppTheme.warning, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                user?.membershipType ?? 'Premium Member',
+                                style: AppTheme.titleSmall.copyWith(
+                                  color: AppTheme.primaryBlue,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                
+                // Stats Row
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Expanded(child: _buildStatCard('24', 'Workouts', Icons.fitness_center_rounded, AppTheme.success)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _buildStatCard('12', 'Days Active', Icons.calendar_today_rounded, AppTheme.primaryBlue)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _buildStatCard('85%', 'Progress', Icons.trending_up_rounded, AppTheme.warning)),
+                      ],
+                    ),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                
+                // Menu Options
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.pureWhite,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+                        boxShadow: AppTheme.cardShadow,
+                      ),
+                      child: Column(
+                        children: [
+                          _buildProfileOption(
+                            'Edit Profile',
+                            'Update your personal information',
+                            Icons.edit_rounded,
+                            AppTheme.primaryBlue,
+                            () {},
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'My QR Code',
+                            'Show your check-in QR code',
+                            Icons.qr_code_2_rounded,
+                            AppTheme.success,
+                            () => Get.toNamed('/member-qr-checkin'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Billing & Invoices',
+                            'View payment history',
+                            Icons.receipt_long_rounded,
+                            AppTheme.warning,
+                            () => Get.toNamed('/billing-invoices'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Settings',
+                            'App preferences and notifications',
+                            Icons.settings_rounded,
+                            AppTheme.darkGray,
+                            () => Get.toNamed('/settings'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Help & Support',
+                            'Get help and contact us',
+                            FontAwesomeIcons.circleQuestion,
+                            AppTheme.info,
+                            () => Get.toNamed('/help-center'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'About TheXL Gym',
+                            'Learn more about us',
+                            FontAwesomeIcons.circleInfo,
+                            AppTheme.mediumGray,
+                            () => Get.toNamed('/about-gym'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Privacy Policy',
+                            'View our privacy policy',
+                            Icons.privacy_tip_rounded,
+                            AppTheme.mediumGray,
+                            () => Get.toNamed('/privacy-policy'),
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Terms & Conditions',
+                            'Read our terms',
+                            Icons.description_rounded,
+                            AppTheme.mediumGray,
+                            () => Get.toNamed('/terms-conditions'),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Profile Options
-              _buildProfileOption(
-                'Personal Information',
-                FontAwesomeIcons.user,
-                AppTheme.primaryColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Membership Details',
-                FontAwesomeIcons.idCard,
-                AppTheme.secondaryColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Workout History',
-                FontAwesomeIcons.dumbbell,
-                AppTheme.accentColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Diet Plans',
-                FontAwesomeIcons.appleWhole,
-                AppTheme.infoColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Progress Reports',
-                FontAwesomeIcons.chartLine,
-                AppTheme.successColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Notifications',
-                FontAwesomeIcons.bell,
-                AppTheme.warningColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Settings',
-                FontAwesomeIcons.gear,
-                Colors.grey,
-                () {},
-              ),
-              _buildProfileOption(
-                'Help & Support',
-                FontAwesomeIcons.questionCircle,
-                AppTheme.infoColor,
-                () {},
-              ),
-              _buildProfileOption(
-                'Logout',
-                FontAwesomeIcons.signOut,
-                AppTheme.errorColor,
-                () {},
-              ),
-            ],
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                
+                // Danger Zone
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.pureWhite,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+                        boxShadow: AppTheme.cardShadow,
+                      ),
+                      child: Column(
+                        children: [
+                          _buildProfileOption(
+                            'Delete Account',
+                            'Permanently delete your account',
+                            Icons.delete_forever_rounded,
+                            AppTheme.error,
+                            _showDeleteAccountDialog,
+                          ),
+                          const Divider(height: 1),
+                          _buildProfileOption(
+                            'Sign Out',
+                            'Sign out from this device',
+                            FontAwesomeIcons.arrowRightFromBracket,
+                            AppTheme.error,
+                            _handleSignOut,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                
+                // Version Info
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Version 1.3.11',
+                          style: AppTheme.bodySmall.copyWith(color: AppTheme.mediumGray),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '© 2025 TheXL Gym. All rights reserved.',
+                          style: AppTheme.labelSmall.copyWith(color: AppTheme.mediumGray),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileOption(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildStatCard(String value, String label, IconData icon, Color color) {
     return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16.r),
-          child: Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 50.w,
-                  height: 50.w,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(25.r),
-                  ),
-                  child: Icon(icon, color: color, size: 24.sp),
-                ),
-                SizedBox(width: 16.w),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  color: Colors.grey[400],
-                  size: 16.sp,
-                ),
-              ],
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: AppTheme.titleLarge.copyWith(
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: AppTheme.labelSmall.copyWith(color: AppTheme.darkGray),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileOption(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.mediumGray),
+          ],
         ),
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.error.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: const Icon(Icons.warning_rounded, color: AppTheme.error, size: 28),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Delete Account?')),
+          ],
+        ),
+        content: Text(
+          'This action cannot be undone. All your data will be permanently deleted.',
+          style: AppTheme.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Get.snackbar(
+                'Account Deletion',
+                'Request submitted. Our team will contact you shortly.',
+                snackPosition: SnackPosition.TOP,
+                backgroundColor: AppTheme.error,
+                colorText: AppTheme.pureWhite,
+                icon: const Icon(Icons.info_outline, color: AppTheme.pureWhite),
+                margin: const EdgeInsets.all(16),
+                borderRadius: AppTheme.radiusMD,
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleSignOut() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
+        title: const Text('Sign Out?'),
+        content: Text('Are you sure you want to sign out?', style: AppTheme.bodyMedium),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Get.find<AuthController>().logout();
+              Get.offAllNamed('/role-selection');
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            child: const Text('Sign Out'),
+          ),
+        ],
       ),
     );
   }

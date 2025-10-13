@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+class BookingDesksPage extends StatefulWidget {
+  const BookingDesksPage({super.key});
+
+  @override
+  State<BookingDesksPage> createState() => _BookingDesksPageState();
+}
+
+class _BookingDesksPageState extends State<BookingDesksPage> {
+  String _service = 'Massage';
+  final List<String> _slots = <String>['08:00', '09:00', '10:00', '11:00', '12:00', '17:00', '18:00'];
+  final Set<String> _booked = <String>{'10:00'};
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Booking Desks')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(children: <Widget>[
+              const Text('Service:'),
+              const SizedBox(width: 12),
+              DropdownButton<String>(
+                value: _service,
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem(value: 'Massage', child: Text('Massage')),
+                  DropdownMenuItem(value: 'Swimming', child: Text('Swimming')),
+                ],
+                onChanged: (String? v) => setState(() => _service = v ?? 'Massage'),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            const Text('Availability'),
+            const SizedBox(height: 8),
+            Expanded(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.6),
+                itemCount: _slots.length,
+                itemBuilder: (_, int i) {
+                  final String t = _slots[i];
+                  final bool isBooked = _booked.contains(t);
+                  return ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isBooked ? Colors.grey : null,
+                    ),
+                    onPressed: isBooked
+                        ? null
+                        : () {
+                            setState(() => _booked.add(t));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Booked $_service at $t')));
+                          },
+                    child: Text(t),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+

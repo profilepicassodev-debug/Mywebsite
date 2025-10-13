@@ -4,6 +4,7 @@ enum UserRole {
   nutritionist,
   member,
   caffe,
+  frontDesk,
 }
 
 extension UserRoleExtension on UserRole {
@@ -19,6 +20,8 @@ extension UserRoleExtension on UserRole {
         return 'Member';
       case UserRole.caffe:
         return 'Café Staff';
+      case UserRole.frontDesk:
+        return 'Front Desk';
     }
   }
 
@@ -34,6 +37,8 @@ extension UserRoleExtension on UserRole {
         return 'View personal data, workouts, and nutrition plans';
       case UserRole.caffe:
         return 'Manage café operations, view member diets, and update meal status';
+      case UserRole.frontDesk:
+        return 'Manage registrations, payments, bookings, and member services';
     }
   }
 
@@ -97,6 +102,15 @@ extension UserRoleExtension on UserRole {
           'update_meal_status',
           'view_cafe_orders',
           'manage_cafe_inventory',
+        ];
+      case UserRole.frontDesk:
+        return [
+          'view_all_members',
+          'register_new_members',
+          'collect_payments',
+          'manage_bookings',
+          'view_enquiries',
+          'manage_follow_ups',
         ];
     }
   }

@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+class RegistrationPage extends StatefulWidget {
+  const RegistrationPage({super.key});
+
+  @override
+  State<RegistrationPage> createState() => _RegistrationPageState();
+}
+
+class _RegistrationPageState extends State<RegistrationPage> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  String _plan = 'Standard';
+  DateTime _joinDate = DateTime.now();
+
+  Future<void> _pickJoinDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _joinDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _joinDate = picked);
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member registered')));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('New Registration')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Full Name'),
+              validator: (String? v) => (v == null || v.trim().length < 3) ? 'Enter valid name' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _email,
+              decoration: const InputDecoration(labelText: 'Email'),
+              keyboardType: TextInputType.emailAddress,
+              validator: (String? v) => (v == null || !v.contains('@')) ? 'Enter valid email' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phone,
+              decoration: const InputDecoration(labelText: 'Phone'),
+              keyboardType: TextInputType.phone,
+              validator: (String? v) => (v == null || v.length < 8) ? 'Enter valid phone' : null,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _plan,
+              decoration: const InputDecoration(labelText: 'Plan'),
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: 'Standard', child: Text('Standard')),
+                DropdownMenuItem(value: 'Premium', child: Text('Premium')),
+              ],
+              onChanged: (String? v) => setState(() => _plan = v ?? 'Standard'),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Join Date'),
+              subtitle: Text('${_joinDate.toLocal()}'),
+              trailing: IconButton(icon: const Icon(Icons.date_range), onPressed: _pickJoinDate),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(onPressed: _submit, child: const Text('Register Member')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+

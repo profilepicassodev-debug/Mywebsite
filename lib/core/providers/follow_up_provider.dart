@@ -218,9 +218,9 @@ class FollowUpProvider extends ChangeNotifier {
         final member = _absentMembers.firstWhere(
           (m) => m.memberId == followUp.memberId,
           orElse: () => AttendanceModel(
-            id: followUp.memberId ?? '',
-            userId: followUp.memberId ?? '',
-            userName: followUp.memberName ?? '',
+            id: followUp.memberId,
+            userId: followUp.memberId,
+            userName: followUp.memberName,
             date: DateTime.now(),
             status: 'present',
             duration: 0,

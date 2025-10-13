@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
-
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/providers/auth_controller.dart';
-import '../../../../core/models/user_role.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -14,247 +10,276 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage>
-    with TickerProviderStateMixin {
-  late AnimationController _animationController;
-  final AuthController _authController = Get.find<AuthController>();
-  
-  // Settings state
+class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderStateMixin {
   bool _notificationsEnabled = true;
-  bool _darkModeEnabled = false;
-  bool _soundEnabled = true;
-  bool _vibrationEnabled = true;
+  bool _workoutReminders = true;
+  bool _dietReminders = true;
+  bool _bookingReminders = true;
+  bool _promotionalNotifications = false;
+  
   String _selectedLanguage = 'English';
-  String _selectedTheme = 'Light';
-
-  final List<Map<String, dynamic>> _languages = [
+  String _selectedTheme = 'System Default';
+  
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+  
+  final List<Map<String, String>> _languages = [
     {'name': 'English', 'code': 'en'},
-    {'name': 'Hindi', 'code': 'hi'},
-    {'name': 'Marathi', 'code': 'mr'},
-    {'name': 'Spanish', 'code': 'es'},
+    {'name': 'हिन्दी', 'code': 'hi'},
+    {'name': 'தமிழ்', 'code': 'ta'},
   ];
-
-  final List<Map<String, dynamic>> _themes = [
-    {'name': 'Light', 'code': 'light'},
-    {'name': 'Dark', 'code': 'dark'},
-    {'name': 'System', 'code': 'system'},
+  
+  final List<Map<String, String>> _themes = [
+    {'name': 'System Default', 'value': 'system'},
+    {'name': 'Light', 'value': 'light'},
+    {'name': 'Dark', 'value': 'dark'},
   ];
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+    
+    _animController = AnimationController(
+      duration: const Duration(milliseconds: 600),
       vsync: this,
     );
-    _animationController.forward();
+    
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
+    );
+    
+    _animController.forward();
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
+    _animController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    final user = authController.currentUser;
+    
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => Get.back(),
-          icon: Icon(
-            Icons.arrow_back,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-      ),
+      backgroundColor: AppTheme.offWhite,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // User Profile Section
-              _buildUserProfileSection(),
-              SizedBox(height: 30.h),
-              
-              // Account Settings
-              _buildSectionHeader('Account Settings'),
-              SizedBox(height: 16.h),
-              _buildSettingsOption(
-                'Personal Information',
-                Icons.person,
-                AppTheme.primaryColor,
-                () => _showPersonalInfoDialog(),
-              ),
-              _buildSettingsOption(
-                'Change Password',
-                Icons.lock,
-                AppTheme.secondaryColor,
-                () => _showChangePasswordDialog(),
-              ),
-              _buildSettingsOption(
-                'Privacy Settings',
-                Icons.shield,
-                AppTheme.accentColor,
-                () => _showPrivacySettingsDialog(),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // App Settings
-              _buildSectionHeader('App Settings'),
-              SizedBox(height: 16.h),
-              _buildToggleOption(
-                'Notifications',
-                Icons.notifications,
-                AppTheme.warningColor,
-                _notificationsEnabled,
-                (value) => setState(() => _notificationsEnabled = value),
-              ),
-              _buildToggleOption(
-                'Dark Mode',
-                Icons.dark_mode,
-                AppTheme.infoColor,
-                _darkModeEnabled,
-                (value) => setState(() => _darkModeEnabled = value),
-              ),
-              _buildToggleOption(
-                'Sound',
-                Icons.volume_up,
-                AppTheme.successColor,
-                _soundEnabled,
-                (value) => setState(() => _soundEnabled = value),
-              ),
-              _buildToggleOption(
-                'Vibration',
-                Icons.vibration,
-                AppTheme.primaryColor,
-                _vibrationEnabled,
-                (value) => setState(() => _vibrationEnabled = value),
-              ),
-              _buildDropdownOption(
-                'Language',
-                Icons.language,
-                AppTheme.secondaryColor,
-                _selectedLanguage,
-                _languages.map((lang) => lang['name'] as String).toList(),
-                (value) => setState(() => _selectedLanguage = value),
-              ),
-              _buildDropdownOption(
-                'Theme',
-                Icons.palette,
-                AppTheme.accentColor,
-                _selectedTheme,
-                _themes.map((theme) => theme['name'] as String).toList(),
-                (value) => setState(() => _selectedTheme = value),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Business Settings (Admin Only)
-              if (_authController.currentUser?.role.name == 'admin') ...[
-                _buildSectionHeader('Business Settings'),
-                SizedBox(height: 16.h),
-                _buildSettingsOption(
-                  'Employee Management',
-                  Icons.people,
-                  AppTheme.primaryColor,
-                  () => _showEmployeeManagementDialog(),
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Header
+              SliverAppBar(
+                expandedHeight: 120,
+                floating: false,
+                pinned: true,
+                backgroundColor: AppTheme.primaryBlue,
+                flexibleSpace: FlexibleSpaceBar(
+                  title: Text(
+                    'Settings',
+                    style: AppTheme.titleLarge.copyWith(
+                      color: AppTheme.pureWhite,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  background: Container(
+                    decoration: const BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
+                    ),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'Customize your experience',
+                          style: AppTheme.bodySmall.copyWith(
+                            color: AppTheme.pureWhite.withOpacity(0.9),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                _buildSettingsOption(
-                  'Accessory Item Management',
-                  Icons.inventory,
-                  AppTheme.secondaryColor,
-                  () => _showAccessoryManagementDialog(),
-                ),
-                _buildSettingsOption(
-                  'System Configuration',
-                  Icons.settings,
-                  AppTheme.accentColor,
-                  () => _showSystemConfigDialog(),
-                ),
-                _buildSettingsOption(
-                  'Backup & Restore',
-                  Icons.backup,
-                  AppTheme.warningColor,
-                  () => _showBackupDialog(),
-                ),
-                SizedBox(height: 30.h),
-              ],
-              
-              // Support
-              _buildSectionHeader('Support'),
-              SizedBox(height: 16.h),
-              _buildSettingsOption(
-                'Help Center',
-                Icons.help,
-                AppTheme.infoColor,
-                () => _showHelpCenter(),
-              ),
-              _buildSettingsOption(
-                'Contact Support',
-                Icons.headset,
-                AppTheme.primaryColor,
-                () => _showContactSupport(),
-              ),
-              _buildSettingsOption(
-                'Report Bug',
-                Icons.bug_report,
-                AppTheme.warningColor,
-                () => _showReportBug(),
-              ),
-              _buildSettingsOption(
-                'About App',
-                Icons.info,
-                AppTheme.textSecondary,
-                () => _showAboutApp(),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Danger Zone
-              _buildSectionHeader('Danger Zone', isDanger: true),
-              SizedBox(height: 16.h),
-              _buildSettingsOption(
-                'Logout',
-                Icons.logout,
-                AppTheme.warningColor,
-                () => _showLogoutDialog(),
-              ),
-              if (_authController.currentUser?.role.name == 'admin')
-                _buildSettingsOption(
-                  'Delete Account',
-                  Icons.delete_forever,
-                  AppTheme.errorColor,
-                  () => _showDeleteAccountDialog(),
-                ),
-              
-              SizedBox(height: 30.h),
-              
-              // App Version
-              Center(
-                child: Text(
-                  'TheXL Gym App v1.0.0',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14.sp,
-                    color: AppTheme.textSecondary,
+                leading: IconButton(
+                  onPressed: () => Get.back(),
+                  icon: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.pureWhite.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                    ),
+                    child: const Icon(Icons.arrow_back_ios_new, color: AppTheme.pureWhite, size: 18),
                   ),
                 ),
               ),
               
-              SizedBox(height: 30.h),
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              
+              // Account Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSection(
+                    'Account',
+                    [
+                      _buildAccountInfoTile(
+                        'Name',
+                        user?.name ?? 'John Doe',
+                        Icons.person_rounded,
+                        () {},
+                      ),
+                      _buildAccountInfoTile(
+                        'Email',
+                        user?.email ?? 'john@example.com',
+                        Icons.email_rounded,
+                        () {},
+                      ),
+                      _buildAccountInfoTile(
+                        'Phone',
+                        user?.phone ?? '+91 98765 43210',
+                        Icons.phone_rounded,
+                        () {},
+                      ),
+                      _buildAccountInfoTile(
+                        'Membership',
+                        user?.membershipType ?? 'Premium',
+                        Icons.card_membership_rounded,
+                        () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              
+              // Notifications Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSection(
+                    'Notifications',
+                    [
+                      _buildSwitchTile(
+                        'Enable Notifications',
+                        'Receive push notifications',
+                        _notificationsEnabled,
+                        Icons.notifications_rounded,
+                        (value) => setState(() => _notificationsEnabled = value),
+                      ),
+                      if (_notificationsEnabled) ...[
+                        _buildSwitchTile(
+                          'Workout Reminders',
+                          'Get reminders for scheduled workouts',
+                          _workoutReminders,
+                          Icons.fitness_center_rounded,
+                          (value) => setState(() => _workoutReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Diet Reminders',
+                          'Reminders for meal times',
+                          _dietReminders,
+                          Icons.restaurant_rounded,
+                          (value) => setState(() => _dietReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Booking Reminders',
+                          'Alerts for upcoming bookings',
+                          _bookingReminders,
+                          Icons.event_rounded,
+                          (value) => setState(() => _bookingReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Promotional',
+                          'Special offers and updates',
+                          _promotionalNotifications,
+                          Icons.campaign_rounded,
+                          (value) => setState(() => _promotionalNotifications = value),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              
+              // Preferences Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSection(
+                    'Preferences',
+                    [
+                      _buildDropdownTile(
+                        'Language',
+                        'Choose your preferred language',
+                        _selectedLanguage,
+                        _languages.map((lang) => lang['name'] as String).toList(),
+                        Icons.language_rounded,
+                        (value) => setState(() => _selectedLanguage = value!),
+                      ),
+                      _buildDropdownTile(
+                        'Theme',
+                        'App appearance',
+                        _selectedTheme,
+                        _themes.map((theme) => theme['name'] as String).toList(),
+                        Icons.palette_rounded,
+                        (value) => setState(() => _selectedTheme = value!),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              
+              // App Info Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _buildSection(
+                    'App Information',
+                    [
+                      _buildInfoTile('Version', '1.3.11', Icons.info_rounded),
+                      _buildInfoTile('Build Number', '2025.01', Icons.numbers_rounded),
+                      _buildInfoTile('Last Updated', 'January 2025', Icons.update_rounded),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              
+              // Action Buttons
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      _buildActionButton(
+                        'Clear Cache',
+                        'Free up storage space',
+                        Icons.cleaning_services_rounded,
+                        AppTheme.info,
+                        _handleClearCache,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildActionButton(
+                        'Reset Settings',
+                        'Restore default settings',
+                        Icons.restore_rounded,
+                        AppTheme.warning,
+                        _handleResetSettings,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
         ),
@@ -262,495 +287,304 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
-  Widget _buildUserProfileSection() {
-    final user = _authController.currentUser;
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppTheme.primaryColor,
-            AppTheme.secondaryColor,
+  Widget _buildSection(String title, List<Widget> children) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 12),
+          child: Text(
+            title,
+            style: AppTheme.titleMedium.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppTheme.darkGray,
+            ),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.pureWhite,
+            borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+            boxShadow: AppTheme.cardShadow,
+          ),
+          child: Column(
+            children: children.map((child) {
+              final isLast = children.indexOf(child) == children.length - 1;
+              return Column(
+                children: [
+                  child,
+                  if (!isLast) const Divider(height: 1),
+                ],
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAccountInfoTile(String title, String value, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppTheme.primaryBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: Icon(icon, color: AppTheme.primaryBlue, size: 22),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                  const SizedBox(height: 2),
+                  Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+            const Icon(Icons.edit_rounded, size: 18, color: AppTheme.mediumGray),
           ],
         ),
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
       ),
+    );
+  }
+
+  Widget _buildSwitchTile(String title, String subtitle, bool value, IconData icon, Function(bool) onChanged) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
         children: [
           Container(
-            width: 60.w,
-            height: 60.w,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(30.r),
+              color: value ? AppTheme.primaryBlue.withOpacity(0.1) : AppTheme.lightGray,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Icon(
-              Icons.person,
-              color: Colors.white,
-              size: 30.sp,
-            ),
+            child: Icon(icon, color: value ? AppTheme.primaryBlue : AppTheme.darkGray, size: 22),
           ),
-          SizedBox(width: 16.w),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  user?.name ?? 'Unknown User',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  user?.email ?? 'No email',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14.sp,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Text(
-                    user?.role.displayName ?? 'Unknown Role',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.sp,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+                Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
           ),
-          IconButton(
-            onPressed: () => _showEditProfileDialog(),
-            icon: Icon(
-              Icons.edit,
-              color: Colors.white,
-              size: 20.sp,
-            ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: AppTheme.primaryBlue,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, {bool isDanger = false}) {
-    return Text(
-      title,
-      style: GoogleFonts.poppins(
-        fontSize: 18.sp,
-        fontWeight: FontWeight.bold,
-        color: isDanger ? AppTheme.errorColor : AppTheme.textPrimary,
-      ),
-    );
-  }
-
-  Widget _buildSettingsOption(String title, IconData icon, Color color, VoidCallback onTap) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16.r),
-          child: Container(
-            padding: EdgeInsets.all(16.w),
+  Widget _buildDropdownTile(String title, String subtitle, String value, List<String> items, IconData icon, Function(String?) onChanged) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+              color: AppTheme.primaryBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-            child: Row(
+            child: Icon(icon, color: AppTheme.primaryBlue, size: 22),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 50.w,
-                  height: 50.w,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(25.r),
-                  ),
-                  child: Icon(icon, color: color, size: 24.sp),
-                ),
-                SizedBox(width: 16.w),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  color: Colors.grey[400],
-                  size: 16.sp,
-                ),
+                Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildToggleOption(String title, IconData icon, Color color, bool value, Function(bool) onChanged) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppTheme.offWhite,
+              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+              border: Border.all(color: AppTheme.lightGray),
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 50.w,
-              height: 50.w,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(25.r),
-              ),
-              child: Icon(icon, color: color, size: 24.sp),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ),
-            Switch(
+            child: DropdownButton<String>(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: AppTheme.primaryColor,
+              underline: const SizedBox(),
+              isDense: true,
+              style: AppTheme.bodySmall.copyWith(fontWeight: FontWeight.w600),
+              items: items.map((String item) {
+                return DropdownMenuItem<String>(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildDropdownOption(String title, IconData icon, Color color, String value, List<String> options, Function(String) onChanged) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
+  Widget _buildInfoTile(String title, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppTheme.lightGray,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
-          ],
+            child: Icon(icon, color: AppTheme.darkGray, size: 22),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                const SizedBox(height: 2),
+                Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppTheme.pureWhite,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          boxShadow: AppTheme.cardShadow,
+          border: Border.all(color: color.withOpacity(0.3), width: 1.5),
         ),
         child: Row(
           children: [
             Container(
-              width: 50.w,
-              height: 50.w,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(25.r),
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
-              child: Icon(icon, color: color, size: 24.sp),
+              child: Icon(icon, color: color, size: 24),
             ),
-            SizedBox(width: 16.w),
+            const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, color: color)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                ],
               ),
             ),
-            DropdownButton<String>(
-              value: value,
-              onChanged: (newValue) => onChanged(newValue!),
-              items: options.map((option) => DropdownMenuItem(
-                value: option,
-                child: Text(option),
-              )).toList(),
-            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16, color: color),
           ],
         ),
       ),
     );
   }
 
-  // Dialog methods
-  void _showPersonalInfoDialog() {
+  void _handleClearCache() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Personal Information'),
-        content: Text('Personal information settings will be implemented here.'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
+        title: const Text('Clear Cache?'),
+        content: const Text('This will free up storage space but may slow down the app temporarily.'),
         actions: [
           TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _showChangePasswordDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Change Password'),
-        content: Text('Password change functionality will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPrivacySettingsDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Privacy Settings'),
-        content: Text('Privacy settings will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showEmployeeManagementDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Employee Management'),
-        content: Text('Employee management functionality will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAccessoryManagementDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Accessory Item Management'),
-        content: Text('Accessory item management functionality will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSystemConfigDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('System Configuration'),
-        content: Text('System configuration settings will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showBackupDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Backup & Restore'),
-        content: Text('Backup and restore functionality will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showEditProfileDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Edit Profile'),
-        content: Text('Profile editing functionality will be implemented here.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showHelpCenter() {
-    Get.snackbar(
-      'Help Center',
-      'Help center will be implemented here',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: AppTheme.infoColor,
-      colorText: Colors.white,
-    );
-  }
-
-  void _showContactSupport() {
-    Get.snackbar(
-      'Contact Support',
-      'Contact support functionality will be implemented here',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: AppTheme.primaryColor,
-      colorText: Colors.white,
-    );
-  }
-
-  void _showReportBug() {
-    Get.snackbar(
-      'Report Bug',
-      'Bug reporting functionality will be implemented here',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: AppTheme.warningColor,
-      colorText: Colors.white,
-    );
-  }
-
-  void _showAboutApp() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('About TheXL Gym App'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Version: 1.0.0'),
-            SizedBox(height: 8),
-            Text('Developed by: TheXL Gym Team'),
-            SizedBox(height: 8),
-            Text('A comprehensive fitness center management solution.'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Logout'),
-        content: Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('Cancel'),
-          ),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
-              Get.back();
-              _authController.logout();
-            },
-            child: Text('Logout'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showDeleteAccountDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete Account'),
-        content: Text('Are you sure you want to delete your account? This action cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.back();
+              Navigator.pop(context);
               Get.snackbar(
-                'Account Deletion',
-                'Account deletion functionality will be implemented here',
+                'Success',
+                'Cache cleared successfully',
                 snackPosition: SnackPosition.TOP,
-                backgroundColor: AppTheme.errorColor,
-                colorText: Colors.white,
+                backgroundColor: AppTheme.success,
+                colorText: AppTheme.pureWhite,
+                icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
+                margin: const EdgeInsets.all(16),
+                borderRadius: AppTheme.radiusMD,
               );
             },
-            child: Text('Delete'),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleResetSettings() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
+        title: const Text('Reset Settings?'),
+        content: const Text('This will restore all settings to their default values.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() {
+                _notificationsEnabled = true;
+                _workoutReminders = true;
+                _dietReminders = true;
+                _bookingReminders = true;
+                _promotionalNotifications = false;
+                _selectedLanguage = 'English';
+                _selectedTheme = 'System Default';
+              });
+              Get.snackbar(
+                'Success',
+                'Settings reset to default',
+                snackPosition: SnackPosition.TOP,
+                backgroundColor: AppTheme.success,
+                colorText: AppTheme.pureWhite,
+                icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
+                margin: const EdgeInsets.all(16),
+                borderRadius: AppTheme.radiusMD,
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.warning),
+            child: const Text('Reset'),
           ),
         ],
       ),

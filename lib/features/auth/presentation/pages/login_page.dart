@@ -1,360 +1,455 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
+import '../../../../core/providers/auth_provider.dart';
 import '../../../../core/models/user_role.dart';
-import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/routing/app_router.dart';
 
 class LoginPage extends StatefulWidget {
-  final UserRole selectedRole;
-
-  const LoginPage({
-    super.key,
-    required this.selectedRole,
-  });
+  final UserRole? selectedRole;
+  
+  const LoginPage({super.key, this.selectedRole});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage>
-    with TickerProviderStateMixin {
+class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  late AnimationController _animationController;
+  bool _obscurePassword = true;
+  bool _rememberMe = false;
+  
+  late AnimationController _fadeController;
+  late AnimationController _slideController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
+    
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
-    ));
-
+    
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
+    );
+    
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.2, 0.8, curve: Curves.easeOut),
-    ));
-
-    _animationController.forward();
+    ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic));
     
-    // Pre-fill email based on role for demo
-    _prefillDemoCredentials();
-  }
-
-  void _prefillDemoCredentials() {
-    switch (widget.selectedRole) {
-      case UserRole.admin:
-        _emailController.text = 'admin@thexlgym.com';
-        break;
-      case UserRole.trainer:
-        _emailController.text = 'john@thexlgym.com';
-        break;
-      case UserRole.nutritionist:
-        _emailController.text = 'sarah@thexlgym.com';
-        break;
-      case UserRole.member:
-        _emailController.text = 'mike@thexlgym.com';
-        break;
-      case UserRole.caffe:
-        _emailController.text = 'cafe@thexlgym.com';
-        break;
-    }
-    _passwordController.text = 'password123';
+    _fadeController.forward();
+    _slideController.forward();
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _fadeController.dispose();
+    _slideController.dispose();
     super.dispose();
+  }
+
+  void _handleLogin() async {
+    if (_formKey.currentState!.validate()) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      
+      // Show loading
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => Center(
+          child: Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: AppTheme.pureWhite,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(color: AppTheme.primaryBlue),
+                const SizedBox(height: 20),
+                Text('Signing in...', style: AppTheme.titleMedium),
+              ],
+            ),
+          ),
+        ),
+      );
+      
+      final success = await authProvider.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        role: widget.selectedRole?.name ?? 'member',
+      );
+      
+      if (mounted) Navigator.pop(context);
+      
+      if (success) {
+        // Navigation is handled by the provider
+      } else {
+        _showError('Invalid credentials. Please try again.');
+      }
+    }
+  }
+
+  void _showError(String message) {
+    Get.snackbar(
+      'Login Failed',
+      message,
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: AppTheme.error,
+      colorText: AppTheme.pureWhite,
+      icon: const Icon(Icons.error_outline, color: AppTheme.pureWhite),
+      margin: const EdgeInsets.all(16),
+      borderRadius: AppTheme.radiusMD,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  void _fillDemoCredentials(UserRole role) {
+    setState(() {
+      _passwordController.text = 'password';
+      switch (role) {
+        case UserRole.member:
+          _emailController.text = 'member@thexlgym.com';
+          break;
+        case UserRole.admin:
+          _emailController.text = 'admin@thexlgym.com';
+          break;
+        case UserRole.trainer:
+          _emailController.text = 'trainer@thexlgym.com';
+          break;
+        case UserRole.nutritionist:
+          _emailController.text = 'nutritionist@thexlgym.com';
+          break;
+        case UserRole.caffe:
+          _emailController.text = 'cafe@thexlgym.com';
+          break;
+        case UserRole.frontDesk:
+          _emailController.text = 'frontdesk@thexlgym.com';
+          break;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppTheme.primaryColor,
-              AppTheme.secondaryColor,
-            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppTheme.offWhite, AppTheme.pureWhite],
           ),
         ),
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              children: [
-                const SizedBox(height: 40),
-                
-                // Back Button
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 20),
-                
-                // Role Info
-                AnimatedBuilder(
-                  animation: _fadeAnimation,
-                  builder: (context, child) {
-                    return FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(40),
-                            ),
-                            child: Icon(
-                              _getRoleIcon(widget.selectedRole),
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Login as ${widget.selectedRole.displayName}',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            widget.selectedRole.description,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ],
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Back button
+                    IconButton(
+                      onPressed: () => Get.back(),
+                      icon: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.pureWhite,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                          boxShadow: AppTheme.cardShadow,
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_new, size: 20),
                       ),
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: 40),
-                
-                // Login Form
-                AnimatedBuilder(
-                  animation: _slideAnimation,
-                  builder: (context, child) {
-                    return SlideTransition(
-                      position: _slideAnimation,
-                      child: FadeTransition(
-                        opacity: _fadeAnimation,
-                        child: Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                offset: const Offset(0, 10),
+                    ),
+                    
+                    const SizedBox(height: 32),
+                    
+                    // Header
+                    Text(
+                      'Welcome Back',
+                      style: AppTheme.displaySmall.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sign in to continue your fitness journey',
+                      style: AppTheme.bodyLarge.copyWith(
+                        color: AppTheme.darkGray,
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 48),
+                    
+                    // Login Form
+                    Container(
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(
+                        color: AppTheme.pureWhite,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+                        boxShadow: AppTheme.elevatedShadow,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Email field
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                labelText: 'Email Address',
+                                hintText: 'your@email.com',
+                                prefixIcon: Container(
+                                  margin: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    gradient: AppTheme.primaryGradient,
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                                  ),
+                                  child: const Icon(Icons.email_outlined, size: 20, color: AppTheme.pureWhite),
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your email';
+                                }
+                                if (!value.contains('@')) {
+                                  return 'Please enter a valid email';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: 20),
+                            
+                            // Password field
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                hintText: '••••••••',
+                                prefixIcon: Container(
+                                  margin: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    gradient: AppTheme.primaryGradient,
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                                  ),
+                                  child: const Icon(Icons.lock_outline, size: 20, color: AppTheme.pureWhite),
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                    color: AppTheme.darkGray,
+                                  ),
+                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter your password';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Remember me & Forgot password
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: Checkbox(
+                                        value: _rememberMe,
+                                        onChanged: (value) => setState(() => _rememberMe = value ?? false),
+                                        activeColor: AppTheme.primaryBlue,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(AppTheme.radiusXS),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text('Remember me', style: AppTheme.bodySmall),
+                                  ],
+                                ),
+                                TextButton(
+                                  onPressed: () {},
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: AppTheme.bodySmall.copyWith(
+                                      color: AppTheme.primaryBlue,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            
+                            const SizedBox(height: 28),
+                            
+                            // Login button
+                            SizedBox(
+                              height: 56,
+                              child: ElevatedButton(
+                                onPressed: _handleLogin,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryBlue,
+                                  foregroundColor: AppTheme.pureWhite,
+                                  elevation: 0,
+                                  shadowColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text('Sign In', style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite)),
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward_rounded, size: 20),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 28),
+                    
+                    // Demo accounts
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryBlue.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                        border: Border.all(
+                          color: AppTheme.primaryBlue.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  gradient: AppTheme.primaryGradient,
+                                  borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                                ),
+                                child: const Icon(Icons.info_outline, size: 16, color: AppTheme.pureWhite),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Quick Login (Demo)',
+                                style: AppTheme.titleSmall.copyWith(
+                                  color: AppTheme.primaryBlue,
+                                ),
                               ),
                             ],
                           ),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Text(
-                                  'Sign In',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.primaryColor,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 32),
-                                
-                                // Email Field
-                                TextFormField(
-                                  controller: _emailController,
-                                  keyboardType: TextInputType.emailAddress,
-                                  decoration: InputDecoration(
-                                    labelText: 'Email',
-                                    hintText: 'Enter your email',
-                                    prefixIcon: const Icon(Icons.email),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(
-                                        color: AppTheme.primaryColor,
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter your email';
-                                    }
-                                    if (!GetUtils.isEmail(value)) {
-                                      return 'Please enter a valid email';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 20),
-                                
-                                // Password Field
-                                TextFormField(
-                                  controller: _passwordController,
-                                  obscureText: true,
-                                  decoration: InputDecoration(
-                                    labelText: 'Password',
-                                    hintText: 'Enter your password',
-                                    prefixIcon: const Icon(Icons.lock),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(
-                                        color: AppTheme.primaryColor,
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Please enter your password';
-                                    }
-                                    if (value.length < 6) {
-                                      return 'Password must be at least 6 characters';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 32),
-                                
-                                // Login Button
-                                GetBuilder<AuthController>(
-                                  builder: (authController) {
-                                    return ElevatedButton(
-                                      onPressed: authController.isLoading
-                                          ? null
-                                          : _handleLogin,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppTheme.primaryColor,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 16,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        elevation: 8,
-                                      ),
-                                      child: authController.isLoading
-                                          ? const SizedBox(
-                                              height: 20,
-                                              width: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                valueColor: AlwaysStoppedAnimation<Color>(
-                                                  Colors.white,
-                                                ),
-                                              ),
-                                            )
-                                          : const Text(
-                                              'Sign In',
-                                              style: TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                    );
-                                  },
-                                ),
-                                
-                                const SizedBox(height: 20),
-                                
-                                // Demo Info
-                                Container(
-                                  padding: const EdgeInsets.all(16),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: UserRole.values.map((role) {
+                              return InkWell(
+                                onTap: () => _fillDemoCredentials(role),
+                                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.secondaryColor.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: AppTheme.pureWhite,
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
                                     border: Border.all(
-                                      color: AppTheme.secondaryColor.withValues(alpha: 0.3),
+                                      color: AppTheme.primaryBlue.withOpacity(0.3),
+                                      width: 1,
                                     ),
                                   ),
-                                  child: Column(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
-                                        Icons.info_outline,
-                                        color: AppTheme.secondaryColor,
-                                        size: 24,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      const Text(
-                                        'Demo Credentials',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: AppTheme.secondaryColor,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
+                                      Icon(_getRoleIcon(role), size: 16, color: AppTheme.primaryBlue),
+                                      const SizedBox(width: 8),
                                       Text(
-                                        'Email: ${_emailController.text}\nPassword: ${_passwordController.text}',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppTheme.secondaryColor,
+                                        role.displayName,
+                                        style: AppTheme.labelSmall.copyWith(
+                                          color: AppTheme.primaryBlue,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 28),
+                    
+                    // Sign up prompt
+                    Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Don't have an account? ",
+                            style: AppTheme.bodyMedium.copyWith(color: AppTheme.darkGray),
+                          ),
+                          TextButton(
+                            onPressed: () => Get.toNamed('/register'),
+                            child: Text(
+                              'Sign Up',
+                              style: AppTheme.bodyMedium.copyWith(
+                                color: AppTheme.primaryBlue,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -365,31 +460,17 @@ class _LoginPageState extends State<LoginPage>
   IconData _getRoleIcon(UserRole role) {
     switch (role) {
       case UserRole.admin:
-        return Icons.admin_panel_settings;
-      case UserRole.trainer:
-        return Icons.fitness_center;
-      case UserRole.nutritionist:
-        return Icons.restaurant_menu;
+        return Icons.admin_panel_settings_rounded;
       case UserRole.member:
-        return Icons.person;
+        return Icons.person_rounded;
+      case UserRole.trainer:
+        return Icons.fitness_center_rounded;
+      case UserRole.nutritionist:
+        return Icons.restaurant_menu_rounded;
       case UserRole.caffe:
-        return Icons.local_cafe;
-    }
-  }
-
-  Future<void> _handleLogin() async {
-    if (_formKey.currentState!.validate()) {
-      final authController = Get.find<AuthController>();
-      final success = await authController.login(
-        _emailController.text.trim(),
-        _passwordController.text,
-        widget.selectedRole,
-      );
-
-      if (success) {
-        // Navigate to appropriate dashboard based on role
-        Get.offAllNamed(AppRouter.getInitialRoute(authController.currentUserRole!));
-      }
+        return Icons.local_cafe_rounded;
+      case UserRole.frontDesk:
+        return Icons.desk_rounded;
     }
   }
 }

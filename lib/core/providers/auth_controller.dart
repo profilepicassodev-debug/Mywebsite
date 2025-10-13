@@ -215,6 +215,8 @@ class AuthController extends GetxController {
         return [];
       case UserRole.caffe:
         return _mockUsers.where((user) => user.role == UserRole.member).toList();
+      case UserRole.frontDesk:
+        return _mockUsers.where((user) => user.role == UserRole.member).toList();
     }
   }
 }

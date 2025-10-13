@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-
+import 'package:get/get.dart';
+import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../booking/presentation/pages/booking_page.dart';
-import '../../../diet/presentation/pages/diet_page.dart';
-import '../../../profile/presentation/pages/profile_page.dart';
 
 class CafeDashboardPage extends StatefulWidget {
   const CafeDashboardPage({super.key});
@@ -15,344 +10,133 @@ class CafeDashboardPage extends StatefulWidget {
   State<CafeDashboardPage> createState() => _CafeDashboardPageState();
 }
 
-class _CafeDashboardPageState extends State<CafeDashboardPage> {
-  int _currentIndex = 0;
-
-  final List<Widget> _pages = [
-    const CafeHomePage(),
-    const BookingPage(),
-    const DietPage(),
-    const ProfilePage(),
-  ];
+class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _pages[_currentIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          selectedItemColor: AppTheme.primaryColor,
-          unselectedItemColor: Colors.grey[400],
-          selectedLabelStyle: GoogleFonts.poppins(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w600,
-          ),
-          unselectedLabelStyle: GoogleFonts.poppins(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w400,
-          ),
-          items: [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined, size: 24.sp),
-              activeIcon: Icon(Icons.dashboard, size: 24.sp),
-              label: 'Dashboard',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_outlined, size: 24.sp),
-              activeIcon: Icon(Icons.receipt, size: 24.sp),
-              label: 'Orders',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.restaurant_outlined, size: 24.sp),
-              activeIcon: Icon(Icons.restaurant, size: 24.sp),
-              label: 'Menu',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline, size: 24.sp),
-              activeIcon: Icon(Icons.person, size: 24.sp),
-              label: 'Profile',
-            ),
-          ],
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    _animController = AnimationController(duration: const Duration(milliseconds: 600), vsync: this);
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
+    _animController.forward();
   }
-}
 
-class CafeHomePage extends StatelessWidget {
-  const CafeHomePage({super.key});
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final authController = Get.find<AuthController>();
+    final user = authController.currentUser;
+
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          'Café Dashboard',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.notifications_outlined, size: 24.sp),
-          ),
-        ],
-      ),
+      backgroundColor: AppTheme.offWhite,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Welcome Card
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.accentGradient,
-                  borderRadius: BorderRadius.circular(16.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentColor.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Welcome back, Café Team!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Manage meal orders and nutrition tracking',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16.sp,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Stats Row
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Orders Today',
-                      '24',
-                      FontAwesomeIcons.receipt,
-                      AppTheme.accentColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Meals Served',
-                      '48',
-                      FontAwesomeIcons.utensils,
-                      AppTheme.secondaryColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Revenue',
-                      '\$1,250',
-                      FontAwesomeIcons.dollarSign,
-                      AppTheme.primaryColor,
-                    ),
-                  ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Avg Rating',
-                      '4.8',
-                      FontAwesomeIcons.star,
-                      AppTheme.warningColor,
-                    ),
-                  ),
-                ],
-              ),
-              
-              SizedBox(height: 30.h),
-              
-              // Pending Orders
-              Text(
-                'Pending Orders',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              SizedBox(height: 16.h),
-              
-              // Orders List
-              ...List.generate(3, (index) {
-                return Container(
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]), borderRadius: BorderRadius.circular(AppTheme.radiusXXL), boxShadow: [BoxShadow(color: const Color(0xFF8E24AA).withOpacity(0.3), blurRadius: 24)]),
                   child: Row(
                     children: [
-                      Container(
-                        width: 50.w,
-                        height: 50.w,
-                        decoration: BoxDecoration(
-                          color: AppTheme.accentColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(25.r),
-                        ),
-                        child: Icon(
-                          FontAwesomeIcons.utensils,
-                          color: AppTheme.accentColor,
-                          size: 24.sp,
-                        ),
-                      ),
-                      SizedBox(width: 16.w),
+                      Container(width: 64, height: 64, decoration: const BoxDecoration(color: AppTheme.pureWhite, shape: BoxShape.circle), child: const Icon(Icons.local_cafe_rounded, size: 32, color: Color(0xFF8E24AA))),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Protein Shake + Oatmeal',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              'John Doe • Order #1234',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14.sp,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
+                            Text('Cafe Dashboard', style: AppTheme.headlineSmall.copyWith(color: AppTheme.pureWhite, fontWeight: FontWeight.w900)),
+                            const SizedBox(height: 4),
+                            Text(user?.name ?? 'Cafe Staff', style: AppTheme.bodySmall.copyWith(color: AppTheme.pureWhite.withOpacity(0.9))),
                           ],
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 6.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.warningColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          'PREPARING',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.warningColor,
-                          ),
                         ),
                       ),
                     ],
                   ),
-                );
-              }),
-              
-              SizedBox(height: 30.h),
-              
-              // Quick Actions
-              Text(
-                'Quick Actions',
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
                 ),
               ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'New Order',
-                      FontAwesomeIcons.plus,
-                      AppTheme.accentColor,
-                    ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Today\'s Overview', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(child: _buildStatCard('42', 'Orders', Icons.receipt_long_rounded, const Color(0xFF8E24AA))),
+                          const SizedBox(width: 12),
+                          Expanded(child: _buildStatCard('28', 'Served', Icons.check_circle_rounded, AppTheme.success)),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(child: _buildStatCard('14', 'Pending', Icons.pending_rounded, AppTheme.warning)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _buildStatCard('₹4.2K', 'Revenue', Icons.currency_rupee_rounded, AppTheme.primaryBlue)),
+                        ],
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Update Menu',
-                      FontAwesomeIcons.utensils,
-                      AppTheme.secondaryColor,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              
-              SizedBox(height: 16.h),
-              
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'View Reports',
-                      FontAwesomeIcons.chartBar,
-                      AppTheme.primaryColor,
-                    ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Quick Actions', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 16),
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.5,
+                        children: [
+                          _buildActionCard('Diet Queue', Icons.queue_rounded, const Color(0xFF8E24AA), () => Get.toNamed('/cafe-diet-queue')),
+                          _buildActionCard('Mark Served', Icons.done_all_rounded, AppTheme.success, () => Get.toNamed('/cafe-meal-served')),
+                          _buildActionCard('Reports', Icons.analytics_rounded, AppTheme.primaryBlue, () => Get.toNamed('/cafe-reports')),
+                          _buildActionCard('Menu', Icons.restaurant_menu_rounded, AppTheme.warning, () {}),
+                        ],
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Inventory',
-                      FontAwesomeIcons.boxes,
-                      AppTheme.infoColor,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              
-              SizedBox(height: 30.h),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Pending Orders', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 16),
+                      _buildOrderCard('Protein Bowl', 'John Doe', '10:30 AM', const Color(0xFF8E24AA)),
+                      const SizedBox(height: 12),
+                      _buildOrderCard('Green Smoothie', 'Sarah Wilson', '11:00 AM', AppTheme.success),
+                      const SizedBox(height: 12),
+                      _buildOrderCard('Quinoa Salad', 'Mike Johnson', '11:15 AM', AppTheme.primaryBlue),
+                    ],
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
         ),
@@ -360,89 +144,67 @@ class CafeHomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(String value, String label, IconData icon, Color color) {
     return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: color, size: 24.sp),
-              Text(
-                value,
-                style: GoogleFonts.poppins(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-          ),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)), child: Icon(icon, color: color, size: 24)),
+          const SizedBox(height: 16),
+          Text(value, style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.w900, color: color)),
+          const SizedBox(height: 4),
+          Text(label, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
         ],
       ),
     );
   }
 
-  Widget _buildQuickActionCard(String title, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]), borderRadius: BorderRadius.circular(AppTheme.radiusMD), boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))]), child: Icon(icon, color: AppTheme.pureWhite, size: 28)),
+            const SizedBox(height: 12),
+            Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+          ],
+        ),
       ),
-      child: Column(
+    );
+  }
+
+  Widget _buildOrderCard(String item, String member, String time, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusLG), boxShadow: AppTheme.cardShadow),
+      child: Row(
         children: [
-          Container(
-            width: 50.w,
-            height: 50.w,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(25.r),
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)), child: Icon(Icons.restaurant_rounded, color: color, size: 24)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('$member • $time', style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+              ],
             ),
-            child: Icon(icon, color: color, size: 24.sp),
           ),
-          SizedBox(height: 12.h),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
-            ),
-            textAlign: TextAlign.center,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: AppTheme.warning.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusFull)),
+            child: Text('Pending', style: AppTheme.labelSmall.copyWith(color: AppTheme.warning, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
     );
   }
 }
-

@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+class TrainerSlotAllocationPage extends StatefulWidget {
+  const TrainerSlotAllocationPage({super.key});
+
+  @override
+  State<TrainerSlotAllocationPage> createState() => _TrainerSlotAllocationPageState();
+}
+
+class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
+  final List<String> _days = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  final List<String> _times = <String>['07:00', '08:00', '09:00', '17:00', '18:00'];
+  final Set<String> _allocated = <String>{'Mon-08:00', 'Wed-17:00'};
+
+  String _keyOf(int dayIndex, int timeIndex) => '${_days[dayIndex]}-${_times[timeIndex]}';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Trainer Slot Allocation')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text('Weekly Calendar'),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      const SizedBox(width: 70),
+                      ..._days.map((String d) => Expanded(child: Center(child: Text(d)))),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: _times.length,
+                      itemBuilder: (_, int t) {
+                        return SizedBox(
+                          height: 56,
+                          child: Row(
+                            children: <Widget>[
+                              SizedBox(width: 70, child: Text(_times[t])),
+                              ...List<Widget>.generate(_days.length, (int d) {
+                                final String k = _keyOf(d, t);
+                                final bool on = _allocated.contains(k);
+                                return Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(backgroundColor: on ? Colors.green : null),
+                                      onPressed: () => setState(() {
+                                        if (on) {
+                                          _allocated.remove(k);
+                                        } else {
+                                          _allocated.add(k);
+                                        }
+                                      }),
+                                      child: Icon(on ? Icons.check : Icons.add, size: 18),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slots saved'))),
+              child: const Text('Save Slots'),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+

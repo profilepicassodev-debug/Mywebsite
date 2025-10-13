@@ -517,7 +517,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
   }
 
   void _sendWhatsAppMessage() {
-    final message = 'Hello ${enquiry.name}, thank you for your enquiry about ${enquiry.enquiryType}. We will get back to you soon!';
+    // final message = 'Hello ${enquiry.name}, thank you for your enquiry about ${enquiry.enquiryType}. We will get back to you soon!';
     // In a real app, you would use url_launcher here
     // final url = 'https://wa.me/${enquiry.whatsappNumber.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}';
     ScaffoldMessenger.of(context).showSnackBar(

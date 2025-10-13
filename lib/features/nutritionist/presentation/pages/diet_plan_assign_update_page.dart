@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+
+class DietPlanAssignUpdatePage extends StatefulWidget {
+  const DietPlanAssignUpdatePage({super.key});
+
+  @override
+  State<DietPlanAssignUpdatePage> createState() => _DietPlanAssignUpdatePageState();
+}
+
+class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
+  final List<String> _members = <String>['Riya Sharma', 'Arjun Mehta', 'Zoya Khan'];
+  String? _selectedMember;
+  final List<String> _versions = <String>['v1 - 2025-01-10', 'v2 - 2025-02-12'];
+  String? _selectedVersion;
+
+  void _assign() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plan assigned/updated')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Assign/Update Diet Plan')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          const Text('Member'),
+          DropdownButton<String>(
+            value: _selectedMember,
+            hint: const Text('Select member'),
+            isExpanded: true,
+            items: _members.map((String m) => DropdownMenuItem<String>(value: m, child: Text(m))).toList(),
+            onChanged: (String? v) => setState(() => _selectedMember = v),
+          ),
+          const SizedBox(height: 16),
+          const Text('Plan Version'),
+          DropdownButton<String>(
+            value: _selectedVersion,
+            hint: const Text('Select version'),
+            isExpanded: true,
+            items: _versions.map((String v) => DropdownMenuItem<String>(value: v, child: Text(v))).toList(),
+            onChanged: (String? v) => setState(() => _selectedVersion = v),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(onPressed: _assign, child: const Text('Assign/Update')),
+        ]),
+      ),
+    );
+  }
+}
+
+

@@ -111,6 +111,8 @@ class UserModel {
         return true;
       case UserRole.member:
         return id == memberId; // Members can only access their own data
+      case UserRole.frontDesk:
+        return true; // Front desk can access all members
       case UserRole.caffe:
         return true; // Café staff can access member data for diet management
     }
@@ -123,6 +125,7 @@ class UserModel {
         return true;
       case UserRole.trainer:
       case UserRole.member:
+      case UserRole.frontDesk:
         return false;
       case UserRole.caffe:
         return true; // Café staff can edit diet plans
@@ -137,6 +140,8 @@ class UserModel {
         return true;
       case UserRole.member:
         return true; // Members can view their own statistics
+      case UserRole.frontDesk:
+        return true; // Front desk can view statistics
       case UserRole.caffe:
         return true; // Café staff can view statistics
     }

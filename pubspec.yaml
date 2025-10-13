@@ -47,6 +47,7 @@ dependencies:
   
   # Utils
   uuid: ^4.2.1
+  intl: ^0.19.0
   
   # File handling
   file_picker: ^8.0.0
@@ -54,6 +55,9 @@ dependencies:
   
   # CSV export
   csv: ^5.0.2
+  
+  # Timezone
+  timezone: ^0.9.4
   
   # Image handling
   image_picker: ^1.1.2

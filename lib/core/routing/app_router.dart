@@ -29,12 +29,50 @@ import '../../features/attendance/presentation/pages/follow_up_history_page.dart
 import '../../features/checklist/presentation/pages/premium_checklist_page.dart';
 import '../../features/checklist/presentation/pages/checklist_details_page.dart';
 import '../../features/notifications/presentation/pages/notification_center_page.dart';
+import '../../features/notifications/presentation/pages/notification_deeplink_debug_page.dart';
 import '../../features/referral/presentation/pages/referral_management_page.dart';
 import '../../features/referral/presentation/pages/referral_form_page.dart';
 import '../../features/referral/presentation/pages/referral_details_page.dart';
 import '../../features/membership_freeze/presentation/pages/membership_freeze_page.dart';
 import '../../features/membership_freeze/presentation/pages/membership_freeze_form_page.dart';
 import '../../features/membership_freeze/presentation/pages/membership_freeze_details_page.dart';
+import '../../features/admin/presentation/pages/staff_management_page.dart';
+import '../../features/admin/presentation/pages/payment_management_page.dart';
+import '../../features/admin/presentation/pages/audit_trail_page.dart';
+import '../../features/search/presentation/pages/global_member_search_page.dart';
+import '../../features/system/presentation/pages/system_config_page.dart';
+import '../../features/front_desk/presentation/pages/registration_page.dart';
+import '../../features/front_desk/presentation/pages/member_directory_page.dart';
+import '../../features/front_desk/presentation/pages/payment_collection_page.dart';
+import '../../features/front_desk/presentation/pages/booking_desks_page.dart';
+import '../../features/trainer/presentation/pages/assigned_members_page.dart';
+import '../../features/trainer/presentation/pages/training_plan_builder_page.dart';
+import '../../features/trainer/presentation/pages/slot_allocation_page.dart';
+import '../../features/trainer/presentation/pages/member_medical_view_page.dart';
+import '../../features/nutritionist/presentation/pages/assigned_members_page.dart' as nutr;
+import '../../features/nutritionist/presentation/pages/diet_plan_creator_page.dart';
+import '../../features/nutritionist/presentation/pages/diet_plan_assign_update_page.dart';
+import '../../features/member/presentation/pages/training_plan_view_page.dart';
+import '../../features/member/presentation/pages/my_bookings_page.dart';
+import '../../features/member/presentation/pages/qr_checkin_page.dart';
+import '../../features/member/presentation/pages/billing_invoices_page.dart';
+import '../../features/member/presentation/pages/help_center_page.dart';
+import '../../features/cafe/presentation/pages/cafe_diet_queue_page.dart';
+import '../../features/cafe/presentation/pages/cafe_meal_served_page.dart';
+import '../../features/cafe/presentation/pages/cafe_reports_page.dart';
+import '../../features/reports/presentation/pages/reports_suite_page.dart';
+import '../../features/integrations/presentation/pages/whatsapp_templates_page.dart';
+import '../../features/integrations/presentation/pages/thumb_sync_status_page.dart';
+import '../../features/navigation/presentation/pages/global_quick_nav_page.dart';
+import '../../features/export/presentation/pages/export_utilities_page.dart';
+import '../../features/events/presentation/pages/event_list_page.dart';
+import '../../features/bc_machine/presentation/pages/bc_result_sheets_page.dart';
+import '../../features/legal/presentation/pages/privacy_policy_page.dart';
+import '../../features/legal/presentation/pages/terms_conditions_page.dart';
+import '../../features/about/presentation/pages/about_gym_page.dart';
+import '../../features/nutritionist/presentation/pages/parameters_fitness_page.dart';
+import '../../features/nutritionist/presentation/pages/nutritional_assessment_page.dart';
+import '../../features/nutritionist/presentation/pages/nutritionist_observations_page.dart';
 
 class AppRouter {
   // Get initial route based on user role
@@ -50,50 +88,126 @@ class AppRouter {
         return '/member-dashboard';
       case UserRole.caffe:
         return '/cafe-dashboard';
+      case UserRole.frontDesk:
+        return '/front-desk-dashboard';
     }
   }
 
   // Check if user has permission to access a route
   static bool canAccessRoute(String routeName, UserRole role) {
-    switch (routeName) {
-      // Admin only routes
-      case '/admin-dashboard':
-      case '/members':
-      case '/enquiry-management':
-      case '/referral-management':
-      case '/membership-freeze':
-        return role == UserRole.admin;
-      
-      // Trainer routes
-      case '/trainer-dashboard':
-      case '/attendance':
-      case '/attendance-follow-up':
-        return role == UserRole.trainer || role == UserRole.admin;
-      
-      // Nutritionist routes
-      case '/nutritionist-dashboard':
-      case '/diet':
-        return role == UserRole.nutritionist || role == UserRole.admin;
-      
-      // Member routes
-      case '/member-dashboard':
-      case '/profile':
-      case '/booking':
-      case '/progress':
-        return role == UserRole.member || role == UserRole.admin;
-      
-      // Café routes
-      case '/cafe-dashboard':
-        return role == UserRole.caffe || role == UserRole.admin;
-      
-      // Common routes
-      case '/settings':
-      case '/notification-center':
-        return true; // All roles can access
-      
-      default:
-        return true; // Allow access to other routes
+    // Public routes accessible without authentication
+    final publicRoutes = ['/', '/login', '/register', '/role-selection'];
+    if (publicRoutes.contains(routeName)) {
+      return true;
     }
+    
+    // Admin-only routes
+    final adminOnlyRoutes = [
+      '/admin-dashboard',
+      '/members',
+      '/enquiry-management',
+      '/referral-management',
+      '/membership-freeze',
+      '/admin-staff-management',
+      '/admin-payment-management',
+      '/admin-audit-trail',
+      '/reports-suite',
+      '/system-config',
+    ];
+    if (adminOnlyRoutes.contains(routeName)) {
+      return role == UserRole.admin;
+    }
+    
+    // Front Desk routes
+    final frontDeskRoutes = [
+      '/front-desk-dashboard',
+      '/front-desk-registration',
+      '/front-desk-member-directory',
+      '/front-desk-payment-collection',
+      '/front-desk-booking-desks',
+    ];
+    if (frontDeskRoutes.contains(routeName)) {
+      return role == UserRole.frontDesk || role == UserRole.admin;
+    }
+    
+    // Trainer routes
+    final trainerRoutes = [
+      '/trainer-dashboard',
+      '/attendance',
+      '/attendance-follow-up',
+      '/trainer-assigned-members',
+      '/trainer-training-plan-builder',
+      '/trainer-slot-allocation',
+      '/trainer-member-medical-view',
+    ];
+    if (trainerRoutes.contains(routeName)) {
+      return role == UserRole.trainer || role == UserRole.admin;
+    }
+    
+    // Nutritionist routes
+    final nutritionistRoutes = [
+      '/nutritionist-dashboard',
+      '/diet',
+      '/nutritionist-assigned-members',
+      '/nutritionist-diet-plan-creator',
+      '/nutritionist-diet-plan-assign-update',
+    ];
+    if (nutritionistRoutes.contains(routeName)) {
+      return role == UserRole.nutritionist || role == UserRole.admin;
+    }
+    
+    // Member routes
+    final memberRoutes = [
+      '/member-dashboard',
+      '/profile',
+      '/booking',
+      '/progress',
+      '/training-plan',
+      '/diet-plan',
+      '/my-bookings',
+      '/qr-checkin',
+      '/billing-invoices',
+      '/help-center',
+    ];
+    if (memberRoutes.contains(routeName)) {
+      return role == UserRole.member || role == UserRole.admin;
+    }
+    
+    // Café routes
+    final cafeRoutes = [
+      '/cafe-dashboard',
+      '/cafe-diet-queue',
+      '/cafe-meal-served',
+      '/cafe-reports',
+    ];
+    if (cafeRoutes.contains(routeName)) {
+      return role == UserRole.caffe || role == UserRole.admin;
+    }
+    
+    // Integration routes (admin or staff only)
+    final integrationRoutes = [
+      '/whatsapp-templates',
+      '/thumb-sync-status',
+      '/export-utilities',
+      '/global-member-search',
+    ];
+    if (integrationRoutes.contains(routeName)) {
+      return role != UserRole.member;
+    }
+    
+    // Common routes accessible to all authenticated users
+    final commonRoutes = [
+      '/settings',
+      '/notification-center',
+      '/notification-deeplink-debug',
+      '/global-quick-nav',
+    ];
+    if (commonRoutes.contains(routeName)) {
+      return true;
+    }
+    
+    // Default: deny access for security
+    return false;
   }
 
   static final List<GetPage> routes = [
@@ -298,6 +412,60 @@ class AppRouter {
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 300),
     ),
+    GetPage(
+      name: '/event-list',
+      page: () => const EventListPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/bc-result-sheets',
+      page: () => const BCResultSheetsPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/privacy-policy',
+      page: () => const PrivacyPolicyPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/terms-conditions',
+      page: () => const TermsConditionsPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/about-gym',
+      page: () => const AboutGymPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/parameters-fitness',
+      page: () => const ParametersFitnessPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/nutritional-assessment',
+      page: () => const NutritionalAssessmentPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/nutritionist-observations',
+      page: () => const NutritionistObservationsPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: '/notification-deeplink-debug',
+      page: () => const NotificationDeeplinkDebugPage(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
     
     // Referral Management
     GetPage(
@@ -338,5 +506,48 @@ class AppRouter {
          transition: Transition.rightToLeft,
          transitionDuration: const Duration(milliseconds: 300),
        ),
+
+    // Admin Extensions
+    GetPage(name: '/staff-management', page: () => const StaffManagementPage()),
+    GetPage(name: '/payment-management', page: () => const PaymentManagementPage()),
+    GetPage(name: '/audit-trail', page: () => const AuditTrailPage()),
+    GetPage(name: '/reports-suite', page: () => const ReportsSuitePage()),
+    GetPage(name: '/system-config', page: () => const SystemConfigPage()),
+    GetPage(name: '/global-member-search', page: () => const GlobalMemberSearchPage()),
+
+    // Front Desk Extensions
+    GetPage(name: '/fd-registration', page: () => const RegistrationPage()),
+    GetPage(name: '/fd-member-directory', page: () => const MemberDirectoryPage()),
+    GetPage(name: '/fd-payment-collection', page: () => const PaymentCollectionPage()),
+    GetPage(name: '/fd-booking-desks', page: () => const BookingDesksPage()),
+
+    // Trainer Extensions
+    GetPage(name: '/trainer-assigned', page: () => const TrainerAssignedMembersPage()),
+    GetPage(name: '/training-plan-builder', page: () => const TrainingPlanBuilderPage()),
+    GetPage(name: '/trainer-slot-allocation', page: () => const TrainerSlotAllocationPage()),
+    GetPage(name: '/member-medical-view', page: () => const MemberMedicalViewPage()),
+
+    // Nutritionist Extensions
+    GetPage(name: '/nutritionist-assigned', page: () => const nutr.NutritionistAssignedMembersPage()),
+    GetPage(name: '/diet-plan-creator', page: () => const DietPlanCreatorPage()),
+    GetPage(name: '/diet-plan-assign-update', page: () => const DietPlanAssignUpdatePage()),
+
+    // Member Extensions
+    GetPage(name: '/my-bookings', page: () => const MyBookingsPage()),
+    GetPage(name: '/qr-checkin', page: () => const QrCheckinPage()),
+    GetPage(name: '/billing-invoices', page: () => const BillingInvoicesPage()),
+    GetPage(name: '/help-center', page: () => const HelpCenterPage()),
+    GetPage(name: '/training-plan-view', page: () => const TrainingPlanViewPage()),
+
+    // Cafe Extensions
+    GetPage(name: '/cafe-diet-queue', page: () => const CafeDietQueuePage()),
+    GetPage(name: '/cafe-meal-served', page: () => const CafeMealServedPage()),
+    GetPage(name: '/cafe-reports', page: () => const CafeReportsPage()),
+
+    // Integrations & Utilities
+    GetPage(name: '/whatsapp-templates', page: () => const WhatsAppTemplatesPage()),
+    GetPage(name: '/thumb-sync-status', page: () => const ThumbSyncStatusPage()),
+    GetPage(name: '/global-quick-nav', page: () => const GlobalQuickNavPage()),
+    GetPage(name: '/export-utilities', page: () => const ExportUtilitiesPage()),
   ];
 }
