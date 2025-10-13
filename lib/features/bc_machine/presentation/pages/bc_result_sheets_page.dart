@@ -432,7 +432,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       ),
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildsize: 0.9.sp,
+          initialChildSize: 0.9,
           minChildsize: 0.5.sp,
           maxChildsize: 0.95.sp,
           expand: false,
@@ -572,7 +572,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('About BC Machine'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,

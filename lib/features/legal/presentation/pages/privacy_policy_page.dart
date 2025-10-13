@@ -115,8 +115,7 @@ class PrivacyPolicyPage extends StatelessWidget {
                 color: AppTheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8.r),
               ),
-              child: const Row(
-                children: [
+              child: Row(children: [
                   Icon(Icons.info_outline, color: AppTheme.primary),
                   SizedBox(width: 12.w),
                   Expanded(

@@ -342,7 +342,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
     Get.dialog(
       AlertDialog(
         title: const Text('Thumb Machine Sync Help'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,

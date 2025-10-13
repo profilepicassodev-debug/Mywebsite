@@ -380,7 +380,7 @@ class _EventListPageState extends State<EventListPage> {
       ),
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildsize: 0.7.sp,
+          initialChildSize: 0.7,
           minChildsize: 0.5.sp,
           maxChildsize: 0.95.sp,
           expand: false,

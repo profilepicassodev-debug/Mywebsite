@@ -357,7 +357,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
     Get.dialog(
       AlertDialog(
         title: const Text('Deep Link Help'),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
