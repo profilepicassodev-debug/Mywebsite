@@ -73,7 +73,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             slivers: [
               // Header
               SliverAppBar(
-                expandedheight: 120.h,
+                expandedHeight: 120.h,
                 floating: false,
                 pinned: true,
                 backgroundColor: AppTheme.primaryBlue,

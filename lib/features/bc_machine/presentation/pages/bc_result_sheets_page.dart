@@ -433,8 +433,8 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       builder: (context) {
         return DraggableScrollableSheet(
           initialChildSize: 0.9,
-          minChildsize: 0.5.sp,
-          maxChildsize: 0.95.sp,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
           expand: false,
           builder: (context, scrollController) {
             return SingleChildScrollView(

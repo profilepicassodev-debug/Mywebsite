@@ -400,8 +400,8 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
       builder: (context) {
         return DraggableScrollableSheet(
           initialChildSize: 0.75,
-          minChildsize: 0.5.sp,
-          maxChildsize: 0.95.sp,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
           expand: false,
           builder: (context, scrollController) {
             return SingleChildScrollView(
