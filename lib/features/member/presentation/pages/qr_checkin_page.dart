@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class QrCheckinPage extends StatelessWidget {
   const QrCheckinPage({super.key});
@@ -7,7 +8,11 @@ class QrCheckinPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Digital Check-in')),
+      appBar: AppBar(
+        title: const Text('Digital Check-in'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

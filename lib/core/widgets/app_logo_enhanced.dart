@@ -265,14 +265,9 @@ class _SplashLogoState extends State<SplashLogo>
                 color: AppTheme.pureWhite,
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.5),
-                    blurRadius: 60 * pulse,
-                    spreadRadius: 10 * pulse,
-                  ),
-                  BoxShadow(
-                    color: AppTheme.accentBlue.withValues(alpha: 0.3),
-                    blurRadius: 100 * pulse,
-                    spreadRadius: 20 * pulse,
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    blurRadius: 10,
+                    spreadRadius: 2,
                   ),
                 ],
               ),

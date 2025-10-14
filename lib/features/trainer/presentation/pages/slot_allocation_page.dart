@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class TrainerSlotAllocationPage extends StatefulWidget {
   const TrainerSlotAllocationPage({super.key});
@@ -18,7 +19,11 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Trainer Slot Allocation')),
+      appBar: AppBar(
+        title: const Text('Trainer Slot Allocation'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
       body: Padding(
         padding: EdgeInsets.all(16.w),
         child: Column(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class DietPlanCreatorPage extends StatefulWidget {
   const DietPlanCreatorPage({super.key});
@@ -26,7 +27,9 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Diet Plan Creator'), 
+        title: const Text('Diet Plan Creator'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: <Widget>[
           IconButton(
             onPressed: _save, 

@@ -49,16 +49,16 @@ class _AdminReportsPageState extends State<AdminReportsPage>
           style: GoogleFonts.poppins(
             fontSize: 20.sp,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
+            color: AppTheme.pureWhite,
           ),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         leading: IconButton(
           onPressed: () => Get.back(),
           icon: Icon(
             Icons.arrow_back,
-            color: AppTheme.textPrimary,
+            color: AppTheme.pureWhite,
           ),
         ),
         actions: [

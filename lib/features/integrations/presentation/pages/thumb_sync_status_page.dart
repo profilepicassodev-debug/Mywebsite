@@ -32,6 +32,8 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Thumb Machine Sync'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: Icon(Icons.help_outline),

@@ -121,37 +121,23 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   
                   SizedBox(height: 40.h),
                   
-                  // App Name with Shimmer
-                  ShaderMask(
-                    shaderCallback: (bounds) {
-                      return LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: const [
-                          AppTheme.primaryBlue,
-                          AppTheme.accentBlue,
-                          AppTheme.primaryBlue,
-                        ],
-                        stops: [
-                          0.0,
-                          _shimmerPosition.value.clamp(0.0, 1.0),
-                          1.0,
-                        ],
-                      ).createShader(bounds);
-                    },
-                    child: Text('TheXL Gym', style: TextStyle(
-                        fontSize: 48.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: 2,
-                      ),
+                  // App Name - Single Line
+                  Text('TheXL Gym', 
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 48.sp,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.primaryBlue,
+                      letterSpacing: 2,
                     ),
                   ),
                   
                   SizedBox(height: 12.h),
                   
                   // Tagline
-                  Text('Fitness is Life', style: TextStyle(
+                  Text('Fitness is Life', 
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w300,
                       color: AppTheme.accentBlue,

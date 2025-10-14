@@ -47,10 +47,11 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
           style: GoogleFonts.poppins(
             fontSize: 20.sp,
             fontWeight: FontWeight.w600,
+            color: AppTheme.pureWhite,
           ),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           TextButton(
             onPressed: _submitForm,

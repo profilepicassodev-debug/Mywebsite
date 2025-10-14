@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/spivi_service.dart' as spivi;
+import '../../../../core/theme/app_theme.dart';
 
 class TrainingPlanViewPage extends StatelessWidget {
   const TrainingPlanViewPage({super.key});
@@ -13,7 +14,11 @@ class TrainingPlanViewPage extends StatelessWidget {
       <String, String>{'name': 'Deadlift', 'reps': '1x5', 'day': 'Fri'},
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('My Training Plan')),
+      appBar: AppBar(
+        title: const Text('My Training Plan'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
       body: Column(
         children: [
           // SPIVI CTA Banner

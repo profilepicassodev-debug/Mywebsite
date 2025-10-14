@@ -71,6 +71,8 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('WhatsApp Templates'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

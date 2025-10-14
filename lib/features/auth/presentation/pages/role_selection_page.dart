@@ -102,15 +102,15 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                         
                         // Role Cards Grid with improved spacing
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24.w),
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
                           child: GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              crossAxisSpacing: 16.w,
-                              mainAxisSpacing: 20.h,
-                              childAspectRatio: 0.85,
+                              crossAxisSpacing: 12.w,
+                              mainAxisSpacing: 16.h,
+                              childAspectRatio: 1.0,
                             ),
                             itemCount: UserRole.values.length,
                             itemBuilder: (context, index) {
@@ -190,7 +190,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
               ..rotateZ((isSelected ? 0.02 : 0) * (index % 2 == 0 ? -1 : 1))
               ..scale(isSelected ? 1.03 : (isHovered ? 1.01 : 1.0)),
             child: Container(
-              padding: EdgeInsets.all(12.w),
+              padding: EdgeInsets.all(8.w),
               decoration: BoxDecoration(
                 gradient: isSelected
                     ? AppTheme.primaryGradient
@@ -231,7 +231,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                   ),
                   
-                  SizedBox(height: 12.h),
+                  SizedBox(height: 8.h),
                   
                   // Role Name
                   Text(

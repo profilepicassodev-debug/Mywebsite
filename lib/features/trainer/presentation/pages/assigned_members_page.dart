@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class _TrainerMemberItem {
   _TrainerMemberItem(this.id, this.name, this.goal);
@@ -18,7 +19,11 @@ class TrainerAssignedMembersPage extends StatelessWidget {
       _TrainerMemberItem('m2', 'Arjun Mehta', 'Strength'),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Trainer Assigned Members')),
+      appBar: AppBar(
+        title: const Text('Trainer Assigned Members'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
       body: ListView.separated(
         padding: EdgeInsets.all(16.w),
         itemCount: list.length,

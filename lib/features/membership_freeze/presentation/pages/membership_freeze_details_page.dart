@@ -48,10 +48,11 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
           style: GoogleFonts.poppins(
             fontSize: 20.sp,
             fontWeight: FontWeight.w600,
+            color: AppTheme.pureWhite,
           ),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           if (freezeRequest.status == 'pending') ...[
             PopupMenuButton<String>(

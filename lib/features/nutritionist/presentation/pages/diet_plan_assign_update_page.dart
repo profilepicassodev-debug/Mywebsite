@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class DietPlanAssignUpdatePage extends StatefulWidget {
   const DietPlanAssignUpdatePage({super.key});
@@ -21,7 +22,11 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Assign/Update Diet Plan')),
+      appBar: AppBar(
+        title: const Text('Assign/Update Diet Plan'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+      ),
       body: Padding(
         padding: EdgeInsets.all(16.w),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[

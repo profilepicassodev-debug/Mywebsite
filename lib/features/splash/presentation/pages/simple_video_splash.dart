@@ -133,49 +133,20 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Animated App name with glow effect
+                // App name - clean and simple
                 AnimatedBuilder(
-                  animation: Listenable.merge([_textScaleAnimation, _glowAnimation]),
+                  animation: _textScaleAnimation,
                   builder: (context, child) {
                     return Transform.scale(
                       scale: _textScaleAnimation.value,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 20.h),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.blue.withValues(alpha: (0.8 * _glowAnimation.value).clamp(0.0, 1.0)),
-                              blurRadius: 30 * _glowAnimation.value,
-                              spreadRadius: 10 * _glowAnimation.value,
-                            ),
-                            BoxShadow(
-                              color: Colors.white.withValues(alpha: (0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
-                              blurRadius: 50 * _glowAnimation.value,
-                              spreadRadius: 20 * _glowAnimation.value,
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          'TheXL Gym',
-                          style: TextStyle(
-                            fontSize: 56.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 3,
-                            shadows: [
-                              Shadow(
-                                color: Colors.blue.withValues(alpha: 0.8),
-                                blurRadius: 20,
-                                offset: const Offset(0, 0),
-                              ),
-                              Shadow(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                blurRadius: 30,
-                                offset: const Offset(0, 0),
-                              ),
-                            ],
-                          ),
+                      child: Text(
+                        'TheXL Gym',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 48.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 2,
                         ),
                       ),
                     );
@@ -184,104 +155,40 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                 
                 SizedBox(height: 30.h),
                 
-                // Animated Tagline with glow
-                AnimatedBuilder(
-                  animation: _glowAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 15.h),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(15.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.blue.withValues(alpha: (0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
-                            blurRadius: 20 * _glowAnimation.value,
-                            spreadRadius: 5 * _glowAnimation.value,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'Fitness is Life',
-                        style: TextStyle(
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.w300,
-                          color: Colors.white.withValues(alpha: 0.9),
-                          letterSpacing: 5,
-                          shadows: [
-                            Shadow(
-                              color: Colors.blue.withValues(alpha: 0.6),
-                              blurRadius: 15,
-                              offset: const Offset(0, 0),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                // Tagline - clean and simple
+                Text(
+                  'Fitness is Life',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w300,
+                    color: Colors.white.withValues(alpha: 0.9),
+                    letterSpacing: 4,
+                  ),
                 ),
                 
                 SizedBox(height: 100.h),
                 
-                // Enhanced Loading indicator with glow
-                AnimatedBuilder(
-                  animation: _glowAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      width: 60.w,
-                      height: 60.h,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withValues(alpha: (0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
-                            blurRadius: 20 * _glowAnimation.value,
-                            spreadRadius: 5 * _glowAnimation.value,
-                          ),
-                        ],
-                      ),
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        strokeWidth: 4.w,
-                      ),
-                    );
-                  },
+                // Loading indicator - clean and simple
+                Container(
+                  width: 60.w,
+                  height: 60.h,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 4.w,
+                  ),
                 ),
                 
                 SizedBox(height: 30.h),
                 
-                // Enhanced Loading text with glow
-                AnimatedBuilder(
-                  animation: _glowAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withValues(alpha: (0.3 * _glowAnimation.value).clamp(0.0, 1.0)),
-                            blurRadius: 15 * _glowAnimation.value,
-                            spreadRadius: 3 * _glowAnimation.value,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'Loading your fitness journey...',
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          color: Colors.white.withValues(alpha: 0.8),
-                          letterSpacing: 1,
-                          shadows: [
-                            Shadow(
-                              color: Colors.blue.withValues(alpha: 0.5),
-                              blurRadius: 10,
-                              offset: const Offset(0, 0),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                // Loading text - clean and simple
+                Text(
+                  'Loading your fitness journey...',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    color: Colors.white.withValues(alpha: 0.8),
+                    letterSpacing: 1,
+                  ),
                 ),
               ],
             ),
