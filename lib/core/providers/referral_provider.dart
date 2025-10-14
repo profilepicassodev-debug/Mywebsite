@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/referral_model.dart';
 
 class ReferralProvider extends ChangeNotifier {

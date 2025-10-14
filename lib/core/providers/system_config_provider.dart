@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 
 class SystemConfigProvider extends ChangeNotifier {
   String whatsappTemplate = 'Hi {name}, your payment is due on {date}.';
