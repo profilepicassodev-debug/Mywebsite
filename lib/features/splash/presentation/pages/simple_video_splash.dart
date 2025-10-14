@@ -17,7 +17,6 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
   late AnimationController _textAnimationController;
   late AnimationController _glowController;
   late Animation<double> _textScaleAnimation;
-  late Animation<double> _glowAnimation;
   bool _isVideoInitialized = false;
 
   // Fixed video path - using a single reliable video
@@ -46,14 +45,6 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
     ).animate(CurvedAnimation(
       parent: _textAnimationController,
       curve: Curves.elasticOut,
-    ));
-    
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 0.8,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
     ));
     
     // Start text animation
@@ -170,7 +161,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                 SizedBox(height: 100.h),
                 
                 // Loading indicator - clean and simple
-                Container(
+                SizedBox(
                   width: 60.w,
                   height: 60.h,
                   child: CircularProgressIndicator(

@@ -193,7 +193,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Reason
                 DropdownButtonFormField<String>(
-                  value: _selectedReason,
+                  initialValue: _selectedReason,
                   decoration: InputDecoration(
                     labelText: 'Reason',
                     prefixIcon: Icon(FontAwesomeIcons.triangleExclamation),
@@ -223,7 +223,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.circleCheck),

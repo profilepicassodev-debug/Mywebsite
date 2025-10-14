@@ -136,7 +136,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Member Selection
                 DropdownButtonFormField<String>(
-                  value: _selectedMemberId,
+                  initialValue: _selectedMemberId,
                   decoration: InputDecoration(
                     labelText: 'Select Member',
                     prefixIcon: Icon(FontAwesomeIcons.user),
@@ -167,7 +167,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Follow-up Type
                 DropdownButtonFormField<String>(
-                  value: _selectedType,
+                  initialValue: _selectedType,
                   decoration: InputDecoration(
                     labelText: 'Follow-up Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -197,7 +197,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.circleCheck),
@@ -225,7 +225,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
 
                 // Outcome
                 DropdownButtonFormField<String>(
-                  value: _selectedOutcome,
+                  initialValue: _selectedOutcome,
                   decoration: InputDecoration(
                     labelText: 'Outcome',
                     prefixIcon: Icon(FontAwesomeIcons.flag),

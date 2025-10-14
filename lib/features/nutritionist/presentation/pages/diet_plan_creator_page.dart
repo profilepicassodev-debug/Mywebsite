@@ -36,8 +36,6 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
             icon: const Icon(Icons.save, color: Colors.white)
           )
         ],
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
       ),
       body: Row(children: <Widget>[
         Expanded(

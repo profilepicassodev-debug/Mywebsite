@@ -351,26 +351,63 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Filter Observations'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('All'),
-              leading: Radio(value: 'all', onChanged: (v) {}),
-            ),
-            ListTile(
-              title: const Text('Progress'),
-              leading: Radio(value: 'progress', onChanged: (v) {}),
-            ),
-            ListTile(
-              title: const Text('Concerns'),
-              leading: Radio(value: 'concern', onChanged: (v) {}),
-            ),
-            ListTile(
-              title: const Text('Adjustments'),
-              leading: Radio(value: 'adjustment', onChanged: (v) {}),
-            ),
-          ],
+        content: StatefulBuilder(
+          builder: (context, setState) {
+            String selectedFilter = 'all';
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: const Text('All'),
+                  leading: Icon(
+                    selectedFilter == 'all' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: selectedFilter == 'all' ? AppTheme.primary : Colors.grey,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      selectedFilter = 'all';
+                    });
+                  },
+                ),
+                ListTile(
+                  title: const Text('Progress'),
+                  leading: Icon(
+                    selectedFilter == 'progress' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: selectedFilter == 'progress' ? AppTheme.primary : Colors.grey,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      selectedFilter = 'progress';
+                    });
+                  },
+                ),
+                ListTile(
+                  title: const Text('Concerns'),
+                  leading: Icon(
+                    selectedFilter == 'concern' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: selectedFilter == 'concern' ? AppTheme.primary : Colors.grey,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      selectedFilter = 'concern';
+                    });
+                  },
+                ),
+                ListTile(
+                  title: const Text('Adjustments'),
+                  leading: Icon(
+                    selectedFilter == 'adjustment' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: selectedFilter == 'adjustment' ? AppTheme.primary : Colors.grey,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      selectedFilter = 'adjustment';
+                    });
+                  },
+                ),
+              ],
+            );
+          },
         ),
         actions: [
           TextButton(

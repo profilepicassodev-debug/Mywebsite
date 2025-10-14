@@ -1,5 +1,6 @@
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 
 class WhatsAppService {
   static const String _whatsappUrl = 'https://wa.me/';
@@ -37,7 +38,9 @@ class WhatsAppService {
         throw Exception('Could not launch WhatsApp');
       }
     } catch (e) {
-      print('Error sending WhatsApp message: $e');
+      if (kDebugMode) {
+        print('Error sending WhatsApp message: $e');
+      }
       return false;
     }
   }
@@ -249,7 +252,7 @@ Don't miss out on this amazing deal! 💪
   /// Check if WhatsApp is installed
   static Future<bool> isWhatsAppInstalled() async {
     try {
-      final Uri uri = Uri.parse('$_whatsappUrl');
+      final Uri uri = Uri.parse(_whatsappUrl);
       return await canLaunchUrl(uri);
     } catch (e) {
       return false;

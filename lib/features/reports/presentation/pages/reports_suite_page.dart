@@ -159,7 +159,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _selectedStatus,
+                    initialValue: _selectedStatus,
                     decoration: InputDecoration(
                       labelText: 'Status',
                       labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14.sp),
@@ -191,7 +191,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 SizedBox(width: 16.w),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _selectedPlan,
+                    initialValue: _selectedPlan,
                     decoration: InputDecoration(
                       labelText: 'Plan',
                       labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14.sp),

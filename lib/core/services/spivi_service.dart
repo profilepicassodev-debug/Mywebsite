@@ -51,7 +51,9 @@ class SPIVIService {
         return await _redirectToAppStore();
       }
     } catch (e) {
-      print('Error launching SPIVI app: $e');
+      if (kDebugMode) {
+        print('Error launching SPIVI app: $e');
+      }
       return false;
     }
   }
@@ -79,7 +81,9 @@ class SPIVIService {
         throw Exception('Could not launch app store');
       }
     } catch (e) {
-      print('Error redirecting to app store: $e');
+      if (kDebugMode) {
+        print('Error redirecting to app store: $e');
+      }
       return false;
     }
   }

@@ -245,7 +245,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  value: _selectedEnquiryType,
+                  initialValue: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),
@@ -300,7 +300,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
 
                 // Source Field
                 DropdownButtonFormField<String>(
-                  value: _selectedSource,
+                  initialValue: _selectedSource,
                   decoration: InputDecoration(
                     labelText: 'Source',
                     prefixIcon: Icon(FontAwesomeIcons.globe),

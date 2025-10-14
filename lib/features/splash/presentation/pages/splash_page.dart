@@ -17,7 +17,6 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   late AnimationController _particleController;
   late AnimationController _shimmerController;
-  late Animation<double> _shimmerPosition;
   
   final List<Particle> _particles = [];
 
@@ -37,10 +36,6 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 2500),
       vsync: this,
     )..repeat();
-    
-    _shimmerPosition = Tween<double>(begin: -2.0, end: 2.0).animate(
-      CurvedAnimation(parent: _shimmerController, curve: Curves.linear),
-    );
     
     // Initialize particles
     _initParticles();

@@ -307,7 +307,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Referral Type
                 DropdownButtonFormField<String>(
-                  value: _selectedReferralType,
+                  initialValue: _selectedReferralType,
                   decoration: InputDecoration(
                     labelText: 'Referral Type',
                     prefixIcon: Icon(FontAwesomeIcons.tag),
@@ -337,7 +337,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
 
                 // Status
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
                     prefixIcon: Icon(FontAwesomeIcons.circleCheck),

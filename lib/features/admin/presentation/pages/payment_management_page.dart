@@ -15,21 +15,25 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
   Future<void> _exportCsv(BuildContext context) async {
     final String csv = await _provider.exportCsv();
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('CSV Preview'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-        content: SingleChildScrollView(child: Text(csv)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.primaryBlue),
-            child: const Text('Close')
-          )
-        ],
-      ),
-    );
+    
+    // Use the context only after confirming the widget is still mounted
+    if (mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext builderContext) => AlertDialog(
+          title: const Text('CSV Preview'),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+          content: SingleChildScrollView(child: Text(csv)),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(builderContext),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.primaryBlue),
+              child: const Text('Close')
+            )
+          ],
+        ),
+      );
+    }
   }
 
   @override

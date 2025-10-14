@@ -185,7 +185,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
 
                 // Enquiry Type
                 DropdownButtonFormField<String>(
-                  value: _selectedEnquiryType,
+                  initialValue: _selectedEnquiryType,
                   decoration: InputDecoration(
                     labelText: 'Enquiry Type',
                     prefixIcon: Icon(FontAwesomeIcons.list),

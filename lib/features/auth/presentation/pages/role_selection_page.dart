@@ -188,7 +188,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
             curve: Curves.easeOutCubic,
             transform: Matrix4.identity()
               ..rotateZ((isSelected ? 0.02 : 0) * (index % 2 == 0 ? -1 : 1))
-              ..scale(isSelected ? 1.03 : (isHovered ? 1.01 : 1.0)),
+              ..scaleByDouble(isSelected ? 1.03 : (isHovered ? 1.01 : 1.0), isSelected ? 1.03 : (isHovered ? 1.01 : 1.0), 1.0, 1.0),
             child: Container(
               padding: EdgeInsets.all(8.w),
               decoration: BoxDecoration(
