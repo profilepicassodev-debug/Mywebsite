@@ -293,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 12),
+          padding: EdgeInsets.only(left: 4.w, bottom: 12.h),
           child: Text(
             title,
             style: AppTheme.titleMedium.copyWith(

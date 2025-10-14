@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/system_config_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 class SystemConfigPage extends StatefulWidget {
   const SystemConfigPage({super.key});
 
@@ -25,18 +26,60 @@ class _SystemConfigPageState extends State<SystemConfigPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('System Configuration')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('System Configuration'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: <Widget>[
-          const Text('WhatsApp Template'),
-          TextField(controller: _wa, maxLines: 3),
+          Text(
+            'WhatsApp Template',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          TextField(
+            controller: _wa,
+            maxLines: 3,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+              contentPadding: EdgeInsets.all(12.w),
+            ),
+          ),
           SizedBox(height: 16.h),
-          const Text('SPIVI Deep Link'),
-          TextField(controller: _spivi),
+          Text(
+            'SPIVI Deep Link',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          TextField(
+            controller: _spivi,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+              contentPadding: EdgeInsets.all(12.w),
+            ),
+          ),
           SizedBox(height: 16.h),
           Row(children: <Widget>[
-            const Expanded(child: Text('Absentee days threshold')),
+            Expanded(child: Text(
+              'Absentee days threshold',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
+            )),
             DropdownButton<int>(
               value: _days,
               items: const <DropdownMenuItem<int>>[
@@ -54,9 +97,21 @@ class _SystemConfigPageState extends State<SystemConfigPage> {
               _provider.updateWhatsappTemplate(_wa.text);
               _provider.updateSpiviLink(_spivi.text);
               _provider.updateAbsenteeDays(_days);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Settings saved successfully',
+                    style: TextStyle(color: AppTheme.pureWhite, fontSize: 14.sp)),
+                  backgroundColor: AppTheme.successColor,
+                )
+              );
             },
-            child: const Text('Save'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            child: Text('Save', style: TextStyle(fontSize: 16.sp)),
           ),
         ],
       ),

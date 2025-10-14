@@ -551,16 +551,39 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
         child: Stack(
           fit: StackFit.expand,
             children: [
-              Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppTheme.primaryBlue.withOpacity(0.2), AppTheme.accentBlue.withOpacity(0.2)],
-                ),
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                    child: Image.asset(
+                      video.id.hashCode % 3 == 0
+                          ? 'assets/images/woman-training-gym.jpg'
+                          : (video.id.hashCode % 3 == 1
+                              ? 'assets/images/man-training-with-machine-medium-shot.jpg'
+                              : 'assets/images/woman-jumping-with-rope-gym.jpg'),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.2),
+                          Colors.black.withOpacity(0.7),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: Icon(Icons.play_circle_outline_rounded, size: 48.sp, color: AppTheme.pureWhite),
+                  ),
+                ],
               ),
-              child: Icon(Icons.play_circle_outline_rounded, size: 48.sp, color: AppTheme.primaryBlue),
-            ),
             Positioned(
               bottom: 0,
               left: 0,

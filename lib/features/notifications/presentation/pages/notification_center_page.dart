@@ -37,7 +37,8 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         elevation: 0,
         actions: [
           Consumer<NotificationProvider>(

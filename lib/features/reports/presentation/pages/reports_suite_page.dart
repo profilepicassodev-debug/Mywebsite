@@ -38,8 +38,12 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Admin Reports Suite'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.file_download),
@@ -405,36 +409,37 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
     return Container(
       padding: EdgeInsets.all(16.w),
       child: Row(
-        children: cards.map((card) {
-          return Expanded(
-            child: Card(
-              color: (card['color'] as Color).withValues(alpha: 0.1),
-              child: Padding(
-                padding: EdgeInsets.all(12.w),
-                child: Column(
-                  children: [
-                    Icon(card['icon'] as IconData, color: card['color'] as Color, size: 28.sp),
-                    SizedBox(height: 8.h),
-                    Text(
-                      card['value'] as String,
-                      style: TextStyle(
-                        fontSize: 20.sp,
-                        fontWeight: FontWeight.bold,
-                        color: card['color'] as Color,
+        children: cards
+            .map((card) => Expanded(
+                  child: Card(
+                    color: (card['color'] as Color).withValues(alpha: 0.08),
+                    elevation: 0,
+                    child: Padding(
+                      padding: EdgeInsets.all(12.w),
+                      child: Column(
+                        children: [
+                          Icon(card['icon'] as IconData, color: card['color'] as Color, size: 26.sp),
+                          SizedBox(height: 8.h),
+                          Text(
+                            card['value'] as String,
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w700,
+                              color: card['color'] as Color,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            card['title'] as String,
+                            style: TextStyle(fontSize: 11.sp, color: AppTheme.textSecondary),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      card['title'] as String,
-                      style: TextStyle(fontSize: 11.sp, color: Colors.grey),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }).toList(),
+                  ),
+                ))
+            .toList(),
       ),
     );
   }

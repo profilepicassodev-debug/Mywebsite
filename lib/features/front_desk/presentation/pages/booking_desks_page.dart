@@ -1,5 +1,6 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class BookingDesksPage extends StatefulWidget {
   const BookingDesksPage({super.key});
@@ -16,45 +17,75 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking Desks')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Booking Desks'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: Padding(
         padding: EdgeInsets.all(16.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(children: <Widget>[
-              const Text('Service:'),
+              Text('Service:', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
               SizedBox(width: 12.w),
               DropdownButton<String>(
                 value: _service,
-                items: const <DropdownMenuItem<String>>[
-                  DropdownMenuItem(value: 'Massage', child: Text('Massage')),
-                  DropdownMenuItem(value: 'Swimming', child: Text('Swimming')),
-                ],
+                isExpanded: false,
+                underline: const SizedBox(),
+                icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
+                items: <String>['Massage', 'Swimming']
+                    .map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s, style: AppTheme.bodyLarge),
+                        ))
+                    .toList(),
                 onChanged: (String? v) => setState(() => _service = v ?? 'Massage'),
               ),
             ]),
             SizedBox(height: 16.h),
-            const Text('Availability'),
+            Text('Availability', style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.bold)),
             SizedBox(height: 8.h),
             Expanded(
               child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 3.2),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 8.h,
+                  crossAxisSpacing: 8.w,
+                  childAspectRatio: 3.2,
+                ),
                 itemCount: _slots.length,
                 itemBuilder: (_, int i) {
                   final String t = _slots[i];
                   final bool isBooked = _booked.contains(t);
                   return ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isBooked ? Colors.grey : null,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      backgroundColor: isBooked ? AppTheme.lightGray : AppTheme.primaryBlue,
+                      foregroundColor: AppTheme.pureWhite,
+                      disabledBackgroundColor: AppTheme.lightGray,
                     ),
                     onPressed: isBooked
                         ? null
                         : () {
                             setState(() => _booked.add(t));
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Booked $_service at $t')));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: AppTheme.success,
+                                content: Text(
+                                  'Booked $_service at $t',
+                                  style: const TextStyle(color: AppTheme.pureWhite),
+                                ),
+                              ),
+                            );
                           },
-                    child: Text(t),
+                    child: Text(
+                      t,
+                      style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   );
                 },
               ),

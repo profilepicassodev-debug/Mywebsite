@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/member_directory_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 class GlobalMemberSearchPage extends StatefulWidget {
   const GlobalMemberSearchPage({super.key});
 
@@ -18,7 +19,13 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
   Widget build(BuildContext context) {
     final List<MemberDirectoryItem> results = _provider.search(q: _q.text, status: _status, plan: _plan);
     return Scaffold(
-      appBar: AppBar(title: const Text('Member Directory')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Member Directory'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: Column(children: <Widget>[
         Padding(
           padding: EdgeInsets.all(12.w),
@@ -27,6 +34,7 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
             SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _status,
+              icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
               items: const <DropdownMenuItem<String>>[
                 DropdownMenuItem(value: 'all', child: Text('All')),
                 DropdownMenuItem(value: 'active', child: Text('Active')),
@@ -38,6 +46,7 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
             SizedBox(width: 12.w),
             DropdownButton<String>(
               value: _plan,
+              icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
               items: const <DropdownMenuItem<String>>[
                 DropdownMenuItem(value: 'all', child: Text('All Plans')),
                 DropdownMenuItem(value: 'Standard', child: Text('Standard')),
@@ -55,9 +64,9 @@ class _GlobalMemberSearchPageState extends State<GlobalMemberSearchPage> {
             itemBuilder: (_, int i) {
               final MemberDirectoryItem m = results[i];
               return ListTile(
-                title: Text(m.name),
-                subtitle: Text('${m.plan} • ${m.status}'),
-                trailing: const Icon(Icons.chevron_right),
+                title: Text(m.name, style: AppTheme.bodyLarge),
+                subtitle: Text('${m.plan} • ${m.status}', style: AppTheme.bodySmall.copyWith(color: AppTheme.textSecondary)),
+                trailing: Icon(Icons.chevron_right, color: AppTheme.mediumGray),
               );
             },
           ),

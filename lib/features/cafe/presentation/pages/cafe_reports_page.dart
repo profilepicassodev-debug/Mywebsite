@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class CafeReportsPage extends StatelessWidget {
   const CafeReportsPage({super.key});
@@ -11,7 +12,14 @@ class CafeReportsPage extends StatelessWidget {
       <String, dynamic>{'date': '2025-10-13', 'served': 42, 'pending': 2},
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Cafe Reports'), actions: <Widget>[IconButton(onPressed: () {}, icon: const Icon(Icons.download))]),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Cafe Reports'),
+        actions: <Widget>[IconButton(onPressed: () {}, icon: const Icon(Icons.download))],
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: ListView.separated(
         padding: EdgeInsets.all(16.w),
         itemCount: rows.length,

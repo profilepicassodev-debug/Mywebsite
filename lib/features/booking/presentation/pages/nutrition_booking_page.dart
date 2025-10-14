@@ -221,7 +221,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           final plan = _mealPlans[index];
           final isSelected = _selectedMealPlan == plan['id'];
           return Container(
-            margin: EdgeInsets.only(bottom: 16),
+            margin: EdgeInsets.only(bottom: 16.h),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -275,8 +275,8 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
                           ),
                           SizedBox(height: 8.h),
                           Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
+                            spacing: 12.w,
+                            runSpacing: 4.h,
                             children: [
                               _buildInfoChip(Icons.restaurant, plan['meals']),
                               _buildInfoChip(Icons.local_fire_department, plan['calories']),
@@ -407,8 +407,8 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
         Text('Dietary Preferences', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
         SizedBox(height: 12.h),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 8.w,
+          runSpacing: 8.h,
           children: _dietaryOptions.map((option) {
             final isSelected = _selectedDietaryPreferences.contains(option);
             return InkWell(

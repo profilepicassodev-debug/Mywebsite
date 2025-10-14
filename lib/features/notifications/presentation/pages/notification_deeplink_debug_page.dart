@@ -69,8 +69,12 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Notification Deep Link Debug'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
         actions: [
           IconButton(
             icon: Icon(Icons.help_outline),
@@ -84,7 +88,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
         children: [
           // Status Card
           Card(
-            color: AppTheme.primary.withValues(alpha: 0.1),
+            color: AppTheme.primaryBlue.withValues(alpha: 0.1),
             child: Padding(
               padding: EdgeInsets.all(16.w),
               child: Column(
@@ -92,7 +96,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.notifications_active, color: AppTheme.primary, size: 28.sp),
+                      Icon(Icons.notifications_active, color: AppTheme.primaryBlue, size: 28.sp),
                       SizedBox(width: 12.w),
                       Text(
                         'Deep Link Testing',
@@ -138,7 +142,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
           // Test Notification Cards
           ..._testNotifications.map((notification) {
             return Card(
-              margin: EdgeInsets.only(bottom: 12),
+              margin: EdgeInsets.only(bottom: 12.h),
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: (notification['color'] as Color).withValues(alpha: 0.2),
@@ -163,8 +167,8 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                 trailing: ElevatedButton(
                   onPressed: () => _sendTestNotification(notification),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: AppTheme.pureWhite,
                     padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   ),
                   child: const Text('Send'),
@@ -217,8 +221,8 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
                       icon: const Icon(Icons.send),
                       label: const Text('Send Custom Notification'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.secondary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppTheme.secondaryColor,
+                        foregroundColor: AppTheme.pureWhite,
                         padding: EdgeInsets.all(14.w),
                       ),
                     ),
@@ -233,7 +237,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
           // Deep Link Routes Reference
           Card(
             child: ExpansionTile(
-              leading: Icon(Icons.route, color: AppTheme.primary),
+              leading: Icon(Icons.route, color: AppTheme.primaryBlue),
               title: Text('Available Deep Link Routes', style: TextStyle(fontWeight: FontWeight.w600)),
               children: [
                 Padding(
@@ -279,7 +283,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
 
   Widget _buildRouteItem(String route, String description) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.only(bottom: 8.h),
       child: Row(
         children: [
           Icon(Icons.chevron_right, size: 16.sp, color: Colors.grey),

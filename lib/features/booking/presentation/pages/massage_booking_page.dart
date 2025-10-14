@@ -84,7 +84,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
               final service = _services[index];
               final isSelected = _selectedService == service['id'];
               return Container(
-                margin: EdgeInsets.only(bottom: 16),
+                margin: EdgeInsets.only(bottom: 16.h),
                 decoration: BoxDecoration(
                   color: AppTheme.pureWhite,
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -258,11 +258,11 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
 
             // Time Slot Selection
             Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
-            SizedBox(height: 12.h),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: _timeSlots.map((slot) {
+        SizedBox(height: 12.h),
+        Wrap(
+          spacing: 12.w,
+          runSpacing: 12.h,
+          children: _timeSlots.map((slot) {
                 final isSelected = _selectedTimeSlot == slot;
                 return InkWell(
                   onTap: () {

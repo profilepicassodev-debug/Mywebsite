@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -35,7 +36,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Registration')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('New Registration'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -64,6 +71,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             DropdownButtonFormField<String>(
               value: _plan,
               decoration: const InputDecoration(labelText: 'Plan'),
+              icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
               items: const <DropdownMenuItem<String>>[
                 DropdownMenuItem(value: 'Standard', child: Text('Standard')),
                 DropdownMenuItem(value: 'Premium', child: Text('Premium')),
@@ -73,12 +81,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
             SizedBox(height: 12.h),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Join Date'),
+              title: Text('Join Date', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
               subtitle: Text('${_joinDate.toLocal()}'),
-              trailing: IconButton(icon: const Icon(Icons.date_range), onPressed: _pickJoinDate),
+              trailing: IconButton(icon: const Icon(Icons.date_range, color: AppTheme.primaryBlue), onPressed: _pickJoinDate),
             ),
             SizedBox(height: 24.h),
-            ElevatedButton(onPressed: _submit, child: const Text('Register Member')),
+            ElevatedButton(
+              onPressed: _submit,
+              style: ElevatedButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 14.h),
+                backgroundColor: AppTheme.primaryBlue,
+                foregroundColor: AppTheme.pureWhite,
+              ),
+              child: const Text('Register Member'),
+            ),
           ],
         ),
       ),

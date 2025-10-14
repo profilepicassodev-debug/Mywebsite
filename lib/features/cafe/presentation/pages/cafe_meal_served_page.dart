@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class CafeMealServedPage extends StatefulWidget {
   const CafeMealServedPage({super.key});
@@ -17,7 +18,13 @@ class _CafeMealServedPageState extends State<CafeMealServedPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mark Meals Served')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Mark Meals Served'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: ListView.separated(
         padding: EdgeInsets.all(16.w),
         itemCount: _rows.length,

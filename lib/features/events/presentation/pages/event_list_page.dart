@@ -83,10 +83,12 @@ class _EventListPageState extends State<EventListPage> {
         : _events.where((e) => e['category'] == _selectedFilter).toList();
 
     return Scaffold(
+      backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Events'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
       ),
       body: Column(
         children: [
@@ -133,17 +135,18 @@ class _EventListPageState extends State<EventListPage> {
           children: filters.map((filter) {
             final isSelected = filter == _selectedFilter;
             return Padding(
-              padding: EdgeInsets.only(right: 8),
+              padding: EdgeInsets.only(right: 8.w),
               child: ChoiceChip(
                 label: Text(filter),
                 selected: isSelected,
                 onSelected: (selected) {
                   setState(() => _selectedFilter = filter);
                 },
-                selectedColor: AppTheme.primary,
+                selectedColor: AppTheme.primaryBlue,
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : Colors.black87,
+                  color: isSelected ? AppTheme.pureWhite : AppTheme.textPrimary,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  fontSize: 12.sp,
                 ),
               ),
             );
@@ -159,7 +162,7 @@ class _EventListPageState extends State<EventListPage> {
     final date = event['date'] as DateTime;
     
     return Card(
-      margin: EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: 16.h),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: Column(
@@ -169,9 +172,9 @@ class _EventListPageState extends State<EventListPage> {
           Container(
             height: 150.h,
             decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
               gradient: LinearGradient(
-                colors: [AppTheme.primary, AppTheme.secondary],
+                colors: [AppTheme.primaryBlue, AppTheme.secondaryColor],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -186,12 +189,12 @@ class _EventListPageState extends State<EventListPage> {
                   ),
                 ),
                 Positioned(
-                  top: 12,
-                  right: 12,
+                  top: 12.h,
+                  right: 12.w,
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                     decoration: BoxDecoration(
-                      color: isCompleted ? Colors.grey : (isFull ? Colors.red : Colors.green),
+                      color: isCompleted ? Colors.grey : (isFull ? AppTheme.errorColor : AppTheme.successColor),
                       borderRadius: BorderRadius.circular(20.r),
                     ),
                     child: Text(
@@ -217,7 +220,7 @@ class _EventListPageState extends State<EventListPage> {
                 SizedBox(height: 4.h),
                 Text(
                   event['category'],
-                  style: TextStyle(color: AppTheme.primary, fontSize: 12.sp, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: AppTheme.primaryBlue, fontSize: 12.sp, fontWeight: FontWeight.w600),
                 ),
                 
                 SizedBox(height: 12.h),
@@ -289,7 +292,7 @@ class _EventListPageState extends State<EventListPage> {
                         value: (event['registered'] as int) / (event['slots'] as int),
                         backgroundColor: Colors.grey.shade200,
                         valueColor: AlwaysStoppedAnimation(
-                          isFull ? Colors.red : AppTheme.primary,
+                          isFull ? AppTheme.errorColor : AppTheme.primaryBlue,
                         ),
                       ),
                     ),
@@ -317,8 +320,8 @@ class _EventListPageState extends State<EventListPage> {
                       child: ElevatedButton(
                         onPressed: isCompleted || isFull ? null : () => _registerForEvent(event),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: AppTheme.primaryBlue,
+                          foregroundColor: AppTheme.pureWhite,
                         ),
                         child: Text(isCompleted ? 'Completed' : (isFull ? 'Full' : 'Register')),
                       ),
@@ -409,7 +412,7 @@ class _EventListPageState extends State<EventListPage> {
                   SizedBox(height: 8.h),
                   Chip(
                     label: Text(event['category']),
-                    backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
+                    backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
                   ),
                   SizedBox(height: 20.h),
                   _buildDetailRow(Icons.calendar_today, 'Date',
@@ -437,8 +440,8 @@ class _EventListPageState extends State<EventListPage> {
                         _registerForEvent(event);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppTheme.primaryBlue,
+                        foregroundColor: AppTheme.pureWhite,
                         padding: EdgeInsets.all(16.w),
                       ),
                       child: const Text('Register for Event'),
@@ -455,10 +458,10 @@ class _EventListPageState extends State<EventListPage> {
 
   Widget _buildDetailRow(IconData icon, String label, String value) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12.h),
       child: Row(
         children: [
-          Icon(icon, size: 20.sp, color: AppTheme.primary),
+          Icon(icon, size: 20.sp, color: AppTheme.primaryBlue),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
@@ -497,7 +500,7 @@ class _EventListPageState extends State<EventListPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Successfully registered for ${event['title']}!'),
-                  backgroundColor: Colors.green,
+                  backgroundColor: AppTheme.successColor,
                 ),
               );
               setState(() {
@@ -505,8 +508,8 @@ class _EventListPageState extends State<EventListPage> {
               });
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
             ),
             child: const Text('Register'),
           ),

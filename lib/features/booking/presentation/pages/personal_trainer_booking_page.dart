@@ -24,7 +24,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
       'specialization': 'Strength Training',
       'rating': 4.8,
       'experience': '8 years',
-      'image': Icons.person,
+      'imagePath': 'assets/images/man-training-gym-side-view.jpg',
       'availability': 'High',
     },
     {
@@ -33,7 +33,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
       'specialization': 'HIIT & Cardio',
       'rating': 4.9,
       'experience': '6 years',
-      'image': Icons.person,
+      'imagePath': 'assets/images/woman-training-gym.jpg',
       'availability': 'Medium',
     },
     {
@@ -42,7 +42,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
       'specialization': 'Yoga & Flexibility',
       'rating': 4.7,
       'experience': '10 years',
-      'image': Icons.person,
+      'imagePath': 'assets/images/man-training-with-machine-medium-shot.jpg',
       'availability': 'Low',
     },
   ];
@@ -185,7 +185,7 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
           final trainer = _trainers[index];
           final isSelected = _selectedTrainer == trainer['id'];
           return Container(
-            margin: EdgeInsets.only(bottom: 16),
+            margin: EdgeInsets.only(bottom: 16.h),
             decoration: BoxDecoration(
               color: AppTheme.pureWhite,
               borderRadius: BorderRadius.circular(AppTheme.radiusLG),
@@ -210,13 +210,15 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
                       width: 60.w,
                       height: 60.h,
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        trainer['image'],
-                        size: 32.sp,
-                        color: AppTheme.primaryBlue,
+                        image: DecorationImage(
+                          image: AssetImage(trainer['imagePath']),
+                          fit: BoxFit.cover,
+                        ),
+                        border: Border.all(
+                          color: AppTheme.primaryBlue,
+                          width: 2.w,
+                        ),
                       ),
                     ),
                     SizedBox(width: 16.w),
@@ -347,8 +349,8 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
         Text('Select Time Slot', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w600)),
         SizedBox(height: 12.h),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: 12.w,
+          runSpacing: 12.h,
           children: _timeSlots.map((slot) {
             final isSelected = _selectedTimeSlot == slot;
             return InkWell(

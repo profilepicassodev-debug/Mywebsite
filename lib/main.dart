@@ -9,7 +9,7 @@ import 'core/routing/app_router.dart';
 import 'core/providers/app_providers.dart';
 import 'core/providers/auth_controller.dart';
 import 'core/providers/media_controller.dart';
-import 'features/splash/presentation/pages/splash_page.dart';
+import 'features/splash/presentation/pages/simple_video_splash.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,7 +51,7 @@ class TheXLGymApp extends StatelessWidget {
             themeMode: ThemeMode.light,
             initialRoute: '/',
             getPages: AppRouter.routes,
-            home: const SplashPage(),
+            home: const SimpleVideoSplash(),
             builder: (context, widget) {
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.0)),

@@ -383,7 +383,8 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Enquiry created successfully'),
+          content: Text('Enquiry created successfully', 
+            style: TextStyle(color: AppTheme.pureWhite, fontSize: 14.sp)),
           backgroundColor: AppTheme.successColor,
         ),
       );

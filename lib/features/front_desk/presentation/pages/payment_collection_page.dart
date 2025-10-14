@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/payment_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class PaymentCollectionPage extends StatefulWidget {
   const PaymentCollectionPage({super.key});
@@ -31,7 +32,13 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment Collection')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Payment Collection'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: <Widget>[
@@ -47,19 +54,28 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
               DropdownButtonFormField<PaymentMethod>(
                 value: _method,
                 decoration: const InputDecoration(labelText: 'Method'),
+                icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
                 items: PaymentMethod.values
                     .map((PaymentMethod m) => DropdownMenuItem<PaymentMethod>(value: m, child: Text(m.name.toUpperCase())))
                     .toList(),
                 onChanged: (PaymentMethod? v) => setState(() => _method = v ?? PaymentMethod.cash),
               ),
               SizedBox(height: 16.h),
-              ElevatedButton(onPressed: _submit, child: const Text('Record Payment')),
+              ElevatedButton(
+                onPressed: _submit,
+                style: ElevatedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: 14.h),
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: AppTheme.pureWhite,
+                ),
+                child: const Text('Record Payment'),
+              ),
             ]),
           ),
           SizedBox(height: 24.h),
-          const Divider(),
+          const Divider(height: 1),
           SizedBox(height: 12.h),
-          const Text('Recent Payments'),
+          Text('Recent Payments', style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700)),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -68,8 +84,9 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
             itemBuilder: (_, int i) {
               final PaymentRecord p = _provider.payments[i];
               return ListTile(
-                title: Text('${p.memberName} • ₹${p.amount.toStringAsFixed(2)}'),
-                subtitle: Text(p.method.name.toUpperCase()),
+                title: Text('${p.memberName} • ₹${p.amount.toStringAsFixed(2)}', style: AppTheme.bodyLarge),
+                subtitle: Text(p.method.name.toUpperCase(), style: AppTheme.bodySmall.copyWith(color: AppTheme.textSecondary)),
+                trailing: Icon(Icons.payments_rounded, color: AppTheme.primaryBlue, size: 18.sp),
               );
             },
           )

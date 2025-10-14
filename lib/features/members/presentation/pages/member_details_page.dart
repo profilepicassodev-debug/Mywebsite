@@ -19,7 +19,8 @@ class MemberDetailsPage extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),
       body: SafeArea(

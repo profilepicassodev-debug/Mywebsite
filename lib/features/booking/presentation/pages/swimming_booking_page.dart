@@ -226,7 +226,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
               final isAvailable = index % 3 != 2; // Mock availability
 
               return Container(
-                margin: EdgeInsets.only(bottom: 12),
+                margin: EdgeInsets.only(bottom: 12.h),
                 decoration: BoxDecoration(
                   color: AppTheme.pureWhite,
                   borderRadius: BorderRadius.circular(AppTheme.radiusLG),

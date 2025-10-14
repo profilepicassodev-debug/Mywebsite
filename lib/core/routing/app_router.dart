@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
 import '../models/user_role.dart';
-import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/splash/presentation/pages/simple_video_splash.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/role_selection_page.dart';
@@ -100,7 +100,7 @@ class AppRouter {
   // Check if user has permission to access a route
   static bool canAccessRoute(String routeName, UserRole role) {
     // Public routes accessible without authentication
-    final publicRoutes = ['/', '/login', '/register', '/role-selection'];
+    final publicRoutes = ['/', '/video-splash', '/login', '/register', '/role-selection'];
     if (publicRoutes.contains(routeName)) {
       return true;
     }
@@ -218,7 +218,13 @@ class AppRouter {
     // Splash
     GetPage(
       name: '/',
-      page: () => const SplashPage(),
+      page: () => const SimpleVideoSplash(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 500),
+    ),
+    GetPage(
+      name: '/video-splash',
+      page: () => const SimpleVideoSplash(),
       transition: Transition.fadeIn,
       transitionDuration: const Duration(milliseconds: 500),
     ),

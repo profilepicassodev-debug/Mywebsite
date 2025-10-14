@@ -65,9 +65,17 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                     margin: EdgeInsets.all(20.w),
                     padding: EdgeInsets.all(28.w),
                     decoration: BoxDecoration(
-                      gradient: AppTheme.primaryGradient,
                       borderRadius: BorderRadius.circular(AppTheme.radiusXL),
                       boxShadow: AppTheme.glowShadow,
+                      image: const DecorationImage(
+                        image: AssetImage('assets/images/full-body-image-sporty-brunette-female-doing-squats-with-barbell-gym-club.jpg'),
+                        fit: BoxFit.cover,
+                        colorFilter: ColorFilter.mode(
+                          Color(0xFF1F5BEC), // AppTheme.primaryBlue
+                          BlendMode.overlay,
+                        ),
+                      ),
+                      gradient: AppTheme.primaryGradient,
                     ),
                     child: Column(
                       children: [

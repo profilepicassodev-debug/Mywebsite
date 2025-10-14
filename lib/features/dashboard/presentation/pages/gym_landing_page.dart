@@ -60,8 +60,28 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                       Positioned.fill(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                          child: CustomPaint(
-                            painter: _GridPatternPainter(),
+                          child: Stack(
+                            children: [
+                              Image.asset(
+                                'assets/images/gym-workout-1100x733.jpg',
+                                fit: BoxFit.cover,
+                              ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      AppTheme.primaryBlue.withOpacity(0.85),
+                                      AppTheme.accentBlue.withOpacity(0.85),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              CustomPaint(
+                                painter: _GridPatternPainter(),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -192,34 +212,53 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                       Container(
                         height: 200.h,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [AppTheme.primaryBlue.withOpacity(0.1), AppTheme.accentBlue.withOpacity(0.1)],
-                          ),
                           borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-                          border: Border.all(color: AppTheme.primaryBlue.withOpacity(0.3), width: 2),
-                        ),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: EdgeInsets.all(20.w),
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.primaryGradient,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(Icons.play_arrow_rounded, color: AppTheme.pureWhite, size: 40.sp),
-                              ),
-                              SizedBox(height: 16.h),
-                              Text(
-                                'Watch Our Members Transform',
-                                style: AppTheme.titleMedium.copyWith(
-                                  color: AppTheme.primaryBlue,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                          image: const DecorationImage(
+                            image: AssetImage('assets/images/man-training-gym.jpg'),
+                            fit: BoxFit.cover,
                           ),
+                        ),
+                        child: Stack(
+                          children: [
+                            // Dark overlay
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusXL),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withOpacity(0.2),
+                                    Colors.black.withOpacity(0.6),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Content
+                            Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: EdgeInsets.all(20.w),
+                                    decoration: BoxDecoration(
+                                      gradient: AppTheme.primaryGradient,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(Icons.play_arrow_rounded, color: AppTheme.pureWhite, size: 40.sp),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  Text(
+                                    'Watch Our Members Transform',
+                                    style: AppTheme.titleMedium.copyWith(
+                                      color: AppTheme.pureWhite,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

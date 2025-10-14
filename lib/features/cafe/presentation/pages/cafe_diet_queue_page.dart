@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class CafeDietQueuePage extends StatelessWidget {
   const CafeDietQueuePage({super.key});
@@ -11,7 +12,13 @@ class CafeDietQueuePage extends StatelessWidget {
       <String, String>{'member': 'Dev Patel', 'meal': 'High Protein Snack'},
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Cafe Diet Queue')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Cafe Diet Queue'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: ListView.separated(
         padding: EdgeInsets.all(16.w),
         itemCount: queue.length,

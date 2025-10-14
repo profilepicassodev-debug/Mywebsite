@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/audit_trail_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 class AuditTrailPage extends StatefulWidget {
   const AuditTrailPage({super.key});
 
@@ -17,7 +18,13 @@ class _AuditTrailPageState extends State<AuditTrailPage> {
   Widget build(BuildContext context) {
     final List<AuditEvent> data = _provider.filter(entity: _entity, action: _action);
     return Scaffold(
-      appBar: AppBar(title: const Text('Audit Trail')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Audit Trail'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: Column(
         children: <Widget>[
           Padding(

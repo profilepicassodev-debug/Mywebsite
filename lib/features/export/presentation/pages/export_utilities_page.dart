@@ -40,6 +40,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Export Utilities'),
         actions: [
@@ -49,6 +50,9 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             tooltip: 'Export History',
           ),
         ],
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
       ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
@@ -300,7 +304,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
   Widget _buildQuickExportCard(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return Card(
-      margin: EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(bottom: 12.h),
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withValues(alpha: 0.1),

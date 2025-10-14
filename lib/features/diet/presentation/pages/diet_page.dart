@@ -27,7 +27,8 @@ class DietPage extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         elevation: 0,
         actions: [
           if (canEditDietPlans)
@@ -356,27 +357,28 @@ class DietPage extends StatelessWidget {
           'Create New Diet Plan',
           style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
         ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               decoration: InputDecoration(
                 labelText: 'Plan Name',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
               ),
             ),
             SizedBox(height: 16.h),
             TextField(
               decoration: InputDecoration(
                 labelText: 'Member Name',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
               ),
             ),
             SizedBox(height: 16.h),
             TextField(
               decoration: InputDecoration(
                 labelText: 'Duration (days)',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
               ),
               keyboardType: TextInputType.number,
             ),
@@ -394,10 +396,14 @@ class DietPage extends StatelessWidget {
                 'Success',
                 'Diet plan created successfully!',
                 snackPosition: SnackPosition.TOP,
-                backgroundColor: Colors.green,
-                colorText: Colors.white,
+                backgroundColor: AppTheme.successColor,
+                colorText: AppTheme.pureWhite,
               );
             },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryBlue,
+              foregroundColor: AppTheme.pureWhite,
+            ),
             child: Text('Create'),
           ),
         ],

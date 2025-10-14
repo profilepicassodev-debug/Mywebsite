@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/staff_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class _AddStaffDialog extends StatefulWidget {
   const _AddStaffDialog();
@@ -18,11 +19,25 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Add Staff'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          TextField(decoration: const InputDecoration(labelText: 'Name'), controller: _name),
-          TextField(decoration: const InputDecoration(labelText: 'Email'), controller: _email),
+          TextField(
+            decoration: InputDecoration(
+              labelText: 'Name',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            controller: _name
+          ),
+          SizedBox(height: 16.h),
+          TextField(
+            decoration: InputDecoration(
+              labelText: 'Email',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            controller: _email
+          ),
           DropdownButton<StaffRole>(
             value: _role,
             items: StaffRole.values
@@ -33,7 +48,10 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
         ],
       ),
       actions: <Widget>[
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         ElevatedButton(
           onPressed: () {
             final StaffMember m = StaffMember(
@@ -44,6 +62,10 @@ class _AddStaffDialogState extends State<_AddStaffDialog> {
             );
             Navigator.pop(context, m);
           },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primaryBlue,
+            foregroundColor: AppTheme.pureWhite,
+          ),
           child: const Text('Add'),
         ),
       ],
@@ -64,8 +86,16 @@ class _StaffManagementPageState extends State<StaffManagementPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Staff Management')),
+      backgroundColor: AppTheme.offWhite,
+      appBar: AppBar(
+        title: const Text('Staff Management'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         onPressed: () async {
           final StaffMember? created = await showDialog<StaffMember>(
             context: context,
