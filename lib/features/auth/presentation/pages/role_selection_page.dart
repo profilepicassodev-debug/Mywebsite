@@ -64,36 +64,72 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                               
                               SizedBox(height: 20.h),
                               
-                              // Title with Shimmer
-                              ShaderMask(
-                                shaderCallback: (bounds) {
-                                  return const LinearGradient(
-                                    colors: [
-                                      AppTheme.primaryBlue,
-                                      AppTheme.accentBlue,
-                                      AppTheme.primaryBlue,
-                                    ],
-                                  ).createShader(bounds);
-                                },
+                              // Title with Glow Effect
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 15.h),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15.r),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.blue.withOpacity(0.4),
+                                      blurRadius: 20,
+                                      spreadRadius: 5,
+                                    ),
+                                  ],
+                                ),
                                 child: Text(
                                   'Welcome to TheXL',
                                   style: TextStyle(
-                                    fontSize: 28.sp,
+                                    fontSize: 32.sp,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
-                                    letterSpacing: 1,
+                                    letterSpacing: 2,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.blue.withOpacity(0.8),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 0),
+                                      ),
+                                      Shadow(
+                                        color: Colors.white.withOpacity(0.5),
+                                        blurRadius: 30,
+                                        offset: const Offset(0, 0),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                               
                               SizedBox(height: 10.h),
                               
-                              // Subtitle
-                              Text(
-                                'Select your role to continue',
-                                style: AppTheme.bodyLarge.copyWith(
-                                  color: AppTheme.pureWhite.withValues(alpha: 0.7),
-                                  fontSize: 14.sp,
+                              // Subtitle with glow
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.white.withOpacity(0.3),
+                                      blurRadius: 15,
+                                      spreadRadius: 3,
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  'Select your role to continue',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w300,
+                                    color: Colors.white.withOpacity(0.9),
+                                    letterSpacing: 2,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.blue.withOpacity(0.6),
+                                        blurRadius: 15,
+                                        offset: const Offset(0, 0),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -223,24 +259,14 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Animated Icon
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    padding: EdgeInsets.all(10.w),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.pureWhite.withValues(alpha: 0.2)
-                          : AppTheme.primaryBlue.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      _getRoleIcon(role),
-                      size: 28.sp,
-                      color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
-                    ),
+                  // Icon without round background
+                  Icon(
+                    _getRoleIcon(role),
+                    size: 32.sp,
+                    color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                   ),
                   
-                  SizedBox(height: 10.h),
+                  SizedBox(height: 12.h),
                   
                   // Role Name
                   Text(
@@ -248,14 +274,15 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.titleMedium.copyWith(
-                      color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withValues(alpha: 0.9),
+                    style: TextStyle(
+                      color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withOpacity(0.9),
                       fontWeight: FontWeight.w700,
-                      fontSize: 15.sp,
+                      fontSize: 16.sp,
+                      letterSpacing: 0.5,
                     ),
                   ),
                   
-                  SizedBox(height: 5.h),
+                  SizedBox(height: 6.h),
                   
                   // Description
                   Text(
@@ -263,42 +290,48 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.bodySmall.copyWith(
-                      color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
-                      fontSize: 10.sp,
-                      height: 1.3.h,
+                    style: TextStyle(
+                      color: isSelected ? AppTheme.pureWhite.withOpacity(0.8) : AppTheme.pureWhite.withOpacity(0.6),
+                      fontSize: 11.sp,
+                      height: 1.3,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                   
                   // Selection Indicator
                   if (isSelected) ...[
-                    SizedBox(height: 8.h),
-                    BounceInAnimation(
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                        decoration: BoxDecoration(
-                          color: AppTheme.pureWhite,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 14.sp,
+                    SizedBox(height: 10.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: AppTheme.pureWhite,
+                        borderRadius: BorderRadius.circular(20.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.withOpacity(0.3),
+                            blurRadius: 10,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 14.sp,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'Selected',
+                            style: TextStyle(
                               color: AppTheme.primaryBlue,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 10.sp,
                             ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              'Selected',
-                              style: AppTheme.labelSmall.copyWith(
-                                color: AppTheme.primaryBlue,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10.sp,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

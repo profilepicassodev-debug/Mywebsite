@@ -78,8 +78,8 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 pinned: true,
                 backgroundColor: AppTheme.primaryBlue,
                 flexibleSpace: FlexibleSpaceBar(
-                  title: Text(
-                    'Settings',
+        title: Text(
+          'Settings',
                     style: AppTheme.titleLarge.copyWith(
                       color: AppTheme.pureWhite,
                       fontWeight: FontWeight.w900,
@@ -92,7 +92,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     child: Align(
                       alignment: Alignment.bottomLeft,
                       child: Padding(
-                        padding: EdgeInsets.all(20.w),
+          padding: EdgeInsets.all(20.w),
                         child: Text(
                           'Customize your experience',
                           style: AppTheme.bodySmall.copyWith(
@@ -135,20 +135,20 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         'Email',
                         user?.email ?? 'john@example.com',
                         Icons.email_rounded,
-                        () {},
-                      ),
+                () {},
+              ),
                       _buildAccountInfoTile(
                         'Phone',
                         user?.phone ?? '+91 98765 43210',
                         Icons.phone_rounded,
-                        () {},
-                      ),
+                () {},
+              ),
                       _buildAccountInfoTile(
                         'Membership',
                         user?.membershipType ?? 'Premium',
                         Icons.card_membership_rounded,
-                        () {},
-                      ),
+                () {},
+              ),
                     ],
                   ),
                 ),
@@ -161,7 +161,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
-                    'Notifications',
+                'Notifications',
                     [
                       _buildSwitchTile(
                         'Enable Notifications',
@@ -326,7 +326,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
 
   Widget _buildAccountInfoTile(String title, String value, IconData icon, VoidCallback onTap) {
     return InkWell(
-      onTap: onTap,
+          onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(20.w),
         child: Row(
@@ -486,20 +486,20 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
           boxShadow: AppTheme.cardShadow,
           border: Border.all(color: color.withOpacity(0.3), width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Container(
+            ),
+            child: Row(
+              children: [
+                Container(
               width: 48.w,
               height: 48.h,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-              ),
-              child: Icon(icon, color: color, size: 24.sp),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
+                  ),
+                  child: Icon(icon, color: color, size: 24.sp),
+                ),
+                SizedBox(width: 16.w),
+                Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -543,9 +543,9 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               );
             },
             child: const Text('Clear'),
-          ),
-        ],
-      ),
+                ),
+              ],
+            ),
     );
   }
 

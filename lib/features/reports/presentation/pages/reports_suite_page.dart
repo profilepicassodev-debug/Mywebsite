@@ -54,6 +54,12 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
+          indicatorColor: AppTheme.pureWhite,
+          indicatorWeight: 3.h,
+          labelColor: AppTheme.pureWhite,
+          unselectedLabelColor: AppTheme.pureWhite.withOpacity(0.7),
+          labelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+          unselectedLabelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
           tabs: const [
             Tab(icon: Icon(Icons.card_membership), text: 'Membership'),
             Tab(icon: Icon(Icons.account_balance_wallet), text: 'Accounts'),
@@ -83,10 +89,18 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
 
   Widget _buildFilterBar() {
     return Container(
-      padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: AppTheme.cardBackground,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+        color: AppTheme.pureWhite,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -95,41 +109,52 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
               Expanded(
                 child: InkWell(
                   onTap: _pickDateRange,
+                  borderRadius: BorderRadius.circular(12.r),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(color: AppTheme.lightGray),
+                      borderRadius: BorderRadius.circular(12.r),
+                      color: AppTheme.offWhite,
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.calendar_today, size: 18.sp),
-                        SizedBox(width: 8.w),
+                        Icon(Icons.calendar_today, size: 20.sp, color: AppTheme.primaryBlue),
+                        SizedBox(width: 12.w),
                         Text(
                           _dateRange != null
                               ? '${DateFormat('MMM d').format(_dateRange!.start)} - ${DateFormat('MMM d, y').format(_dateRange!.end)}'
                               : 'Select Date Range',
-                          style: TextStyle(fontSize: 14.sp),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: AppTheme.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               ElevatedButton.icon(
                 onPressed: _applyFilters,
                 icon: Icon(Icons.filter_list, size: 18.sp),
-                label: const Text('Apply'),
+                label: Text('Apply', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: AppTheme.pureWhite,
+                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  elevation: 2,
                 ),
               ),
             ],
           ),
           if (_tabController.index == 0 || _tabController.index == 3) ...[
-            SizedBox(height: 12.h),
+            SizedBox(height: 16.h),
             Row(
               children: [
                 Expanded(
@@ -137,26 +162,60 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     value: _selectedStatus,
                     decoration: InputDecoration(
                       labelText: 'Status',
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.r)),
+                      labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14.sp),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.lightGray),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.lightGray),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.primaryBlue, width: 2),
+                      ),
+                      filled: true,
+                      fillColor: AppTheme.offWhite,
                     ),
                     items: ['All', 'Active', 'Inactive', 'Frozen', 'Expired']
-                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .map((s) => DropdownMenuItem(
+                              value: s, 
+                              child: Text(s, style: TextStyle(fontSize: 14.sp, color: AppTheme.textPrimary)),
+                            ))
                         .toList(),
                     onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),
                 ),
-                SizedBox(width: 12.w),
+                SizedBox(width: 16.w),
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     value: _selectedPlan,
                     decoration: InputDecoration(
                       labelText: 'Plan',
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.r)),
+                      labelStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 14.sp),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.lightGray),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.lightGray),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                        borderSide: BorderSide(color: AppTheme.primaryBlue, width: 2),
+                      ),
+                      filled: true,
+                      fillColor: AppTheme.offWhite,
                     ),
                     items: ['All', 'Monthly', 'Quarterly', 'Yearly', 'PT']
-                        .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                        .map((p) => DropdownMenuItem(
+                              value: p, 
+                              child: Text(p, style: TextStyle(fontSize: 14.sp, color: AppTheme.textPrimary)),
+                            ))
                         .toList(),
                     onChanged: (val) => setState(() => _selectedPlan = val!),
                   ),
@@ -184,17 +243,41 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           {'title': 'Frozen', 'value': '18', 'icon': Icons.pause_circle, 'color': Colors.orange},
           {'title': 'Expired', 'value': '20', 'icon': Icons.cancel, 'color': Colors.red},
         ]),
-        const Divider(),
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 16.w),
+          height: 1.h,
+          color: AppTheme.lightGray,
+        ),
         Padding(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(20.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Member Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(
+                'Member Details', 
+                style: TextStyle(
+                  fontSize: 18.sp, 
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
               TextButton.icon(
                 onPressed: () => _exportData('membership'),
-                icon: Icon(Icons.file_download, size: 18.sp),
-                label: const Text('Export CSV'),
+                icon: Icon(Icons.file_download, size: 18.sp, color: AppTheme.primaryBlue),
+                label: Text(
+                  'Export CSV',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
               ),
             ],
           ),
@@ -205,20 +288,69 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
-              return Card(
-                margin: EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-                    child: Text(item['name']![0], style: const TextStyle(color: AppTheme.primary)),
+              return Container(
+                margin: EdgeInsets.only(bottom: 12.h),
+                child: Card(
+                  elevation: 1,
+                  shadowColor: Colors.black.withOpacity(0.05),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  title: Text(item['name']!),
-                  subtitle: Text('${item['plan']} • Joined ${item['joined']}'),
-                  trailing: Chip(
-                    label: Text(item['status']!, style: TextStyle(fontSize: 12.sp)),
-                    backgroundColor: item['status'] == 'Active'
-                        ? Colors.green.withValues(alpha: 0.1)
-                        : Colors.orange.withValues(alpha: 0.1),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                    leading: CircleAvatar(
+                      radius: 24.r,
+                      backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
+                      child: Text(
+                        item['name']![0], 
+                        style: TextStyle(
+                          color: AppTheme.primaryBlue,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      item['name']!,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text(
+                        '${item['plan']} • Joined ${item['joined']}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    trailing: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: item['status'] == 'Active'
+                            ? Colors.green.withOpacity(0.1)
+                            : Colors.orange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(
+                          color: item['status'] == 'Active'
+                              ? Colors.green.withOpacity(0.3)
+                              : Colors.orange.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        item['status']!,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: item['status'] == 'Active' ? Colors.green : Colors.orange,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -244,17 +376,41 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           {'title': 'Refunded', 'value': '₹8K', 'icon': Icons.money_off, 'color': Colors.red},
           {'title': 'Transactions', 'value': '142', 'icon': Icons.receipt, 'color': Colors.blue},
         ]),
-        const Divider(),
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 16.w),
+          height: 1.h,
+          color: AppTheme.lightGray,
+        ),
         Padding(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(20.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Transaction Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(
+                'Transaction Details', 
+                style: TextStyle(
+                  fontSize: 18.sp, 
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
               TextButton.icon(
                 onPressed: () => _exportData('accounts'),
-                icon: Icon(Icons.file_download, size: 18.sp),
-                label: const Text('Export CSV'),
+                icon: Icon(Icons.file_download, size: 18.sp, color: AppTheme.primaryBlue),
+                label: Text(
+                  'Export CSV',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
               ),
             ],
           ),
@@ -265,18 +421,56 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
-              return Card(
-                margin: EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: Icon(
-                    item['status'] == 'Paid' ? Icons.check_circle : Icons.pending,
-                    color: item['status'] == 'Paid' ? Colors.green : Colors.orange,
+              return Container(
+                margin: EdgeInsets.only(bottom: 12.h),
+                child: Card(
+                  elevation: 1,
+                  shadowColor: Colors.black.withOpacity(0.05),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  title: Text(item['member']!),
-                  subtitle: Text('${item['type']} • ${item['mode']} • ${item['date']}'),
-                  trailing: Text(
-                    item['amount']!,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.sp),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                    leading: Container(
+                      padding: EdgeInsets.all(8.w),
+                      decoration: BoxDecoration(
+                        color: item['status'] == 'Paid' 
+                            ? Colors.green.withOpacity(0.1)
+                            : Colors.orange.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        item['status'] == 'Paid' ? Icons.check_circle : Icons.pending,
+                        color: item['status'] == 'Paid' ? Colors.green : Colors.orange,
+                        size: 20.sp,
+                      ),
+                    ),
+                    title: Text(
+                      item['member']!,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text(
+                        '${item['type']} • ${item['mode']} • ${item['date']}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    trailing: Text(
+                      item['amount']!,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700, 
+                        fontSize: 16.sp,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -302,17 +496,41 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           {'title': 'Follow-up', 'value': '28', 'icon': Icons.phone, 'color': Colors.orange},
           {'title': 'Lost', 'value': '15', 'icon': Icons.cancel, 'color': Colors.red},
         ]),
-        const Divider(),
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 16.w),
+          height: 1.h,
+          color: AppTheme.lightGray,
+        ),
         Padding(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(20.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Enquiry Details', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(
+                'Enquiry Details', 
+                style: TextStyle(
+                  fontSize: 18.sp, 
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
               TextButton.icon(
                 onPressed: () => _exportData('enquiry'),
-                icon: Icon(Icons.file_download, size: 18.sp),
-                label: const Text('Export CSV'),
+                icon: Icon(Icons.file_download, size: 18.sp, color: AppTheme.primaryBlue),
+                label: Text(
+                  'Export CSV',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
               ),
             ],
           ),
@@ -328,21 +546,62 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
               if (item['status'] == 'Follow-up') statusColor = Colors.orange;
               if (item['status'] == 'Lost') statusColor = Colors.red;
 
-              return Card(
-                margin: EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: statusColor.withValues(alpha: 0.2),
-                    child: Icon(
-                      item['status'] == 'Converted' ? Icons.check : Icons.person_outline,
-                      color: statusColor,
-                    ),
+              return Container(
+                margin: EdgeInsets.only(bottom: 12.h),
+                child: Card(
+                  elevation: 1,
+                  shadowColor: Colors.black.withOpacity(0.05),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
-                  title: Text(item['name']!),
-                  subtitle: Text('${item['interest']} • ${item['source']} • ${item['date']}'),
-                  trailing: Chip(
-                    label: Text(item['status']!, style: TextStyle(fontSize: 12.sp)),
-                    backgroundColor: statusColor.withValues(alpha: 0.2),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                    leading: CircleAvatar(
+                      radius: 24.r,
+                      backgroundColor: statusColor.withOpacity(0.1),
+                      child: Icon(
+                        item['status'] == 'Converted' ? Icons.check : Icons.person_outline,
+                        color: statusColor,
+                        size: 20.sp,
+                      ),
+                    ),
+                    title: Text(
+                      item['name']!,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text(
+                        '${item['interest']} • ${item['source']} • ${item['date']}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    trailing: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(
+                          color: statusColor.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        item['status']!,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -368,17 +627,41 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           {'title': 'Peak Hour', 'value': '7-9 AM', 'icon': Icons.access_time, 'color': Colors.orange},
           {'title': 'Absentees', 'value': '24', 'icon': Icons.person_off, 'color': Colors.red},
         ]),
-        const Divider(),
+        Container(
+          margin: EdgeInsets.symmetric(horizontal: 16.w),
+          height: 1.h,
+          color: AppTheme.lightGray,
+        ),
         Padding(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.all(20.w),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Attendance Log', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(
+                'Attendance Log', 
+                style: TextStyle(
+                  fontSize: 18.sp, 
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
               TextButton.icon(
                 onPressed: () => _exportData('attendance'),
-                icon: Icon(Icons.file_download, size: 18.sp),
-                label: const Text('Export CSV'),
+                icon: Icon(Icons.file_download, size: 18.sp, color: AppTheme.primaryBlue),
+                label: Text(
+                  'Export CSV',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
               ),
             ],
           ),
@@ -389,13 +672,55 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
             itemCount: mockData.length,
             itemBuilder: (context, index) {
               final item = mockData[index];
-              return Card(
-                margin: EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: const Icon(Icons.login, color: AppTheme.primary),
-                  title: Text(item['member']!),
-                  subtitle: Text('${item['checkIn']} - ${item['checkOut']} • ${item['duration']}'),
-                  trailing: Text(item['date']!, style: TextStyle(fontSize: 12.sp, color: Colors.grey)),
+              return Container(
+                margin: EdgeInsets.only(bottom: 12.h),
+                child: Card(
+                  elevation: 1,
+                  shadowColor: Colors.black.withOpacity(0.05),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+                    leading: Container(
+                      padding: EdgeInsets.all(8.w),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryBlue.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.login, 
+                        color: AppTheme.primaryBlue,
+                        size: 20.sp,
+                      ),
+                    ),
+                    title: Text(
+                      item['member']!,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    subtitle: Padding(
+                      padding: EdgeInsets.only(top: 4.h),
+                      child: Text(
+                        '${item['checkIn']} - ${item['checkOut']} • ${item['duration']}',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                    trailing: Text(
+                      item['date']!,
+                      style: TextStyle(
+                        fontSize: 12.sp, 
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
                 ),
               );
             },
@@ -407,38 +732,72 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
 
   Widget _buildSummaryCards(List<Map<String, dynamic>> cards) {
     return Container(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
       child: Row(
         children: cards
-            .map((card) => Expanded(
+            .asMap()
+            .entries
+            .map((entry) {
+              final index = entry.key;
+              final card = entry.value;
+              return Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(
+                    left: index == 0 ? 0 : 8.w,
+                    right: index == cards.length - 1 ? 0 : 8.w,
+                  ),
                   child: Card(
-                    color: (card['color'] as Color).withValues(alpha: 0.08),
-                    elevation: 0,
+                    color: (card['color'] as Color).withOpacity(0.08),
+                    elevation: 2,
+                    shadowColor: (card['color'] as Color).withOpacity(0.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                     child: Padding(
-                      padding: EdgeInsets.all(12.w),
+                      padding: EdgeInsets.all(16.w),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(card['icon'] as IconData, color: card['color'] as Color, size: 26.sp),
-                          SizedBox(height: 8.h),
+                          Container(
+                            padding: EdgeInsets.all(8.w),
+                            decoration: BoxDecoration(
+                              color: (card['color'] as Color).withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              card['icon'] as IconData, 
+                              color: card['color'] as Color, 
+                              size: 24.sp,
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
                           Text(
                             card['value'] as String,
                             style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w800,
                               color: card['color'] as Color,
                             ),
                           ),
-                          SizedBox(height: 4.h),
+                          SizedBox(height: 6.h),
                           Text(
                             card['title'] as String,
-                            style: TextStyle(fontSize: 11.sp, color: AppTheme.textSecondary),
+                            style: TextStyle(
+                              fontSize: 12.sp, 
+                              color: AppTheme.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
                             textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
                   ),
-                ))
+                ),
+              );
+            })
             .toList(),
       ),
     );

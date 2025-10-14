@@ -13,8 +13,12 @@ class SimpleVideoSplash extends StatefulWidget {
   State<SimpleVideoSplash> createState() => _SimpleVideoSplashState();
 }
 
-class _SimpleVideoSplashState extends State<SimpleVideoSplash> {
+class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProviderStateMixin {
   late VideoPlayerController _videoController;
+  late AnimationController _textAnimationController;
+  late AnimationController _glowController;
+  late Animation<double> _textScaleAnimation;
+  late Animation<double> _glowAnimation;
   bool _isVideoInitialized = false;
 
   // Fixed video path - using a single reliable video
@@ -24,6 +28,37 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+    
+    // Initialize animation controllers
+    _textAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 2000),
+      vsync: this,
+    );
+    
+    _glowController = AnimationController(
+      duration: const Duration(milliseconds: 3000),
+      vsync: this,
+    )..repeat(reverse: true);
+    
+    // Initialize animations
+    _textScaleAnimation = Tween<double>(
+      begin: 0.5,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _textAnimationController,
+      curve: Curves.elasticOut,
+    ));
+    
+    _glowAnimation = Tween<double>(
+      begin: 0.3,
+      end: 0.8,
+    ).animate(CurvedAnimation(
+      parent: _glowController,
+      curve: Curves.easeInOut,
+    ));
+    
+    // Start text animation
+    _textAnimationController.forward();
     
     // Initialize video controller
     _videoController = VideoPlayerController.asset(_videoAsset);
@@ -39,7 +74,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> {
     });
     
     // Navigate after delay
-    Timer(const Duration(seconds: 4), _navigateToLogin);
+    Timer(const Duration(seconds: 6), _navigateToLogin);
   }
 
   void _navigateToLogin() {
@@ -50,6 +85,8 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> {
   @override
   void dispose() {
     _videoController.dispose();
+    _textAnimationController.dispose();
+    _glowController.dispose();
     super.dispose();
   }
 
@@ -97,78 +134,155 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo container with glow effect
-                Container(
-                  width: 180.w,
-                  height: 180.h,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.blue.withOpacity(0.5),
-                        blurRadius: 30,
-                        spreadRadius: 5,
+                // Animated App name with glow effect
+                AnimatedBuilder(
+                  animation: Listenable.merge([_textScaleAnimation, _glowAnimation]),
+                  builder: (context, child) {
+                    return Transform.scale(
+                      scale: _textScaleAnimation.value,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 20.h),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.blue.withOpacity((0.8 * _glowAnimation.value).clamp(0.0, 1.0)),
+                              blurRadius: 30 * _glowAnimation.value,
+                              spreadRadius: 10 * _glowAnimation.value,
+                            ),
+                            BoxShadow(
+                              color: Colors.white.withOpacity((0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
+                              blurRadius: 50 * _glowAnimation.value,
+                              spreadRadius: 20 * _glowAnimation.value,
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          'TheXL Gym',
+                          style: TextStyle(
+                            fontSize: 56.sp,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: 3,
+                            shadows: [
+                              Shadow(
+                                color: Colors.blue.withOpacity(0.8),
+                                blurRadius: 20,
+                                offset: const Offset(0, 0),
+                              ),
+                              Shadow(
+                                color: Colors.white.withOpacity(0.5),
+                                blurRadius: 30,
+                                offset: const Offset(0, 0),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.fitness_center,
-                      size: 80.sp,
-                      color: Colors.blue,
-                    ),
-                  ),
+                    );
+                  },
                 ),
                 
-                SizedBox(height: 40.h),
+                SizedBox(height: 30.h),
                 
-                // App name
-                Text(
-                  'TheXL Gym',
-                  style: TextStyle(
-                    fontSize: 48.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: 2,
-                  ),
+                // Animated Tagline with glow
+                AnimatedBuilder(
+                  animation: _glowAnimation,
+                  builder: (context, child) {
+                    return Container(
+                      padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 15.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.withOpacity((0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            blurRadius: 20 * _glowAnimation.value,
+                            spreadRadius: 5 * _glowAnimation.value,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'Fitness is Life',
+                        style: TextStyle(
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.w300,
+                          color: Colors.white.withOpacity(0.9),
+                          letterSpacing: 5,
+                          shadows: [
+                            Shadow(
+                              color: Colors.blue.withOpacity(0.6),
+                              blurRadius: 15,
+                              offset: const Offset(0, 0),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 
-                SizedBox(height: 16.h),
+                SizedBox(height: 100.h),
                 
-                // Tagline
-                Text(
-                  'Fitness is Life',
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w300,
-                    color: Colors.white.withOpacity(0.8),
-                    letterSpacing: 4,
-                  ),
+                // Enhanced Loading indicator with glow
+                AnimatedBuilder(
+                  animation: _glowAnimation,
+                  builder: (context, child) {
+                    return Container(
+                      width: 60.w,
+                      height: 60.h,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.white.withOpacity((0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            blurRadius: 20 * _glowAnimation.value,
+                            spreadRadius: 5 * _glowAnimation.value,
+                          ),
+                        ],
+                      ),
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        strokeWidth: 4.w,
+                      ),
+                    );
+                  },
                 ),
                 
-                SizedBox(height: 80.h),
+                SizedBox(height: 30.h),
                 
-                // Loading indicator
-                SizedBox(
-                  width: 50.w,
-                  height: 50.h,
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    strokeWidth: 3.w,
-                  ),
-                ),
-                
-                SizedBox(height: 20.h),
-                
-                // Loading text
-                Text(
-                  'Loading your fitness journey...',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    color: Colors.white.withOpacity(0.8),
-                    letterSpacing: 0.5,
-                  ),
+                // Enhanced Loading text with glow
+                AnimatedBuilder(
+                  animation: _glowAnimation,
+                  builder: (context, child) {
+                    return Container(
+                      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.white.withOpacity((0.3 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            blurRadius: 15 * _glowAnimation.value,
+                            spreadRadius: 3 * _glowAnimation.value,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'Loading your fitness journey...',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          color: Colors.white.withOpacity(0.8),
+                          letterSpacing: 1,
+                          shadows: [
+                            Shadow(
+                              color: Colors.blue.withOpacity(0.5),
+                              blurRadius: 10,
+                              offset: const Offset(0, 0),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
