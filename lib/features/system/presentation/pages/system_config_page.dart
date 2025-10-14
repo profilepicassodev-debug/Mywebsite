@@ -83,10 +83,10 @@ class _SystemConfigPageState extends State<SystemConfigPage> {
             DropdownButton<int>(
               value: _days,
               items: const <DropdownMenuItem<int>>[
-                DropdownMenuItem(value: 2, child: Text('2')),
-                DropdownMenuItem(value: 3, child: Text('3')),
-                DropdownMenuItem(value: 4, child: Text('4')),
-                DropdownMenuItem(value: 5, child: Text('5')),
+                DropdownMenuItem<int>(value: 2, child: Text('2')),
+                DropdownMenuItem<int>(value: 3, child: Text('3')),
+                DropdownMenuItem<int>(value: 4, child: Text('4')),
+                DropdownMenuItem<int>(value: 5, child: Text('5')),
               ],
               onChanged: (int? v) => setState(() => _days = v ?? 3),
             ),

@@ -39,7 +39,10 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
       appBar: AppBar(
         title: const Text('Payments Console'),
         actions: <Widget>[
-          IconButton(onPressed: () => _exportCsv(context), icon: const Icon(Icons.download)),
+          IconButton(
+            onPressed: () => _exportCsv(context), 
+            icon: const Icon(Icons.download, color: AppTheme.pureWhite)
+          ),
         ],
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,

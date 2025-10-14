@@ -190,7 +190,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
                 underline: const SizedBox(),
                 icon: const Icon(Icons.arrow_drop_down, color: AppTheme.accentColor),
                 items: _therapists.map((therapist) {
-                  return DropdownMenuItem(
+                  return DropdownMenuItem<String>(
                     value: therapist['id'],
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

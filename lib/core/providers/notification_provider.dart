@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/notification_model.dart';
 
 class NotificationProvider extends ChangeNotifier {

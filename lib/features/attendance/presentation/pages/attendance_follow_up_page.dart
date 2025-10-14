@@ -393,7 +393,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    '${daysSinceLastAttendance} DAYS',
+                    '$daysSinceLastAttendance DAYS',
                     style: GoogleFonts.poppins(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,

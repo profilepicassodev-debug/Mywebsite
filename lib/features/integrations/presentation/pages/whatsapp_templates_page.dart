@@ -227,7 +227,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
             DropdownButtonFormField<String>(
               decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
               items: ['Onboarding', 'Billing', 'Membership', 'Nutrition', 'Training', 'Sales']
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .map((c) => DropdownMenuItem<String>(value: c, child: Text(c)))
                   .toList(),
               onChanged: (val) {},
             ),

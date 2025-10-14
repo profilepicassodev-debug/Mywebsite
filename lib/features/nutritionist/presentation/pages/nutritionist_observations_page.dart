@@ -356,19 +356,19 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           children: [
             ListTile(
               title: const Text('All'),
-              leading: Radio(value: 'all', groupValue: 'all', onChanged: (v) {}),
+              leading: Radio(value: 'all', onChanged: (v) {}),
             ),
             ListTile(
               title: const Text('Progress'),
-              leading: Radio(value: 'progress', groupValue: 'all', onChanged: (v) {}),
+              leading: Radio(value: 'progress', onChanged: (v) {}),
             ),
             ListTile(
               title: const Text('Concerns'),
-              leading: Radio(value: 'concern', groupValue: 'all', onChanged: (v) {}),
+              leading: Radio(value: 'concern', onChanged: (v) {}),
             ),
             ListTile(
               title: const Text('Adjustments'),
-              leading: Radio(value: 'adjustment', groupValue: 'all', onChanged: (v) {}),
+              leading: Radio(value: 'adjustment', onChanged: (v) {}),
             ),
           ],
         ),

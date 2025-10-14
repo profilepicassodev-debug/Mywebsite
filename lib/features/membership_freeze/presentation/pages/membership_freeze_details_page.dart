@@ -61,7 +61,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     value: 'approve',
                   child: Row(
                     children: [
-                      Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
+                      Icon(FontAwesomeIcons.circleCheck, size: 16.sp),
                       SizedBox(width: 8.w),
                       Text('Approve'),
                     ],
@@ -71,7 +71,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     value: 'reject',
                   child: Row(
                     children: [
-                      Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
+                      Icon(FontAwesomeIcons.circleXmark, size: 16.sp),
                       SizedBox(width: 8.w),
                       Text('Reject'),
                     ],
@@ -295,7 +295,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                 if (freezeRequest.approvedBy != null)
                   _buildInfoRow(FontAwesomeIcons.userTie, 'Approved By', freezeRequest.approvedBy!),
                 if (freezeRequest.approvedAt != null)
-                  _buildInfoRow(FontAwesomeIcons.checkCircle, 'Approved Date', _formatDate(freezeRequest.approvedAt!)),
+                  _buildInfoRow(FontAwesomeIcons.circleCheck, 'Approved Date', _formatDate(freezeRequest.approvedAt!)),
                 if (freezeRequest.comments != null && freezeRequest.comments!.isNotEmpty)
                   _buildInfoRow(FontAwesomeIcons.comment, 'Comments', freezeRequest.comments!),
               ]),
@@ -309,7 +309,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _approveRequest(),
-                        icon: Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
+                        icon: Icon(FontAwesomeIcons.circleCheck, size: 16.sp),
                         label: Text('Approve'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.successColor,
@@ -323,7 +323,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _rejectRequest(),
-                        icon: Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
+                        icon: Icon(FontAwesomeIcons.circleXmark, size: 16.sp),
                         label: Text('Reject'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.errorColor,
@@ -445,7 +445,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
       case 'expired':
         return FontAwesomeIcons.stop;
       case 'rejected':
-        return FontAwesomeIcons.timesCircle;
+        return FontAwesomeIcons.circleXmark;
       default:
         return FontAwesomeIcons.pause;
     }

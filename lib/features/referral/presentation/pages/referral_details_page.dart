@@ -65,7 +65,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                   value: 'mark_successful',
                   child: Row(
                     children: [
-                      Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
+                      Icon(FontAwesomeIcons.circleCheck, size: 16.sp),
                       SizedBox(width: 8.w),
                       Text('Mark as Successful'),
                     ],
@@ -75,7 +75,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                   value: 'mark_failed',
                   child: Row(
                     children: [
-                      Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
+                      Icon(FontAwesomeIcons.circleXmark, size: 16.sp),
                       SizedBox(width: 8.w),
                       Text('Mark as Failed'),
                     ],
@@ -238,7 +238,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
 
                 _buildInfoCard([
                   _buildInfoRow(FontAwesomeIcons.gift, 'Reward Type', referral.rewardType!),
-                  _buildInfoRow(FontAwesomeIcons.infoCircle, 'Reward Details', referral.rewardDetails ?? 'N/A'),
+                  _buildInfoRow(FontAwesomeIcons.circleInfo, 'Reward Details', referral.rewardDetails ?? 'N/A'),
                   if (referral.rewardDate != null)
                     _buildInfoRow(FontAwesomeIcons.calendarCheck, 'Reward Date', _formatDate(referral.rewardDate!)),
                   if (referral.assignedBy != null)
@@ -292,7 +292,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _markAsSuccessful(),
-                        icon: Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
+                        icon: Icon(FontAwesomeIcons.circleCheck, size: 16.sp),
                         label: Text('Mark as Successful'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.successColor,
@@ -306,7 +306,7 @@ class _ReferralDetailsPageState extends State<ReferralDetailsPage> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _markAsFailed(),
-                        icon: Icon(FontAwesomeIcons.timesCircle, size: 16.sp),
+                        icon: Icon(FontAwesomeIcons.circleXmark, size: 16.sp),
                         label: Text('Mark as Failed'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.errorColor,

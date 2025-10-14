@@ -86,7 +86,7 @@ class _AnimatedToggleState extends State<AnimatedToggle>
               boxShadow: [
                 BoxShadow(
                   color: (_colorAnimation.value ?? AppTheme.lightGray)
-                      .withOpacity(0.3),
+                      .withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -110,7 +110,7 @@ class _AnimatedToggleState extends State<AnimatedToggle>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
+                            color: Colors.black.withValues(alpha: 0.2),
                             blurRadius: 4,
                             offset: const Offset(0, 2),
                           ),
@@ -154,7 +154,7 @@ class AnimatedSegmentedControl extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: inactiveColor ?? AppTheme.lightGray.withOpacity(0.3),
+        color: inactiveColor ?? AppTheme.lightGray.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(AppTheme.radiusMD),
       ),
       child: Row(
@@ -176,7 +176,7 @@ class AnimatedSegmentedControl extends StatelessWidget {
                       ? [
                           BoxShadow(
                             color: (activeColor ?? AppTheme.primaryBlue)
-                                .withOpacity(0.3),
+                                .withValues(alpha: 0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -311,7 +311,7 @@ class _RadialProgressPainter extends CustomPainter {
 
     // Background circle
     final backgroundPaint = Paint()
-      ..color = backgroundColor.withOpacity(0.3)
+      ..color = backgroundColor.withValues(alpha: 0.3)
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -321,7 +321,7 @@ class _RadialProgressPainter extends CustomPainter {
     // Progress arc
     final progressPaint = Paint()
       ..shader = LinearGradient(
-        colors: [color, color.withOpacity(0.6)],
+        colors: [color, color.withValues(alpha: 0.6)],
       ).createShader(Rect.fromCircle(center: center, radius: radius))
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke

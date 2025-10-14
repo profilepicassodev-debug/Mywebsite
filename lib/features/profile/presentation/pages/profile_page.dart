@@ -91,7 +91,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                                 border: Border.all(color: AppTheme.pureWhite, width: 4),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppTheme.pureBlack.withOpacity(0.1),
+                                    color: AppTheme.pureBlack.withValues(alpha: 0.1),
                                     blurRadius: 20,
                                     offset: const Offset(0, 8),
                                   ),
@@ -113,7 +113,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                                 padding: EdgeInsets.all(8.w),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
-                                    colors: [AppTheme.success, AppTheme.success.withOpacity(0.8)],
+                                    colors: [AppTheme.success, AppTheme.success.withValues(alpha: 0.8)],
                                   ),
                                   shape: BoxShape.circle,
                                   border: Border.all(color: AppTheme.pureWhite, width: 3),
@@ -141,7 +141,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                           decoration: BoxDecoration(
-                            color: AppTheme.pureWhite.withOpacity(0.2),
+                            color: AppTheme.pureWhite.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(AppTheme.radiusFull),
                           ),
                           child: Text(
@@ -389,7 +389,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
               width: 48.w,
               height: 48.h,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
               child: Icon(icon, color: color, size: 22.sp),
@@ -422,7 +422,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
             Container(
               padding: EdgeInsets.all(10.w),
               decoration: BoxDecoration(
-                color: AppTheme.error.withOpacity(0.1),
+                color: AppTheme.error.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
               child: Icon(Icons.warning_rounded, color: AppTheme.error, size: 28.sp),

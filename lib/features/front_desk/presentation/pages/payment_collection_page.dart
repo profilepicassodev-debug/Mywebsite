@@ -52,7 +52,7 @@ class _PaymentCollectionPageState extends State<PaymentCollectionPage> {
               TextFormField(controller: _amount, decoration: const InputDecoration(labelText: 'Amount'), keyboardType: TextInputType.number, validator: (String? v) => (v == null || double.tryParse(v) == null) ? 'Enter amount' : null),
               SizedBox(height: 12.h),
               DropdownButtonFormField<PaymentMethod>(
-                value: _method,
+                initialValue: _method,
                 decoration: const InputDecoration(labelText: 'Method'),
                 icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
                 items: PaymentMethod.values

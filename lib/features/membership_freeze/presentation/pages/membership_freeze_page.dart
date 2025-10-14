@@ -399,7 +399,7 @@ class _MembershipFreezePageState extends State<MembershipFreezePage> {
       case 'expired':
         return FontAwesomeIcons.stop;
       case 'rejected':
-        return FontAwesomeIcons.timesCircle;
+        return FontAwesomeIcons.circleXmark;
       default:
         return FontAwesomeIcons.pause;
     }

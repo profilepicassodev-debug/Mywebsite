@@ -87,7 +87,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                         child: _buildStatCard(
                           'Overdue',
                           checklistProvider.overdueChecklists.length.toString(),
-                          FontAwesomeIcons.exclamationTriangle,
+                          FontAwesomeIcons.triangleExclamation,
                           AppTheme.errorColor,
                         ),
                       ),
@@ -261,7 +261,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                   ),
                   child: Icon(
                     checklist.isCompleted 
-                        ? FontAwesomeIcons.checkCircle
+                        ? FontAwesomeIcons.circleCheck
                         : FontAwesomeIcons.listCheck,
                     color: checklist.isCompleted 
                         ? AppTheme.successColor
@@ -354,7 +354,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                   children: [
                     Icon(
                       item.isCompleted 
-                          ? FontAwesomeIcons.checkCircle
+                          ? FontAwesomeIcons.circleCheck
                           : FontAwesomeIcons.circle,
                       size: 14.sp,
                       color: item.isCompleted 
@@ -414,7 +414,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                 if (checklist.daysSinceStart > 7 && !checklist.isCompleted) ...[
                   SizedBox(width: 8.w),
                   Icon(
-                    FontAwesomeIcons.exclamationTriangle,
+                    FontAwesomeIcons.triangleExclamation,
                     size: 12.sp,
                     color: AppTheme.errorColor,
                   ),

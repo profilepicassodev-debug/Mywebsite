@@ -125,7 +125,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
                         child: _buildStatCard(
                           'Overdue',
                           enquiryProvider.overdueEnquiries.length.toString(),
-                          FontAwesomeIcons.exclamationTriangle,
+                          FontAwesomeIcons.triangleExclamation,
                           AppTheme.errorColor,
                         ),
                       ),

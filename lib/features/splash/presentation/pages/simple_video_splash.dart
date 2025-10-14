@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:video_player/video_player.dart';
-import '../../../../core/theme/app_theme.dart';
 
 class SimpleVideoSplash extends StatefulWidget {
   const SimpleVideoSplash({super.key});
@@ -122,8 +121,8 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.blue.withOpacity(0.8),
-                  Colors.black.withOpacity(0.8),
+                  Colors.blue.withValues(alpha: 0.8),
+                  Colors.black.withValues(alpha: 0.8),
                 ],
               ),
             ),
@@ -146,12 +145,12 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                           borderRadius: BorderRadius.circular(20.r),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.blue.withOpacity((0.8 * _glowAnimation.value).clamp(0.0, 1.0)),
+                              color: Colors.blue.withValues(alpha: (0.8 * _glowAnimation.value).clamp(0.0, 1.0)),
                               blurRadius: 30 * _glowAnimation.value,
                               spreadRadius: 10 * _glowAnimation.value,
                             ),
                             BoxShadow(
-                              color: Colors.white.withOpacity((0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
+                              color: Colors.white.withValues(alpha: (0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
                               blurRadius: 50 * _glowAnimation.value,
                               spreadRadius: 20 * _glowAnimation.value,
                             ),
@@ -166,12 +165,12 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                             letterSpacing: 3,
                             shadows: [
                               Shadow(
-                                color: Colors.blue.withOpacity(0.8),
+                                color: Colors.blue.withValues(alpha: 0.8),
                                 blurRadius: 20,
                                 offset: const Offset(0, 0),
                               ),
                               Shadow(
-                                color: Colors.white.withOpacity(0.5),
+                                color: Colors.white.withValues(alpha: 0.5),
                                 blurRadius: 30,
                                 offset: const Offset(0, 0),
                               ),
@@ -195,7 +194,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                         borderRadius: BorderRadius.circular(15.r),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.blue.withOpacity((0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            color: Colors.blue.withValues(alpha: (0.4 * _glowAnimation.value).clamp(0.0, 1.0)),
                             blurRadius: 20 * _glowAnimation.value,
                             spreadRadius: 5 * _glowAnimation.value,
                           ),
@@ -206,11 +205,11 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                         style: TextStyle(
                           fontSize: 22.sp,
                           fontWeight: FontWeight.w300,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           letterSpacing: 5,
                           shadows: [
                             Shadow(
-                              color: Colors.blue.withOpacity(0.6),
+                              color: Colors.blue.withValues(alpha: 0.6),
                               blurRadius: 15,
                               offset: const Offset(0, 0),
                             ),
@@ -234,7 +233,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.white.withOpacity((0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            color: Colors.white.withValues(alpha: (0.6 * _glowAnimation.value).clamp(0.0, 1.0)),
                             blurRadius: 20 * _glowAnimation.value,
                             spreadRadius: 5 * _glowAnimation.value,
                           ),
@@ -260,7 +259,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                         borderRadius: BorderRadius.circular(10.r),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.white.withOpacity((0.3 * _glowAnimation.value).clamp(0.0, 1.0)),
+                            color: Colors.white.withValues(alpha: (0.3 * _glowAnimation.value).clamp(0.0, 1.0)),
                             blurRadius: 15 * _glowAnimation.value,
                             spreadRadius: 3 * _glowAnimation.value,
                           ),
@@ -270,11 +269,11 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
                         'Loading your fitness journey...',
                         style: TextStyle(
                           fontSize: 18.sp,
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           letterSpacing: 1,
                           shadows: [
                             Shadow(
-                              color: Colors.blue.withOpacity(0.5),
+                              color: Colors.blue.withValues(alpha: 0.5),
                               blurRadius: 10,
                               offset: const Offset(0, 0),
                             ),

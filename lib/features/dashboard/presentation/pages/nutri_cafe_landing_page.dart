@@ -44,7 +44,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]),
                     borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: const Color(0xFF8E24AA).withOpacity(0.3), blurRadius: 24)],
+                    boxShadow: [BoxShadow(color: const Color(0xFF8E24AA).withValues(alpha: 0.3), blurRadius: 24)],
                   ),
                   child: Padding(
                     padding: EdgeInsets.all(32.w),
@@ -54,13 +54,13 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
                       children: [
                         Container(
                           padding: EdgeInsets.all(16.w),
-                          decoration: BoxDecoration(color: AppTheme.pureWhite.withOpacity(0.2), borderRadius: BorderRadius.circular(AppTheme.radiusLG)),
+                          decoration: BoxDecoration(color: AppTheme.pureWhite.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(AppTheme.radiusLG)),
                           child: Icon(Icons.restaurant_menu_rounded, size: 48.sp, color: AppTheme.pureWhite),
                         ),
                         SizedBox(height: 24.h),
                         Text('NUTRI CAFE', style: AppTheme.displayMedium.copyWith(color: AppTheme.pureWhite, fontWeight: FontWeight.w900, letterSpacing: 2)),
                         SizedBox(height: 8.h),
-                        Text('Healthy Meals, Delicious Taste', style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite.withOpacity(0.9))),
+                        Text('Healthy Meals, Delicious Taste', style: AppTheme.titleMedium.copyWith(color: AppTheme.pureWhite.withValues(alpha: 0.9))),
                       ],
                     ),
                   ),
@@ -127,7 +127,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
         children: [
           Container(
             padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
             child: Icon(icon, color: color, size: 28.sp),
           ),
           SizedBox(height: 12.h),
@@ -146,7 +146,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
           Container(
             width: 60.w,
             height: 60.h,
-            decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
             child: Icon(icon, color: color, size: 30.sp),
           ),
           SizedBox(width: 16.w),

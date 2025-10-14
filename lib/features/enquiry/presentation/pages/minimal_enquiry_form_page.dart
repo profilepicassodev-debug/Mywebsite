@@ -199,7 +199,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
                     'Massage',
                     'Swimming',
                     'General Information',
-                  ].map((type) => DropdownMenuItem(
+                  ].map((type) => DropdownMenuItem<String>(
                     value: type,
                     child: Text(type),
                   )).toList(),

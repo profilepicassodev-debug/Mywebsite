@@ -118,7 +118,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                         child: _buildStatCard(
                           'Read',
                           (notificationProvider.notifications.length - notificationProvider.unreadCount).toString(),
-                          FontAwesomeIcons.checkCircle,
+                          FontAwesomeIcons.circleCheck,
                           AppTheme.successColor,
                         ),
                       ),
@@ -438,13 +438,13 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
   IconData _getTypeIcon(String type) {
     switch (type) {
       case 'success':
-        return FontAwesomeIcons.checkCircle;
+        return FontAwesomeIcons.circleCheck;
       case 'warning':
-        return FontAwesomeIcons.exclamationTriangle;
+        return FontAwesomeIcons.triangleExclamation;
       case 'error':
         return FontAwesomeIcons.triangleExclamation;
       case 'info':
-        return FontAwesomeIcons.infoCircle;
+        return FontAwesomeIcons.circleInfo;
       default:
         return FontAwesomeIcons.bell;
     }

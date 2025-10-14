@@ -11,7 +11,11 @@ class BillingInvoicesPage extends StatelessWidget {
       <String, dynamic>{'id': 'INV-1002', 'amount': 2999.0, 'date': '2025-10-10'},
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Billing & Invoices')),
+      appBar: AppBar(
+        title: const Text('Billing & Invoices'),
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+      ),
       body: ListView.separated(
         padding: EdgeInsets.all(16.w),
         itemCount: invoices.length,

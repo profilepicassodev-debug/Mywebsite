@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 class MemberDirectoryItem {
   MemberDirectoryItem({required this.id, required this.name, required this.status, required this.plan});

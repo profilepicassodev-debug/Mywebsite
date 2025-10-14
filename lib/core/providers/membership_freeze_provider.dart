@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/membership_freeze_model.dart';
 
 class MembershipFreezeProvider extends ChangeNotifier {

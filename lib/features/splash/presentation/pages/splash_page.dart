@@ -177,7 +177,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppTheme.primaryBlue.withOpacity(0.3),
+                                    color: AppTheme.primaryBlue.withValues(alpha: 0.3),
                                     width: 3.w,
                                   ),
                                 ),
@@ -201,7 +201,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppTheme.primaryBlue.withOpacity(0.6),
+                                        color: AppTheme.primaryBlue.withValues(alpha: 0.6),
                                         blurRadius: 10 * scale,
                                         spreadRadius: 2 * scale,
                                       ),
@@ -226,7 +226,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                       return Text(
                         'Loading your fitness journey$dots',
                         style: AppTheme.bodyMedium.copyWith(
-                          color: AppTheme.pureWhite.withOpacity(0.6),
+                          color: AppTheme.pureWhite.withValues(alpha: 0.6),
                           letterSpacing: 0.5,
                         ),
                       );
@@ -277,7 +277,7 @@ class ParticlePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppTheme.primaryBlue.withOpacity(0.3)
+      ..color = AppTheme.primaryBlue.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
 
     for (var particle in particles) {
@@ -285,13 +285,13 @@ class ParticlePainter extends CustomPainter {
       canvas.drawCircle(
         Offset(particle.x * size.width, particle.y * size.height),
         particle.size,
-        paint..color = AppTheme.primaryBlue.withOpacity(0.1 + (math.sin(animation * 2 * math.pi + particle.x) * 0.2)),
+        paint..color = AppTheme.primaryBlue.withValues(alpha: 0.1 + (math.sin(animation * 2 * math.pi + particle.x) * 0.2)),
       );
     }
 
     // Draw connections between nearby particles
     final connectionPaint = Paint()
-      ..color = AppTheme.accentBlue.withOpacity(0.1)
+      ..color = AppTheme.accentBlue.withValues(alpha: 0.1)
       ..strokeWidth = 1;
 
     for (int i = 0; i < particles.length; i++) {
@@ -307,7 +307,7 @@ class ParticlePainter extends CustomPainter {
           canvas.drawLine(
             Offset(p1.x * size.width, p1.y * size.height),
             Offset(p2.x * size.width, p2.y * size.height),
-            connectionPaint..color = AppTheme.accentBlue.withOpacity((1 - distance / 100) * 0.2),
+            connectionPaint..color = AppTheme.accentBlue.withValues(alpha: (1 - distance / 100) * 0.2),
           );
         }
       }

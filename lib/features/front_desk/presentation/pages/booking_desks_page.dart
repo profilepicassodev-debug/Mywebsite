@@ -38,7 +38,7 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
                 underline: const SizedBox(),
                 icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
                 items: <String>['Massage', 'Swimming']
-                    .map((s) => DropdownMenuItem(
+                    .map((s) => DropdownMenuItem<String>(
                           value: s,
                           child: Text(s, style: AppTheme.bodyLarge),
                         ))

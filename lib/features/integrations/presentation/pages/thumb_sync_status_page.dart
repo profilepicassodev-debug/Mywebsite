@@ -114,7 +114,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
                 subtitle: const Text('Automatically sync attendance every 15 minutes'),
                 value: _isAutoSyncEnabled,
                 onChanged: (val) => setState(() => _isAutoSyncEnabled = val),
-                activeColor: AppTheme.primary,
+                activeThumbColor: AppTheme.primary,
               ),
             ),
 

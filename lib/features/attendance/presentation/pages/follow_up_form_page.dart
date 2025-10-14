@@ -181,7 +181,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'SMS',
                     'Visit',
                     'Other',
-                  ].map((type) => DropdownMenuItem(
+                  ].map((type) => DropdownMenuItem<String>(
                     value: type,
                     child: Text(type),
                   )).toList(),
@@ -199,7 +199,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                   value: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
-                    prefixIcon: Icon(FontAwesomeIcons.checkCircle),
+                    prefixIcon: Icon(FontAwesomeIcons.circleCheck),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -209,7 +209,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'completed',
                     'failed',
                     'rescheduled',
-                  ].map((status) => DropdownMenuItem(
+                  ].map((status) => DropdownMenuItem<String>(
                     value: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
@@ -240,7 +240,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                     'Not Interested',
                     'Will Return',
                     'Other',
-                  ].map((outcome) => DropdownMenuItem(
+                  ].map((outcome) => DropdownMenuItem<String>(
                     value: outcome,
                     child: Text(outcome),
                   )).toList(),
@@ -334,7 +334,7 @@ class _FollowUpFormPageState extends State<FollowUpFormPage> {
                   decoration: InputDecoration(
                     labelText: 'Notes',
                     hintText: 'Enter follow-up notes...',
-                    prefixIcon: Icon(FontAwesomeIcons.stickyNote),
+                    prefixIcon: Icon(FontAwesomeIcons.noteSticky),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

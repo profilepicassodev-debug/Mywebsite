@@ -199,7 +199,7 @@ class _SimpleEnquiryFormPageState extends State<SimpleEnquiryFormPage> {
                     'Massage',
                     'Swimming',
                     'General Information',
-                  ].map((type) => DropdownMenuItem(
+                  ].map((type) => DropdownMenuItem<String>(
                     value: type,
                     child: Text(type),
                   )).toList(),

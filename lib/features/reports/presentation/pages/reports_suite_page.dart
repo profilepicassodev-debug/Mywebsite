@@ -46,7 +46,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.file_download),
+            icon: const Icon(Icons.file_download, color: AppTheme.pureWhite),
             onPressed: _exportCurrentReport,
             tooltip: 'Export Current Report',
           ),
@@ -57,7 +57,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           indicatorColor: AppTheme.pureWhite,
           indicatorWeight: 3.h,
           labelColor: AppTheme.pureWhite,
-          unselectedLabelColor: AppTheme.pureWhite.withOpacity(0.7),
+          unselectedLabelColor: AppTheme.pureWhite.withValues(alpha: 0.7),
           labelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
           unselectedLabelStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400),
           tabs: const [
@@ -96,7 +96,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -180,7 +180,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                       fillColor: AppTheme.offWhite,
                     ),
                     items: ['All', 'Active', 'Inactive', 'Frozen', 'Expired']
-                        .map((s) => DropdownMenuItem(
+                        .map((s) => DropdownMenuItem<String>(
                               value: s, 
                               child: Text(s, style: TextStyle(fontSize: 14.sp, color: AppTheme.textPrimary)),
                             ))
@@ -212,7 +212,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                       fillColor: AppTheme.offWhite,
                     ),
                     items: ['All', 'Monthly', 'Quarterly', 'Yearly', 'PT']
-                        .map((p) => DropdownMenuItem(
+                        .map((p) => DropdownMenuItem<String>(
                               value: p, 
                               child: Text(p, style: TextStyle(fontSize: 14.sp, color: AppTheme.textPrimary)),
                             ))
@@ -292,7 +292,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 margin: EdgeInsets.only(bottom: 12.h),
                 child: Card(
                   elevation: 1,
-                  shadowColor: Colors.black.withOpacity(0.05),
+                  shadowColor: Colors.black.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -300,7 +300,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
                     leading: CircleAvatar(
                       radius: 24.r,
-                      backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
+                      backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
                       child: Text(
                         item['name']![0], 
                         style: TextStyle(
@@ -332,13 +332,13 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         color: item['status'] == 'Active'
-                            ? Colors.green.withOpacity(0.1)
-                            : Colors.orange.withOpacity(0.1),
+                            ? Colors.green.withValues(alpha: 0.1)
+                            : Colors.orange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20.r),
                         border: Border.all(
                           color: item['status'] == 'Active'
-                              ? Colors.green.withOpacity(0.3)
-                              : Colors.orange.withOpacity(0.3),
+                              ? Colors.green.withValues(alpha: 0.3)
+                              : Colors.orange.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
@@ -425,7 +425,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 margin: EdgeInsets.only(bottom: 12.h),
                 child: Card(
                   elevation: 1,
-                  shadowColor: Colors.black.withOpacity(0.05),
+                  shadowColor: Colors.black.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -435,8 +435,8 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                       padding: EdgeInsets.all(8.w),
                       decoration: BoxDecoration(
                         color: item['status'] == 'Paid' 
-                            ? Colors.green.withOpacity(0.1)
-                            : Colors.orange.withOpacity(0.1),
+                            ? Colors.green.withValues(alpha: 0.1)
+                            : Colors.orange.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -550,7 +550,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 margin: EdgeInsets.only(bottom: 12.h),
                 child: Card(
                   elevation: 1,
-                  shadowColor: Colors.black.withOpacity(0.05),
+                  shadowColor: Colors.black.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -558,7 +558,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
                     leading: CircleAvatar(
                       radius: 24.r,
-                      backgroundColor: statusColor.withOpacity(0.1),
+                      backgroundColor: statusColor.withValues(alpha: 0.1),
                       child: Icon(
                         item['status'] == 'Converted' ? Icons.check : Icons.person_outline,
                         color: statusColor,
@@ -586,10 +586,10 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     trailing: Container(
                       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                       decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.1),
+                        color: statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20.r),
                         border: Border.all(
-                          color: statusColor.withOpacity(0.3),
+                          color: statusColor.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
@@ -676,7 +676,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                 margin: EdgeInsets.only(bottom: 12.h),
                 child: Card(
                   elevation: 1,
-                  shadowColor: Colors.black.withOpacity(0.05),
+                  shadowColor: Colors.black.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -685,7 +685,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     leading: Container(
                       padding: EdgeInsets.all(8.w),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue.withOpacity(0.1),
+                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -733,72 +733,68 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
   Widget _buildSummaryCards(List<Map<String, dynamic>> cards) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-      child: Row(
-        children: cards
-            .asMap()
-            .entries
-            .map((entry) {
-              final index = entry.key;
-              final card = entry.value;
-              return Expanded(
-                child: Container(
-                  margin: EdgeInsets.only(
-                    left: index == 0 ? 0 : 8.w,
-                    right: index == cards.length - 1 ? 0 : 8.w,
-                  ),
-                  child: Card(
-                    color: (card['color'] as Color).withOpacity(0.08),
-                    elevation: 2,
-                    shadowColor: (card['color'] as Color).withOpacity(0.2),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12.w,
+          mainAxisSpacing: 16.h,
+          childAspectRatio: 1.2,
+        ),
+        itemCount: cards.length,
+        itemBuilder: (context, index) {
+          final card = cards[index];
+          return Card(
+            color: (card['color'] as Color).withValues(alpha: 0.08),
+            elevation: 2,
+            shadowColor: (card['color'] as Color).withValues(alpha: 0.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(8.w),
+                    decoration: BoxDecoration(
+                      color: (card['color'] as Color).withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.all(16.w),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(8.w),
-                            decoration: BoxDecoration(
-                              color: (card['color'] as Color).withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              card['icon'] as IconData, 
-                              color: card['color'] as Color, 
-                              size: 24.sp,
-                            ),
-                          ),
-                          SizedBox(height: 12.h),
-                          Text(
-                            card['value'] as String,
-                            style: TextStyle(
-                              fontSize: 20.sp,
-                              fontWeight: FontWeight.w800,
-                              color: card['color'] as Color,
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            card['title'] as String,
-                            style: TextStyle(
-                              fontSize: 12.sp, 
-                              color: AppTheme.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                    child: Icon(
+                      card['icon'] as IconData, 
+                      color: card['color'] as Color, 
+                      size: 24.sp,
                     ),
                   ),
-                ),
-              );
-            })
-            .toList(),
+                  SizedBox(height: 12.h),
+                  Text(
+                    card['value'] as String,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w800,
+                      color: card['color'] as Color,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    card['title'] as String,
+                    style: TextStyle(
+                      fontSize: 12.sp, 
+                      color: AppTheme.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

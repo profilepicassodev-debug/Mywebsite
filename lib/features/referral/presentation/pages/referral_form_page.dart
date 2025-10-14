@@ -321,7 +321,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'Massage',
                     'Swimming',
                     'Other',
-                  ].map((type) => DropdownMenuItem(
+                  ].map((type) => DropdownMenuItem<String>(
                     value: type,
                     child: Text(type),
                   )).toList(),
@@ -339,7 +339,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                   value: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
-                    prefixIcon: Icon(FontAwesomeIcons.checkCircle),
+                    prefixIcon: Icon(FontAwesomeIcons.circleCheck),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -351,7 +351,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                     'signed_up',
                     'not_interested',
                     'expired',
-                  ].map((status) => DropdownMenuItem(
+                  ].map((status) => DropdownMenuItem<String>(
                     value: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
@@ -371,7 +371,7 @@ class _ReferralFormPageState extends State<ReferralFormPage> {
                   decoration: InputDecoration(
                     labelText: 'Notes',
                     hintText: 'Enter referral notes...',
-                    prefixIcon: Icon(FontAwesomeIcons.stickyNote),
+                    prefixIcon: Icon(FontAwesomeIcons.noteSticky),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

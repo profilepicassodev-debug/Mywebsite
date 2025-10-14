@@ -52,7 +52,7 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      FontAwesomeIcons.history,
+                      FontAwesomeIcons.clockRotateLeft,
                       size: 64.sp,
                       color: Colors.grey[400],
                     ),
@@ -191,7 +191,7 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
           if (followUp.completedAt != null) ...[
             SizedBox(height: 8.h),
             _buildDetailRow(
-              FontAwesomeIcons.checkCircle,
+              FontAwesomeIcons.circleCheck,
               'Completed At',
               _formatDate(followUp.completedAt!),
             ),

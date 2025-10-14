@@ -79,7 +79,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                         child: _buildStatCard(
                           'Successful',
                           referralProvider.successfulReferrals.length.toString(),
-                          FontAwesomeIcons.checkCircle,
+                          FontAwesomeIcons.circleCheck,
                           AppTheme.successColor,
                         ),
                       ),

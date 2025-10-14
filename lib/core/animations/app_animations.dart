@@ -525,7 +525,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
                 borderRadius: widget.borderRadius ?? BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(_isPressed ? 0.1 : 0.2),
+                    color: Colors.black.withValues(alpha: _isPressed ? 0.1 : 0.2),
                     blurRadius: _isPressed ? 4 : widget.elevation * 2,
                     offset: Offset(0, _isPressed ? 2 : widget.elevation),
                   ),
@@ -708,7 +708,7 @@ class WavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withOpacity(0.3)
+      ..color = color.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
 
     final path = Path();

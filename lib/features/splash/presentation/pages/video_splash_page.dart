@@ -119,8 +119,8 @@ class _VideoSplashPageState extends State<VideoSplashPage> with TickerProviderSt
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  AppTheme.primaryBlue.withOpacity(0.85),
-                  AppTheme.pureBlack.withOpacity(0.85),
+                  AppTheme.primaryBlue.withValues(alpha: 0.85),
+                  AppTheme.pureBlack.withValues(alpha: 0.85),
                 ],
               ),
             ),
@@ -202,7 +202,7 @@ class _VideoSplashPageState extends State<VideoSplashPage> with TickerProviderSt
                       return Text(
                         'Loading your fitness journey$dots',
                         style: AppTheme.bodyMedium.copyWith(
-                          color: AppTheme.pureWhite.withOpacity(0.8),
+                          color: AppTheme.pureWhite.withValues(alpha: 0.8),
                           letterSpacing: 0.5,
                         ),
                       );

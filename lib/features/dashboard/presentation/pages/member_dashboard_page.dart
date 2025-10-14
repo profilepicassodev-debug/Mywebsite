@@ -56,7 +56,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
           color: AppTheme.pureWhite,
           boxShadow: [
             BoxShadow(
-              color: AppTheme.pureBlack.withOpacity(0.08),
+              color: AppTheme.pureBlack.withValues(alpha: 0.08),
               blurRadius: 20,
               offset: const Offset(0, -4),
             ),
@@ -220,16 +220,16 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                         
                         // User info
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
+          child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                                 'Welcome Back!',
                                 style: AppTheme.bodySmall.copyWith(
-                                  color: AppTheme.pureWhite.withOpacity(0.9),
-                                ),
-                              ),
-                              SizedBox(height: 4.h),
+                                  color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
                                   Text(
                                 user?.name ?? 'Member',
                                 style: AppTheme.headlineSmall.copyWith(
@@ -240,10 +240,10 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                                 overflow: TextOverflow.ellipsis,
                               ),
                               SizedBox(height: 2.h),
-                            Container(
+                  Container(
                                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                              decoration: BoxDecoration(
-                                  color: AppTheme.pureWhite.withOpacity(0.2),
+                    decoration: BoxDecoration(
+                                  color: AppTheme.pureWhite.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(AppTheme.radiusFull),
                               ),
                               child: Text(
@@ -252,10 +252,10 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                                     color: AppTheme.pureWhite,
                                   fontWeight: FontWeight.w600,
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                  ),
+                ],
+              ),
                         ),
                         
                         // Notification icon
@@ -264,14 +264,14 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                           icon: Container(
                             padding: EdgeInsets.all(10.w),
                 decoration: BoxDecoration(
-                              color: AppTheme.pureWhite.withOpacity(0.2),
+                              color: AppTheme.pureWhite.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(Icons.notifications_rounded, color: AppTheme.pureWhite, size: 22.sp),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                ],
+              ),
                   ),
                 ),
               ),
@@ -296,8 +296,8 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
             ),
             
             SliverToBoxAdapter(child: SizedBox(height: 24.h)),
-            
-            // Today's Schedule
+              
+              // Today's Schedule
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -332,45 +332,45 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
           Expanded(child: _buildStatCard('Calories', '2,458', Icons.local_fire_department_rounded, AppTheme.error)),
           SizedBox(width: 12.w),
           Expanded(child: _buildStatCard('Days', '12', Icons.calendar_today_rounded, AppTheme.primaryBlue)),
-        ],
-      ),
-    );
-  }
-
+                        ],
+                      ),
+                    );
+                  }
+                  
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
+                      return Container(
+                        padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
         color: AppTheme.pureWhite,
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
         boxShadow: AppTheme.cardShadow,
       ),
       child: Column(
-                children: [
-          Container(
+                          children: [
+                            Container(
             padding: EdgeInsets.all(10.w),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+                              decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
             child: Icon(icon, color: color, size: 24.sp),
           ),
           SizedBox(height: 12.h),
-          Text(
+                                  Text(
             value,
             style: AppTheme.headlineSmall.copyWith(
               fontWeight: FontWeight.w800,
               color: color,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
             label,
             style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray),
-          ),
-        ],
-      ),
-    );
+                            ),
+                          ],
+                        ),
+                      );
   }
 
   Widget _buildQuickActions() {
@@ -411,21 +411,21 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+              Container(
               padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(
+                decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [color, color.withValues(alpha: 0.7)],
                 ),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                boxShadow: [
-                  BoxShadow(
+                  boxShadow: [
+                    BoxShadow(
                     color: color.withValues(alpha: 0.3),
                     blurRadius: 6.r,
                     offset: Offset(0, 2.h),
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
               child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
             ),
             SizedBox(width: 6.w),
@@ -436,11 +436,11 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
     );
   }
 
@@ -450,15 +450,15 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+                children: [
             Text("Today's Schedule", style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
             TextButton(
               onPressed: () => Get.toNamed('/my-bookings'),
               child: Text('View All', style: AppTheme.labelLarge.copyWith(color: AppTheme.primaryBlue)),
+                  ),
+                ],
               ),
-            ],
-          ),
-        SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
         _buildScheduleCard('Personal Training', '10:00 AM - 11:00 AM', 'Trainer: John Doe', Icons.fitness_center_rounded, AppTheme.primaryBlue),
         SizedBox(height: 12.h),
         _buildScheduleCard('Yoga Session', '04:00 PM - 05:00 PM', 'Trainer: Jane Smith', Icons.self_improvement_rounded, AppTheme.success),
@@ -475,18 +475,18 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
         boxShadow: AppTheme.cardShadow,
       ),
       child: Row(
-        children: [
+                children: [
           Container(
             width: 56.w,
             height: 56.h,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
             child: Icon(icon, color: color, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -494,9 +494,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                 SizedBox(height: 4.h),
                 Text(time, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
                 Text(trainer, style: AppTheme.bodySmall.copyWith(color: AppTheme.mediumGray)),
-              ],
-            ),
+            ],
           ),
+        ),
           Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: AppTheme.mediumGray),
         ],
       ),
@@ -507,11 +507,11 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
     final mediaController = Get.find<MediaController>();
     
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
             Text('Workout Videos', style: AppTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
             TextButton(
               onPressed: () {},
@@ -567,23 +567,23 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                     ),
                   ),
                   Container(
-                    decoration: BoxDecoration(
+          decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.2),
-                          Colors.black.withOpacity(0.7),
+                          Colors.black.withValues(alpha: 0.2),
+                          Colors.black.withValues(alpha: 0.7),
                         ],
                       ),
                     ),
                   ),
                   Center(
                     child: Icon(Icons.play_circle_outline_rounded, size: 48.sp, color: AppTheme.pureWhite),
-                  ),
-                ],
               ),
+            ],
+          ),
             Positioned(
               bottom: 0,
               left: 0,
@@ -594,7 +594,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, AppTheme.pureBlack.withOpacity(0.7)],
+                    colors: [Colors.transparent, AppTheme.pureBlack.withValues(alpha: 0.7)],
                   ),
                 ),
                 child: Column(
@@ -609,7 +609,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                     ),
                     Text(
                       '${video.duration.inMinutes}:${(video.duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                      style: AppTheme.labelSmall.copyWith(color: AppTheme.pureWhite.withOpacity(0.8)),
+                      style: AppTheme.labelSmall.copyWith(color: AppTheme.pureWhite.withValues(alpha: 0.8)),
               ),
             ],
           ),

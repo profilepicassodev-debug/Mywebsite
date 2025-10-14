@@ -161,7 +161,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
                 underline: const SizedBox(),
                 icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
                 items: _lanes.map((lane) {
-                  return DropdownMenuItem(
+                  return DropdownMenuItem<String>(
                     value: lane,
                     child: Text(lane, style: AppTheme.bodyLarge),
                   );

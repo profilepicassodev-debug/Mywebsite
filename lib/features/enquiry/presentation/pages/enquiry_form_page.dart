@@ -259,7 +259,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Massage',
                     'Swimming',
                     'General Information',
-                  ].map((type) => DropdownMenuItem(
+                  ].map((type) => DropdownMenuItem<String>(
                     value: type,
                     child: Text(type),
                   )).toList(),
@@ -314,7 +314,7 @@ class _EnquiryFormPageState extends State<EnquiryFormPage> {
                     'Social Media',
                     'Advertisement',
                     'Other',
-                  ].map((source) => DropdownMenuItem(
+                  ].map((source) => DropdownMenuItem<String>(
                     value: source,
                     child: Text(source),
                   )).toList(),

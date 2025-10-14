@@ -195,7 +195,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                   value: _selectedReason,
                   decoration: InputDecoration(
                     labelText: 'Reason',
-                    prefixIcon: Icon(FontAwesomeIcons.exclamationTriangle),
+                    prefixIcon: Icon(FontAwesomeIcons.triangleExclamation),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -207,7 +207,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'Financial',
                     'Work',
                     'Other',
-                  ].map((reason) => DropdownMenuItem(
+                  ].map((reason) => DropdownMenuItem<String>(
                     value: reason,
                     child: Text(reason),
                   )).toList(),
@@ -225,7 +225,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                   value: _selectedStatus,
                   decoration: InputDecoration(
                     labelText: 'Status',
-                    prefixIcon: Icon(FontAwesomeIcons.checkCircle),
+                    prefixIcon: Icon(FontAwesomeIcons.circleCheck),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -236,7 +236,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                     'rejected',
                     'active',
                     'expired',
-                  ].map((status) => DropdownMenuItem(
+                  ].map((status) => DropdownMenuItem<String>(
                     value: status,
                     child: Text(status.toUpperCase()),
                   )).toList(),
@@ -328,7 +328,7 @@ class _MembershipFreezeFormPageState extends State<MembershipFreezeFormPage> {
                   decoration: InputDecoration(
                     labelText: 'Notes',
                     hintText: 'Enter freeze request notes...',
-                    prefixIcon: Icon(FontAwesomeIcons.stickyNote),
+                    prefixIcon: Icon(FontAwesomeIcons.noteSticky),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),

@@ -153,11 +153,11 @@ class GlassCard extends StatelessWidget {
       child: Container(
         padding: padding ?? const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.pureWhite.withOpacity(opacity),
+          color: AppTheme.pureWhite.withValues(alpha: opacity),
           borderRadius: borderRadius ?? BorderRadius.circular(AppTheme.radiusLG),
           border: border ??
               Border.all(
-                color: AppTheme.pureWhite.withOpacity(0.3),
+                color: AppTheme.pureWhite.withValues(alpha: 0.3),
                 width: 1.5,
               ),
         ),
@@ -213,7 +213,7 @@ class _NeumorphicCardState extends State<NeumorphicCard> {
           boxShadow: pressed
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
+                    color: Colors.black.withValues(alpha: 0.15),
                     blurRadius: 5,
                     offset: const Offset(2, 2),
                   ),
@@ -225,7 +225,7 @@ class _NeumorphicCardState extends State<NeumorphicCard> {
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
+                    color: Colors.black.withValues(alpha: 0.2),
                     blurRadius: 15,
                     offset: const Offset(5, 5),
                   ),

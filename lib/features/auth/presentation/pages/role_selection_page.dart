@@ -45,11 +45,11 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     minHeight: constraints.maxHeight,
                   ),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+                    padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(height: 20.h),
+                        SizedBox(height: 40.h),
                         
                         // Header with Animated Logo
                         SlideInAnimation(
@@ -64,98 +64,63 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                               
                               SizedBox(height: 20.h),
                               
-                              // Title with Glow Effect
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 15.h),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(15.r),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.blue.withOpacity(0.4),
-                                      blurRadius: 20,
-                                      spreadRadius: 5,
+                              // Title with subtle glow only on letters
+                              Text(
+                                'Welcome to TheXL',
+                                style: TextStyle(
+                                  fontSize: 32.sp,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: 2,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.blue.withValues(alpha: 0.6),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 0),
                                     ),
                                   ],
-                                ),
-                                child: Text(
-                                  'Welcome to TheXL',
-                                  style: TextStyle(
-                                    fontSize: 32.sp,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    letterSpacing: 2,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.blue.withOpacity(0.8),
-                                        blurRadius: 20,
-                                        offset: const Offset(0, 0),
-                                      ),
-                                      Shadow(
-                                        color: Colors.white.withOpacity(0.5),
-                                        blurRadius: 30,
-                                        offset: const Offset(0, 0),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               ),
                               
                               SizedBox(height: 10.h),
                               
-                              // Subtitle with glow
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.white.withOpacity(0.3),
-                                      blurRadius: 15,
-                                      spreadRadius: 3,
-                                    ),
-                                  ],
-                                ),
-                                child: Text(
-                                  'Select your role to continue',
-                                  style: TextStyle(
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w300,
-                                    color: Colors.white.withOpacity(0.9),
-                                    letterSpacing: 2,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.blue.withOpacity(0.6),
-                                        blurRadius: 15,
-                                        offset: const Offset(0, 0),
-                                      ),
-                                    ],
-                                  ),
+                              // Subtitle - clean without glow
+                              Text(
+                                'Select your role to continue',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w300,
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  letterSpacing: 1,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         
-                        SizedBox(height: 32.h),
+                        SizedBox(height: 40.h),
                         
-                        // Role Cards Grid with Staggered Animation
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12.w,
-                            mainAxisSpacing: 14.h,
-                            childAspectRatio: 0.78, // Carefully calculated: width/height ratio
+                        // Role Cards Grid with improved spacing
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24.w),
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 16.w,
+                              mainAxisSpacing: 20.h,
+                              childAspectRatio: 0.85,
+                            ),
+                            itemCount: UserRole.values.length,
+                            itemBuilder: (context, index) {
+                              final role = UserRole.values[index];
+                              return _buildAnimatedRoleCard(role, index);
+                            },
                           ),
-                          itemCount: UserRole.values.length,
-                          itemBuilder: (context, index) {
-                            final role = UserRole.values[index];
-                            return _buildAnimatedRoleCard(role, index);
-                          },
                         ),
                         
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 32.h),
                         
                         // Continue Button (appears when role selected)
                         if (_selectedRole != null)
@@ -189,7 +154,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                             ),
                           ),
                         
-                        SizedBox(height: 20.h),
+                        SizedBox(height: 32.h),
                       ],
                     ),
                   ),
@@ -275,7 +240,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withOpacity(0.9),
+                      color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withValues(alpha: 0.9),
                       fontWeight: FontWeight.w700,
                       fontSize: 16.sp,
                       letterSpacing: 0.5,
@@ -291,14 +256,14 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isSelected ? AppTheme.pureWhite.withOpacity(0.8) : AppTheme.pureWhite.withOpacity(0.6),
+                      color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
                       fontSize: 11.sp,
                       height: 1.3,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
                   
-                  // Selection Indicator
+                  // Selection Indicator - clean without glow
                   if (isSelected) ...[
                     SizedBox(height: 10.h),
                     Container(
@@ -306,13 +271,6 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                       decoration: BoxDecoration(
                         color: AppTheme.pureWhite,
                         borderRadius: BorderRadius.circular(20.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.blue.withOpacity(0.3),
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          ),
-                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

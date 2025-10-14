@@ -63,7 +63,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 value: 'complete',
                 child: Row(
                   children: [
-                    Icon(FontAwesomeIcons.checkCircle, size: 16.sp),
+                    Icon(FontAwesomeIcons.circleCheck, size: 16.sp),
                     SizedBox(width: 8.w),
                     Text('Mark All Complete'),
                   ],
@@ -73,7 +73,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                 value: 'reset',
                 child: Row(
                   children: [
-                    Icon(FontAwesomeIcons.undo, size: 16.sp),
+                    Icon(FontAwesomeIcons.arrowRotateLeft, size: 16.sp),
                     SizedBox(width: 8.w),
                     Text('Reset Checklist'),
                   ],
@@ -130,7 +130,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                           ),
                           child: Icon(
                             checklist.isCompleted 
-                                ? FontAwesomeIcons.checkCircle
+                                ? FontAwesomeIcons.circleCheck
                                 : FontAwesomeIcons.listCheck,
                             color: Colors.white,
                             size: 30.sp,
@@ -232,7 +232,7 @@ class _ChecklistDetailsPageState extends State<ChecklistDetailsPage> {
                           ),
                         ),
                         Text(
-                          '${completedItems}/${totalItems}',
+                          '$completedItems/$totalItems',
                           style: GoogleFonts.poppins(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w600,

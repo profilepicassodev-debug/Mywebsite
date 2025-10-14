@@ -15,7 +15,12 @@ class CafeReportsPage extends StatelessWidget {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Cafe Reports'),
-        actions: <Widget>[IconButton(onPressed: () {}, icon: const Icon(Icons.download))],
+        actions: <Widget>[
+          IconButton(
+            onPressed: () {}, 
+            icon: const Icon(Icons.download, color: AppTheme.pureWhite)
+          )
+        ],
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,

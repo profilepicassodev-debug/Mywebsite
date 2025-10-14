@@ -25,7 +25,17 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Training Plan Builder'), actions: <Widget>[IconButton(onPressed: _save, icon: const Icon(Icons.save))]),
+      appBar: AppBar(
+        title: const Text('Training Plan Builder'), 
+        actions: <Widget>[
+          IconButton(
+            onPressed: _save, 
+            icon: const Icon(Icons.save, color: Colors.white)
+          )
+        ],
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+      ),
       body: Row(
         children: <Widget>[
           Expanded(

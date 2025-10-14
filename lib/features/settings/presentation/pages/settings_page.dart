@@ -96,7 +96,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         child: Text(
                           'Customize your experience',
                           style: AppTheme.bodySmall.copyWith(
-                            color: AppTheme.pureWhite.withOpacity(0.9),
+                            color: AppTheme.pureWhite.withValues(alpha: 0.9),
                           ),
                         ),
                       ),
@@ -108,7 +108,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   icon: Container(
                     padding: EdgeInsets.all(8.w),
                     decoration: BoxDecoration(
-                      color: AppTheme.pureWhite.withOpacity(0.2),
+                      color: AppTheme.pureWhite.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                     ),
                     child: Icon(Icons.arrow_back_ios_new, color: AppTheme.pureWhite, size: 18.sp),
@@ -335,7 +335,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               width: 44.w,
               height: 44.h,
               decoration: BoxDecoration(
-                color: AppTheme.primaryBlue.withOpacity(0.1),
+                color: AppTheme.primaryBlue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
               ),
               child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
@@ -367,7 +367,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             width: 44.w,
             height: 44.h,
             decoration: BoxDecoration(
-              color: value ? AppTheme.primaryBlue.withOpacity(0.1) : AppTheme.lightGray,
+              color: value ? AppTheme.primaryBlue.withValues(alpha: 0.1) : AppTheme.lightGray,
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
             child: Icon(icon, color: value ? AppTheme.primaryBlue : AppTheme.darkGray, size: 22.sp),
@@ -386,7 +386,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: AppTheme.primaryBlue,
+            activeThumbColor: AppTheme.primaryBlue,
           ),
         ],
       ),
@@ -402,7 +402,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             width: 44.w,
             height: 44.h,
             decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withOpacity(0.1),
+              color: AppTheme.primaryBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
             child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
@@ -485,7 +485,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           color: AppTheme.pureWhite,
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
           boxShadow: AppTheme.cardShadow,
-          border: Border.all(color: color.withOpacity(0.3), width: 1.5),
+          border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
             ),
             child: Row(
               children: [
@@ -493,7 +493,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               width: 48.w,
               height: 48.h,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
+                    color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                   ),
                   child: Icon(icon, color: color, size: 24.sp),

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 enum StaffRole { trainer, nutritionist, frontDesk, caffe }
 

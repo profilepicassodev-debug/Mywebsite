@@ -238,7 +238,7 @@ class _EnquiryDetailsPageState extends State<EnquiryDetailsPage> {
                   enquiry.assignedCounselorName ?? 'Not Assigned',
                 ),
                 _buildInfoRow(
-                  FontAwesomeIcons.cog,
+                  FontAwesomeIcons.gear,
                   'Assignment Type',
                   enquiry.isAutoAssigned ? 'Auto Assigned' : 'Manual Assignment',
                 ),

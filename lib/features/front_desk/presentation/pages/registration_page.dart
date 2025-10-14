@@ -69,12 +69,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
             ),
             SizedBox(height: 12.h),
             DropdownButtonFormField<String>(
-              value: _plan,
+              initialValue: _plan,
               decoration: const InputDecoration(labelText: 'Plan'),
               icon: const Icon(Icons.arrow_drop_down, color: AppTheme.primaryBlue),
               items: const <DropdownMenuItem<String>>[
-                DropdownMenuItem(value: 'Standard', child: Text('Standard')),
-                DropdownMenuItem(value: 'Premium', child: Text('Premium')),
+                DropdownMenuItem<String>(value: 'Standard', child: Text('Standard')),
+                DropdownMenuItem<String>(value: 'Premium', child: Text('Premium')),
               ],
               onChanged: (String? v) => setState(() => _plan = v ?? 'Standard'),
             ),

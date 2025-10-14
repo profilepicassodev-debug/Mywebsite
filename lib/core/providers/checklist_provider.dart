@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/checklist_model.dart';
 
 class ChecklistProvider extends ChangeNotifier {

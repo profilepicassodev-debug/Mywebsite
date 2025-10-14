@@ -214,7 +214,7 @@ class ProgressPage extends StatelessWidget {
                           child: _buildMeasurementCard(
                             'Thighs',
                             '58 cm',
-                            FontAwesomeIcons.running,
+                            FontAwesomeIcons.personRunning,
                             AppTheme.infoColor,
                           ),
                         ),

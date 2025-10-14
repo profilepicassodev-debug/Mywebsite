@@ -72,8 +72,8 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                     colors: [
-                                      AppTheme.primaryBlue.withOpacity(0.85),
-                                      AppTheme.accentBlue.withOpacity(0.85),
+                                      AppTheme.primaryBlue.withValues(alpha: 0.85),
+                                      AppTheme.accentBlue.withValues(alpha: 0.85),
                                     ],
                                   ),
                                 ),
@@ -95,7 +95,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                             Container(
                               padding: EdgeInsets.all(16.w),
                               decoration: BoxDecoration(
-                                color: AppTheme.pureWhite.withOpacity(0.2),
+                                color: AppTheme.pureWhite.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                               ),
                               child: Icon(
@@ -116,7 +116,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                             Text(
                               'Transform Your Body & Mind',
                               style: AppTheme.titleMedium.copyWith(
-                                color: AppTheme.pureWhite.withOpacity(0.9),
+                                color: AppTheme.pureWhite.withValues(alpha: 0.9),
                               ),
                             ),
                           ],
@@ -228,8 +228,8 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Colors.black.withOpacity(0.2),
-                                    Colors.black.withOpacity(0.6),
+                                    Colors.black.withValues(alpha: 0.2),
+                                    Colors.black.withValues(alpha: 0.6),
                                   ],
                                 ),
                               ),
@@ -291,9 +291,9 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
             Container(
               padding: EdgeInsets.all(14.w),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]),
+                gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
+                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
               ),
               child: Icon(icon, color: AppTheme.pureWhite, size: 28.sp),
             ),
@@ -319,7 +319,7 @@ class _GymLandingPageState extends State<GymLandingPage> with SingleTickerProvid
             width: 60.w,
             height: 60.h,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
             ),
             child: Icon(icon, color: color, size: 30.sp),
@@ -361,7 +361,7 @@ class _GridPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppTheme.pureWhite.withOpacity(0.05)
+      ..color = AppTheme.pureWhite.withValues(alpha: 0.05)
       ..strokeWidth = 1.5;
 
     const spacing = 30.0;

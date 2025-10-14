@@ -346,7 +346,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
             underline: const SizedBox(),
             icon: const Icon(Icons.arrow_drop_down, color: AppTheme.secondaryColor),
             items: _goals.map((goal) {
-              return DropdownMenuItem(
+              return DropdownMenuItem<String>(
                 value: goal,
                 child: Text(goal, style: AppTheme.bodyLarge),
               );
@@ -378,7 +378,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
             underline: const SizedBox(),
             icon: const Icon(Icons.arrow_drop_down, color: AppTheme.secondaryColor),
             items: _nutritionists.map((nutr) {
-              return DropdownMenuItem(
+              return DropdownMenuItem<String>(
                 value: nutr['id'],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

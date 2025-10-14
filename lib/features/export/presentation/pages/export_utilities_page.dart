@@ -92,13 +92,13 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
                   // Data Type
                   DropdownButtonFormField<String>(
-                    value: _selectedDataType,
+                    initialValue: _selectedDataType,
                     decoration: const InputDecoration(
                       labelText: 'Data Type',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.storage),
                     ),
-                    items: _dataTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))).toList(),
+                    items: _dataTypes.map((type) => DropdownMenuItem<String>(value: type, child: Text(type))).toList(),
                     onChanged: (val) => setState(() => _selectedDataType = val!),
                   ),
 
@@ -106,13 +106,13 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
                   // Format
                   DropdownButtonFormField<String>(
-                    value: _selectedFormat,
+                    initialValue: _selectedFormat,
                     decoration: const InputDecoration(
                       labelText: 'Export Format',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.file_present),
                     ),
-                    items: _formats.map((fmt) => DropdownMenuItem(value: fmt, child: Text(fmt))).toList(),
+                    items: _formats.map((fmt) => DropdownMenuItem<String>(value: fmt, child: Text(fmt))).toList(),
                     onChanged: (val) => setState(() => _selectedFormat = val!),
                   ),
 
@@ -142,14 +142,14 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
                   // Status Filter
                   DropdownButtonFormField<String>(
-                    value: _selectedStatus,
+                    initialValue: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: 'Status Filter',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.filter_list),
                     ),
                     items: ['All', 'Active', 'Inactive', 'Pending']
-                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .map((s) => DropdownMenuItem<String>(value: s, child: Text(s)))
                         .toList(),
                     onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),

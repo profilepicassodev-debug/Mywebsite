@@ -81,7 +81,7 @@ class AppTheme {
   // ============ SHADOWS ============
   static final List<BoxShadow> cardShadow = [
     BoxShadow(
-      color: pureBlack.withOpacity(0.08),
+      color: pureBlack.withValues(alpha: 0.08),
       blurRadius: 20,
       offset: const Offset(0, 4),
       spreadRadius: 0,
@@ -90,7 +90,7 @@ class AppTheme {
   
   static final List<BoxShadow> elevatedShadow = [
     BoxShadow(
-      color: pureBlack.withOpacity(0.12),
+      color: pureBlack.withValues(alpha: 0.12),
       blurRadius: 30,
       offset: const Offset(0, 8),
       spreadRadius: 0,
@@ -99,7 +99,7 @@ class AppTheme {
   
   static final List<BoxShadow> glowShadow = [
     BoxShadow(
-      color: primaryBlue.withOpacity(0.3),
+      color: primaryBlue.withValues(alpha: 0.3),
       blurRadius: 24,
       offset: const Offset(0, 0),
       spreadRadius: 0,
@@ -443,7 +443,7 @@ class AppTheme {
       // Chip
       chipTheme: ChipThemeData(
         backgroundColor: lightGray,
-        disabledColor: lightGray.withOpacity(0.5),
+        disabledColor: lightGray.withValues(alpha: 0.5),
         selectedColor: primaryBlue,
         secondarySelectedColor: primaryBlue,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -554,15 +554,15 @@ class AppTheme {
     return BoxDecoration(
       gradient: LinearGradient(
         colors: gradientColors ?? [
-          (color ?? pureWhite).withOpacity(0.25),
-          (color ?? pureWhite).withOpacity(0.10),
+          (color ?? pureWhite).withValues(alpha: 0.25),
+          (color ?? pureWhite).withValues(alpha: 0.10),
         ],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
       borderRadius: BorderRadius.circular(radiusLG),
       border: Border.all(
-        color: pureWhite.withOpacity(0.2),
+        color: pureWhite.withValues(alpha: 0.2),
         width: 1.5,
       ),
       boxShadow: cardShadow,
@@ -580,24 +580,24 @@ class AppTheme {
       boxShadow: pressed
           ? [
               BoxShadow(
-                color: pureBlack.withOpacity(0.15),
+                color: pureBlack.withValues(alpha: 0.15),
                 blurRadius: 8,
                 offset: const Offset(4, 4),
               ),
               BoxShadow(
-                color: pureWhite.withOpacity(0.7),
+                color: pureWhite.withValues(alpha: 0.7),
                 blurRadius: 8,
                 offset: const Offset(-4, -4),
               ),
             ]
           : [
               BoxShadow(
-                color: pureBlack.withOpacity(0.1),
+                color: pureBlack.withValues(alpha: 0.1),
                 blurRadius: 16,
                 offset: const Offset(8, 8),
               ),
               BoxShadow(
-                color: pureWhite.withOpacity(0.9),
+                color: pureWhite.withValues(alpha: 0.9),
                 blurRadius: 16,
                 offset: const Offset(-8, -8),
               ),
