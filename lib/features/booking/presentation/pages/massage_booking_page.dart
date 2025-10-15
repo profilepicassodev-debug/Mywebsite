@@ -68,7 +68,7 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Book Massage Service'),
-        backgroundColor: AppTheme.accentColor,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),

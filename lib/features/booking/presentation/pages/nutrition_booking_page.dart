@@ -93,7 +93,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Book Nutrition Plan'),
-        backgroundColor: AppTheme.secondaryColor,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),

@@ -92,6 +92,8 @@ class _AdminReportsPageState extends State<AdminReportsPage>
               
               // Detailed Reports
               _buildDetailedReports(),
+              // Add bottom padding to account for bottom navigation bar
+              SizedBox(height: 80.h),
             ],
           ),
         ),

@@ -263,6 +263,8 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                 ),
               ),
               SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+              // Add bottom padding to account for bottom navigation bar
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
             ],
           ),
         ),

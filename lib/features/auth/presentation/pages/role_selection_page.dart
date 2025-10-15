@@ -110,7 +110,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                               crossAxisCount: 2,
                               crossAxisSpacing: 12.w,
                               mainAxisSpacing: 16.h,
-                              childAspectRatio: 1.0,
+                              childAspectRatio: 0.9,
                             ),
                             itemCount: UserRole.values.length,
                             itemBuilder: (context, index) {
@@ -231,7 +231,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     color: isSelected ? AppTheme.pureWhite : AppTheme.primaryBlue,
                   ),
                   
-                  SizedBox(height: 8.h),
+                  SizedBox(height: 6.h),
                   
                   // Role Name
                   Text(
@@ -242,12 +242,12 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     style: TextStyle(
                       color: isSelected ? AppTheme.pureWhite : AppTheme.pureWhite.withValues(alpha: 0.9),
                       fontWeight: FontWeight.w700,
-                      fontSize: 16.sp,
+                      fontSize: 15.sp,
                       letterSpacing: 0.5,
                     ),
                   ),
                   
-                  SizedBox(height: 6.h),
+                  SizedBox(height: 4.h),
                   
                   // Description
                   Text(
@@ -257,8 +257,8 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: isSelected ? AppTheme.pureWhite.withValues(alpha: 0.8) : AppTheme.pureWhite.withValues(alpha: 0.6),
-                      fontSize: 11.sp,
-                      height: 1.3,
+                      fontSize: 10.sp,
+                      height: 1.2,
                       fontWeight: FontWeight.w400,
                     ),
                   ),

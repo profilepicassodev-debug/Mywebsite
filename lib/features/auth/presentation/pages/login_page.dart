@@ -66,6 +66,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   void _handleLogin() async {
     // No validation - just use whatever is entered (or random if empty)
     final authController = Get.find<AuthController>();
+    final safeContext = context; // capture context before async gap
     
     final email = _emailController.text.trim().isEmpty ? 'user@thexlgym.com' : _emailController.text.trim();
     final password = _passwordController.text.isEmpty ? 'password' : _passwordController.text;
@@ -99,7 +100,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       widget.selectedRole ?? UserRole.member,
     );
     
-    if (mounted) Navigator.pop(context);
+    Navigator.of(safeContext, rootNavigator: true).pop();
     
     if (success) {
       // Navigate based on role

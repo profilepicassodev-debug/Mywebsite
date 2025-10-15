@@ -44,7 +44,7 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Book Swimming Pool'),
-        backgroundColor: AppTheme.infoColor,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),

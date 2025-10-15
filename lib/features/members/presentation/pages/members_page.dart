@@ -193,6 +193,8 @@ class MembersPage extends StatelessWidget {
               }),
               
               SizedBox(height: 30.h),
+              // Add bottom padding to account for bottom navigation bar
+              SizedBox(height: 80.h),
             ],
           ),
         ),

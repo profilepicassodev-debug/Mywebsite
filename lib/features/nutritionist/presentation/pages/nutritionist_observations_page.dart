@@ -72,8 +72,8 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nutritionist Observations'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_list),
@@ -88,14 +88,14 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           Container(
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: 0.05),
+              color: AppTheme.primaryBlue.withValues(alpha: 0.05),
               border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 25,
-                  backgroundColor: AppTheme.primary,
+                  backgroundColor: AppTheme.primaryBlue,
                   child: Text(
                     user?.name.substring(0, 1).toUpperCase() ?? 'M',
                     style: TextStyle(fontSize: 20.sp, color: Colors.white),

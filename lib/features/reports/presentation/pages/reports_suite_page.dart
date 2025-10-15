@@ -107,11 +107,12 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
           Row(
             children: [
               Expanded(
+                flex: 3,
                 child: InkWell(
                   onTap: _pickDateRange,
                   borderRadius: BorderRadius.circular(12.r),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
                     decoration: BoxDecoration(
                       border: Border.all(color: AppTheme.lightGray),
                       borderRadius: BorderRadius.circular(12.r),
@@ -119,16 +120,19 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.calendar_today, size: 20.sp, color: AppTheme.primaryBlue),
-                        SizedBox(width: 12.w),
-                        Text(
-                          _dateRange != null
-                              ? '${DateFormat('MMM d').format(_dateRange!.start)} - ${DateFormat('MMM d, y').format(_dateRange!.end)}'
-                              : 'Select Date Range',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: AppTheme.textPrimary,
-                            fontWeight: FontWeight.w500,
+                        Icon(Icons.calendar_today, size: 18.sp, color: AppTheme.primaryBlue),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Text(
+                            _dateRange != null
+                                ? '${DateFormat('MMM d').format(_dateRange!.start)} - ${DateFormat('MMM d, y').format(_dateRange!.end)}'
+                                : 'Select Date Range',
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: AppTheme.textPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -136,19 +140,22 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
                   ),
                 ),
               ),
-              SizedBox(width: 16.w),
-              ElevatedButton.icon(
-                onPressed: _applyFilters,
-                icon: Icon(Icons.filter_list, size: 18.sp),
-                label: Text('Apply', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryBlue,
-                  foregroundColor: AppTheme.pureWhite,
-                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
+              SizedBox(width: 12.w),
+              Expanded(
+                flex: 1,
+                child: ElevatedButton.icon(
+                  onPressed: _applyFilters,
+                  icon: Icon(Icons.filter_list, size: 16.sp),
+                  label: Text('Apply', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: AppTheme.pureWhite,
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    elevation: 2,
                   ),
-                  elevation: 2,
                 ),
               ),
             ],

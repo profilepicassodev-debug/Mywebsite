@@ -75,7 +75,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('BC Machine Result Sheets'),
-        backgroundColor: AppTheme.primary,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
         actions: [
           IconButton(

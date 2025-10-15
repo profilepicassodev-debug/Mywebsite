@@ -75,9 +75,10 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
     }
     
     if (_formKey.currentState!.validate()) {
+      final safeContext = context; // capture context before async
       // Show loading dialog
       showDialog(
-        context: context,
+        context: safeContext,
         barrierDismissible: false,
         builder: (context) => Center(
           child: Container(
@@ -101,7 +102,7 @@ class _RegisterPageState extends State<RegisterPage> with SingleTickerProviderSt
       await Future.delayed(const Duration(seconds: 2));
       
       if (mounted) {
-        Navigator.pop(context);
+        Navigator.of(safeContext, rootNavigator: true).pop();
         
         Get.snackbar(
           'Success!',

@@ -42,7 +42,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nutritional Assessment'),
-        backgroundColor: AppTheme.primary,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
         actions: [
           IconButton(

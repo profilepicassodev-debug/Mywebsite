@@ -43,7 +43,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Fitness Parameters'),
-        backgroundColor: AppTheme.primary,
+        backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
         actions: [
           IconButton(

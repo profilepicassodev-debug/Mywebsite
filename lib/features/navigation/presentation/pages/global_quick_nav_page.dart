@@ -131,8 +131,8 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quick Navigation'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: Column(
         children: [

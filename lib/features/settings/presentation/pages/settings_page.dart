@@ -73,13 +73,15 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             slivers: [
               // Header
               SliverAppBar(
-                expandedHeight: 120.h,
+                expandedHeight: 140.h,
                 floating: false,
                 pinned: true,
                 backgroundColor: AppTheme.primaryBlue,
                 flexibleSpace: FlexibleSpaceBar(
-        title: Text(
-          'Settings',
+                  centerTitle: true,
+                  titlePadding: EdgeInsetsDirectional.only(bottom: 16.h),
+                  title: Text(
+                    'Settings',
                     style: AppTheme.titleLarge.copyWith(
                       color: AppTheme.pureWhite,
                       fontWeight: FontWeight.w900,
@@ -90,11 +92,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       gradient: AppTheme.primaryGradient,
                     ),
                     child: Align(
-                      alignment: Alignment.bottomLeft,
+                      alignment: Alignment.topCenter,
                       child: Padding(
-          padding: EdgeInsets.all(20.w),
+                        padding: EdgeInsets.only(top: 70.h, left: 20.w, right: 20.w),
                         child: Text(
                           'Customize your experience',
+                          textAlign: TextAlign.center,
                           style: AppTheme.bodySmall.copyWith(
                             color: AppTheme.pureWhite.withValues(alpha: 0.9),
                           ),
@@ -281,6 +284,8 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               ),
               
               SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+              // Add bottom padding to account for bottom navigation bar
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
             ],
           ),
         ),
