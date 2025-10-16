@@ -32,6 +32,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Thumb Machine Sync'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -45,7 +46,7 @@ class _ThumbSyncStatusPageState extends State<ThumbSyncStatusPage> {
       body: RefreshIndicator(
         onRefresh: _performManualSync,
         child: ListView(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
           children: [
             // Status Card
             Card(

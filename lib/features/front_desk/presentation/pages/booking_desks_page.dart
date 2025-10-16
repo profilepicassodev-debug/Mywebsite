@@ -20,12 +20,13 @@ class _BookingDesksPageState extends State<BookingDesksPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Booking Desks'),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),
       body: Padding(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

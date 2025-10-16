@@ -21,6 +21,7 @@ class MembersPage extends StatelessWidget {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [

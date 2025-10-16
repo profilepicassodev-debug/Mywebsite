@@ -24,11 +24,12 @@ class _MyBookingsPageState extends State<MyBookingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Bookings'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
       body: ListView.separated(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
         itemCount: _bookings.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

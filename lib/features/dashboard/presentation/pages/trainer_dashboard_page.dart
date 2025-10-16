@@ -177,7 +177,7 @@ class _TrainerDashboardPageState extends State<TrainerDashboardPage> with Single
                   ),
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)), // Added bottom padding
             ],
           ),
         ),

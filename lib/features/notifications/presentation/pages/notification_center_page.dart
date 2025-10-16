@@ -37,6 +37,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
             fontWeight: FontWeight.w600,
           ),
         ),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
@@ -209,7 +210,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h), // Added bottom padding
                           itemCount: notificationProvider.filteredNotifications.length,
                           itemBuilder: (context, index) {
                             final notification = notificationProvider.filteredNotifications[index];

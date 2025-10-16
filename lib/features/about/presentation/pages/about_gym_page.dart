@@ -12,10 +12,12 @@ class AboutGymPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('About The XL Gym'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: 80.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

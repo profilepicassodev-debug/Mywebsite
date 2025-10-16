@@ -42,6 +42,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -269,7 +270,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.all(20.w),
+      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h), // Added bottom padding
       itemCount: absentMembers.length,
       itemBuilder: (context, index) {
         final member = absentMembers[index];
@@ -313,7 +314,7 @@ class _AttendanceFollowUpPageState extends State<AttendanceFollowUpPage> {
     }
 
     return ListView.builder(
-      padding: EdgeInsets.all(20.w),
+      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h), // Added bottom padding
       itemCount: followUps.length,
       itemBuilder: (context, index) {
         final followUp = followUps[index];

@@ -41,6 +41,7 @@ class _ReportsSuitePageState extends State<ReportsSuitePage> with SingleTickerPr
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Admin Reports Suite'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,

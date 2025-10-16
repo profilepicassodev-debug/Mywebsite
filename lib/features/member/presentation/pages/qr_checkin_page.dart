@@ -10,6 +10,7 @@ class QrCheckinPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Digital Check-in'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),

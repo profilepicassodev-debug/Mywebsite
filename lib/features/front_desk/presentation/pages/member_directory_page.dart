@@ -39,6 +39,7 @@ class _MemberDirectoryPageState extends State<MemberDirectoryPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Member List'),
+        centerTitle: true, // Added for consistency
         actions: <Widget>[
           IconButton(
             onPressed: _exportCsv, 
@@ -82,6 +83,7 @@ class _MemberDirectoryPageState extends State<MemberDirectoryPage> {
         const Divider(height: 1),
         Expanded(
           child: ListView.separated(
+            padding: EdgeInsets.only(bottom: 80.h), // Added bottom padding
             itemCount: data.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (_, int i) {

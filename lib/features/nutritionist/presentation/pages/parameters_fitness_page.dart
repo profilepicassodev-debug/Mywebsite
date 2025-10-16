@@ -43,8 +43,9 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Fitness Parameters'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: Icon(Icons.history),
@@ -54,7 +55,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

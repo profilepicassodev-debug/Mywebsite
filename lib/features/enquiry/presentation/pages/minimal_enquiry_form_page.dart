@@ -46,6 +46,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -64,7 +65,7 @@ class _MinimalEnquiryFormPageState extends State<MinimalEnquiryFormPage> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
+          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
           child: Form(
             key: _formKey,
             child: Column(

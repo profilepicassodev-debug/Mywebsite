@@ -68,12 +68,13 @@ class _MassageBookingPageState extends State<MassageBookingPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Book Massage Service'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(20.w),
+        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

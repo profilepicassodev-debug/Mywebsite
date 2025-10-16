@@ -93,6 +93,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Book Nutrition Plan'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
@@ -135,7 +136,7 @@ class _NutritionBookingPageState extends State<NutritionBookingPage> {
           // Content
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(20.w),
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
               child: _buildStepContent(),
             ),
           ),

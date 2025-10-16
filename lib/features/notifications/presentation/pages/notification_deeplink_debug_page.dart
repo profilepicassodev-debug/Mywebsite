@@ -72,6 +72,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Notification Deep Link Debug'),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
@@ -84,7 +85,7 @@ class _NotificationDeeplinkDebugPageState extends State<NotificationDeeplinkDebu
         ],
       ),
       body: ListView(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
         children: [
           // Status Card
           Card(

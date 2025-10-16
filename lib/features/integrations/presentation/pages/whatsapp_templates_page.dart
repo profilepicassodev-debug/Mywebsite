@@ -71,6 +71,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('WhatsApp Templates'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -123,7 +124,7 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
             child: filteredTemplates.isEmpty
                 ? const Center(child: Text('No templates found'))
                 : ListView.builder(
-                    padding: EdgeInsets.all(16.w),
+                    padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
                     itemCount: filteredTemplates.length,
                     itemBuilder: (context, index) {
                       final template = filteredTemplates[index];

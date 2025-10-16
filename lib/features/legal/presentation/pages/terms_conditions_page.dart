@@ -10,11 +10,12 @@ class TermsConditionsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Terms & Conditions'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(20.w),
+        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

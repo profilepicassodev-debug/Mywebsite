@@ -72,6 +72,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nutritionist Observations'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -139,7 +140,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           // Observations List
           Expanded(
             child: ListView.builder(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
               itemCount: _observations.length,
               itemBuilder: (context, index) {
                 final observation = _observations[index];

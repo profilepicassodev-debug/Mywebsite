@@ -28,6 +28,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Diet Plan Creator'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: <Widget>[
@@ -40,7 +41,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
       body: Row(children: <Widget>[
         Expanded(
           child: ListView(
-            padding: EdgeInsets.all(16.w),
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
             children: <Widget>[
               const Text('Templates'),
               ..._templates.map((String t) => ListTile(title: Text(t), trailing: IconButton(icon: const Icon(Icons.add), onPressed: () => _add(t)))),
@@ -56,7 +57,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
         const VerticalDivider(width: 1),
         Expanded(
           child: ListView.builder(
-            padding: EdgeInsets.all(16.w),
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
             itemCount: _plan.length,
             itemBuilder: (_, int i) => ListTile(title: Text(_plan[i])),
           ),

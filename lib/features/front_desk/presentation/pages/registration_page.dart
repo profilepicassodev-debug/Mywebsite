@@ -39,6 +39,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('New Registration'),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         elevation: 0,
@@ -46,7 +47,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
           children: <Widget>[
             TextFormField(
               controller: _name,

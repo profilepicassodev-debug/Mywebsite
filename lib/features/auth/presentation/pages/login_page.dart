@@ -112,6 +112,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sign In'),
+        centerTitle: true,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
+        elevation: 0,
+      ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -133,21 +140,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Back button
-                    IconButton(
-                      onPressed: () => Get.back(),
-                      icon: Container(
-                        padding: EdgeInsets.all(8.w),
-                        decoration: BoxDecoration(
-                          color: AppTheme.pureWhite,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                          boxShadow: AppTheme.cardShadow,
-                        ),
-                        child: Icon(Icons.arrow_back_ios_new, size: 20.sp),
-                      ),
-                    ),
-                    
-                    SizedBox(height: 32.h),
+                    SizedBox(height: 8.h),
                     
                     // Header
                     Text(

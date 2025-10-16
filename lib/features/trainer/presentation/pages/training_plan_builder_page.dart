@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class TrainingPlanBuilderPage extends StatefulWidget {
   const TrainingPlanBuilderPage({super.key});
@@ -26,21 +27,22 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training Plan Builder'), 
+        title: const Text('Training Plan Builder'),
+        centerTitle: true, // Added for consistency
         actions: <Widget>[
           IconButton(
             onPressed: _save, 
             icon: const Icon(Icons.save, color: Colors.white)
           )
         ],
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: AppTheme.pureWhite,
       ),
       body: Row(
         children: <Widget>[
           Expanded(
             child: ListView(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
               children: <Widget>[
                 const Text('Templates'),
                 SizedBox(height: 8.h),
@@ -60,7 +62,7 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
           const VerticalDivider(width: 1),
           Expanded(
             child: ListView.builder(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
               itemCount: _plan.length,
               itemBuilder: (_, int i) => ListTile(title: Text(_plan[i])),
             ),

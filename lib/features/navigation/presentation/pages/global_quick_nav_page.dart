@@ -131,6 +131,7 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quick Navigation'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
@@ -181,6 +182,8 @@ class _GlobalQuickNavPageState extends State<GlobalQuickNavPage> {
                 ? _buildSearchResults()
                 : _buildQuickNavHome(),
           ),
+          // Bottom padding to prevent cutoff
+          SizedBox(height: 80.h),
         ],
       ),
     );

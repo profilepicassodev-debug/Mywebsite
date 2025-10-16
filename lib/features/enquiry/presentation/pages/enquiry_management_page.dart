@@ -40,6 +40,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -191,7 +192,7 @@ class _EnquiryManagementPageState extends State<EnquiryManagementPage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h),
                           itemCount: enquiryProvider.filteredEnquiries.length,
                           itemBuilder: (context, index) {
                             final enquiry = enquiryProvider.filteredEnquiries[index];

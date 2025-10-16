@@ -21,11 +21,12 @@ class TrainerAssignedMembersPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Trainer Assigned Members'),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
       body: ListView.separated(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
         itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, int i) {

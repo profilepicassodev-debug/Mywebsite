@@ -43,6 +43,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Export Utilities'),
+        centerTitle: true, // Added for consistency
         actions: [
           IconButton(
             icon: Icon(Icons.history),
@@ -55,7 +56,7 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
         elevation: 0,
       ),
       body: ListView(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding
         children: [
           // Info Card
           Card(

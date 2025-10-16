@@ -42,6 +42,7 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
       backgroundColor: AppTheme.offWhite,
       appBar: AppBar(
         title: const Text('Payments Console'),
+        centerTitle: true,
         actions: <Widget>[
           IconButton(
             onPressed: () => _exportCsv(context), 
@@ -53,7 +54,7 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
         elevation: 0,
       ),
       body: ListView.separated(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
         itemBuilder: (BuildContext _, int i) {
           final PaymentRecord p = _provider.payments[i];
           return ListTile(

@@ -126,7 +126,7 @@ class ScaleInAnimation extends StatelessWidget {
         return Transform.scale(
           scale: value,
           child: Opacity(
-            opacity: (value - initialScale) / (1.0 - initialScale),
+            opacity: ((value - initialScale) / (1.0 - initialScale)).clamp(0.0, 1.0),
             child: child,
           ),
         );

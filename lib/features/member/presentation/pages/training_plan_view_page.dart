@@ -16,6 +16,7 @@ class TrainingPlanViewPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Training Plan'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
@@ -26,7 +27,7 @@ class TrainingPlanViewPage extends StatelessWidget {
           const Divider(height: 1),
           Expanded(
             child: ListView.separated(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
               itemCount: plan.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (_, int i) {

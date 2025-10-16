@@ -21,11 +21,12 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Trainer Slot Allocation'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
       body: Padding(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

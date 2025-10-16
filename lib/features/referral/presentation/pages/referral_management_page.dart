@@ -40,6 +40,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -150,7 +151,7 @@ class _ReferralManagementPageState extends State<ReferralManagementPage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h),
                           itemCount: referralProvider.filteredReferrals.length,
                           itemBuilder: (context, index) {
                             final referral = referralProvider.filteredReferrals[index];

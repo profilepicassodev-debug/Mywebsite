@@ -39,6 +39,7 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
@@ -79,7 +80,7 @@ class _FollowUpHistoryPageState extends State<FollowUpHistoryPage> {
             }
 
             return ListView.builder(
-              padding: EdgeInsets.all(20.w),
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
               itemCount: followUpHistory.length,
               itemBuilder: (context, index) {
                 final followUp = followUpHistory[index];

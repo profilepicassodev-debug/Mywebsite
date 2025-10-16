@@ -339,7 +339,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                   ),
                 ),
                 
-                SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+                SliverToBoxAdapter(child: SizedBox(height: 80.h)), // Added bottom padding
               ],
             ),
           ),

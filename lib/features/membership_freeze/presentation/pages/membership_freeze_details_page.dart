@@ -51,6 +51,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -85,7 +86,7 @@ class _MembershipFreezeDetailsPageState extends State<MembershipFreezeDetailsPag
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
+          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

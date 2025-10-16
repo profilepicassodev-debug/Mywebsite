@@ -315,7 +315,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
               ),
             ),
             
-            SliverToBoxAdapter(child: SizedBox(height: 32.h)),
+            SliverToBoxAdapter(child: SizedBox(height: 80.h)), // Added bottom padding
           ],
         ),
       ),

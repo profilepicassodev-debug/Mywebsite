@@ -39,6 +39,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -147,7 +148,7 @@ class _PremiumChecklistPageState extends State<PremiumChecklistPage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h),
                           itemCount: checklistProvider.filteredChecklists.length,
                           itemBuilder: (context, index) {
                             final checklist = checklistProvider.filteredChecklists[index];

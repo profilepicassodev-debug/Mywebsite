@@ -52,6 +52,7 @@ class _AdminReportsPageState extends State<AdminReportsPage>
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         leading: IconButton(

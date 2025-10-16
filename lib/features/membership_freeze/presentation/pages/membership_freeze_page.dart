@@ -40,6 +40,7 @@ class _MembershipFreezePageState extends State<MembershipFreezePage> {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
         actions: [
@@ -152,7 +153,7 @@ class _MembershipFreezePageState extends State<MembershipFreezePage> {
                           ),
                         )
                       : ListView.builder(
-                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h),
                           itemCount: freezeProvider.filteredFreezeRequests.length,
                           itemBuilder: (context, index) {
                             final freezeRequest = freezeProvider.filteredFreezeRequests[index];

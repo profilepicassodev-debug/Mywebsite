@@ -75,8 +75,9 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('BC Machine Result Sheets'),
+        centerTitle: true,
         backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.pureWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),
@@ -88,7 +89,7 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
       body: _results.isEmpty
           ? _buildEmptyState()
           : ListView.builder(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
               itemCount: _results.length,
               itemBuilder: (context, index) {
                 final result = _results[index];

@@ -21,12 +21,13 @@ class AttendancePage extends StatelessWidget {
             color: AppTheme.pureWhite,
           ),
         ),
+        centerTitle: true, // Added for consistency
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: AppTheme.pureWhite,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
+          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h), // Added bottom padding
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
