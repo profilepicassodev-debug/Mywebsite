@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function hasRole(role) {
+      return request.auth != null && request.auth.token.role == role;
+    }
+    function hasAnyRole(roles) {
+      return request.auth != null && roles.hasAny([request.auth.token.role]);
+    }
+
+    match /members/{docId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if hasAnyRole(['admin','frontdesk']);
+    }
+
+    match /bookings/{docId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if hasAnyRole(['admin','frontdesk','trainer']);
+    }
+
+    match /attendance/{docId} {
+      allow read: if request.auth != null;
+      allow create: if hasAnyRole(['admin','frontdesk']);
+      allow update, delete: if hasAnyRole(['admin']);
+    }
+
+    match /enquiries/{docId} {
+      allow read: if hasAnyRole(['admin','frontdesk']);
+      allow create, update, delete: if hasAnyRole(['admin','frontdesk']);
+    }
+
+    match /referrals/{docId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if hasAnyRole(['admin','frontdesk']);
+    }
+
+    match /freezes/{docId} {
+      allow read: if hasAnyRole(['admin','frontdesk']);
+      allow create: if request.auth != null;
+      allow update, delete: if hasAnyRole(['admin','frontdesk']);
+    }
+
+    match /notifications/{docId} {
+      allow read, create: if hasAnyRole(['admin','frontdesk']);
+      allow update, delete: if hasAnyRole(['admin']);
+    }
+
+    match /roles/{docId} {
+      allow read: if hasAnyRole(['admin']);
+      allow write: if false;
+    }
+  }
+}
+
