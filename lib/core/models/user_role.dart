@@ -5,6 +5,14 @@ enum UserRole {
   member,
   caffe,
   frontDesk,
+  ptManager,
+  floorSupervisor,
+  operations,
+  backOffice,
+  accountant,
+  maintenance,
+  housekeeping,
+  assistantManager,
 }
 
 extension UserRoleExtension on UserRole {
@@ -22,6 +30,22 @@ extension UserRoleExtension on UserRole {
         return 'Café Staff';
       case UserRole.frontDesk:
         return 'Front Desk';
+      case UserRole.ptManager:
+        return 'PT Manager';
+      case UserRole.floorSupervisor:
+        return 'Floor Supervisor';
+      case UserRole.operations:
+        return 'Operations Manager';
+      case UserRole.backOffice:
+        return 'Back Office';
+      case UserRole.accountant:
+        return 'Accountant';
+      case UserRole.maintenance:
+        return 'Maintenance';
+      case UserRole.housekeeping:
+        return 'Housekeeping Supervisor';
+      case UserRole.assistantManager:
+        return 'Assistant Manager';
     }
   }
 
@@ -39,6 +63,22 @@ extension UserRoleExtension on UserRole {
         return 'Manage café operations, view member diets, and update meal status';
       case UserRole.frontDesk:
         return 'Manage registrations, payments, bookings, and member services';
+      case UserRole.ptManager:
+        return 'Manage PT sessions, trainers, massage services, and PT targets';
+      case UserRole.floorSupervisor:
+        return 'Supervise floor operations and approve trainer leaves';
+      case UserRole.operations:
+        return 'Manage operations, staff, and daily activities';
+      case UserRole.backOffice:
+        return 'Manage attendance, follow-ups, and back office tasks';
+      case UserRole.accountant:
+        return 'Manage finances, payments, expenses, and reports';
+      case UserRole.maintenance:
+        return 'Manage maintenance, vendors, and facility upkeep';
+      case UserRole.housekeeping:
+        return 'Manage housekeeping operations and staff';
+      case UserRole.assistantManager:
+        return 'Assist in management tasks and operations';
     }
   }
 
@@ -111,6 +151,62 @@ extension UserRoleExtension on UserRole {
           'manage_bookings',
           'view_enquiries',
           'manage_follow_ups',
+        ];
+      case UserRole.ptManager:
+        return [
+          'view_all_members',
+          'manage_pt_sessions',
+          'manage_trainers',
+          'manage_massage',
+          'view_pt_targets',
+          'manage_pt_trials',
+        ];
+      case UserRole.floorSupervisor:
+        return [
+          'view_trainers',
+          'approve_trainer_leaves',
+          'view_floor_operations',
+        ];
+      case UserRole.operations:
+        return [
+          'view_all_members',
+          'view_staff',
+          'manage_operations',
+          'view_reports',
+        ];
+      case UserRole.backOffice:
+        return [
+          'view_attendance',
+          'manage_follow_ups',
+          'manage_swimming_tasks',
+          'view_reports',
+        ];
+      case UserRole.accountant:
+        return [
+          'view_all_payments',
+          'manage_expenses',
+          'view_pt_sessions',
+          'view_staff_attendance',
+          'manage_cash_handover',
+          'view_reports',
+        ];
+      case UserRole.maintenance:
+        return [
+          'manage_vendors',
+          'create_maintenance_reports',
+          'manage_checklist',
+        ];
+      case UserRole.housekeeping:
+        return [
+          'manage_housekeeping',
+          'view_reports',
+        ];
+      case UserRole.assistantManager:
+        return [
+          'view_all_members',
+          'view_staff',
+          'view_payments',
+          'view_reports',
         ];
     }
   }

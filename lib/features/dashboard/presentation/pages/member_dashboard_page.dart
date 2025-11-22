@@ -38,10 +38,11 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<UserProvider>(context, listen: false).initializeMockData();
-      Provider.of<BookingProvider>(context, listen: false).initializeMockData();
-      Provider.of<DietProvider>(context, listen: false).initializeMockData();
-      Provider.of<AttendanceProvider>(context, listen: false).initializeMockData();
+      // TODO: Replace with API calls
+      // Provider.of<UserProvider>(context, listen: false).fetchUserData();
+      // Provider.of<BookingProvider>(context, listen: false).fetchBookings();
+      // Provider.of<DietProvider>(context, listen: false).fetchDietPlans();
+      // Provider.of<AttendanceProvider>(context, listen: false).fetchAttendance();
       Provider.of<NotificationProvider>(context, listen: false).loadNotifications();
     });
   }

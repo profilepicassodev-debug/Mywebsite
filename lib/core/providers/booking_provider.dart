@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import '../models/booking_model.dart';
+import '../services/api_service.dart';
 
 class BookingProvider extends ChangeNotifier {
   List<BookingModel> _bookings = [];
@@ -11,7 +13,31 @@ class BookingProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
 
-  // Initialize with mock data
+  // Fetch bookings from API
+  Future<void> fetchBookings() async {
+    _isLoading = true;
+    _errorMessage = '';
+    notifyListeners();
+
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/bookings');
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final bookingsList = data is List ? data : (data['data'] ?? []);
+        _bookings = bookingsList.map<BookingModel>((json) => BookingModel.fromJson(json)).toList();
+      }
+    } catch (e) {
+      _errorMessage = 'Failed to load bookings: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Initialize with mock data (deprecated - use fetchBookings)
+  @Deprecated('Use fetchBookings() instead')
   void initializeMockData() {
     _bookings = [
       BookingModel(

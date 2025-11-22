@@ -4,20 +4,49 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   
   // API Constants
-  static const String baseUrl = 'https://api.thexlgym.com';
-  static const String apiVersion = '/v1';
+  static const String baseUrl = 'http://localhost:8080'; // Change to your production URL
+  static const String apiVersion = ''; // No version prefix for now
+  static String get apiUrl => '$baseUrl$apiVersion';
+  
+  // API Endpoints
+  static const String loginEndpoint = '/auth/login';
+  static const String registerEndpoint = '/auth/register';
+  static const String refreshTokenEndpoint = '/auth/refresh';
+  static const String forgotPasswordEndpoint = '/auth/forgot-password';
+  static const String resetPasswordEndpoint = '/auth/reset-password';
+  static const String verifyEmailEndpoint = '/auth/verify-email';
+  static const String logoutEndpoint = '/auth/logout';
+  
+  // MPIN Endpoints
+  static const String mpinSetupEndpoint = '/auth/mpin/setup';
+  static const String mpinVerifyEndpoint = '/auth/mpin/verify';
+  static const String mpinChangeEndpoint = '/auth/mpin/change';
+  static const String mpinStatusEndpoint = '/auth/mpin/status';
+  
+  // User Endpoints
+  static const String userProfileEndpoint = '/users/me';
+  static const String updateProfileEndpoint = '/users/update-profile';
+  static const String changePasswordEndpoint = '/users/change-password';
   
   // Storage Keys
   static const String userTokenKey = 'user_token';
   static const String userDataKey = 'user_data';
   static const String userRoleKey = 'user_role';
+  static const String tokenExpiryKey = 'token_expiry';
   static const String themeKey = 'theme_mode';
   static const String languageKey = 'language';
+  static const String fcmTokenKey = 'fcm_token';
+  static const String onboardingCompletedKey = 'onboarding_completed';
   
   // Animation Durations
-  static const Duration shortAnimation = Duration(milliseconds: 300);
-  static const Duration mediumAnimation = Duration(milliseconds: 500);
-  static const Duration longAnimation = Duration(milliseconds: 800);
+  static const Duration shortAnimation = Duration(milliseconds: 200);
+  static const Duration mediumAnimation = Duration(milliseconds: 350);
+  static const Duration longAnimation = Duration(milliseconds: 500);
+  
+  // Timeouts
+  static const Duration apiTimeout = Duration(seconds: 30);
+  static const Duration connectTimeout = Duration(seconds: 10);
+  static const Duration receiveTimeout = Duration(seconds: 15);
   
   // Pagination
   static const int defaultPageSize = 20;
@@ -28,6 +57,11 @@ class AppConstants {
   static const int maxPasswordLength = 50;
   static const int minNameLength = 2;
   static const int maxNameLength = 50;
+  static const int maxBioLength = 500;
+  
+  // Session
+  static const Duration sessionDuration = Duration(hours: 24);
+  static const Duration refreshTokenThreshold = Duration(minutes: 5);
   
   // Date Formats
   static const String dateFormat = 'dd/MM/yyyy';

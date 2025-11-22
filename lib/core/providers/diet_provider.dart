@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import '../models/diet_model.dart';
+import '../services/api_service.dart';
 
 class DietProvider extends ChangeNotifier {
   List<DietModel> _diets = [];
@@ -11,7 +13,31 @@ class DietProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
 
-  // Initialize with mock data
+  // Fetch diet plans from API
+  Future<void> fetchDietPlans() async {
+    _isLoading = true;
+    _errorMessage = '';
+    notifyListeners();
+
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/nutrition/diet-plans');
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final dietsList = data is List ? data : (data['data'] ?? []);
+        _diets = dietsList.map<DietModel>((json) => DietModel.fromJson(json)).toList();
+      }
+    } catch (e) {
+      _errorMessage = 'Failed to load diet plans: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Initialize with mock data (deprecated - use fetchDietPlans)
+  @Deprecated('Use fetchDietPlans() instead')
   void initializeMockData() {
     _diets = [
       DietModel(

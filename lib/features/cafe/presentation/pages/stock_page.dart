@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/generic_list_page.dart';
+
+class CafeStockPage extends StatelessWidget {
+  const CafeStockPage({Key? key}) : super(key: key);
+
+  Future<List<Map<String, dynamic>>> _fetchStock() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/cafe/stock');
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GenericListPage<Map<String, dynamic>>(
+      title: 'Stock',
+      fetchData: _fetchStock,
+      addButtonLabel: 'Add Stock',
+      onAdd: () {
+        // TODO: Add stock
+      },
+      itemBuilder: (item) => Card(
+        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        child: ListTile(
+          leading: const Icon(Icons.inventory),
+          title: Text(item['name'] ?? 'Unknown'),
+          subtitle: Text('Quantity: ${item['quantity'] ?? '0'}\nUnit: ${item['unit'] ?? 'N/A'}'),
+        ),
+      ),
+    );
+  }
+}
+

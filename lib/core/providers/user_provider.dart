@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import '../models/user_model.dart';
 import '../models/user_role.dart';
+import '../services/api_service.dart';
 
 class UserProvider extends ChangeNotifier {
   UserModel? _currentUser;
@@ -18,7 +20,30 @@ class UserProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
 
-  // Initialize with mock data
+  // Fetch user data from API
+  Future<void> fetchUserData() async {
+    _isLoading = true;
+    _errorMessage = '';
+    notifyListeners();
+
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/users/me');
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        _currentUser = UserModel.fromJson(data);
+      }
+    } catch (e) {
+      _errorMessage = 'Failed to load user data: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Initialize with mock data (deprecated - use fetchUserData)
+  @Deprecated('Use fetchUserData() instead')
   void initializeMockData() {
     _currentUser = UserModel(
       id: '1',

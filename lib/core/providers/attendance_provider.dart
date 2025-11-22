@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import '../models/attendance_model.dart';
+import '../services/api_service.dart';
 
 class AttendanceProvider extends ChangeNotifier {
   List<AttendanceModel> _attendances = [];
@@ -32,7 +34,31 @@ class AttendanceProvider extends ChangeNotifier {
         .toList();
   }
 
-  // Initialize with mock data
+  // Fetch attendance from API
+  Future<void> fetchAttendance() async {
+    _isLoading = true;
+    _errorMessage = '';
+    notifyListeners();
+
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/attendance');
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final attendanceList = data is List ? data : (data['data'] ?? []);
+        _attendances = attendanceList.map<AttendanceModel>((json) => AttendanceModel.fromJson(json)).toList();
+      }
+    } catch (e) {
+      _errorMessage = 'Failed to load attendance: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Initialize with mock data (deprecated - use fetchAttendance)
+  @Deprecated('Use fetchAttendance() instead')
   void initializeMockData() {
     _attendances = [
       AttendanceModel(

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import '../models/user_model.dart';
 import '../models/user_role.dart';
+import '../constants/app_constants.dart';
+import '../services/api_service.dart';
 
 class AuthController extends GetxController {
   static AuthController get to => Get.find();
@@ -9,10 +14,141 @@ class AuthController extends GetxController {
   final Rx<UserModel?> _currentUser = Rx<UserModel?>(null);
   final RxBool _isLoading = false.obs;
   final RxBool _isLoggedIn = false.obs;
+  final ApiService _api = ApiService();
 
   UserModel? get currentUser => _currentUser.value;
   bool get isLoading => _isLoading.value;
   bool get isLoggedIn => _isLoggedIn.value;
+  
+  // Initialize controller and check for saved user
+  @override
+  void onInit() {
+    super.onInit();
+    _checkAuthStatus();
+  }
+  
+  // Check if user is already logged in
+  void _checkAuthStatus() async {
+    _isLoading.value = true;
+    
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConstants.userTokenKey);
+      final userDataStr = prefs.getString(AppConstants.userDataKey);
+      
+      if (token != null && userDataStr != null) {
+        final userData = jsonDecode(userDataStr);
+        _currentUser.value = UserModel.fromJson(userData);
+        _isLoggedIn.value = true;
+      }
+    } catch (e) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.userTokenKey);
+      await prefs.remove(AppConstants.userDataKey);
+      _currentUser.value = null;
+      _isLoggedIn.value = false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+  
+  // Login with email and password
+  Future<bool> login(String email, String password) async {
+    _isLoading.value = true;
+    
+    try {
+      final response = await http.post(
+        Uri.parse('${AppConstants.apiUrl}${AppConstants.loginEndpoint}'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'password': password,
+        }),
+      ).timeout(AppConstants.apiTimeout);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final token = data['access_token'] ?? data['token'];
+        final userData = data['user'] ?? data;
+        
+        // Save token and user data
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(AppConstants.userTokenKey, token);
+        await prefs.setString(AppConstants.userDataKey, jsonEncode(userData));
+        
+        _currentUser.value = UserModel.fromJson(userData);
+        _isLoggedIn.value = true;
+        
+        return true;
+      } else {
+        final error = jsonDecode(response.body);
+        Get.snackbar(
+          'Login Failed',
+          error['message'] ?? 'Invalid credentials',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Login failed: ${e.toString()}',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+  
+  // Logout user
+  Future<void> logout() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConstants.userTokenKey);
+      
+      // Call logout API
+      if (token != null) {
+        try {
+          await http.post(
+            Uri.parse('${AppConstants.apiUrl}${AppConstants.logoutEndpoint}'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          ).timeout(const Duration(seconds: 5));
+        } catch (e) {
+          // Continue with local logout even if API call fails
+        }
+      }
+      
+      // Clear local storage
+      await prefs.remove(AppConstants.userTokenKey);
+      await prefs.remove(AppConstants.userDataKey);
+      await prefs.remove(AppConstants.userRoleKey);
+      
+      _currentUser.value = null;
+      _isLoggedIn.value = false;
+      
+      Get.offAllNamed(AppRoutes.login);
+    } catch (e) {
+      print('Error during logout: $e');
+      // Still clear local state
+      _currentUser.value = null;
+      _isLoggedIn.value = false;
+      Get.offAllNamed(AppRoutes.login);
+    }
+  }
+  
+  // Simple password hashing for demo (use proper hashing in production)
+  String _hashPassword(String password) {
+    // In a real app, use a proper hashing algorithm like bcrypt
+    return password; // This is just for demo, don't use in production
+  }
 
   // Mock users for demonstration
   final List<UserModel> _mockUsers = [
@@ -92,86 +228,8 @@ class AuthController extends GetxController {
   }
 
   Future<bool> login(String email, String password, UserRole selectedRole) async {
-    _isLoading.value = true;
-    
-    try {
-      // Simulate API call delay
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // NO VALIDATION - Accept any email/password and create a user for the selected role
-      final user = _mockUsers.firstWhereOrNull((u) => u.role == selectedRole) ??
-          UserModel(
-            id: 'temp_${selectedRole.name}',
-            name: '${selectedRole.displayName} User',
-            email: email.isNotEmpty ? email : '${selectedRole.name}@thexlgym.com',
-            phone: '+1234567890',
-            role: selectedRole,
-            createdAt: DateTime.now(),
-            joinDate: DateTime.now(),
-            lastLogin: DateTime.now(),
-          );
-      
-      _currentUser.value = user;
-      _isLoggedIn.value = true;
-      
-      Get.snackbar(
-        'Welcome!',
-        'Logged in as ${user.role.displayName}',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        duration: const Duration(seconds: 1),
-      );
-      
-      return true;
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Login failed: $e',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-      return false;
-    } finally {
-      _isLoading.value = false;
-    }
-  }
-
-  Future<void> logout() async {
-    _isLoading.value = true;
-    
-    try {
-      // Simulate API call delay
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // In a real app, you'd clear secure storage
-      // await _clearLoginState();
-      
-      _currentUser.value = null;
-      _isLoggedIn.value = false;
-      
-      Get.snackbar(
-        'Logged Out',
-        'You have been successfully logged out',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.blue,
-        colorText: Colors.white,
-      );
-      
-      // Navigate to login screen
-      Get.offAllNamed('/role-selection');
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Logout failed: $e',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    } finally {
-      _isLoading.value = false;
-    }
+    // Use the main login method which calls the API
+    return await login(email, password);
   }
 
   bool hasPermission(String permission) {

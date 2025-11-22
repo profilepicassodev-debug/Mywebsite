@@ -1,0 +1,528 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { ptManagerApi } from "@/lib/services/api.service"
+import { Heart, Plus, Users, Calendar, MessageSquare, Package } from "lucide-react"
+
+export default function MassageManagementPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [activeTab, setActiveTab] = useState<'therapists' | 'appointments' | 'slots' | 'feedback' | 'stock'>('therapists')
+  const [stats, setStats] = useState({
+    therapists: 0,
+    appointments: 0,
+    feedback: 0
+  })
+
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "pt_manager") {
+      router.push("/login")
+      return
+    }
+    fetchStats()
+  }, [session, status, router])
+
+  const fetchStats = async () => {
+    try {
+      const [therapistsResponse, appointmentsResponse, feedbackResponse] = await Promise.all([
+        ptManagerApi.getMassageTherapists(),
+        ptManagerApi.getAppointmentSlots(),
+        ptManagerApi.getMassageFeedback()
+      ])
+      const therapists = Array.isArray(therapistsResponse?.data) ? therapistsResponse.data : (Array.isArray(therapistsResponse) ? therapistsResponse : [])
+      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
+      const feedback = Array.isArray(feedbackResponse?.data) ? feedbackResponse.data : (Array.isArray(feedbackResponse) ? feedbackResponse : [])
+      setStats({
+        therapists: therapists.length,
+        appointments: appointments.length,
+        feedback: feedback.length
+      })
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch massage stats")
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold">Massage Management</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Manage massage therapists, appointments, and operations
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="blue" />
+          <StatCard title="Appointments" value={stats.appointments} icon={<Calendar />} color="green" />
+          <StatCard title="Feedback" value={stats.feedback} icon={<MessageSquare />} color="purple" />
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
+          <div className="border-b border-gray-200 dark:border-gray-700">
+            <nav className="flex space-x-8 px-6">
+              {[
+                { id: 'therapists', label: 'Therapists', icon: Users },
+                { id: 'appointments', label: 'Appointments', icon: Calendar },
+                { id: 'slots', label: 'Slots', icon: Calendar },
+                { id: 'feedback', label: 'Feedback', icon: MessageSquare },
+                { id: 'stock', label: 'Stock', icon: Package }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === tab.id
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <tab.icon className="h-4 w-4 inline mr-2" />
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        {activeTab === 'therapists' && <TherapistsTab />}
+        {activeTab === 'appointments' && <AppointmentsTab />}
+        {activeTab === 'slots' && <SlotsTab />}
+        {activeTab === 'feedback' && <FeedbackTab />}
+        {activeTab === 'stock' && <StockTab />}
+      </div>
+    </div>
+  )
+}
+
+function StatCard({ title, value, icon, color }: any) {
+  const colors = {
+    blue: "bg-blue-500",
+    green: "bg-green-500",
+    purple: "bg-purple-500"
+  }
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
+          <p className="text-2xl font-bold mt-2">{value}</p>
+        </div>
+        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
+          {icon}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function TherapistsTab() {
+  const [therapists, setTherapists] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    specialization: "",
+    experience: ""
+  })
+
+  useEffect(() => {
+    fetchTherapists()
+  }, [])
+
+  const fetchTherapists = async () => {
+    try {
+      setLoading(true)
+      const response = await ptManagerApi.getMassageTherapists()
+      const therapistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setTherapists(therapistsData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch therapists")
+      setTherapists([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await ptManagerApi.createMassageTherapist(formData)
+      setShowForm(false)
+      setFormData({ name: "", phone: "", email: "", specialization: "", experience: "" })
+      fetchTherapists()
+      toast.success("Therapist created successfully")
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to create therapist")
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-semibold">Massage Therapists</h2>
+        <button
+          onClick={() => setShowForm(true)}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Therapist</span>
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <h3 className="font-semibold mb-4">Add New Therapist</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <input
+                type="text"
+                placeholder="Name"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="tel"
+                placeholder="Phone"
+                required
+                value={formData.phone}
+                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="text"
+                placeholder="Specialization"
+                value={formData.specialization}
+                onChange={(e) => setFormData({...formData, specialization: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="text"
+                placeholder="Experience (years)"
+                value={formData.experience}
+                onChange={(e) => setFormData({...formData, experience: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+            </div>
+            <div className="flex space-x-2">
+              <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg">Create</button>
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-gray-300 rounded-lg">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {therapists.map((therapist) => (
+            <div key={therapist.id} className="p-4 border rounded-lg">
+              <h3 className="font-semibold">{therapist.name}</h3>
+              <p className="text-sm text-gray-500">{therapist.phone}</p>
+              <p className="text-sm text-gray-500">{therapist.specialization}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AppointmentsTab() {
+  const [appointments, setAppointments] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchAppointments()
+  }, [])
+
+  const fetchAppointments = async () => {
+    try {
+      setLoading(true)
+      const response = await ptManagerApi.getAppointmentSlots()
+      const appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setAppointments(appointmentsData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch appointments")
+      setAppointments([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Massage Appointments</h2>
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {appointments.map((appointment) => (
+            <div key={appointment.id} className="p-4 border rounded-lg">
+              <div className="flex justify-between mb-2">
+                <span className="font-medium">Member: {appointment.member_id || appointment.member_name}</span>
+                <span className="text-sm text-gray-500">{appointment.date} {appointment.time}</span>
+              </div>
+              <p className="text-sm text-gray-600">Therapist: {appointment.therapist_id || appointment.therapist_name}</p>
+            </div>
+          ))}
+          {appointments.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              No appointments found
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SlotsTab() {
+  const [slots, setSlots] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    therapist_id: "",
+    date: "",
+    start_time: "",
+    end_time: "",
+    available: true
+  })
+
+  useEffect(() => {
+    fetchSlots()
+  }, [])
+
+  const fetchSlots = async () => {
+    try {
+      setLoading(true)
+      const response = await ptManagerApi.getAppointmentSlots()
+      const slotsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setSlots(slotsData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch slots")
+      setSlots([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await ptManagerApi.createAppointmentSlot(formData)
+      toast.success("Appointment slot created successfully")
+      setShowForm(false)
+      setFormData({ therapist_id: "", date: "", start_time: "", end_time: "", available: true })
+      fetchSlots()
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to create slot")
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-semibold">Appointment Slots</h2>
+        <button
+          onClick={() => setShowForm(true)}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Slot</span>
+        </button>
+      </div>
+
+      {showForm && (
+        <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <h3 className="font-semibold mb-4">Create Appointment Slot</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <input
+                type="text"
+                placeholder="Therapist ID"
+                required
+                value={formData.therapist_id}
+                onChange={(e) => setFormData({...formData, therapist_id: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="date"
+                required
+                value={formData.date}
+                onChange={(e) => setFormData({...formData, date: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="time"
+                placeholder="Start Time"
+                required
+                value={formData.start_time}
+                onChange={(e) => setFormData({...formData, start_time: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+              <input
+                type="time"
+                placeholder="End Time"
+                required
+                value={formData.end_time}
+                onChange={(e) => setFormData({...formData, end_time: e.target.value})}
+                className="px-4 py-2 border rounded-lg dark:bg-gray-600"
+              />
+            </div>
+            <div className="flex space-x-2">
+              <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg">Create</button>
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-gray-300 rounded-lg">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {slots.map((slot) => (
+            <div key={slot.id} className="p-4 border rounded-lg">
+              <div className="flex justify-between mb-2">
+                <span className="font-medium">Therapist: {slot.therapist_id || slot.therapist_name}</span>
+                <span className={`px-2 py-1 text-xs rounded-full ${
+                  slot.available ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                }`}>
+                  {slot.available ? "Available" : "Booked"}
+                </span>
+              </div>
+              <p className="text-sm text-gray-600">{slot.date} {slot.start_time} - {slot.end_time}</p>
+            </div>
+          ))}
+          {slots.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              No slots found
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FeedbackTab() {
+  const [feedback, setFeedback] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchFeedback()
+  }, [])
+
+  const fetchFeedback = async () => {
+    try {
+      setLoading(true)
+      const response = await ptManagerApi.getMassageFeedback()
+      const feedbackData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setFeedback(feedbackData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch feedback")
+      setFeedback([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Massage Feedback</h2>
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {feedback.map((item) => (
+            <div key={item.id} className="p-4 border rounded-lg">
+              <div className="flex justify-between mb-2">
+                <span className="font-medium">Member: {item.member_id}</span>
+                <span className="text-sm text-gray-500">{item.rating}/5 ⭐</span>
+              </div>
+              <p className="text-gray-600">{item.comments}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StockTab() {
+  const [stock, setStock] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchStock()
+  }, [])
+
+  const fetchStock = async () => {
+    try {
+      setLoading(true)
+      const requisitionResponse = await ptManagerApi.getStockRequisition()
+      const requisition = Array.isArray(requisitionResponse?.data) ? requisitionResponse.data : (Array.isArray(requisitionResponse) ? requisitionResponse : [])
+      // TODO: Add stock_checklist API method if needed
+      setStock(requisition)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch stock")
+      setStock([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h2 className="text-xl font-semibold mb-4">Massage Stock</h2>
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {stock.map((item) => (
+            <div key={item.id} className="p-4 border rounded-lg">
+              <h3 className="font-medium">{item.item_name}</h3>
+              <p className="text-sm text-gray-500">Quantity: {item.quantity}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+

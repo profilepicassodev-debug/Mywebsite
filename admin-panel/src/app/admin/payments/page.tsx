@@ -1,0 +1,1192 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import { toast } from "sonner"
+import { paymentsApi, membersApi } from "@/lib/services/api.service"
+import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit } from "lucide-react"
+
+type PaymentStatus = "completed" | "pending" | "failed" | "refunded"
+type PaymentMethod = "credit_card" | "debit_card" | "bank_transfer" | "cash" | "other"
+
+const paymentSchema = z.object({
+  id: z.string().optional(),
+  memberId: z.string().min(1, "Member is required"),
+  amount: z.number().min(0.01, "Amount must be greater than 0"),
+  paymentDate: z.string().or(z.date()),
+  dueDate: z.string().or(z.date()),
+  status: z.enum(["completed", "pending", "failed", "refunded"]).default("pending"),
+  paymentMethod: z.enum(["credit_card", "debit_card", "bank_transfer", "cash", "other"]).default("cash"),
+  transactionId: z.string().optional(),
+  description: z.string().min(1, "Description is required"),
+  invoiceNumber: z.string().optional(),
+  receiptNumber: z.string().optional(),
+  notes: z.string().optional(),
+  processedBy: z.string().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+})
+
+type Payment = z.infer<typeof paymentSchema>
+
+type Member = {
+  id: string
+  name: string
+  email: string
+  phone: string
+  membershipType: string
+  membershipStatus: string
+  joinDate: string
+  photoUrl?: string
+}
+
+// Mock data
+const mockMembers: Member[] = [
+  { id: "1", name: "John Doe", email: "john@example.com", phone: "+1234567890", membershipType: "Premium", membershipStatus: "active", joinDate: "2023-01-15" },
+  { id: "2", name: "Jane Smith", email: "jane@example.com", phone: "+1234567891", membershipType: "Standard", membershipStatus: "active", joinDate: "2023-02-20" },
+  { id: "3", name: "Robert Johnson", email: "robert@example.com", phone: "+1234567892", membershipType: "Premium", membershipStatus: "active", joinDate: "2023-03-10" },
+  { id: "4", name: "Emily Davis", email: "emily@example.com", phone: "+1234567893", membershipType: "Basic", membershipStatus: "active", joinDate: "2023-04-05" },
+  { id: "5", name: "Michael Wilson", email: "michael@example.com", phone: "+1234567894", membershipType: "Standard", membershipStatus: "expired", joinDate: "2023-01-25" },
+]
+
+// Mock payment data
+const mockPayments: Payment[] = [
+  {
+    id: "P001",
+    memberId: "1",
+    amount: 99.99,
+    paymentDate: new Date().toISOString().split('T')[0],
+    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    status: "completed",
+    paymentMethod: "credit_card",
+    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
+    description: "Monthly Membership Fee - March 2023",
+    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
+    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
+    processedBy: "admin",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+  {
+    id: "P002",
+    memberId: "2",
+    amount: 79.99,
+    paymentDate: new Date().toISOString().split('T')[0],
+    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    status: "completed",
+    paymentMethod: "debit_card",
+    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
+    description: "Monthly Membership Fee - March 2023",
+    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
+    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
+    processedBy: "admin",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+  {
+    id: "P003",
+    memberId: "3",
+    amount: 99.99,
+    dueDate: new Date().toISOString().split('T')[0],
+    status: "pending",
+    paymentMethod: "bank_transfer",
+    description: "Monthly Membership Fee - March 2023",
+    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
+    processedBy: "admin",
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+  },
+  {
+    id: "P004",
+    memberId: "4",
+    amount: 59.99,
+    paymentDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    dueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    status: "completed",
+    paymentMethod: "cash",
+    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
+    description: "Monthly Membership Fee - February 2023",
+    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
+    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
+    processedBy: "admin",
+    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+    updatedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+  },
+  {
+    id: "P005",
+    memberId: "5",
+    amount: 79.99,
+    dueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    status: "failed",
+    paymentMethod: "credit_card",
+    description: "Monthly Membership Fee - March 2023",
+    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
+    notes: "Card declined",
+    processedBy: "admin",
+    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+    updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+  },
+]
+
+export default function PaymentsPage() {
+  const router = useRouter()
+  // User info from session (already defined above)
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [members, setMembers] = useState<Member[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [dateRange, setDateRange] = useState({
+    start: new Date(new Date().setDate(1)).toISOString().split('T')[0],
+    end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0]
+  })
+  const [amountRange, setAmountRange] = useState({ min: "", max: "" })
+  const [selectedPayments, setSelectedPayments] = useState<string[]>([])
+  const [isBulkAction, setIsBulkAction] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [stats, setStats] = useState({
+    totalRevenue: 0,
+    pendingPayments: 0,
+    completedPayments: 0,
+    averagePayment: 0,
+  })
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<Payment>({
+    resolver: zodResolver(paymentSchema),
+    defaultValues: {
+      paymentDate: new Date().toISOString().split('T')[0],
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      status: "pending",
+      paymentMethod: "cash",
+      amount: 0,
+    },
+  })
+
+  const { data: session, status } = useSession()
+
+  // Load data from API
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+      router.push("/login")
+      return
+    }
+
+    fetchData()
+  }, [session, status, router, statusFilter, dateRange])
+
+  const fetchData = async () => {
+    setIsLoading(true)
+    try {
+      // Fetch payments and members in parallel
+      const [paymentsResponse, membersResponse, statsResponse] = await Promise.all([
+        paymentsApi.getAll({
+          status: statusFilter !== "all" ? statusFilter : undefined,
+          dateFrom: dateRange.start,
+          dateTo: dateRange.end,
+        }),
+        membersApi.getAll(),
+        paymentsApi.getStats({
+          dateFrom: dateRange.start,
+          dateTo: dateRange.end,
+        }),
+      ])
+
+      // Transform API responses
+      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : paymentsResponse
+      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
+      
+      setPayments(paymentsData.map((p: any) => ({
+        id: p.id || p._id,
+        memberId: p.member_id || p.memberId,
+        amount: p.amount,
+        paymentDate: p.payment_date || p.paymentDate,
+        dueDate: p.due_date || p.dueDate,
+        status: p.status,
+        paymentMethod: p.payment_method || p.paymentMethod,
+        notes: p.notes,
+        createdAt: p.created_at || p.createdAt,
+        updatedAt: p.updated_at || p.updatedAt,
+      })))
+
+      setMembers(membersData.map((m: any) => ({
+        id: m.id || m._id,
+        name: `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
+        email: m.email,
+      })))
+
+      // Set stats from API or calculate
+      if (statsResponse) {
+        setStats({
+          totalRevenue: statsResponse.totalRevenue || 0,
+          pendingPayments: statsResponse.pendingPayments || 0,
+          completedPayments: statsResponse.completedPayments || 0,
+          averagePayment: statsResponse.averagePayment || 0,
+        })
+      } else {
+        // Fallback calculation
+        const completedPayments = paymentsData.filter((p: any) => p.status === "completed")
+        const totalRevenue = completedPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0)
+        setStats({
+          totalRevenue,
+          pendingPayments: paymentsData.filter((p: any) => p.status === "pending").length,
+          completedPayments: completedPayments.length,
+          averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
+        })
+      }
+    } catch (error: any) {
+      console.error('Error fetching data:', error)
+      toast.error(error?.response?.data?.message || 'Failed to fetch payments data')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Handle form submission
+  const onSubmit = async (data: Payment) => {
+    try {
+      setIsProcessing(true)
+      
+      if (editingPayment) {
+        // Update existing payment
+        const updatedPayment = { 
+          ...data, 
+          id: editingPayment.id,
+          updatedAt: new Date(),
+          processedBy: session?.user?.email || "admin",
+        }
+        
+        await paymentsApi.update(editingPayment.id, updatedPayment)
+        
+        setPayments(payments.map(p => p.id === editingPayment.id ? updatedPayment : p))
+        toast.success("Payment updated successfully")
+      } else {
+        // Create new payment
+        const newPayment = {
+          ...data,
+          id: "P" + Math.floor(1000 + Math.random() * 9000),
+          transactionId: data.status === "completed" ? "TXN" + Math.floor(100000 + Math.random() * 900000) : undefined,
+          receiptNumber: data.status === "completed" ? "RCPT" + Math.floor(1000 + Math.random() * 9000) : undefined,
+          invoiceNumber: "INV" + Math.floor(1000 + Math.random() * 9000),
+          processedBy: session?.user?.email || "admin",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }
+        
+        // In a real app, you would make an API call here
+        // await api.post('/api/payments', newPayment)
+        
+        setPayments([newPayment, ...payments])
+        toast.success("Payment recorded successfully")
+      }
+      
+      // Reset form and close dialog
+      reset()
+      setEditingPayment(null)
+      setIsDialogOpen(false)
+      
+      // Update stats
+      updateStats([...payments, ...(editingPayment ? [] : [data as Payment])])
+    } catch (error) {
+      console.error("Error saving payment:", error)
+      toast.error("Failed to save payment")
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Update statistics
+  const updateStats = (paymentList: Payment[]) => {
+    const completedPayments = paymentList.filter(p => p.status === "completed")
+    const totalRevenue = completedPayments.reduce((sum, p) => sum + (p.amount || 0), 0)
+    
+    setStats({
+      totalRevenue,
+      pendingPayments: paymentList.filter(p => p.status === "pending").length,
+      completedPayments: completedPayments.length,
+      averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
+    })
+  }
+
+  // Handle delete payment
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Are you sure you want to delete this payment?")) {
+      try {
+        setIsProcessing(true)
+        
+        // In a real app, you would make an API call here
+        // await api.delete(`/api/payments/${id}`)
+        
+        setPayments(payments.filter(p => p.id !== id))
+        toast.success("Payment deleted successfully")
+        
+        // Update stats
+        updateStats(payments.filter(p => p.id !== id))
+      } catch (error) {
+        console.error("Error deleting payment:", error)
+        toast.error("Failed to delete payment")
+      } finally {
+        setIsProcessing(false)
+      }
+    }
+  }
+
+  // Toggle payment selection for bulk actions
+  const togglePaymentSelection = (id: string) => {
+    setSelectedPayments(prev => 
+      prev.includes(id)
+        ? prev.filter(paymentId => paymentId !== id)
+        : [...prev, id]
+    )
+  }
+
+  // Toggle select all payments
+  const toggleSelectAllPayments = () => {
+    if (selectedPayments.length === filteredPayments.length) {
+      setSelectedPayments([])
+    } else {
+      setSelectedPayments(filteredPayments.map(payment => payment.id!))
+    }
+  }
+
+  // Handle bulk status update
+  const handleBulkStatusUpdate = async (status: PaymentStatus) => {
+    if (selectedPayments.length === 0) {
+      toast.warning("Please select at least one payment")
+      return
+    }
+
+    try {
+      setIsProcessing(true)
+      
+      // In a real app, you would make an API call here
+      // await api.put('/api/payments/bulk', { ids: selectedPayments, status })
+      
+      // For demo purposes, update local state
+      const updatedPayments = payments.map(payment => 
+        selectedPayments.includes(payment.id!)
+          ? { 
+              ...payment, 
+              status,
+              paymentDate: status === "completed" ? new Date().toISOString().split('T')[0] : payment.paymentDate,
+              transactionId: status === "completed" && !payment.transactionId 
+                ? "TXN" + Math.floor(100000 + Math.random() * 900000) 
+                : payment.transactionId,
+              receiptNumber: status === "completed" && !payment.receiptNumber
+                ? "RCPT" + Math.floor(1000 + Math.random() * 9000)
+                : payment.receiptNumber,
+              updatedAt: new Date()
+            }
+          : payment
+      )
+      
+      setPayments(updatedPayments)
+      setSelectedPayments([])
+      setIsBulkAction(false)
+      toast.success(`Updated status for ${selectedPayments.length} payment(s) to ${status}`)
+      
+      // Update stats
+      updateStats(updatedPayments)
+    } catch (error) {
+      console.error("Error updating payments in bulk:", error)
+      toast.error("Failed to update payments")
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount)
+  }
+
+  // Format date
+  const formatDate = (dateString?: string | Date) => {
+    if (!dateString) return '--/--/----'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  // Get status badge
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+            <Check className="h-3.5 w-3.5 mr-1" />
+            Completed
+          </span>
+        )
+      case 'pending':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+            <Clock className="h-3.5 w-3.5 mr-1" />
+            Pending
+          </span>
+        )
+      case 'failed':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+            <X className="h-3.5 w-3.5 mr-1" />
+            Failed
+          </span>
+        )
+      case 'refunded':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+            <Receipt className="h-3.5 w-3.5 mr-1" />
+            Refunded
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
+  // Get payment method icon
+  const getPaymentMethodIcon = (method: string) => {
+    switch (method) {
+      case 'credit_card':
+        return <CreditCard className="h-4 w-4 text-gray-500 mr-1" />
+      case 'debit_card':
+        return <CreditCard className="h-4 w-4 text-blue-500 mr-1" />
+      case 'bank_transfer':
+        return <Wallet className="h-4 w-4 text-green-500 mr-1" />
+      case 'cash':
+        return <DollarSign className="h-4 w-4 text-yellow-500 mr-1" />
+      default:
+        return <DollarSign className="h-4 w-4 text-gray-400 mr-1" />
+    }
+  }
+
+  // Filter payments based on search and filters
+  const filteredPayments = payments.filter(payment => {
+    const member = members.find(m => m.id === payment.memberId)
+    const matchesSearch = 
+      !searchTerm ||
+      payment.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.transactionId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.invoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      member?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      member?.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.description.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = statusFilter === "all" || payment.status === statusFilter
+    
+    const matchesDateRange = 
+      (!dateRange.start || (payment.paymentDate && payment.paymentDate >= dateRange.start)) &&
+      (!dateRange.end || (payment.paymentDate && payment.paymentDate <= dateRange.end))
+    
+    const matchesAmountRange = 
+      (!amountRange.min || (payment.amount && payment.amount >= parseFloat(amountRange.min))) &&
+      (!amountRange.max || (payment.amount && payment.amount <= parseFloat(amountRange.max)))
+    
+    return matchesSearch && matchesStatus && matchesDateRange && matchesAmountRange
+  })
+
+  // Calculate total for filtered payments
+  const filteredTotal = filteredPayments
+    .filter(p => p.status === "completed")
+    .reduce((sum, p) => sum + (p.amount || 0), 0)
+
+  // Get member name by ID
+  const getMemberName = (memberId: string) => {
+    const member = members.find(m => m.id === memberId)
+    return member ? member.name : "Unknown Member"
+  }
+
+  // Get member email by ID
+  const getMemberEmail = (memberId: string) => {
+    const member = members.find(m => m.id === memberId)
+    return member?.email || ""
+  }
+
+  // Handle export to CSV
+  const handleExportCSV = () => {
+    // In a real app, you would generate a CSV file with the payment data
+    const headers = [
+      "Payment ID",
+      "Date",
+      "Member",
+      "Description",
+      "Amount",
+      "Status",
+      "Payment Method",
+      "Transaction ID",
+      "Invoice Number",
+      "Processed By"
+    ]
+    
+    const csvContent = [
+      headers.join(","),
+      ...filteredPayments.map(payment => {
+        const member = members.find(m => m.id === payment.memberId)
+        return [
+          `"${payment.id || ''}"`,
+          `"${payment.paymentDate ? formatDate(payment.paymentDate) : ''}"`,
+          `"${member?.name || 'Unknown Member'}"`,
+          `"${payment.description || ''}"`,
+          `"${payment.amount?.toFixed(2) || '0.00'}"`,
+          `"${payment.status?.charAt(0).toUpperCase() + payment.status?.slice(1) || ''}"`,
+          `"${payment.paymentMethod?.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || ''}"`,
+          `"${payment.transactionId || ''}"`,
+          `"${payment.invoiceNumber || ''}"`,
+          `"${payment.processedBy || ''}"`
+        ].join(",")
+      })
+    ].join("\n")
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `payments_${new Date().toISOString().split('T')[0]}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    toast.success("Export completed successfully")
+  }
+
+  if (status === "loading") {
+    return <div className="p-6">Loading...</div>
+  }
+  
+  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    return null
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Payments</h1>
+          <p className="text-gray-500">Manage and track all payments</p>
+        </div>
+        <div className="flex space-x-2 mt-4 md:mt-0">
+          <button
+            onClick={() => {
+              reset()
+              setEditingPayment(null)
+              setIsDialogOpen(true)
+            }}
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            <Plus className="-ml-1 mr-2 h-5 w-5" />
+            Record Payment
+          </button>
+          <button
+            onClick={handleExportCSV}
+            className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            <Download className="-ml-1 mr-2 h-5 w-5 text-gray-500" />
+            Export
+          </button>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0 bg-blue-500 rounded-md p-3">
+                <DollarSign className="h-6 w-6 text-white" />
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-gray-500 truncate">Total Revenue</dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-gray-900">
+                      {formatCurrency(stats.totalRevenue)}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0 bg-yellow-500 rounded-md p-3">
+                <Clock className="h-6 w-6 text-white" />
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-gray-500 truncate">Pending Payments</dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-gray-900">
+                      {stats.pendingPayments}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0 bg-green-500 rounded-md p-3">
+                <Check className="h-6 w-6 text-white" />
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-gray-500 truncate">Completed Payments</dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-gray-900">
+                      {stats.completedPayments}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0 bg-purple-500 rounded-md p-3">
+                <TrendingUp className="h-6 w-6 text-white" />
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-gray-500 truncate">Avg. Payment</dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-gray-900">
+                      {formatCurrency(stats.averagePayment)}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search and filter */}
+      <div className="bg-white rounded-lg shadow p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-5 w-5 text-gray-400" />
+            </div>
+            <input
+              type="text"
+              placeholder="Search payments..."
+              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          <div>
+            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
+              Status
+            </label>
+            <select
+              id="status-filter"
+              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="all">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="pending">Pending</option>
+              <option value="failed">Failed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </div>
+          
+          <div>
+            <label htmlFor="date-range" className="block text-sm font-medium text-gray-700 mb-1">
+              Date Range
+            </label>
+            <div className="flex space-x-2">
+              <input
+                type="date"
+                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                value={dateRange.start}
+                onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
+              />
+              <input
+                type="date"
+                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                value={dateRange.end}
+                onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
+              />
+            </div>
+          </div>
+          
+          <div>
+            <label htmlFor="amount-range" className="block text-sm font-medium text-gray-700 mb-1">
+              Amount Range
+            </label>
+            <div className="flex space-x-2">
+              <input
+                type="number"
+                placeholder="Min"
+                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                value={amountRange.min}
+                onChange={(e) => setAmountRange({...amountRange, min: e.target.value})}
+                min="0"
+                step="0.01"
+              />
+              <input
+                type="number"
+                placeholder="Max"
+                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                value={amountRange.max}
+                onChange={(e) => setAmountRange({...amountRange, max: e.target.value})}
+                min={amountRange.min || "0"}
+                step="0.01"
+              />
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex justify-between items-center">
+          <div className="text-sm text-gray-500">
+            {filteredPayments.length} payments found • Total: {formatCurrency(filteredTotal)}
+          </div>
+          <div className="flex space-x-2">
+            {isBulkAction ? (
+              <div className="flex space-x-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  {selectedPayments.length} selected
+                </span>
+                <button
+                  onClick={() => handleBulkStatusUpdate("completed")}
+                  disabled={isProcessing}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                >
+                  <Check className="h-3 w-3 mr-1" />
+                  Mark as Paid
+                </button>
+                <button
+                  onClick={() => handleBulkStatusUpdate("pending")}
+                  disabled={isProcessing}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-yellow-700 bg-yellow-100 hover:bg-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 disabled:opacity-50"
+                >
+                  <Clock className="h-3 w-3 mr-1" />
+                  Mark as Pending
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedPayments([])
+                    setIsBulkAction(false)
+                  }}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  <X className="h-3 w-3 mr-1" />
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsBulkAction(true)}
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Bulk Actions
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Payments list */}
+      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+        {isLoading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          </div>
+        ) : filteredPayments.length === 0 ? (
+          <div className="text-center py-12">
+            <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-sm font-medium text-gray-900">No payments found</h3>
+            <p className="mt-1 text-sm text-gray-500">
+              {searchTerm || statusFilter !== 'all' || dateRange.start || dateRange.end || amountRange.min || amountRange.max
+                ? 'Try adjusting your search or filter criteria.'
+                : 'Get started by recording a new payment.'}
+            </p>
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  reset()
+                  setEditingPayment(null)
+                  setIsDialogOpen(true)
+                }}
+                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                <Plus className="-ml-1 mr-2 h-5 w-5" />
+                Record Payment
+              </button>
+            </div>
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {filteredPayments.map((payment) => (
+              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-blue-50' : 'bg-white'} hover:bg-gray-50`}>
+                <div className="px-4 py-4 sm:px-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      {isBulkAction && (
+                        <input
+                          type="checkbox"
+                          checked={selectedPayments.includes(payment.id!)}
+                          onChange={() => togglePaymentSelection(payment.id!)}
+                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mr-3"
+                        />
+                      )}
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium">
+                        {getPaymentMethodIcon(payment.paymentMethod as PaymentMethod)}
+                      </div>
+                      <div className="ml-4">
+                        <div className="flex items-center">
+                          <p className="text-sm font-medium text-blue-600 truncate">
+                            {payment.description || 'Payment'}
+                          </p>
+                          <span className="ml-2">
+                            {getStatusBadge(payment.status)}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-sm text-gray-500">
+                          <span className="font-medium">{getMemberName(payment.memberId)}</span> • {payment.invoiceNumber && `Invoice #${payment.invoiceNumber}`}
+                          {payment.transactionId && ` • ${payment.transactionId}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="ml-2 flex-shrink-0 flex flex-col items-end">
+                      <p className="text-sm font-medium text-gray-900">
+                        {formatCurrency(payment.amount || 0)}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {payment.paymentDate ? formatDate(payment.paymentDate) : '--/--/----'}
+                      </p>
+                      {!isBulkAction && (
+                        <div className="mt-1 flex space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPayment(payment)
+                              setIsDialogOpen(true)
+                            }}
+                            className="text-blue-600 hover:text-blue-900"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(payment.id!)}
+                            className="text-red-600 hover:text-red-900"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Add/Edit Payment Dialog */}
+      {isDialogOpen && (
+        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-medium text-gray-900">
+                  {editingPayment ? 'Edit Payment' : 'Record New Payment'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDialogOpen(false)
+                    setEditingPayment(null)
+                    reset()
+                  }}
+                  className="text-gray-400 hover:text-gray-500"
+                >
+                  <span className="sr-only">Close</span>
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <div className="px-6 py-4 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="memberId" className="block text-sm font-medium text-gray-700">
+                      Member *
+                    </label>
+                    <select
+                      id="memberId"
+                      {...register('memberId')}
+                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
+                        errors.memberId ? 'border-red-500' : 'border-gray-300'
+                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                      disabled={!!editingPayment}
+                    >
+                      <option value="">Select a member</option>
+                      {members.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.name} ({member.membershipType})
+                        </option>
+                      ))}
+                    </select>
+                    {errors.memberId && (
+                      <p className="mt-1 text-sm text-red-600">{errors.memberId.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+                      Amount *
+                    </label>
+                    <div className="mt-1 relative rounded-md shadow-sm">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <span className="text-gray-500 sm:text-sm">$</span>
+                      </div>
+                      <input
+                        type="number"
+                        id="amount"
+                        step="0.01"
+                        min="0"
+                        {...register('amount', { valueAsNumber: true })}
+                        className={`block w-full pl-7 pr-12 py-2 border ${
+                          errors.amount ? 'border-red-500' : 'border-gray-300'
+                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        placeholder="0.00"
+                      />
+                    </div>
+                    {errors.amount && (
+                      <p className="mt-1 text-sm text-red-600">{errors.amount.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="paymentDate" className="block text-sm font-medium text-gray-700">
+                      Payment Date
+                    </label>
+                    <div className="mt-1 relative rounded-md shadow-sm">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <CalendarIcon className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <input
+                        type="date"
+                        id="paymentDate"
+                        {...register('paymentDate')}
+                        className={`block w-full pl-10 pr-3 py-2 border ${
+                          errors.paymentDate ? 'border-red-500' : 'border-gray-300'
+                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      />
+                    </div>
+                    {errors.paymentDate && (
+                      <p className="mt-1 text-sm text-red-600">{errors.paymentDate.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700">
+                      Due Date
+                    </label>
+                    <div className="mt-1 relative rounded-md shadow-sm">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <CalendarIcon className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <input
+                        type="date"
+                        id="dueDate"
+                        {...register('dueDate')}
+                        className={`block w-full pl-10 pr-3 py-2 border ${
+                          errors.dueDate ? 'border-red-500' : 'border-gray-300'
+                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      />
+                    </div>
+                    {errors.dueDate && (
+                      <p className="mt-1 text-sm text-red-600">{errors.dueDate.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="status" className="block text-sm font-medium text-gray-700">
+                      Status *
+                    </label>
+                    <select
+                      id="status"
+                      {...register('status')}
+                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
+                        errors.status ? 'border-red-500' : 'border-gray-300'
+                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="completed">Completed</option>
+                      <option value="failed">Failed</option>
+                      <option value="refunded">Refunded</option>
+                    </select>
+                    {errors.status && (
+                      <p className="mt-1 text-sm text-red-600">{errors.status.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="paymentMethod" className="block text-sm font-medium text-gray-700">
+                      Payment Method *
+                    </label>
+                    <select
+                      id="paymentMethod"
+                      {...register('paymentMethod')}
+                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
+                        errors.paymentMethod ? 'border-red-500' : 'border-gray-300'
+                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="credit_card">Credit Card</option>
+                      <option value="debit_card">Debit Card</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="other">Other</option>
+                    </select>
+                    {errors.paymentMethod && (
+                      <p className="mt-1 text-sm text-red-600">{errors.paymentMethod.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+                    Description *
+                  </label>
+                  <div className="mt-1">
+                    <input
+                      type="text"
+                      id="description"
+                      {...register('description')}
+                      className={`block w-full border ${
+                        errors.description ? 'border-red-500' : 'border-gray-300'
+                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      placeholder="e.g., Monthly Membership Fee - March 2023"
+                    />
+                  </div>
+                  {errors.description && (
+                    <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
+                  )}
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="transactionId" className="block text-sm font-medium text-gray-700">
+                      Transaction ID
+                    </label>
+                    <div className="mt-1">
+                      <input
+                        type="text"
+                        id="transactionId"
+                        {...register('transactionId')}
+                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        placeholder="e.g., TXN123456"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="invoiceNumber" className="block text-sm font-medium text-gray-700">
+                      Invoice Number
+                    </label>
+                    <div className="mt-1">
+                      <input
+                        type="text"
+                        id="invoiceNumber"
+                        {...register('invoiceNumber')}
+                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        placeholder="e.g., INV2023-001"
+                      />
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <label htmlFor="notes" className="block text-sm font-medium text-gray-700">
+                    Notes
+                  </label>
+                  <div className="mt-1">
+                    <textarea
+                      id="notes"
+                      rows={3}
+                      {...register('notes')}
+                      className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                      placeholder="Add any additional notes about this payment..."
+                    />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="px-6 py-3 bg-gray-50 text-right border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDialogOpen(false)
+                    setEditingPayment(null)
+                    reset()
+                  }}
+                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" />
+                      {editingPayment ? 'Updating...' : 'Processing...'}
+                    </>
+                  ) : editingPayment ? (
+                    'Update Payment'
+                  ) : (
+                    'Record Payment'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

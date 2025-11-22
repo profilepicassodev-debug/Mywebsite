@@ -90,3 +90,103 @@ class EnquiryUpdate(BaseModel):
     assigned_counselor_id: Optional[str] = None
     followup_date: Optional[date] = None
 
+
+# Back Office Schemas
+class DailyFollowUp(BaseModel):
+    member_id: str
+    counselor_id: str
+    reason: str
+    due_date: date
+    status: str = "pending"
+    remarks: Optional[str] = None
+
+
+class SwimmingTask(BaseModel):
+    member_id: str
+    task_type: str
+    scheduled_date: date
+    status: str = "pending"
+    notes: Optional[str] = None
+
+
+class BirthdayAnniversary(BaseModel):
+    member_id: str
+    event_type: str  # birthday | anniversary
+    event_date: date
+    contacted: bool = False
+
+
+# Cafe Schemas
+class CafeMenu(BaseModel):
+    name: str
+    description: Optional[str] = None
+    price: float
+    category: str
+    visible: bool = True
+    nutrition_info: Optional[dict] = None
+
+
+class CafeStock(BaseModel):
+    item_name: str
+    quantity: int
+    unit: str
+    reorder_level: int
+
+
+class StaffAttendance(BaseModel):
+    staff_id: str
+    date: date
+    shift_start: str
+    shift_end: str
+    status: str = "present"
+
+
+class CafeOrder(BaseModel):
+    member_id: str
+    items: List[dict]
+    total_amount: float
+    status: str = "pending"
+
+
+# Nutrition Schemas
+class NutritionPlan(BaseModel):
+    member_id: str
+    nutritionist_id: str
+    plan_type: str
+    location: str
+    meals: List[dict]
+    start_date: date
+    end_date: date
+    status: str = "pending_approval"
+    approved: bool = False
+
+
+class BCCounselling(BaseModel):
+    member_id: str
+    nutritionist_id: str
+    bc_data: dict
+    counselling_notes: str
+    next_appointment: Optional[date] = None
+
+
+class NutritionAppointment(BaseModel):
+    member_id: str
+    nutritionist_id: str
+    appointment_date: datetime
+    location: str
+    status: str = "scheduled"
+    notes: Optional[str] = None
+
+
+class SupplementStock(BaseModel):
+    name: str
+    quantity: int
+    price: float
+    reorder_level: int
+
+
+class SupplementSale(BaseModel):
+    member_id: str
+    supplement_id: str
+    quantity: int
+    total_price: float
