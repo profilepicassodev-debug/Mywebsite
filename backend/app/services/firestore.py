@@ -9,19 +9,36 @@ _client = None
 
 
 def get_client() -> firestore.Client:
-    """Get or create Firestore client."""
+    """Get or create Firestore client.
+    
+    Works with:
+    - Cloud Run: Uses Application Default Credentials automatically
+    - Local dev with service account key: Set GOOGLE_APPLICATION_CREDENTIALS
+    - Local dev with emulator: Set FIRESTORE_EMULATOR_HOST
+    """
     global _client
     if _client is None:
-        # Only initialize if credentials are available
-        if os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("FIRESTORE_EMULATOR_HOST"):
+        try:
+            # Cloud Run and environments with Application Default Credentials
+            # will automatically use the service account attached to the service
             _client = firestore.Client()
-        else:
-            # For development without credentials, create client anyway
-            # It will fail on actual operations but won't break imports
-            try:
-                _client = firestore.Client()
-            except Exception:
-                # Return None to prevent import errors
+        except Exception as e:
+            # If Application Default Credentials not available, try explicit credentials
+            cred_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+            if cred_path and os.path.exists(cred_path):
+                try:
+                    import firebase_admin
+                    from firebase_admin import credentials
+                    if not firebase_admin._apps:
+                        cred = credentials.Certificate(cred_path)
+                        firebase_admin.initialize_app(cred)
+                    _client = firestore.Client()
+                except Exception:
+                    # Return None to prevent import errors, will fail on actual operations
+                    pass
+            else:
+                # For development without credentials, return None
+                # It will fail on actual operations but won't break imports
                 pass
     return _client
 

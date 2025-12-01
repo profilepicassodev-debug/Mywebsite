@@ -15,8 +15,11 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy application code (excluding files in .dockerignore)
 COPY . .
+
+# Ensure service account key is not included (security)
+RUN if [ -f serviceAccountKey.json ]; then rm serviceAccountKey.json; fi
 
 # Expose port (Cloud Run uses PORT env var)
 ENV PORT=8080
