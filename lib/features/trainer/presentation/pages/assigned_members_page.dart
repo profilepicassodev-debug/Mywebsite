@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class _TrainerMemberItem {
   _TrainerMemberItem(this.id, this.name, this.goal);
@@ -18,12 +19,19 @@ class TrainerAssignedMembersPage extends StatelessWidget {
       _TrainerMemberItem('m1', 'Riya Sharma', 'Fat loss'),
       _TrainerMemberItem('m2', 'Arjun Mehta', 'Strength'),
     ];
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Trainer Assigned Members'),
-        centerTitle: true, // Added for consistency
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        title: Text(
+          'Trainer Assigned Members',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: ListView.separated(
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({Key? key}) : super(key: key);
@@ -46,9 +48,18 @@ class _ExpensesPageState extends State<ExpensesPage> {
       (sum, expense) => sum + (expense['amount'] ?? 0),
     );
 
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Expenses'),
+        title: Text(
+          'Expenses',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: Column(
         children: [

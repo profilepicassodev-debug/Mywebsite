@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
+import 'dart:convert';
 
 class AdminSettingsPage extends StatefulWidget {
-  const AdminSettingsPage({Key? key}) : super(key: key);
+  const AdminSettingsPage({super.key});
 
   @override
   State<AdminSettingsPage> createState() => _AdminSettingsPageState();
@@ -39,46 +42,128 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+    return GlassScaffold(
+      appBar: AppBar(
+        title: Text(
+          'Settings',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.business),
-                    title: const Text('General Settings'),
-                    trailing: const Icon(Icons.arrow_forward),
-                    onTap: () {
-                      // TODO: Navigate to general settings
-                    },
+          ? Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                children: [
+                  GlassCard.strong(
+                    padding: EdgeInsets.all(16.w),
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    child: ListTile(
+                      leading: Container(
+                        width: 48.w,
+                        height: 48.w,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppTheme.primaryBlue.withValues(alpha: 0.3),
+                              AppTheme.primaryBlue.withValues(alpha: 0.1),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.business, color: AppTheme.primaryBlue, size: 24.sp),
+                      ),
+                      title: Text(
+                        'General Settings',
+                        style: AppTheme.titleMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16.sp,
+                        ),
+                      ),
+                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
+                      onTap: () {
+                        // TODO: Navigate to general settings
+                      },
+                    ),
                   ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.email),
-                    title: const Text('Email Settings'),
-                    trailing: const Icon(Icons.arrow_forward),
-                    onTap: () {
-                      // TODO: Navigate to email settings
-                    },
+                  GlassCard.strong(
+                    padding: EdgeInsets.all(16.w),
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    child: ListTile(
+                      leading: Container(
+                        width: 48.w,
+                        height: 48.w,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppTheme.primaryBlue.withValues(alpha: 0.3),
+                              AppTheme.primaryBlue.withValues(alpha: 0.1),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.email, color: AppTheme.primaryBlue, size: 24.sp),
+                      ),
+                      title: Text(
+                        'Email Settings',
+                        style: AppTheme.titleMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16.sp,
+                        ),
+                      ),
+                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
+                      onTap: () {
+                        // TODO: Navigate to email settings
+                      },
+                    ),
                   ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.integration_instructions),
-                    title: const Text('Integrations'),
-                    trailing: const Icon(Icons.arrow_forward),
-                    onTap: () {
-                      // TODO: Navigate to integrations
-                    },
+                  GlassCard.strong(
+                    padding: EdgeInsets.all(16.w),
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    child: ListTile(
+                      leading: Container(
+                        width: 48.w,
+                        height: 48.w,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppTheme.primaryBlue.withValues(alpha: 0.3),
+                              AppTheme.primaryBlue.withValues(alpha: 0.1),
+                            ],
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.integration_instructions, color: AppTheme.primaryBlue, size: 24.sp),
+                      ),
+                      title: Text(
+                        'Integrations',
+                        style: AppTheme.titleMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16.sp,
+                        ),
+                      ),
+                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
+                      onTap: () {
+                        // TODO: Navigate to integrations
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
 }
-

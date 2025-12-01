@@ -27,7 +27,7 @@ export default function FollowUpTrackingPage() {
     try {
       setLoading(true)
       const response = await nutritionistApi.getFollowUpTracking()
-      const plansData = Array.isArray(response.data) ? response.data : response
+      const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       const assignedPlans = plansData.filter((p: any) => 
         p.nutritionist_id === session?.user?.email || 
         p.nutritionist_id === session?.user?.id ||
@@ -73,24 +73,33 @@ export default function FollowUpTrackingPage() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Follow-up Tracking</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Track nutrition member follow-ups (2 times per week)
-          </p>
-        </div>
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+      router.push("/login")
+      return
+    }
+    fetchFollowUps()
+  }, [session, status, router])
 
-        {loading ? (
+  return (
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white">Follow-up Tracking</h1>
+        <p className="text-base text-white/70 mt-2">
+          Track nutrition member follow-ups (2 times per week)
+        </p>
+      </div>
+
+      {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {followUps.map((followUp) => (
-              <div key={followUp.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <div key={followUp.id} className="glass-card-modern rounded-2xl p-6">
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="text-lg font-semibold">Member: {followUp.member_id}</h3>
@@ -106,7 +115,7 @@ export default function FollowUpTrackingPage() {
                   </span>
                 </div>
                 {followUp.status === "pending" && (
-                  <button className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  <button className="mt-4 px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90">
                     Mark as Completed
                   </button>
                 )}
@@ -114,8 +123,8 @@ export default function FollowUpTrackingPage() {
             ))}
           </div>
         )}
-      </div>
     </div>
   )
 }
+
 

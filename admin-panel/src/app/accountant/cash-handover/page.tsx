@@ -34,7 +34,7 @@ export default function CashHandoverPage() {
     try {
       setLoading(true)
       const response = await accountantApi.getCashHandover()
-      const handoversData = Array.isArray(response.data) ? response.data : response
+      const handoversData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       setHandovers(handoversData)
     } catch (error: any) {
       console.error("Error fetching cash handovers:", error)
@@ -59,133 +59,152 @@ export default function CashHandoverPage() {
     }
   }
 
-  const totalAmount = handovers.reduce((sum, h) => sum + (parseFloat(h.amount) || 0), 0)
+  const totalAmount = handovers.reduce((sum: number, h: any) => sum + (parseFloat(h.amount) || 0), 0)
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold">Cash Handover</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Record and track cash handovers
-            </p>
-          </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Record Handover</span>
-          </button>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white mb-2">Cash Handover</h1>
+          <p className="text-base text-white/70 font-semibold">
+            Record and track cash handovers
+          </p>
         </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          <span>Record Handover</span>
+        </button>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <DollarSign className="h-8 w-8 text-green-600" />
-            <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total Cash Handed Over</p>
-              <p className="text-2xl font-bold">₹{totalAmount.toLocaleString()}</p>
+      {/* Total Amount Card */}
+      <div className="stat-card-premium group">
+        <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Cash Handed Over</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
+          <div className="text-3xl font-bold text-white mb-3">₹{totalAmount.toLocaleString()}</div>
         </div>
-
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Record Cash Handover</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Amount (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.amount}
-                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Handed Over To</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.handed_over_to}
-                    onChange={(e) => setFormData({...formData, handed_over_to: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.date}
-                    onChange={(e) => setFormData({...formData, date: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Notes</label>
-                  <input
-                    type="text"
-                    value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-              </div>
-              <div className="flex space-x-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Record Handover
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Handed Over To</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {handovers.map((handover) => (
-                  <tr key={handover.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {handover.timestamp && format(new Date(handover.timestamp), "MMM dd, yyyy")}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">₹{parseFloat(handover.amount || 0).toLocaleString()}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{handover.handed_over_to || "N/A"}</td>
-                    <td className="px-6 py-4">{handover.notes || "N/A"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
+
+      {/* Record Handover Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-bold text-white mb-4">Record Cash Handover</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Amount (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Handed Over To</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.handed_over_to}
+                  onChange={(e) => setFormData({...formData, handed_over_to: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Date</label>
+                <input
+                  type="date"
+                  required
+                  value={formData.date}
+                  onChange={(e) => setFormData({...formData, date: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Notes</label>
+                <input
+                  type="text"
+                  value={formData.notes}
+                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+            </div>
+            <div className="flex space-x-2 pt-4">
+              <button
+                type="submit"
+                className="btn-glass-primary font-bold"
+              >
+                Record Handover
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-secondary font-bold"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Handovers Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <div className="p-6">
+            {handovers.length === 0 ? (
+              <div className="text-center py-12">
+                <DollarSign className="mx-auto h-12 w-12 text-white/40" />
+                <h3 className="mt-2 text-sm font-bold text-white">No cash handovers</h3>
+                <p className="mt-1 text-sm font-semibold text-white/70">No cash handovers found</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="glass-table-header">
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Date</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Amount</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Handed Over To</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {handovers.map((handover: any) => (
+                      <tr key={handover.id || handover._id} className="glass-table-row">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-white">
+                          {handover.date && format(new Date(handover.date), "MMM dd, yyyy")}
+                          {handover.timestamp && format(new Date(handover.timestamp), "MMM dd, yyyy")}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-white">₹{parseFloat(handover.amount || 0).toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-white/90">{handover.handed_over_to || "N/A"}</td>
+                        <td className="px-6 py-4 text-sm font-semibold text-white/70">{handover.notes || "N/A"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+
 

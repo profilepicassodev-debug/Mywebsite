@@ -4,16 +4,70 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { backOfficeApi } from "@/lib/services/api.service"
-import { FileText, Calendar, AlertCircle } from "lucide-react"
-import { format } from 'date-fns'
+import { membersApi } from "@/lib/services/api.service"
+import { FileText, Calendar, Clock, Phone, Download, Plus } from "lucide-react"
+import { format, startOfDay, endOfDay, isToday } from "date-fns"
 
-export default function DailyFollowupReportPage() {
+export default function DailyFollowUpReportPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [followups, setFollowups] = useState<any[]>([])
+  const [selectedDate, setSelectedDate] = useState(new Date())
+  const [followUps, setFollowUps] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    member_id: "",
+    call_date: format(new Date(), 'yyyy-MM-dd'),
+    calling_time: format(new Date(), 'HH:mm'),
+    remarks: "",
+    outcome: "contacted"
+  })
+
+  const fetchFollowUps = async () => {
+    try {
+      setLoading(true)
+      const dateStr = format(selectedDate, 'yyyy-MM-dd')
+      // Use dedicated API endpoint if available, otherwise fallback to member data
+      try {
+        const { backOfficeApi } = await import('@/lib/services/api.service')
+        const response = await backOfficeApi.getDailyFollowUpReport({ date: dateStr })
+        const followUpsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        setFollowUps(followUpsData)
+      } catch {
+        // Fallback to member-based approach
+        const response = await membersApi.getAll()
+        const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        
+        const dailyFollowUps: any[] = []
+        membersData.forEach((member: any) => {
+          if (member.follow_up_history && Array.isArray(member.follow_up_history)) {
+            member.follow_up_history.forEach((followUp: any) => {
+              const followUpDate = format(new Date(followUp.call_date || followUp.created_at), 'yyyy-MM-dd')
+              if (followUpDate === dateStr) {
+                dailyFollowUps.push({
+                  ...followUp,
+                  member_id: member.id || member._id,
+                  member_name: `${member.first_name || member.firstName} ${member.last_name || member.lastName}`,
+                  member_phone: member.phone
+                })
+              }
+            })
+          }
+        })
+        setFollowUps(dailyFollowUps.sort((a, b) => {
+          const timeA = a.calling_time || a.call_time || '00:00'
+          const timeB = b.calling_time || b.call_time || '00:00'
+          return timeA.localeCompare(timeB)
+        }))
+      }
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch follow-ups")
+      setFollowUps([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (status === "loading") return
@@ -21,94 +75,298 @@ export default function DailyFollowupReportPage() {
       router.push("/login")
       return
     }
-    fetchFollowups()
+    fetchFollowUps()
   }, [session, status, router, selectedDate])
 
-  const fetchFollowups = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
     try {
-      setLoading(true)
-      const response = await backOfficeApi.getDailyFollowUpReport({ date: selectedDate })
-      const followupsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-      const filtered = followupsData.filter((f: any) => {
-        if (!f.due_date && !f.dueDate) return false
-        const followupDate = format(new Date(f.due_date || f.dueDate), "yyyy-MM-dd")
-        return followupDate === selectedDate
+      // Use dedicated API endpoint if available
+      try {
+        const { backOfficeApi } = await import('@/lib/services/api.service')
+        await backOfficeApi.createDailyFollowUp({
+          ...formData,
+          date: formData.call_date
+        })
+        toast.success("Follow-up call recorded successfully")
+      } catch {
+        // Fallback to member-based approach
+        const member = await membersApi.getById(formData.member_id)
+        const memberData = member?.data || member
+        const followUpHistory = memberData.follow_up_history || []
+        
+        followUpHistory.push({
+          ...formData,
+          created_by: session?.user?.email,
+          created_at: new Date().toISOString()
+        })
+
+        await membersApi.update(formData.member_id, {
+          follow_up_history: followUpHistory,
+          last_follow_up: new Date().toISOString()
+        })
+        toast.success("Follow-up call recorded successfully")
+      }
+      setShowForm(false)
+      setFormData({
+        member_id: "",
+        call_date: format(new Date(), 'yyyy-MM-dd'),
+        calling_time: format(new Date(), 'HH:mm'),
+        remarks: "",
+        outcome: "contacted"
       })
-      setFollowups(filtered)
+      fetchFollowUps()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch follow-ups")
-      setFollowups([])
-    } finally {
-      setLoading(false)
+      toast.error(error?.response?.data?.message || "Failed to record follow-up")
     }
   }
 
+  const handleExport = () => {
+    const csvContent = [
+      ['Date', 'Calling Time', 'Member Name', 'Phone', 'Outcome', 'Remarks'].join(','),
+      ...followUps.map((f: any) => [
+        format(new Date(f.call_date || f.created_at), 'yyyy-MM-dd'),
+        f.calling_time || f.call_time || '',
+        `"${f.member_name || ''}"`,
+        f.member_phone || '',
+        f.outcome || '',
+        `"${(f.remarks || '').replace(/"/g, '""')}"`
+      ].join(','))
+    ].join('\n')
+
+    const blob = new Blob([csvContent], { type: 'text/csv' })
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `daily-followup-report-${format(selectedDate, 'yyyy-MM-dd')}.csv`
+    a.click()
+    window.URL.revokeObjectURL(url)
+  }
+
+  const stats = {
+    total: followUps.length,
+    contacted: followUps.filter((f: any) => f.outcome === 'contacted').length,
+    not_contacted: followUps.filter((f: any) => f.outcome === 'not_contacted').length,
+    interested: followUps.filter((f: any) => f.outcome === 'interested').length
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Daily Follow-up Report</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View daily follow-up tasks and member status
+    <div className="glass-container-premium p-8">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Daily Follow-up Call Report</h1>
+          <p className="text-base text-white/70 mt-2">
+            Track daily follow-up calls with date, calling time, and remarks
           </p>
         </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <div>
-              <label className="block text-sm font-medium mb-2">Select Date</label>
+        <div className="flex gap-3">
               <input
                 type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-              />
-            </div>
+            value={format(selectedDate, 'yyyy-MM-dd')}
+            onChange={(e) => setSelectedDate(new Date(e.target.value))}
+            className="glass-input px-4 py-2.5 rounded-xl font-medium"
+          />
+          <button
+            onClick={handleExport}
+            className="btn-glass-secondary font-bold flex items-center"
+          >
+            <Download size={18} className="mr-2" />
+            Export CSV
+          </button>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn-glass-primary font-bold flex items-center"
+          >
+            <Plus size={18} className="mr-2" />
+            Add Follow-up
+          </button>
           </div>
         </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Calls</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+              <Phone className="h-6 w-6 text-[#3B82F6]" />
+            </div>
           </div>
-        ) : (
-          <div className="space-y-4">
-            {followups.map((followup) => (
-              <div key={followup.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <div className="flex justify-between items-start mb-4">
+          <div className="text-3xl font-bold text-white">{stats.total}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Contacted</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <Phone className="h-6 w-6 text-[#10B981]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">{stats.contacted}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Not Contacted</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+              <Phone className="h-6 w-6 text-[#EF4444]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">{stats.not_contacted}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Interested</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <Phone className="h-6 w-6 text-[#F59E0B]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">{stats.interested}</div>
+        </div>
+      </div>
+
+      {/* Add Follow-up Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-bold text-white mb-4">Add Follow-up Call</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.member_id}
+                  onChange={(e) => setFormData({...formData, member_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter member ID or search..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Call Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={formData.call_date}
+                  onChange={(e) => setFormData({...formData, call_date: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Calling Time *</label>
+                <input
+                  type="time"
+                  required
+                  value={formData.calling_time}
+                  onChange={(e) => setFormData({...formData, calling_time: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+          </div>
                   <div>
-                    <h3 className="text-lg font-semibold">Member: {followup.member_id}</h3>
-                    <p className="text-sm text-gray-500">Counselor: {followup.counselor_id}</p>
+                <label className="block text-sm font-bold text-white mb-2">Outcome *</label>
+                <select
+                  required
+                  value={formData.outcome}
+                  onChange={(e) => setFormData({...formData, outcome: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="contacted">Contacted</option>
+                  <option value="not_contacted">Not Contacted</option>
+                  <option value="interested">Interested</option>
+                  <option value="not_interested">Not Interested</option>
+                </select>
+              </div>
                   </div>
-                  <span className={`px-2 py-1 rounded text-xs ${
-                    followup.status === "completed" ? "bg-green-100 text-green-800" :
-                    followup.status === "pending" ? "bg-yellow-100 text-yellow-800" :
-                    "bg-red-100 text-red-800"
-                  }`}>
-                    {followup.status}
-                  </span>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Remarks *</label>
+              <textarea
+                required
+                value={formData.remarks}
+                onChange={(e) => setFormData({...formData, remarks: e.target.value})}
+                rows={4}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Follow-up call remarks..."
+              />
                 </div>
-                <div className="mb-2">
-                  <p className="text-sm font-medium">Reason:</p>
-                  <p className="text-gray-600">{followup.reason}</p>
+            <div className="flex gap-4 pt-4">
+              <button type="submit" className="btn-glass-primary font-bold">
+                Record Follow-up
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-secondary font-bold"
+              >
+                Cancel
+              </button>
                 </div>
-                {followup.remarks && (
-                  <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-700 rounded">
-                    <p className="text-sm font-medium">Remarks:</p>
-                    <p className="text-sm text-gray-600">{followup.remarks}</p>
+          </form>
                   </div>
                 )}
-                <div className="mt-4 text-sm text-gray-500">
-                  Due Date: {followup.due_date && format(new Date(followup.due_date), "MMM dd, yyyy")}
+
+      {/* Follow-ups Table */}
+      <div className="glass-card-premium overflow-hidden">
+        <div className="p-6">
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
                 </div>
+          ) : followUps.length === 0 ? (
+            <div className="text-center py-12">
+              <FileText className="mx-auto h-12 w-12 text-white/40" />
+              <h3 className="mt-2 text-sm font-bold text-white">No follow-up calls</h3>
+              <p className="mt-1 text-sm font-semibold text-white/70">
+                No follow-up calls recorded for {isToday(selectedDate) ? 'today' : format(selectedDate, 'MMMM dd, yyyy')}
+              </p>
               </div>
-            ))}
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="glass-table-header border-b-2 border-white/50">
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Date</th>
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Calling Time</th>
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Member Name</th>
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Phone</th>
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Outcome</th>
+                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {followUps.map((followUp: any, index: number) => (
+                    <tr key={index} className="glass-table-row border-b border-white/20 hover:bg-white/10">
+                      <td className="px-4 py-3 text-sm text-white/70 font-semibold">
+                        {format(new Date(followUp.call_date || followUp.created_at), 'MMM dd, yyyy')}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-white/70 font-semibold">
+                        {followUp.calling_time || followUp.call_time || '-'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-white font-semibold">
+                        {followUp.member_name || 'Unknown'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-white/70 font-semibold">
+                        {followUp.member_phone || '-'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`glass-badge ${
+                          followUp.outcome === 'contacted' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
+                          followUp.outcome === 'not_contacted' ? 'bg-red-500/20 text-red-400 border-red-500/30' :
+                          followUp.outcome === 'interested' ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
+                          'bg-gray-500/20 text-gray-400 border-gray-500/30'
+                        }`}>
+                          {followUp.outcome}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-white/70 font-semibold">
+                        {followUp.remarks || '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
           </div>
         )}
+        </div>
       </div>
     </div>
   )
 }
-

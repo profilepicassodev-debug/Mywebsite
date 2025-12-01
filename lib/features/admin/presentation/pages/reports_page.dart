@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
+import 'dart:convert';
 
 class AdminReportsPage extends StatefulWidget {
-  const AdminReportsPage({Key? key}) : super(key: key);
+  const AdminReportsPage({super.key});
 
   @override
   State<AdminReportsPage> createState() => _AdminReportsPageState();
@@ -39,33 +42,59 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+    return GlassScaffold(
+      appBar: AppBar(
+        title: Text(
+          'Reports',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadReports,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _buildStatCard('Total Members', _reports?['totalMembers']?.toString() ?? '0', Icons.people),
-                  _buildStatCard('Active Members', _reports?['activeMembers']?.toString() ?? '0', Icons.person),
-                  _buildStatCard('Revenue', _reports?['revenue']?.toString() ?? '0', Icons.attach_money),
-                ],
+              color: AppTheme.primaryBlue,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  children: [
+                    StatCard(
+                      title: 'Total Members',
+                      value: '${_reports?['totalMembers']?.toString() ?? '0'}',
+                      icon: Icons.people,
+                      color: AppTheme.primaryBlue,
+                    ),
+                    SizedBox(height: 12.h),
+                    StatCard(
+                      title: 'Active Members',
+                      value: '${_reports?['activeMembers']?.toString() ?? '0'}',
+                      icon: Icons.person,
+                      color: AppTheme.success,
+                    ),
+                    SizedBox(height: 12.h),
+                    StatCard(
+                      title: 'Revenue',
+                      value: '₹${_reports?['revenue']?.toString() ?? '0'}',
+                      icon: Icons.currency_rupee,
+                      color: AppTheme.warning,
+                    ),
+                  ],
+                ),
               ),
             ),
     );
   }
-
-  Widget _buildStatCard(String title, String value, IconData icon) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: ListTile(
-        leading: Icon(icon, size: 40),
-        title: Text(title),
-        trailing: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
 }
-

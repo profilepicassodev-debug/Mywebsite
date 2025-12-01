@@ -1,7 +1,9 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../members/presentation/pages/members_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import 'admin_reports_page.dart';
@@ -25,12 +27,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: _pages[_currentIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
+          color: AppTheme.pureWhite.withValues(alpha: 0.95),
           boxShadow: [BoxShadow(color: AppTheme.pureBlack.withValues(alpha: 0.08), blurRadius: 20.r, offset: Offset(0, -4.h))],
         ),
         child: SafeArea(
@@ -105,77 +106,75 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Container(
-                  margin: EdgeInsets.all(16.w),
-                  padding: EdgeInsets.all(20.w),
-                  decoration: BoxDecoration(
-                    gradient: AppTheme.primaryGradient,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: AppTheme.glowShadow,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 56.w,
-                        height: 56.w,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.pureWhite,
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: GlassCard.strong(
+              margin: EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(20.w),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56.w,
+                      height: 56.w,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.pureWhite,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.admin_panel_settings_rounded, size: 28.sp, color: AppTheme.primaryBlue),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Admin Dashboard',
+                            style: AppTheme.headlineSmall.copyWith(
+                              color: AppTheme.pureWhite,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20.sp,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Manage Everything',
+                            style: AppTheme.bodySmall.copyWith(
+                              color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Get.toNamed('/admin-reports'),
+                      icon: Container(
+                        padding: EdgeInsets.all(8.w),
+                        decoration: BoxDecoration(
+                          color: AppTheme.pureWhite.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.admin_panel_settings_rounded, size: 28.sp, color: AppTheme.primaryBlue),
+                        child: Icon(Icons.analytics_rounded, color: AppTheme.pureWhite, size: 20.sp),
                       ),
-                      SizedBox(width: 14.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Admin Dashboard',
-                              style: AppTheme.headlineSmall.copyWith(
-                                color: AppTheme.pureWhite,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 20.sp,
-                              ),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              'Manage Everything',
-                              style: AppTheme.bodySmall.copyWith(
-                                color: AppTheme.pureWhite.withValues(alpha: 0.9),
-                                fontSize: 13.sp,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Get.toNamed('/admin-reports'),
-                        icon: Container(
-                          padding: EdgeInsets.all(8.w),
-                          decoration: BoxDecoration(
-                            color: AppTheme.pureWhite.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.analytics_rounded, color: AppTheme.pureWhite, size: 20.sp),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Column(
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -188,28 +187,29 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                       SizedBox(height: 12.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('245', 'Members', Icons.people_rounded, AppTheme.primaryBlue)),
+                          Expanded(child: StatCard(title: 'Members', value: '245', icon: Icons.people_rounded, color: AppTheme.primaryBlue)),
                           SizedBox(width: 10.w),
-                          Expanded(child: _buildStatCard('12', 'Staff', Icons.badge_rounded, AppTheme.success)),
+                          Expanded(child: StatCard(title: 'Staff', value: '12', icon: Icons.badge_rounded, color: AppTheme.success)),
                         ],
                       ),
                       SizedBox(height: 10.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('₹2.4L', 'Revenue', Icons.currency_rupee_rounded, AppTheme.warning)),
+                          Expanded(child: StatCard(title: 'Revenue', value: '₹2.4L', icon: Icons.currency_rupee_rounded, color: AppTheme.warning)),
                           SizedBox(width: 10.w),
-                          Expanded(child: _buildStatCard('42', 'Today', Icons.calendar_today_rounded, AppTheme.info)),
+                          Expanded(child: StatCard(title: 'Today', value: '42', icon: Icons.calendar_today_rounded, color: AppTheme.info)),
                         ],
                       ),
                     ],
                   ),
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Column(
+            ),
+          SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -238,74 +238,69 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                   ),
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recent Activity',
-                        style: AppTheme.titleLarge.copyWith(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20.sp,
-                        ),
-                      ),
-                      SizedBox(height: 12.h),
-                      _buildActivityCard('New Member Registration', 'John Doe joined Premium plan', Icons.person_add_rounded, AppTheme.success),
-                      SizedBox(height: 10.h),
-                      _buildActivityCard('Payment Received', '₹5,000 from Sarah Wilson', Icons.payment_rounded, AppTheme.primaryBlue),
-                      SizedBox(height: 10.h),
-                      _buildActivityCard('Staff Update', 'Trainer Alex assigned to 5 members', Icons.people_rounded, AppTheme.warning),
-                    ],
+            ),
+          SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Recent Activity',
+                    style: AppTheme.titleLarge.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20.sp,
+                    ),
                   ),
-                ),
+                  SizedBox(height: 12.h),
+                  _buildActivityCard('New Member Registration', 'John Doe joined Premium plan', Icons.person_add_rounded, AppTheme.success),
+                  SizedBox(height: 10.h),
+                  _buildActivityCard('Payment Received', '₹5,000 from Sarah Wilson', Icons.payment_rounded, AppTheme.primaryBlue),
+                  SizedBox(height: 10.h),
+                  _buildActivityCard('Staff Update', 'Trainer Alex assigned to 5 members', Icons.people_rounded, AppTheme.warning),
+                ],
               ),
-              SliverToBoxAdapter(child: SizedBox(height: 24.h)),
-              // Add bottom padding to account for bottom navigation bar
-              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
-            ],
+            ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+          // Add bottom padding to account for bottom navigation bar
+          SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+        ],
+      ),
         ),
       ),
     );
   }
 
-  Widget _buildStatCard(String value, String label, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GlassCard.strong(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: EdgeInsets.all(8.w),
+            padding: EdgeInsets.all(6.w),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6.r, offset: Offset(0, 2.h))],
             ),
-            child: Icon(icon, color: color, size: 22.sp),
+            child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
           ),
-          SizedBox(height: 12.h),
-          Text(
-            value,
-            style: AppTheme.headlineMedium.copyWith(
-              fontWeight: FontWeight.w900,
-              color: color,
-              fontSize: 24.sp,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            label,
-            style: AppTheme.bodySmall.copyWith(
-              color: AppTheme.darkGray,
-              fontSize: 12.sp,
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              title,
+              style: AppTheme.titleSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 12.sp,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -313,56 +308,9 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
     );
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
-          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          boxShadow: AppTheme.cardShadow,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6.r, offset: Offset(0, 2.h))],
-              ),
-              child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
-            ),
-            SizedBox(width: 6.w),
-            Expanded(
-              child: Text(
-                title,
-                style: AppTheme.titleSmall.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.sp,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildActivityCard(String title, String subtitle, IconData icon, Color color) {
-    return Container(
+    return GlassCard.strong(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
       child: Row(
         children: [
           Container(

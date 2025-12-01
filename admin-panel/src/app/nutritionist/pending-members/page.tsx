@@ -12,19 +12,10 @@ export default function PendingMembersPage() {
   const { data: session, status } = useSession()
   const [pendingMembers, setPendingMembers] = useState([])
 
-  useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
-      return
-    }
-    fetchPendingMembers()
-  }, [session, status, router])
-
   const fetchPendingMembers = async () => {
     try {
       const response = await nutritionistApi.getPendingMembers()
-      const membersData = Array.isArray(response.data) ? response.data : response
+      const membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       setPendingMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -44,54 +35,69 @@ export default function PendingMembersPage() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Pending Members</h1>
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+      router.push("/login")
+      return
+    }
+    fetchPendingMembers()
+  }, [session, status, router])
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {pendingMembers.map((member: any) => (
-            <div key={member.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+  return (
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white mb-2">Pending Members</h1>
+        <p className="text-base text-white/70 font-semibold">Members awaiting nutrition plan assignment</p>
+      </div>
+
+      {/* Members Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {pendingMembers.length === 0 ? (
+          <div className="col-span-full text-center py-12 glass-card-premium">
+            <User className="mx-auto h-12 w-12 text-white/40 mb-4" />
+            <h3 className="mt-2 text-sm font-bold text-white">No pending members</h3>
+            <p className="mt-1 text-sm font-semibold text-white/70">No members awaiting assignment</p>
+          </div>
+        ) : (
+          pendingMembers.map((member: any) => (
+            <div key={member.id || member._id} className="glass-card-premium p-6 hover:bg-white/30 transition-all">
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                  <User size={24} className="text-blue-600" />
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                  <User size={24} className="text-[#3B82F6]" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg">{member.name}</h3>
-                  <p className="text-sm text-gray-600">{member.member_id}</p>
+                  <h3 className="font-bold text-lg text-white">{member.name || `${member.first_name || member.firstName} ${member.last_name || member.lastName}`}</h3>
+                  <p className="text-sm text-white/70 font-semibold">{member.member_id || member.id}</p>
                 </div>
               </div>
 
-              <div className="space-y-2 mb-4">
+              <div className="space-y-3 mb-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Calendar size={16} className="text-gray-400" />
-                  <span>Joined: {new Date(member.join_date).toLocaleDateString()}</span>
+                  <Calendar size={16} className="text-white/70" />
+                  <span className="text-white font-semibold">Joined: {member.join_date && new Date(member.join_date).toLocaleDateString()}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="font-medium">Membership:</span> {member.membership_type}
+                  <span className="font-bold text-white">Membership:</span> <span className="text-white/70 font-semibold">{member.membership_type || "N/A"}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="font-medium">Goal:</span> {member.fitness_goal || "Not specified"}
+                  <span className="font-bold text-white">Goal:</span> <span className="text-white/70 font-semibold">{member.fitness_goal || "Not specified"}</span>
                 </div>
               </div>
 
               <button
-                onClick={() => handleAssign(member.id)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                onClick={() => handleAssign(member.id || member._id)}
+                className="btn-glass-primary w-full font-bold flex items-center justify-center gap-2"
               >
                 <CheckCircle size={20} />
                 Assign to Me
               </button>
             </div>
-          ))}
-        </div>
-
-        {pendingMembers.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No pending members at the moment</p>
-          </div>
+          ))
         )}
       </div>
     </div>
   )
 }
+

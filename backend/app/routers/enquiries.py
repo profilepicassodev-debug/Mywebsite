@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from app.models.schemas import EnquiryCreate, EnquiryUpdate
 from app.services.firestore import create_doc, list_docs, update_doc
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
+from fastapi import HTTPException
 
 
 router = APIRouter(prefix="/enquiries", tags=["enquiries"])
@@ -13,6 +14,13 @@ router = APIRouter(prefix="/enquiries", tags=["enquiries"])
 @router.post("")
 async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user)):
     data = payload.model_dump()
+    # Set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     data.update({"status": "new", "created_by": user.get("uid")})
     eid = create_doc("enquiries", data)
     return {"id": eid}
@@ -25,6 +33,10 @@ async def list_enquiries(status: str | None = None, counselor_id: str | None = N
         where.append(("status", "==", status))
     if counselor_id:
         where.append(("assigned_counselor_id", "==", counselor_id))
+    # Apply location filter (unless superadmin)
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
     return list_docs("enquiries", limit=limit, where=where or None)
 
 

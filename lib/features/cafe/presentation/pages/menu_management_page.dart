@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class MenuManagementPage extends StatefulWidget {
   const MenuManagementPage({Key? key}) : super(key: key);
@@ -173,9 +175,18 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
         ? menuItems
         : menuItems.where((item) => item['category'] == selectedCategory).toList();
 
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Menu Management'),
+        title: Text(
+          'Menu Management',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           PopupMenuButton<String>(
             initialValue: selectedCategory,

@@ -153,8 +153,11 @@ async def upload_result_sheet(member_id: str, file_url: str, user=Depends(get_cu
 @router.get("/reports/new_members")
 async def new_members_report(days: int = 30, user=Depends(get_current_user)):
     """Get new members report"""
+    from app.deps import get_location_filter
     cutoff = (datetime.utcnow() - timedelta(days=days)).isoformat()
-    members = list_docs("members", limit=2000)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    members = list_docs("members", limit=2000, where=where)
     new_members = [m for m in members if m.get("created_at", "") >= cutoff]
     return {"count": len(new_members), "members": new_members}
 
@@ -162,13 +165,19 @@ async def new_members_report(days: int = 30, user=Depends(get_current_user)):
 @router.get("/reports/bc_reports")
 async def bc_reports(user=Depends(get_current_user)):
     """Get BC reports"""
-    return list_docs("bc_counselling", limit=500)
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("bc_counselling", limit=500, where=where)
 
 
 @router.get("/supplements/stock")
 async def get_supplement_stock(user=Depends(get_current_user)):
     """Get supplement stock"""
-    return list_docs("supplements", limit=500)
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("supplements", limit=500, where=where)
 
 
 @router.post("/supplements/stock")

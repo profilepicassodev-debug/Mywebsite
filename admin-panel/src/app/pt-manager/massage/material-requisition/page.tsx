@@ -1,0 +1,275 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { ptManagerApi } from "@/lib/services/api.service"
+import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
+import { GlassButton } from "@/components/ui/GlassButton"
+import { Package, Plus, AlertCircle, CheckCircle, Clock } from "lucide-react"
+import { format } from "date-fns"
+
+export default function MassageMaterialRequisitionPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [requisitions, setRequisitions] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    item_name: "",
+    quantity: "",
+    unit: "",
+    purpose: "",
+    priority: "medium",
+    required_date: format(new Date(), 'yyyy-MM-dd'),
+    notes: ""
+  })
+
+  const fetchRequisitions = async () => {
+    try {
+      setLoading(true)
+      const response = await ptManagerApi.getStockRequisition()
+      const requisitionsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setRequisitions(requisitionsData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch requisitions")
+      setRequisitions([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "pt_manager") {
+      router.push("/login")
+      return
+    }
+    fetchRequisitions()
+  }, [session, status, router])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await ptManagerApi.createStockRequisition({
+        ...formData,
+        quantity: parseInt(formData.quantity) || 0,
+        status: 'pending'
+      })
+      toast.success("Material requisition created successfully")
+      setShowForm(false)
+      setFormData({
+        item_name: "",
+        quantity: "",
+        unit: "",
+        purpose: "",
+        priority: "medium",
+        required_date: format(new Date(), 'yyyy-MM-dd'),
+        notes: ""
+      })
+      fetchRequisitions()
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to create requisition")
+    }
+  }
+
+  const stats = {
+    pending: requisitions.filter((r: any) => r.status === 'pending').length,
+    approved: requisitions.filter((r: any) => r.status === 'approved').length
+  }
+
+  return (
+    <PageContainer
+      title="Massage Material Requisition"
+      subtitle="Request materials for massage therapy department"
+      actions={
+        <GlassButton onClick={() => setShowForm(!showForm)}>
+          <Plus className="h-4 w-4 mr-2" />
+          {showForm ? 'Cancel' : 'New Requisition'}
+        </GlassButton>
+      }
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="glass-card-strong p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-white/70">Pending</p>
+              <p className="text-2xl font-bold text-white">{stats.pending}</p>
+            </div>
+            <Clock className="h-8 w-8 text-yellow-400" />
+          </div>
+        </div>
+        <div className="glass-card-strong p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-white/70">Approved</p>
+              <p className="text-2xl font-bold text-white">{stats.approved}</p>
+            </div>
+            <CheckCircle className="h-8 w-8 text-green-400" />
+          </div>
+        </div>
+      </div>
+
+      {showForm && (
+        <Section className="mb-6">
+          <div className="glass-card-strong p-6">
+            <h2 className="text-xl font-bold text-white mb-4">New Requisition</h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-white/90 mb-2">Item Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.item_name}
+                  onChange={(e) => setFormData({...formData, item_name: e.target.value})}
+                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  placeholder="Enter item name"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-white/90 mb-2">Quantity *</label>
+                  <input
+                    type="number"
+                    required
+                    value={formData.quantity}
+                    onChange={(e) => setFormData({...formData, quantity: e.target.value})}
+                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    placeholder="Enter quantity"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-white/90 mb-2">Unit</label>
+                  <input
+                    type="text"
+                    value={formData.unit}
+                    onChange={(e) => setFormData({...formData, unit: e.target.value})}
+                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    placeholder="e.g., kg, L"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-white/90 mb-2">Purpose *</label>
+                <textarea
+                  required
+                  value={formData.purpose}
+                  onChange={(e) => setFormData({...formData, purpose: e.target.value})}
+                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  rows={2}
+                  placeholder="Enter purpose"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-white/90 mb-2">Priority</label>
+                  <select
+                    value={formData.priority}
+                    onChange={(e) => setFormData({...formData, priority: e.target.value})}
+                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-white/90 mb-2">Required Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={formData.required_date}
+                    onChange={(e) => setFormData({...formData, required_date: e.target.value})}
+                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-white/90 mb-2">Notes</label>
+                <textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  rows={3}
+                  placeholder="Enter notes"
+                />
+              </div>
+              <div className="flex gap-3">
+                <GlassButton type="submit">Submit</GlassButton>
+                <GlassButton type="button" variant="secondary" onClick={() => setShowForm(false)}>
+                  Cancel
+                </GlassButton>
+              </div>
+            </form>
+          </div>
+        </Section>
+      )}
+
+      <Section title="Requisitions">
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+          </div>
+        ) : requisitions.length === 0 ? (
+          <div className="glass-card-strong p-12 text-center">
+            <Package className="h-16 w-16 mx-auto mb-4 text-white/50" />
+            <p className="text-white/70">No requisitions found</p>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {requisitions.map((req: any) => (
+              <div key={req.id || req._id} className="glass-card-strong p-6">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start space-x-4">
+                    <div className="p-3 bg-brand-light-blue/20 rounded-xl">
+                      <Package className="h-6 w-6 text-brand-light-blue" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-white mb-1">{req.item_name}</h3>
+                      <p className="text-sm text-white/70 mb-2">
+                        {req.quantity} {req.unit}
+                      </p>
+                      <div className="flex flex-wrap gap-4 text-sm">
+                        <span className="text-white/80">Purpose: {req.purpose}</span>
+                        <span className="text-white/80">
+                          Required: {req.required_date ? format(new Date(req.required_date), 'dd MMM yyyy') : 'N/A'}
+                        </span>
+                      </div>
+                      {req.notes && (
+                        <p className="text-sm text-white/70 mt-2">{req.notes}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      req.status === 'approved'
+                        ? 'bg-green-400/20 text-green-400'
+                        : req.status === 'rejected'
+                        ? 'bg-red-400/20 text-red-400'
+                        : 'bg-yellow-400/20 text-yellow-400'
+                    }`}>
+                      {req.status?.toUpperCase() || 'PENDING'}
+                    </span>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      req.priority === 'high'
+                        ? 'bg-red-400/20 text-red-400'
+                        : req.priority === 'medium'
+                        ? 'bg-yellow-400/20 text-yellow-400'
+                        : 'bg-blue-400/20 text-blue-400'
+                    }`}>
+                      {req.priority?.toUpperCase() || 'MEDIUM'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+    </PageContainer>
+  )
+}
+

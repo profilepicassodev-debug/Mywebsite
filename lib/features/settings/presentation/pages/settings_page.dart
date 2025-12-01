@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -63,8 +64,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
     
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

@@ -2,7 +2,7 @@ from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import CafeMenu, CafeStock, StaffAttendance, CafeOrder
 from app.services.firestore import create_doc, get_doc, list_docs, update_doc, delete_doc
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/cafe", tags=["cafe"])
 
@@ -10,14 +10,26 @@ router = APIRouter(prefix="/cafe", tags=["cafe"])
 @router.get("/menu")
 async def get_menu(visible_only: bool = False, user=Depends(get_current_user)):
     """Get cafe menu items"""
-    where = [("visible", "==", True)] if visible_only else None
-    return list_docs("cafe_menu", limit=500, where=where)
+    where = []
+    if visible_only:
+        where.append(("visible", "==", True))
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("cafe_menu", limit=500, where=where or None)
 
 
 @router.post("/menu")
 async def create_menu_item(payload: CafeMenu, user=Depends(get_current_user)):
     """Create new menu item"""
     data = payload.model_dump()
+    # Set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     data.update({"created_at": datetime.utcnow().isoformat()})
     menu_id = create_doc("cafe_menu", data)
     return {"id": menu_id}
@@ -55,7 +67,9 @@ async def mark_staff_attendance(payload: StaffAttendance, user=Depends(get_curre
 @router.get("/stock")
 async def get_stock(low_stock: bool = False, user=Depends(get_current_user)):
     """Get cafe stock items"""
-    stock_items = list_docs("cafe_stock", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    stock_items = list_docs("cafe_stock", limit=500, where=where)
     if low_stock:
         stock_items = [s for s in stock_items if s.get("quantity", 0) <= s.get("reorder_level", 0)]
     return stock_items
@@ -109,14 +123,26 @@ async def checkout_stock(stock_id: str, quantity: int, user=Depends(get_current_
 @router.get("/orders")
 async def get_orders(status: str = None, user=Depends(get_current_user)):
     """Get cafe orders"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("cafe_orders", limit=500, where=where)
+    where = []
+    if status:
+        where.append(("status", "==", status))
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("cafe_orders", limit=500, where=where or None)
 
 
 @router.post("/orders")
 async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
     """Create cafe order"""
     data = payload.model_dump()
+    # Set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     data.update({"created_at": datetime.utcnow().isoformat()})
     order_id = create_doc("cafe_orders", data)
     return {"id": order_id}

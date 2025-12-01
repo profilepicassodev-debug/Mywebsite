@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class DietPlanAssignUpdatePage extends StatefulWidget {
   const DietPlanAssignUpdatePage({super.key});
@@ -21,12 +22,19 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Assign/Update Diet Plan'),
-        centerTitle: true, // Added for consistency
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        title: Text(
+          'Assign/Update Diet Plan',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: Padding(
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding

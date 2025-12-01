@@ -43,10 +43,10 @@ export default function BackOfficeReportsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Back Office Reports</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold text-white tracking-tight">Back Office Reports</h1>
+        <p className="text-base text-muted-foreground">
           View and download back office reports
         </p>
       </div>
@@ -56,7 +56,7 @@ export default function BackOfficeReportsPage() {
           <Card className="col-span-full">
             <CardContent className="flex flex-col items-center justify-center py-10">
               <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">No reports available</p>
+              <p className="text-base text-muted-foreground">No reports available</p>
             </CardContent>
           </Card>
         ) : (

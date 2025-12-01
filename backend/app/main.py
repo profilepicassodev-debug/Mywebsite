@@ -8,7 +8,7 @@ from app.config import settings
 from app.routers import (
     auth, members, bookings, attendance, referrals, freeze, reports, notifications, enquiries, users,
     back_office, cafe, nutrition, accountant, hrm, pt_manager, trainer, maintenance,
-    front_desk_enhanced, transportation, vendors, merchandise, registration, floor_supervisor
+    front_desk_enhanced, transportation, vendors, merchandise, registration, floor_supervisor, locations
 )
 
 
@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
         {"name": "vendors", "description": "Vendor management"},
         {"name": "merchandise", "description": "Merchandise sales"},
         {"name": "registrations", "description": "Member registration and onboarding"},
+        {"name": "locations", "description": "Gym location management"},
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
     app.add_middleware(
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(vendors.router)
     app.include_router(merchandise.router)
     app.include_router(registration.router)
+    app.include_router(locations.router)
     return app
 
 

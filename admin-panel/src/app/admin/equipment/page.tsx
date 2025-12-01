@@ -52,10 +52,14 @@ export default function EquipmentPage() {
   const [equipmentToDelete, setEquipmentToDelete] = useState<string | null>(null)
   const [maintenanceDialogOpen, setMaintenanceDialogOpen] = useState(false)
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null)
-  const [maintenanceForm, setMaintenanceForm] = useState({
+  const [maintenanceForm, setMaintenanceForm] = useState<{
+    date: string;
+    notes: string;
+    status: "operational" | "maintenance" | "out_of_service";
+  }>({
     date: new Date().toISOString().split('T')[0],
     notes: "",
-    status: "operational" as const,
+    status: "operational",
   })
 
   const {
@@ -63,6 +67,7 @@ export default function EquipmentPage() {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<Equipment>({
     resolver: zodResolver(equipmentSchema),
@@ -94,7 +99,7 @@ export default function EquipmentPage() {
         search: searchTerm || undefined,
       })
 
-      const equipmentData = Array.isArray(response.data) ? response.data : response
+      const equipmentData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       setEquipment(equipmentData.map((e: any) => ({
         id: e.id || e._id,
         name: e.name,
@@ -216,7 +221,7 @@ export default function EquipmentPage() {
     setMaintenanceForm({
       date: new Date().toISOString().split('T')[0],
       notes: "",
-      status: eq.status,
+      status: "operational" as const,
     })
     setMaintenanceDialogOpen(true)
   }
@@ -362,11 +367,16 @@ export default function EquipmentPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Gym Equipment</h1>
-          <p className="text-gray-500">Manage all gym equipment and maintenance</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Gym Equipment
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Manage all gym equipment and maintenance
+          </p>
         </div>
         <button
           onClick={() => {
@@ -374,36 +384,36 @@ export default function EquipmentPage() {
             setEditingEquipment(null)
             setIsDialogOpen(true)
           }}
-          className="mt-4 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center gap-2 self-start"
+          className="btn-glass-primary flex items-center"
         >
-          <Plus size={16} />
+          <Plus className="h-5 w-5 mr-2" />
           Add Equipment
         </button>
       </div>
 
       {/* Search and filter */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="glass-card-premium p-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
               <Search className="h-5 w-5 text-gray-400" />
             </div>
             <input
               type="text"
               placeholder="Search equipment..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="block w-full pl-12 pr-4 h-12 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           <div>
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Status
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold transition-all"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -420,7 +430,7 @@ export default function EquipmentPage() {
                 setSearchTerm("")
                 setStatusFilter("all")
               }}
-              className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 py-2 px-4 rounded-md text-sm font-medium transition-colors"
+              className="w-full btn-glass-premium h-12"
             >
               Clear Filters
             </button>
@@ -429,36 +439,40 @@ export default function EquipmentPage() {
       </div>
 
       {/* Equipment summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
-          <div className="text-sm font-medium text-gray-500">Total Equipment</div>
-          <div className="mt-1 flex items-baseline">
-            <div className="text-2xl font-semibold text-gray-900">{equipment.length}</div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Total Equipment</p>
+            <div className="stat-number">{equipment.length}</div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
-          <div className="text-sm font-medium text-gray-500">Operational</div>
-          <div className="mt-1 flex items-baseline">
-            <div className="text-2xl font-semibold text-green-600">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Operational</p>
+            <div className="stat-number text-[#10B981]">
               {equipment.filter(eq => eq.status === 'operational').length}
             </div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
-          <div className="text-sm font-medium text-gray-500">Under Maintenance</div>
-          <div className="mt-1 flex items-baseline">
-            <div className="text-2xl font-semibold text-yellow-600">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Under Maintenance</p>
+            <div className="stat-number text-[#F59E0B]">
               {equipment.filter(eq => eq.status === 'maintenance').length}
             </div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
-          <div className="text-sm font-medium text-gray-500">Out of Service</div>
-          <div className="mt-1 flex items-baseline">
-            <div className="text-2xl font-semibold text-red-600">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+          <div className="relative z-10">
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Out of Service</p>
+            <div className="stat-number text-[#EF4444]">
               {equipment.filter(eq => eq.status === 'out_of_service').length}
             </div>
           </div>
@@ -466,7 +480,7 @@ export default function EquipmentPage() {
       </div>
 
       {/* Equipment table */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-lg">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
@@ -527,7 +541,7 @@ export default function EquipmentPage() {
                 <tr>
                   <td colSpan={6} className="px-6 py-4 text-center">
                     <div className="flex justify-center">
-                      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+                      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
                     </div>
                   </td>
                 </tr>
@@ -568,17 +582,17 @@ export default function EquipmentPage() {
                           )}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{eq.name}</div>
+                          <div className="text-sm font-medium text-white">{eq.name}</div>
                           <div className="text-xs text-gray-500">SN: {eq.serialNumber || 'N/A'}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{eq.brand}</div>
+                      <div className="text-sm text-white">{eq.brand}</div>
                       <div className="text-xs text-gray-500">{eq.model}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{eq.location}</div>
+                      <div className="text-sm text-white">{eq.location}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {getStatusBadge(eq.status)}
@@ -617,7 +631,7 @@ export default function EquipmentPage() {
                         </button>
                         <button
                           onClick={() => handleEdit(eq)}
-                          className="text-blue-600 hover:text-blue-900"
+                          className="text-brand-light-blue hover:text-brand-light-blue/80"
                           title="Edit"
                         >
                           <Edit className="h-5 w-5" />
@@ -642,10 +656,10 @@ export default function EquipmentPage() {
       {/* Add/Edit Equipment Dialog */}
       {isDialogOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-gray-700">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-bold text-white">
                   {editingEquipment ? 'Edit Equipment' : 'Add New Equipment'}
                 </h2>
                 <button
@@ -675,7 +689,7 @@ export default function EquipmentPage() {
 
               <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
+                  <div className="space-y-4 relative">
                     <div>
                       <label
                         htmlFor="name"
@@ -689,7 +703,7 @@ export default function EquipmentPage() {
                         {...register('name')}
                         className={`mt-1 block w-full border ${
                           errors.name ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., Treadmill Pro 2000"
                       />
                       {errors.name && (
@@ -713,7 +727,7 @@ export default function EquipmentPage() {
                           {...register('brand')}
                           className={`mt-1 block w-full border ${
                             errors.brand ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                           placeholder="e.g., FitnessPlus"
                         />
                         {errors.brand && (
@@ -736,7 +750,7 @@ export default function EquipmentPage() {
                           {...register('model')}
                           className={`mt-1 block w-full border ${
                             errors.model ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                           placeholder="e.g., TP-2000"
                         />
                         {errors.model && (
@@ -759,7 +773,7 @@ export default function EquipmentPage() {
                           type="text"
                           id="serialNumber"
                           {...register('serialNumber')}
-                          className={`mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          className={`mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                           placeholder="e.g., TP2000-12345"
                         />
                       </div>
@@ -775,7 +789,7 @@ export default function EquipmentPage() {
                           type="date"
                           id="purchaseDate"
                           {...register('purchaseDate')}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         />
                       </div>
                     </div>
@@ -795,7 +809,7 @@ export default function EquipmentPage() {
                           type="number"
                           id="purchasePrice"
                           {...register('purchasePrice', { valueAsNumber: true })}
-                          className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm border-gray-300 rounded-md"
+                          className="focus:ring-brand-light-blue focus:border-brand-light-blue block w-full pl-7 pr-12 sm:text-sm border-gray-300 rounded-md"
                           placeholder="0.00"
                           min="0"
                           step="1"
@@ -814,12 +828,12 @@ export default function EquipmentPage() {
                         type="date"
                         id="warrantyExpiry"
                         {...register('warrantyExpiry')}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-4 relative">
                     <div>
                       <label
                         htmlFor="location"
@@ -832,7 +846,7 @@ export default function EquipmentPage() {
                         {...register('location')}
                         className={`mt-1 block w-full border ${
                           errors.location ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       >
                         <option value="Main Gym Area">Main Gym Area</option>
                         <option value="Cardio Zone">Cardio Zone</option>
@@ -898,7 +912,7 @@ export default function EquipmentPage() {
                           type="date"
                           id="lastMaintenanceDate"
                           {...register('lastMaintenanceDate')}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         />
                       </div>
 
@@ -913,7 +927,7 @@ export default function EquipmentPage() {
                           type="date"
                           id="nextMaintenanceDate"
                           {...register('nextMaintenanceDate')}
-                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         />
                       </div>
                     </div>
@@ -929,7 +943,7 @@ export default function EquipmentPage() {
                         id="maintenanceNotes"
                         {...register('maintenanceNotes')}
                         rows={3}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         placeholder="Any maintenance notes or issues..."
                       ></textarea>
                     </div>
@@ -957,7 +971,7 @@ export default function EquipmentPage() {
                           <div className="flex text-sm text-gray-600">
                             <label
                               htmlFor="file-upload"
-                              className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                              className="relative cursor-pointer bg-white rounded-md font-medium text-brand-light-blue hover:text-brand-light-blue/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-brand-light-blue"
                             >
                               <span>Upload an image</span>
                               <input
@@ -1013,14 +1027,14 @@ export default function EquipmentPage() {
                       setEditingEquipment(null)
                       reset()
                     }}
-                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <>
@@ -1062,10 +1076,10 @@ export default function EquipmentPage() {
       {/* Maintenance Dialog */}
       {maintenanceDialogOpen && selectedEquipment && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md border border-gray-200 dark:border-gray-700">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold">Update Maintenance</h2>
+                <h2 className="text-xl font-bold text-white">Update Maintenance</h2>
                 <button
                   onClick={() => setMaintenanceDialogOpen(false)}
                   className="text-gray-400 hover:text-gray-500"
@@ -1087,9 +1101,9 @@ export default function EquipmentPage() {
                 </button>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 relative">
                 <div>
-                  <h3 className="text-lg font-medium">{selectedEquipment.name}</h3>
+                  <h3 className="text-lg font-semibold text-white">{selectedEquipment.name}</h3>
                   <p className="text-sm text-gray-500">{selectedEquipment.brand} {selectedEquipment.model}</p>
                 </div>
 
@@ -1107,7 +1121,7 @@ export default function EquipmentPage() {
                     onChange={(e) =>
                       setMaintenanceForm({ ...maintenanceForm, date: e.target.value })
                     }
-                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                   />
                 </div>
 
@@ -1166,7 +1180,7 @@ export default function EquipmentPage() {
                     onChange={(e) =>
                       setMaintenanceForm({ ...maintenanceForm, notes: e.target.value })
                     }
-                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                     placeholder="Describe the maintenance performed or issues found..."
                   ></textarea>
                 </div>
@@ -1176,7 +1190,7 @@ export default function EquipmentPage() {
                 <button
                   type="button"
                   onClick={() => setMaintenanceDialogOpen(false)}
-                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   Cancel
                 </button>
@@ -1184,7 +1198,7 @@ export default function EquipmentPage() {
                   type="button"
                   onClick={handleMaintenanceSubmit}
                   disabled={isLoading}
-                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? 'Saving...' : 'Save Maintenance'}
                 </button>
@@ -1197,14 +1211,14 @@ export default function EquipmentPage() {
       {/* Delete Confirmation Dialog */}
       {deleteDialogOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md border border-gray-200 dark:border-gray-700">
             <div className="p-6">
               <div className="flex items-start">
                 <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
                   <Trash2 className="h-6 w-6 text-red-600" aria-hidden="true" />
                 </div>
                 <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                  <h3 className="text-lg leading-6 font-medium text-gray-900">
+                  <h3 className="text-lg leading-6 font-medium text-white">
                     Delete Equipment
                   </h3>
                   <div className="mt-2">
@@ -1225,7 +1239,7 @@ export default function EquipmentPage() {
                 </button>
                 <button
                   type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:w-auto sm:text-sm"
+                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue sm:mt-0 sm:w-auto sm:text-sm"
                   onClick={() => {
                     setDeleteDialogOpen(false)
                     setEquipmentToDelete(null)
@@ -1241,3 +1255,4 @@ export default function EquipmentPage() {
     </div>
   )
 }
+

@@ -4,10 +4,12 @@ import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import api from "@/lib/api"
+import { paymentsApi } from "@/lib/services/api.service"
 import { CreditCard, DollarSign, Calendar, Plus, Download } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { format } from "date-fns"
+import { toast } from "sonner"
 
 export default function AccountingPaymentsPage() {
   const router = useRouter()
@@ -32,7 +34,7 @@ export default function AccountingPaymentsPage() {
 
   const fetchData = async () => {
     try {
-      const response = await accountantApi.getPayments()
+      const response = await paymentsApi.getAll()
       const data = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
       setPayments(data)
@@ -64,11 +66,11 @@ export default function AccountingPaymentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Payments</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Payments</h1>
+          <p className="text-base text-muted-foreground">
             View and manage all payment transactions
           </p>
         </div>
@@ -85,7 +87,7 @@ export default function AccountingPaymentsPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-white">₹{stats.totalRevenue.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
@@ -94,7 +96,7 @@ export default function AccountingPaymentsPage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.monthlyRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-white">₹{stats.monthlyRevenue.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
@@ -103,7 +105,7 @@ export default function AccountingPaymentsPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.pendingPayments}</div>
+            <div className="text-2xl font-bold text-white">{stats.pendingPayments}</div>
           </CardContent>
         </Card>
         <Card>
@@ -112,7 +114,7 @@ export default function AccountingPaymentsPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.completedPayments}</div>
+            <div className="text-2xl font-bold text-white">{stats.completedPayments}</div>
           </CardContent>
         </Card>
       </div>
@@ -122,7 +124,7 @@ export default function AccountingPaymentsPage() {
           <CardTitle>Payment History</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {payments.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 No payments found

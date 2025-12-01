@@ -1,3 +1,5 @@
+import '../models/user_role.dart';
+
 class AppRoutes {
   // Auth Routes
   static const String login = '/login';

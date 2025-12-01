@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/providers/media_controller.dart';
 import '../../../../core/models/media_models.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../diet/presentation/pages/diet_page.dart';
 import '../../../progress/presentation/pages/progress_page.dart';
@@ -49,12 +51,11 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: _pages[_currentIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
+          color: AppTheme.pureWhite.withValues(alpha: 0.95),
           boxShadow: [
             BoxShadow(
               color: AppTheme.pureBlack.withValues(alpha: 0.08),
@@ -176,103 +177,99 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
     
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
-      body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
+    return SafeArea(
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
             // Animated Header
             SliverToBoxAdapter(
               child: FadeTransition(
                 opacity: _headerFadeAnimation,
                 child: SlideTransition(
                   position: _headerSlideAnimation,
-                  child: Container(
+                  child: GlassCard.strong(
                     margin: EdgeInsets.all(20.w),
                     padding: EdgeInsets.all(24.w),
-                        decoration: BoxDecoration(
-                      gradient: AppTheme.primaryGradient,
-                      borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-                      boxShadow: AppTheme.glowShadow,
-                        ),
-                        child: Row(
-                          children: [
-                        // Avatar/Logo
-                            Container(
-                          width: 64.w,
-                          height: 64.h,
-                              decoration: BoxDecoration(
-                            color: AppTheme.pureWhite,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppTheme.pureWhite, width: 3),
-                          ),
-                          padding: EdgeInsets.all(12.w),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Icon(Icons.person_rounded, size: 32.sp, color: AppTheme.primaryBlue);
-                            },
-                          ),
-                        ),
-                        
-                        SizedBox(width: 16.w),
-                        
-                        // User info
-                            Expanded(
-          child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                                'Welcome Back!',
-                                style: AppTheme.bodySmall.copyWith(
-                                  color: AppTheme.pureWhite.withValues(alpha: 0.9),
-                        ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.primaryGradient,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXL),
                       ),
-                      SizedBox(height: 4.h),
-                                  Text(
-                                user?.name ?? 'Member',
-                                style: AppTheme.headlineSmall.copyWith(
-                                  color: AppTheme.pureWhite,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              SizedBox(height: 2.h),
-                  Container(
-                                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                    decoration: BoxDecoration(
-                                  color: AppTheme.pureWhite.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
-                              ),
-                              child: Text(
-                                  user?.membershipType ?? 'Premium',
-                                  style: AppTheme.labelSmall.copyWith(
-                                    color: AppTheme.pureWhite,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                    ),
-                  ),
-                ],
-              ),
-                        ),
-                        
-                        // Notification icon
-                        IconButton(
-                          onPressed: () => Get.toNamed('/notification-deeplink-debug'),
-                          icon: Container(
-                            padding: EdgeInsets.all(10.w),
-                decoration: BoxDecoration(
-                              color: AppTheme.pureWhite.withValues(alpha: 0.2),
+                      child: Row(
+                        children: [
+                          // Avatar/Logo
+                          Container(
+                            width: 64.w,
+                            height: 64.h,
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: AppTheme.pureWhite,
                               shape: BoxShape.circle,
+                              border: Border.all(color: AppTheme.pureWhite, width: 3),
                             ),
-                            child: Icon(Icons.notifications_rounded, color: AppTheme.pureWhite, size: 22.sp),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(Icons.person_rounded, size: 32.sp, color: AppTheme.primaryBlue);
+                              },
+                            ),
+                          ),
+                          SizedBox(width: 16.w),
+                          // User info
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome Back!',
+                                  style: AppTheme.bodySmall.copyWith(
+                                    color: AppTheme.pureWhite.withValues(alpha: 0.9),
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  user?.name ?? 'Member',
+                                  style: AppTheme.headlineSmall.copyWith(
+                                    color: AppTheme.pureWhite,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                SizedBox(height: 2.h),
+                                Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.pureWhite.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                                  ),
+                                  child: Text(
+                                    user?.membershipType ?? 'Premium',
+                                    style: AppTheme.labelSmall.copyWith(
+                                      color: AppTheme.pureWhite,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Notification icon
+                          IconButton(
+                            onPressed: () => Get.toNamed('/notification-deeplink-debug'),
+                            icon: Container(
+                              padding: EdgeInsets.all(10.w),
+                              decoration: BoxDecoration(
+                                color: AppTheme.pureWhite.withValues(alpha: 0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.notifications_rounded, color: AppTheme.pureWhite, size: 22.sp),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
                   ),
                 ),
               ),
@@ -333,45 +330,18 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
           Expanded(child: _buildStatCard('Calories', '2,458', Icons.local_fire_department_rounded, AppTheme.error)),
           SizedBox(width: 12.w),
           Expanded(child: _buildStatCard('Days', '12', Icons.calendar_today_rounded, AppTheme.primaryBlue)),
-                        ],
-                      ),
-                    );
-                  }
+        ],
+      ),
+    );
+  }
                   
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
-                      return Container(
-                        padding: EdgeInsets.all(16.w),
-                        decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
-      child: Column(
-                          children: [
-                            Container(
-            padding: EdgeInsets.all(10.w),
-                              decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-            ),
-            child: Icon(icon, color: color, size: 24.sp),
-          ),
-          SizedBox(height: 12.h),
-                                  Text(
-            value,
-            style: AppTheme.headlineSmall.copyWith(
-              fontWeight: FontWeight.w800,
-              color: color,
-                                    ),
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-            label,
-            style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray),
-                            ),
-                          ],
-                        ),
-                      );
+    return StatCard(
+      title: label,
+      value: value,
+      icon: icon,
+      color: color,
+    );
   }
 
   Widget _buildQuickActions() {
@@ -399,16 +369,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
   }
 
   Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
+    return GlassCard.strong(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
-          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          boxShadow: AppTheme.cardShadow,
-        ),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -441,7 +404,6 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
                       ),
                     ],
                   ),
-                ),
     );
   }
 
@@ -468,13 +430,8 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
   }
 
   Widget _buildScheduleCard(String title, String time, String trainer, IconData icon, Color color) {
-    return Container(
+    return GlassCard.strong(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
       child: Row(
                 children: [
           Container(
@@ -541,12 +498,8 @@ class _DashboardHomePageState extends State<DashboardHomePage> with TickerProvid
   }
 
   Widget _buildVideoCard(VideoModel video) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
+    return GlassCard.strong(
+      borderRadius: AppTheme.radiusLG,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppTheme.radiusLG),
         child: Stack(

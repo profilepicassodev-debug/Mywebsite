@@ -17,19 +17,22 @@ export function PageHeader({ title, description, action, children }: PageHeaderP
   return (
     <div className="mb-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+        <div className="space-y-2">
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
             {title}
           </h1>
           {description && (
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-base text-gray-600 dark:text-gray-400 font-medium">
               {description}
             </p>
           )}
         </div>
         
         {action && (
-          <Button onClick={action.onClick} className="whitespace-nowrap">
+          <Button 
+            onClick={action.onClick} 
+            className="whitespace-nowrap bg-brand-light-blue text-white hover:bg-brand-light-blue/90 shadow-md"
+          >
             {action.icon || <Plus className="mr-2 h-4 w-4" />}
             {action.label}
           </Button>

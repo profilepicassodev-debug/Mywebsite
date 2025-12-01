@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { signIn } from 'next-auth/react';
 import { toast } from 'sonner';
 import { Loader2, Mail, User, Lock, Eye, EyeOff, Briefcase } from 'lucide-react';
+import { Logo } from '@/components/logo';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -73,144 +74,164 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-50 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Background pattern */}
+      <div className="fixed inset-0 opacity-[0.02]" style={{
+        backgroundImage: `linear-gradient(rgba(135, 206, 235, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(135, 206, 235, 0.1) 1px, transparent 1px)`,
+        backgroundSize: '50px 50px'
+      }}></div>
+      
+      <div className="max-w-md w-full space-y-8 relative z-10">
         <div className="text-center">
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+          <div className="flex justify-center mb-6">
+            <Logo size="lg" variant="default" />
+          </div>
+          <h2 className="mt-6 text-3xl font-black text-gray-900 tracking-tight">
             Create a new staff account
           </h2>
-          <p className="mt-2 text-sm text-gray-600">
+          <p className="mt-2 text-base text-gray-600 font-semibold">
             Fill in the details to create a new staff account
           </p>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-          <div className="rounded-md shadow-sm space-y-4">
-            {/* Name Field */}
-            <div>
-              <label htmlFor="name" className="sr-only">
-                Full Name
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
+        <div className="glass-card-premium p-8">
+          <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+            <div className="space-y-4">
+              {/* Name Field */}
+              <div>
+                <label htmlFor="name" className="block text-sm font-bold text-gray-900 mb-2">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="name"
+                    type="text"
+                    autoComplete="name"
+                    className={`glass-input block w-full pl-12 pr-4 py-2.5 rounded-xl placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium ${
+                      errors.name ? 'border-red-500 ring-2 ring-red-500/30' : ''
+                    }`}
+                    placeholder="Full Name"
+                    {...register('name')}
+                  />
                 </div>
-                <input
-                  id="name"
-                  type="text"
-                  autoComplete="name"
-                  className="appearance-none block w-full px-3 pl-10 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                  placeholder="Full Name"
-                  {...register('name')}
-                />
+                {errors.name && (
+                  <p className="mt-1 text-sm text-red-600 font-semibold">{errors.name.message}</p>
+                )}
               </div>
-              {errors.name && (
-                <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
-              )}
+
+              {/* Email Field */}
+              <div>
+                <label htmlFor="email" className="block text-sm font-bold text-gray-900 mb-2">
+                  Email address
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    className={`glass-input block w-full pl-12 pr-4 py-2.5 rounded-xl placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium ${
+                      errors.email ? 'border-red-500 ring-2 ring-red-500/30' : ''
+                    }`}
+                    placeholder="Email address"
+                    {...register('email')}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="mt-1 text-sm text-red-600 font-semibold">{errors.email.message}</p>
+                )}
+              </div>
+
+              {/* Password Field */}
+              <div>
+                <label htmlFor="password" className="block text-sm font-bold text-gray-900 mb-2">
+                  Password
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Lock className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    className={`glass-input block w-full pl-12 pr-12 py-2.5 rounded-xl placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium ${
+                      errors.password ? 'border-red-500 ring-2 ring-red-500/30' : ''
+                    }`}
+                    placeholder="Password"
+                    {...register('password')}
+                  />
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5 text-gray-400" />
+                    ) : (
+                      <Eye className="h-5 w-5 text-gray-400" />
+                    )}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-sm text-red-600 font-semibold">{errors.password.message}</p>
+                )}
+              </div>
+
+              {/* Role Selection */}
+              <div>
+                <label htmlFor="role" className="block text-sm font-bold text-gray-900 mb-2">
+                  Role
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Briefcase className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <select
+                    id="role"
+                    className="glass-input block w-full pl-12 pr-10 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
+                    {...register('role')}
+                  >
+                    <option value="admin">Administrator</option>
+                    <option value="operations">Operations Manager</option>
+                    <option value="accountant">Accountant</option>
+                    <option value="front_desk">Front Desk</option>
+                    <option value="back_office">Back Office</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
-            {/* Email Field */}
             <div>
-              <label htmlFor="email" className="sr-only">
-                Email address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  className="appearance-none block w-full px-3 pl-10 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                  placeholder="Email address"
-                  {...register('email')}
-                />
-              </div>
-              {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
-              )}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="btn-glass-primary w-full font-bold py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="animate-spin h-5 w-5 mr-2 inline" />
+                    Creating Account...
+                  </>
+                ) : (
+                  'Create Account'
+                )}
+              </button>
             </div>
-
-            {/* Password Field */}
-            <div>
-              <label htmlFor="password" className="sr-only">
-                Password
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  className="appearance-none block w-full px-3 pl-10 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                  placeholder="Password"
-                  {...register('password')}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400" />
-                  ) : (
-                    <Eye className="h-5 w-5 text-gray-400" />
-                  )}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-              )}
-            </div>
-
-            {/* Role Selection */}
-            <div>
-              <label htmlFor="role" className="sr-only">
-                Role
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Briefcase className="h-5 w-5 text-gray-400" />
-                </div>
-                <select
-                  id="role"
-                  className="appearance-none block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                  {...register('role')}
-                >
-                  <option value="admin">Administrator</option>
-                  <option value="operations">Operations Manager</option>
-                  <option value="accountant">Accountant</option>
-                  <option value="front_desk">Front Desk</option>
-                  <option value="back_office">Back Office</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-            >
-              {isLoading ? (
-                <Loader2 className="animate-spin h-5 w-5 mr-2" />
-              ) : (
-                'Create Account'
-              )}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
 
         <div className="text-center text-sm">
-          <p className="text-gray-600">
+          <p className="text-gray-600 font-semibold">
             Already have an account?{' '}
             <button
               onClick={() => router.push('/login')}
-              className="font-medium text-primary hover:text-primary/80"
+              className="font-bold text-[#87CEEB] hover:text-[#5FB8E8] transition-colors"
             >
               Sign in
             </button>

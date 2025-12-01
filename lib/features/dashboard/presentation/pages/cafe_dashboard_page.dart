@@ -1,8 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class CafeDashboardPage extends StatefulWidget {
   const CafeDashboardPage({super.key});
@@ -34,8 +36,7 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
 
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -43,14 +44,14 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: Container(
+                child: GlassCard.strong(
                   margin: EdgeInsets.all(16.w),
                   padding: EdgeInsets.all(20.w),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: Color(0xFF8E24AA).withValues(alpha: 0.3), blurRadius: 20.r)],
-                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFF8E24AA), Color(0xFFAB47BC)]),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
+                    ),
                   child: Row(
                     children: [
                       Container(
@@ -87,6 +88,7 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
                   ),
                 ),
               ),
+            ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -103,17 +105,17 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
                       SizedBox(height: 12.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('42', 'Orders', Icons.receipt_long_rounded, const Color(0xFF8E24AA))),
+                          Expanded(child: StatCard(title: 'Orders', value: '42', icon: Icons.receipt_long_rounded, color: const Color(0xFF8E24AA))),
                           SizedBox(width: 10.w),
-                          Expanded(child: _buildStatCard('28', 'Served', Icons.check_circle_rounded, AppTheme.success)),
+                          Expanded(child: StatCard(title: 'Served', value: '28', icon: Icons.check_circle_rounded, color: AppTheme.success)),
                         ],
                       ),
                       SizedBox(height: 10.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('14', 'Pending', Icons.pending_rounded, AppTheme.warning)),
+                          Expanded(child: StatCard(title: 'Pending', value: '14', icon: Icons.pending_rounded, color: AppTheme.warning)),
                           SizedBox(width: 10.w),
-                          Expanded(child: _buildStatCard('₹4.2K', 'Revenue', Icons.currency_rupee_rounded, AppTheme.primaryBlue)),
+                          Expanded(child: StatCard(title: 'Revenue', value: '₹4.2K', icon: Icons.currency_rupee_rounded, color: AppTheme.primaryBlue)),
                         ],
                       ),
                     ],
@@ -185,40 +187,33 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
     );
   }
 
-  Widget _buildStatCard(String value, String label, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GlassCard.strong(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: EdgeInsets.all(8.w),
+            padding: EdgeInsets.all(6.w),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
               borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6.r, offset: Offset(0, 2.h))],
             ),
-            child: Icon(icon, color: color, size: 22.sp),
+            child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
           ),
-          SizedBox(height: 12.h),
-          Text(
-            value,
-            style: AppTheme.headlineMedium.copyWith(
-              fontWeight: FontWeight.w900,
-              color: color,
-              fontSize: 24.sp,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            label,
-            style: AppTheme.bodySmall.copyWith(
-              color: AppTheme.darkGray,
-              fontSize: 12.sp,
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              title,
+              style: AppTheme.titleSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 12.sp,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -226,56 +221,9 @@ class _CafeDashboardPageState extends State<CafeDashboardPage> with SingleTicker
     );
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
-          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          boxShadow: AppTheme.cardShadow,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6.r, offset: Offset(0, 2.h))],
-              ),
-              child: Icon(icon, color: AppTheme.pureWhite, size: 18.sp),
-            ),
-            SizedBox(width: 6.w),
-            Expanded(
-              child: Text(
-                title,
-                style: AppTheme.titleSmall.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.sp,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildOrderCard(String item, String member, String time, Color color) {
-    return Container(
+    return GlassCard.strong(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppTheme.pureWhite,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: AppTheme.cardShadow,
-      ),
       child: Row(
         children: [
           Container(

@@ -42,10 +42,10 @@ export default function OperationsStaffPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Staff Management</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold text-white tracking-tight">Staff Management</h1>
+        <p className="text-base text-muted-foreground">
           Manage and view all staff members
         </p>
       </div>
@@ -57,7 +57,7 @@ export default function OperationsStaffPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{staff.length}</div>
+            <div className="text-2xl font-bold text-white">{staff.length}</div>
           </CardContent>
         </Card>
         <Card>
@@ -66,7 +66,7 @@ export default function OperationsStaffPage() {
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-white">
               {staff.filter((s) => s.status === "active").length}
             </div>
           </CardContent>
@@ -77,7 +77,7 @@ export default function OperationsStaffPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-white">
               {staff.filter((s) => s.status === "on_leave").length}
             </div>
           </CardContent>
@@ -89,7 +89,7 @@ export default function OperationsStaffPage() {
           <CardTitle>Staff List</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {staff.map((member) => (
               <div
                 key={member.id}

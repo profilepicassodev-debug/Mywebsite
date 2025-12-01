@@ -5,12 +5,50 @@ from typing import Optional, List
 from datetime import datetime, date
 
 
+# Location Models
+class LocationCreate(BaseModel):
+    name: str
+    address: str
+    city: str
+    state: Optional[str] = None
+    country: str = "India"
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    is_active: bool = True
+
+
+class Location(BaseModel):
+    id: str
+    name: str
+    address: str
+    city: str
+    state: Optional[str] = None
+    country: str
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    is_active: bool = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class LocationUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
 class MemberCreate(BaseModel):
     name: str
     phone: str
     email: Optional[str] = None
     membership_type: str = Field(default="monthly")
     start_date: date | None = None
+    location_id: Optional[str] = None  # Will be set from user context if not provided
 
 
 class Member(BaseModel):
@@ -21,6 +59,7 @@ class Member(BaseModel):
     membership_type: str
     start_date: Optional[date] = None
     status: str = "active"
+    location_id: Optional[str] = None
 
 
 class BookingCreate(BaseModel):
@@ -29,6 +68,7 @@ class BookingCreate(BaseModel):
     start_time: datetime
     end_time: datetime
     staff_id: Optional[str] = None
+    location_id: Optional[str] = None  # Will be set from user context if not provided
 
 
 class Booking(BaseModel):
@@ -39,12 +79,14 @@ class Booking(BaseModel):
     end_time: datetime
     status: str = "confirmed"
     staff_id: Optional[str] = None
+    location_id: Optional[str] = None
 
 
 class AttendanceEvent(BaseModel):
     member_id: str
     ts: datetime = Field(default_factory=datetime.utcnow)
     type: str = Field(default="checkin")  # checkin/checkout
+    location_id: Optional[str] = None  # Will be set from user context if not provided
 
 
 class FollowUpCreate(BaseModel):

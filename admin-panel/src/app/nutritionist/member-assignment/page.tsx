@@ -79,63 +79,71 @@ export default function MemberAssignmentPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Member Assignment</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Assign members to your nutrition care
-          </p>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Member Assignment</h1>
+          <p className="text-base text-gray-600 font-semibold">Assign members to nutrition plans</p>
         </div>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-2">
-            <Search className="h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search members..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700"
-            />
-          </div>
+      {/* Search */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Search className="h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search members..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredMembers.map((member) => {
-              const isAssigned = assignedMembers.includes(member.id)
-              return (
-                <div key={member.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <div className="flex items-center space-x-3 mb-4">
-                    <Users className="h-8 w-8 text-blue-600" />
+      {/* Members List */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredMembers.length === 0 ? (
+            <div className="col-span-full text-center py-12">
+              <p className="text-gray-600 font-semibold">No members found</p>
+            </div>
+          ) : (
+            filteredMembers.map((member) => (
+              <div key={member.id} className="glass-card-premium p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                      <Users size={24} className="text-[#3B82F6]" />
+                    </div>
                     <div>
-                      <h3 className="text-lg font-semibold">{member.name}</h3>
-                      <p className="text-sm text-gray-500">{member.phone}</p>
+                      <h3 className="font-black text-lg text-gray-900">{member.name}</h3>
+                      <p className="text-sm text-gray-600 font-semibold">{member.phone}</p>
                     </div>
                   </div>
-                  {isAssigned ? (
-                    <span className="px-3 py-1 bg-green-100 text-green-800 rounded text-sm">
-                      Assigned
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => handleAssign(member.id)}
-                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                      Assign to Me
-                    </button>
-                  )}
                 </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                {assignedMembers.includes(member.id) ? (
+                  <span className="inline-block px-3 py-1.5 text-xs font-bold bg-green-100 text-green-800 border-2 border-green-200 rounded-xl">
+                    Assigned
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => handleAssign(member.id)}
+                    className="btn-glass-primary w-full font-bold"
+                  >
+                    Assign Member
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   )
 }

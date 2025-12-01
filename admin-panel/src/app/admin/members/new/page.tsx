@@ -2,17 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PageHeader } from '@/components/admin/PageHeader';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { CalendarIcon } from '@radix-ui/react-icons';
 import { format } from 'date-fns';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
 
 interface MemberFormData {
   firstName: string;
@@ -66,156 +57,149 @@ export default function NewMemberPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Add New Member"
-        description="Fill in the details below to add a new member to your gym."
-      />
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Add New Member</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          Fill in the details below to add a new member to your gym.
+        </p>
+      </div>
 
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+      <div className="glass-card-premium p-8">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="firstName">First Name</Label>
-              <Input 
+            <div>
+              <Label htmlFor="firstName" className="text-sm font-bold text-gray-900 mb-2">First Name</Label>
+              <input 
                 id="firstName" 
                 name="firstName"
                 value={formData.firstName}
                 onChange={handleChange}
                 placeholder="John" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
             
-            <div className="space-y-2">
-              <Label htmlFor="lastName">Last Name</Label>
-              <Input 
+            <div>
+              <Label htmlFor="lastName" className="text-sm font-bold text-gray-900 mb-2">Last Name</Label>
+              <input 
                 id="lastName" 
                 name="lastName"
                 value={formData.lastName}
                 onChange={handleChange}
                 placeholder="Doe" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input 
+            <div>
+              <Label htmlFor="email" className="text-sm font-bold text-gray-900 mb-2">Email</Label>
+              <input 
                 id="email" 
                 name="email"
                 type="email" 
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="john@example.com" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input 
+            <div>
+              <Label htmlFor="phone" className="text-sm font-bold text-gray-900 mb-2">Phone</Label>
+              <input 
                 id="phone" 
                 name="phone"
                 type="tel"
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+1 (555) 123-4567" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="membershipPlan">Membership Plan</Label>
-              <Select 
+            <div>
+              <Label htmlFor="membershipPlan" className="text-sm font-bold text-gray-900 mb-2">Membership Plan</Label>
+              <select 
+                id="membershipPlan"
                 value={formData.membershipPlan}
-                onValueChange={(value) => handleSelectChange('membershipPlan', value)}
+                onChange={(e) => handleSelectChange('membershipPlan', e.target.value)}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a plan" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="basic">Basic Plan</SelectItem>
-                  <SelectItem value="premium">Premium Plan</SelectItem>
-                  <SelectItem value="vip">VIP Plan</SelectItem>
-                </SelectContent>
-              </Select>
+                <option value="basic">Basic Plan</option>
+                <option value="premium">Premium Plan</option>
+                <option value="vip">VIP Plan</option>
+              </select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Date of Birth</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !date && "text-muted-foreground"
-                    )}
-                    type="button"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+            <div>
+              <Label className="text-sm font-bold text-gray-900 mb-2">Date of Birth</Label>
+              <input
+                type="date"
+                value={date ? format(date, 'yyyy-MM-dd') : ''}
+                onChange={(e) => setDate(e.target.value ? new Date(e.target.value) : undefined)}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              />
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="address">Address</Label>
-              <Textarea 
+            <div className="md:col-span-2">
+              <Label htmlFor="address" className="text-sm font-bold text-gray-900 mb-2">Address</Label>
+              <textarea 
                 id="address" 
                 name="address"
                 value={formData.address}
                 onChange={handleChange}
                 placeholder="123 Main St, City, Country" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                rows={3}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="emergencyContact">Emergency Contact</Label>
-              <Input 
+            <div>
+              <Label htmlFor="emergencyContact" className="text-sm font-bold text-gray-900 mb-2">Emergency Contact</Label>
+              <input 
                 id="emergencyContact" 
                 name="emergencyContact"
                 value={formData.emergencyContact}
                 onChange={handleChange}
                 placeholder="Jane Doe" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="emergencyPhone">Emergency Phone</Label>
-              <Input 
+            <div>
+              <Label htmlFor="emergencyPhone" className="text-sm font-bold text-gray-900 mb-2">Emergency Phone</Label>
+              <input 
                 id="emergencyPhone" 
                 name="emergencyPhone"
                 type="tel"
                 value={formData.emergencyPhone}
                 onChange={handleChange}
                 placeholder="+1 (555) 987-6543" 
-                required 
+                required
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
           </div>
 
           <div className="flex justify-end space-x-3 pt-4">
-            <Button 
-              variant="outline" 
+            <button 
               type="button"
               onClick={() => router.push('/admin/members')}
+              className="btn-glass-premium text-gray-700 font-bold px-6"
             >
               Cancel
-            </Button>
-            <Button type="submit">Save Member</Button>
+            </button>
+            <button type="submit" className="btn-glass-primary font-bold">
+              Save Member
+            </button>
           </div>
         </form>
       </div>

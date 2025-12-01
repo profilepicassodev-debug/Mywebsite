@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class SwimmingBookingPage extends StatefulWidget {
   const SwimmingBookingPage({super.key});
@@ -40,14 +42,19 @@ class _SwimmingBookingPageState extends State<SwimmingBookingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Book Swimming Pool'),
+        title: Text(
+          'Book Swimming Pool',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 80.h),

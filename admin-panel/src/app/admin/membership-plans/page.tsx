@@ -89,7 +89,7 @@ export default function MembershipPlansPage() {
     try {
       setIsLoading(true)
       const response = await membershipPlansApi.getAll()
-      const plansData = Array.isArray(response.data) ? response.data : response
+      const plansData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       setPlans(plansData.map((p: any) => ({
         id: p.id || p._id,
         name: p.name,
@@ -231,11 +231,16 @@ export default function MembershipPlansPage() {
       )
     )
     .sort((a, b) => {
-      if (a[sortConfig.key] < b[sortConfig.key]) {
-        return sortConfig.direction === 'asc' ? -1 : 1
+      if (!sortConfig || !sortConfig.key) return 0
+      const key = sortConfig.key
+      const direction = sortConfig.direction
+      const aVal = a[key as keyof typeof a]
+      const bVal = b[key as keyof typeof b]
+      if (aVal < bVal) {
+        return direction === 'asc' ? -1 : 1
       }
-      if (a[sortConfig.key] > b[sortConfig.key]) {
-        return sortConfig.direction === 'asc' ? 1 : -1
+      if (aVal > bVal) {
+        return direction === 'asc' ? 1 : -1
       }
       return 0
     })
@@ -271,32 +276,40 @@ export default function MembershipPlansPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Membership Plans</h1>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Membership Plans
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Create and manage membership plans
+          </p>
+        </div>
         <button
           onClick={() => {
             reset()
             setEditingPlan(null)
             setIsDialogOpen(true)
           }}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center gap-2"
+          className="btn-glass-primary flex items-center"
         >
-          <Plus size={16} />
+          <Plus className="h-5 w-5 mr-2" />
           Add Plan
         </button>
       </div>
 
       {/* Search and filter */}
-      <div className="mb-6">
+      <div className="glass-card-premium p-6">
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <Search className="h-5 w-5 text-gray-400" />
           </div>
           <input
             type="text"
             placeholder="Search plans..."
-            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            className="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -306,7 +319,7 @@ export default function MembershipPlansPage() {
       {/* Plans grid */}
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
         </div>
       ) : filteredAndSortedPlans.length === 0 ? (
         <div className="text-center py-12">
@@ -317,7 +330,7 @@ export default function MembershipPlansPage() {
               setEditingPlan(null)
               setIsDialogOpen(true)
             }}
-            className="mt-4 text-blue-600 hover:text-blue-800 font-medium"
+            className="mt-4 text-brand-light-blue hover:text-brand-light-blue font-medium"
           >
             Create your first plan
           </button>
@@ -339,7 +352,7 @@ export default function MembershipPlansPage() {
               <div className="p-6">
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900">{plan.name}</h3>
+                    <h3 className="text-xl font-bold text-white">{plan.name}</h3>
                     <p className="mt-1 text-sm text-gray-500">{plan.description}</p>
                   </div>
                   <div className="flex items-center">
@@ -371,7 +384,7 @@ export default function MembershipPlansPage() {
                 </div>
 
                 <div className="mt-6">
-                  <h4 className="text-sm font-medium text-gray-900">Features:</h4>
+                  <h4 className="text-sm font-medium text-white">Features:</h4>
                   <ul className="mt-2 space-y-2">
                     {plan.features.map((feature, index) => (
                       <li key={index} className="flex items-start">
@@ -412,14 +425,14 @@ export default function MembershipPlansPage() {
                 <div className="mt-6 flex space-x-3">
                   <button
                     onClick={() => handleEdit(plan)}
-                    className="flex-1 bg-white border border-gray-300 rounded-md py-2 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center justify-center gap-2"
+                    className="flex-1 bg-white border border-gray-300 rounded-md py-2 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue flex items-center justify-center gap-2"
                   >
                     <Edit size={16} />
                     Edit
                   </button>
                   <button
                     onClick={() => togglePlanStatus(plan.id!)}
-                    className={`flex-1 border rounded-md py-2 px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                    className={`flex-1 border rounded-md py-2 px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue ${
                       plan.isActive
                         ? 'bg-red-100 text-red-700 hover:bg-red-200 border-red-300'
                         : 'bg-green-100 text-green-700 hover:bg-green-200 border-green-300'
@@ -437,10 +450,10 @@ export default function MembershipPlansPage() {
       {/* Add/Edit Plan Dialog */}
       {isDialogOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-bold text-white">
                   {editingPlan ? 'Edit Membership Plan' : 'Add New Membership Plan'}
                 </h2>
                 <button
@@ -469,7 +482,7 @@ export default function MembershipPlansPage() {
               </div>
 
               <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="space-y-4">
+                <div className="space-y-4 relative">
                   <div>
                     <label
                       htmlFor="name"
@@ -483,7 +496,7 @@ export default function MembershipPlansPage() {
                       {...register('name')}
                       className={`mt-1 block w-full border ${
                         errors.name ? 'border-red-500' : 'border-gray-300'
-                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       placeholder="e.g., Premium Membership"
                     />
                     {errors.name && (
@@ -506,7 +519,7 @@ export default function MembershipPlansPage() {
                       rows={3}
                       className={`mt-1 block w-full border ${
                         errors.description ? 'border-red-500' : 'border-gray-300'
-                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       placeholder="Describe the plan benefits and features"
                     ></textarea>
                     {errors.description && (
@@ -532,7 +545,7 @@ export default function MembershipPlansPage() {
                           type="number"
                           id="price"
                           {...register('price', { valueAsNumber: true })}
-                          className={`focus:ring-blue-500 focus:border-blue-500 block w-full pl-7 pr-12 sm:text-sm border ${
+                          className={`focus:ring-brand-light-blue focus:border-brand-light-blue block w-full pl-7 pr-12 sm:text-sm border ${
                             errors.price ? 'border-red-500' : 'border-gray-300'
                           } rounded-md py-2 px-3`}
                           placeholder="0.00"
@@ -559,7 +572,7 @@ export default function MembershipPlansPage() {
                           type="number"
                           id="discount"
                           {...register('discount', { valueAsNumber: true })}
-                          className={`focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border ${
+                          className={`focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border ${
                             errors.discount ? 'border-red-500' : 'border-gray-300'
                           } rounded-md py-2 px-3`}
                           placeholder="0"
@@ -591,7 +604,7 @@ export default function MembershipPlansPage() {
                           type="number"
                           id="duration"
                           {...register('duration', { valueAsNumber: true })}
-                          className={`focus:ring-blue-500 focus:border-blue-500 block w-1/2 sm:text-sm border ${
+                          className={`focus:ring-brand-light-blue focus:border-brand-light-blue block w-1/2 sm:text-sm border ${
                             errors.duration ? 'border-red-500' : 'border-gray-300'
                           } rounded-l-md py-2 px-3`}
                           placeholder="e.g., 1"
@@ -599,7 +612,7 @@ export default function MembershipPlansPage() {
                         />
                         <select
                           {...register('durationUnit')}
-                          className="-ml-px relative inline-flex items-center px-4 py-2 border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 rounded-r-md"
+                          className="-ml-px relative inline-flex items-center px-4 py-2 border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm focus:outline-none focus:ring-1 focus:ring-brand-light-blue focus:border-brand-light-blue rounded-r-md"
                         >
                           <option value="days">Days</option>
                           <option value="months">Months</option>
@@ -622,7 +635,7 @@ export default function MembershipPlansPage() {
                           type="checkbox"
                           id="isActive"
                           {...register('isActive')}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded"
                         />
                         <label
                           htmlFor="isActive"
@@ -663,7 +676,7 @@ export default function MembershipPlansPage() {
                         {...register('maxEntriesPerDay', { valueAsNumber: true })}
                         className={`mt-1 block w-full border ${
                           errors.maxEntriesPerDay ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         min="1"
                       />
                       {errors.maxEntriesPerDay && (
@@ -686,7 +699,7 @@ export default function MembershipPlansPage() {
                         {...register('maxEntriesPerWeek', { valueAsNumber: true })}
                         className={`mt-1 block w-full border ${
                           errors.maxEntriesPerWeek ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         min="1"
                       />
                       {errors.maxEntriesPerWeek && (
@@ -709,7 +722,7 @@ export default function MembershipPlansPage() {
                         {...register('maxEntriesPerMonth', { valueAsNumber: true })}
                         className={`mt-1 block w-full border ${
                           errors.maxEntriesPerMonth ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         min="1"
                       />
                       {errors.maxEntriesPerMonth && (
@@ -735,13 +748,13 @@ export default function MembershipPlansPage() {
                             addFeature()
                           }
                         }}
-                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-l-md border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-l-md border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         placeholder="Add a feature"
                       />
                       <button
                         type="button"
                         onClick={addFeature}
-                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-r-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-r-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                       >
                         Add
                       </button>
@@ -755,13 +768,13 @@ export default function MembershipPlansPage() {
                       {features.map((feature, index) => (
                         <span
                           key={index}
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue"
                         >
                           {feature}
                           <button
                             type="button"
                             onClick={() => removeFeature(feature)}
-                            className="ml-1.5 inline-flex items-center justify-center h-4 w-4 rounded-full text-blue-400 hover:bg-blue-200 hover:text-blue-500 focus:outline-none focus:bg-blue-500 focus:text-white"
+                            className="ml-1.5 inline-flex items-center justify-center h-4 w-4 rounded-full text-brand-light-blue hover:bg-brand-light-blue/30 hover:text-brand-light-blue focus:outline-none focus:bg-brand-light-blue focus:text-white"
                           >
                             <span className="sr-only">Remove feature</span>
                             <svg
@@ -791,14 +804,14 @@ export default function MembershipPlansPage() {
                       setEditingPlan(null)
                       reset()
                     }}
-                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <>

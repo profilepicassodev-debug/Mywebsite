@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:thexl_gym/core/constants/app_colors.dart';
 import 'package:thexl_gym/core/constants/app_text_styles.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/dashboard/presentation/widgets/quick_actions.dart';
 import 'package:thexl_gym/features/dashboard/presentation/widgets/upcoming_classes.dart';
 import 'package:thexl_gym/features/dashboard/presentation/widgets/workout_summary.dart';
@@ -11,8 +12,7 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return GlassScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),

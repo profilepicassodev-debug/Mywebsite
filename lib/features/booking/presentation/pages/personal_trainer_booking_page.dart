@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class PersonalTrainerBookingPage extends StatefulWidget {
   const PersonalTrainerBookingPage({super.key});
@@ -55,13 +57,18 @@ class _PersonalTrainerBookingPageState extends State<PersonalTrainerBookingPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Book Personal Trainer'),
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        title: Text(
+          'Book Personal Trainer',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: Column(
         children: [

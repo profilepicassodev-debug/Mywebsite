@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/providers/notification_provider.dart';
 import '../../../../core/models/notification_model.dart';
 
@@ -27,20 +28,19 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(
           'Notifications',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
           ),
         ),
-        centerTitle: true, // Added for consistency
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           Consumer<NotificationProvider>(
             builder: (context, notificationProvider, child) {
@@ -98,29 +98,29 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: _buildStatCard(
-                          'Total',
-                          notificationProvider.notifications.length.toString(),
-                          FontAwesomeIcons.bell,
-                          AppTheme.primaryColor,
+                        child: StatCard(
+                          title: 'Total',
+                          value: notificationProvider.notifications.length.toString(),
+                          icon: Icons.notifications_rounded,
+                          color: AppTheme.primaryBlue,
                         ),
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
-                        child: _buildStatCard(
-                          'Unread',
-                          notificationProvider.unreadCount.toString(),
-                          FontAwesomeIcons.bellSlash,
-                          AppTheme.warningColor,
+                        child: StatCard(
+                          title: 'Unread',
+                          value: notificationProvider.unreadCount.toString(),
+                          icon: Icons.notifications_none_rounded,
+                          color: AppTheme.warning,
                         ),
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
-                        child: _buildStatCard(
-                          'Read',
-                          (notificationProvider.notifications.length - notificationProvider.unreadCount).toString(),
-                          FontAwesomeIcons.circleCheck,
-                          AppTheme.successColor,
+                        child: StatCard(
+                          title: 'Read',
+                          value: (notificationProvider.notifications.length - notificationProvider.unreadCount).toString(),
+                          icon: Icons.check_circle_rounded,
+                          color: AppTheme.success,
                         ),
                       ),
                     ],
@@ -226,43 +226,6 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24.sp),
-          SizedBox(height: 8.h),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 12.sp,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildFilterChip(String label, bool isSelected) {
     return FilterChip(
@@ -288,37 +251,21 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
   }
 
   Widget _buildNotificationCard(NotificationModel notification) {
-    return Container(
+    return GlassCard.strong(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: notification.isRead ? Colors.white : AppTheme.primaryColor.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16.r),
-        border: notification.isRead 
-            ? null 
-            : Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: InkWell(
-        onTap: () {
-          if (!notification.isRead) {
-            Provider.of<NotificationProvider>(context, listen: false)
-                .markAsRead(notification.id);
-          }
-          if (notification.actionUrl != null) {
-            Get.toNamed(notification.actionUrl!);
-          }
-        },
-        borderRadius: BorderRadius.circular(16.r),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      onTap: () {
+        if (!notification.isRead) {
+          Provider.of<NotificationProvider>(context, listen: false)
+              .markAsRead(notification.id);
+        }
+        if (notification.actionUrl != null) {
+          Get.toNamed(notification.actionUrl!);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             Row(
               children: [
                 Container(

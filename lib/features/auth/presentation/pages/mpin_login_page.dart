@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/providers/auth_provider.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class MPINLoginPage extends StatefulWidget {
-  const MPINLoginPage({Key? key}) : super(key: key);
+  const MPINLoginPage({super.key});
 
   @override
   State<MPINLoginPage> createState() => _MPINLoginPageState();
@@ -101,8 +104,9 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (!authProvider.isBiometricAvailable) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Biometric authentication not available'),
+        SnackBar(
+          content: const Text('Biometric authentication not available'),
+          backgroundColor: AppTheme.warning,
         ),
       );
       return;
@@ -126,6 +130,7 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(authProvider.errorMessage ?? 'Biometric authentication failed'),
+          backgroundColor: AppTheme.error,
         ),
       );
     }
@@ -133,58 +138,85 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Enter MPIN'),
+        title: Text(
+          'Enter MPIN',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         actions: [
           TextButton(
             onPressed: () {
               Navigator.of(context).pushReplacementNamed('/login');
             },
-            child: const Text('Use Password'),
+            child: Text(
+              'Use Password',
+              style: AppTheme.bodyMedium.copyWith(
+                color: AppTheme.primaryBlue,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
+                padding: EdgeInsets.all(24.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 40),
-                    Icon(
-                      Icons.lock_outline,
-                      size: 80,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Enter Your MPIN',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
+                    SizedBox(height: 40.h),
+                    GlassCard.strong(
+                      padding: EdgeInsets.all(40.w),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.lock_outline,
+                            size: 80.sp,
+                            color: AppTheme.primaryBlue,
                           ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Enter your 4-6 digit PIN to continue',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey[600],
+                          SizedBox(height: 24.h),
+                          Text(
+                            'Enter Your MPIN',
+                            style: AppTheme.headlineSmall.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 24.sp,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                      textAlign: TextAlign.center,
+                          SizedBox(height: 8.h),
+                          Text(
+                            'Enter your 4-6 digit PIN to continue',
+                            style: AppTheme.bodyMedium.copyWith(
+                              color: AppTheme.darkGray,
+                              fontSize: 14.sp,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 40),
+                    SizedBox(height: 40.h),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(6, (index) {
                         return Container(
-                          width: 50,
-                          height: 50,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: 50.w,
+                          height: 50.w,
+                          margin: EdgeInsets.symmetric(horizontal: 4.w),
                           child: TextField(
                             controller: _controllers[index],
                             focusNode: _focusNodes[index],
@@ -192,17 +224,36 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
                             keyboardType: TextInputType.number,
                             maxLength: 1,
                             obscureText: true,
-                            style: const TextStyle(
-                              fontSize: 24,
+                            style: AppTheme.titleLarge.copyWith(
+                              fontSize: 24.sp,
                               fontWeight: FontWeight.bold,
                             ),
                             decoration: InputDecoration(
                               counterText: '',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
                               filled: index < _enteredMPIN.length,
-                              fillColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                              fillColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                                borderSide: BorderSide(
+                                  color: AppTheme.pureWhite.withValues(alpha: 0.3),
+                                  width: 1.5,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                                borderSide: BorderSide(
+                                  color: AppTheme.pureWhite.withValues(alpha: 0.3),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                                borderSide: BorderSide(
+                                  color: AppTheme.primaryBlue,
+                                  width: 2,
+                                ),
+                              ),
+                              contentPadding: EdgeInsets.zero,
                             ),
                             onChanged: (value) {
                               if (value.isNotEmpty) {
@@ -225,29 +276,27 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
                       }),
                     ),
                     if (_errorMessage.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.red[50],
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.red[300]!),
-                        ),
+                      SizedBox(height: 24.h),
+                      GlassCard(
+                        padding: EdgeInsets.all(12.w),
                         child: Row(
                           children: [
-                            Icon(Icons.error_outline, color: Colors.red[700]),
-                            const SizedBox(width: 8),
+                            Icon(Icons.error_outline, color: AppTheme.error, size: 20.sp),
+                            SizedBox(width: 8.w),
                             Expanded(
                               child: Text(
                                 _errorMessage,
-                                style: TextStyle(color: Colors.red[700]),
+                                style: AppTheme.bodySmall.copyWith(
+                                  color: AppTheme.error,
+                                  fontSize: 12.sp,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ],
-                    const SizedBox(height: 40),
+                    SizedBox(height: 40.h),
                     Consumer<AuthProvider>(
                       builder: (context, authProvider, _) {
                         if (authProvider.isBiometricAvailable &&
@@ -256,12 +305,19 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
                             children: [
                               IconButton(
                                 onPressed: _isLoading ? null : _tryBiometric,
-                                icon: const Icon(Icons.fingerprint),
-                                iconSize: 64,
-                                color: Theme.of(context).primaryColor,
+                                icon: Icon(
+                                  Icons.fingerprint,
+                                  size: 64.sp,
+                                  color: AppTheme.primaryBlue,
+                                ),
                               ),
-                              const SizedBox(height: 8),
-                              const Text('Use Biometric'),
+                              SizedBox(height: 8.h),
+                              Text(
+                                'Use Biometric',
+                                style: AppTheme.bodyMedium.copyWith(
+                                  color: AppTheme.darkGray,
+                                ),
+                              ),
                             ],
                           );
                         }
@@ -273,9 +329,11 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
               ),
             ),
             if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.all(24.0),
-                child: CircularProgressIndicator(),
+              Padding(
+                padding: EdgeInsets.all(24.w),
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+                ),
               ),
           ],
         ),
@@ -283,4 +341,3 @@ class _MPINLoginPageState extends State<MPINLoginPage> {
     );
   }
 }
-

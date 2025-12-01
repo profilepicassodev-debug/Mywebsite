@@ -7,7 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { signIn, useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { Loader2, Lock, Mail, Shield, Eye, EyeOff } from "lucide-react"
+import { Lock, Mail, Eye, EyeOff, LogIn } from "lucide-react"
+import { GlassCard } from "@/components/ui/GlassCard"
+import { GlassInput } from "@/components/ui/GlassInput"
+import { GlassButton } from "@/components/ui/GlassButton"
+import { Logo } from "@/components/logo"
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -153,124 +157,105 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 p-4">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 bg-black opacity-20"></div>
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yLjIxLTEuNzktNC00LTRzLTQgMS43OS00IDQgMS43OSA0IDQgNCA0LTEuNzkgNC00em0wLTEwYzAtMi4yMS0xLjc5LTQtNC00cy00IDEuNzktNCA0IDEuNzkgNCA0IDQgNC0xLjc5IDQtNHptMC0xMGMwLTIuMjEtMS43OS00LTQtNHMtNCAxLjc5LTQgNCAxLjc5IDQgNCA0IDQtMS43OSA0LTR6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-10"></div>
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4 gradient-mesh">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 grid-pattern opacity-30"></div>
       
-      <div className="relative max-w-md w-full">
-        {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-10 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4">
-              <Shield className="h-8 w-8 text-indigo-600" />
+      {/* Floating gradient orbs */}
+      <div className="absolute top-20 left-10 w-72 h-72 bg-[#87CEEB]/10 rounded-full blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#FFD700]/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+      
+      <div className="relative max-w-md w-full z-10 animate-fade-in-up">
+        {/* Main Login Card */}
+        <GlassCard variant="strong" className="rounded-3xl overflow-hidden shadow-2xl">
+          {/* Header Section with Gradient */}
+          <div className="px-8 py-10 text-center relative overflow-hidden">
+            {/* Gradient Background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-[#87CEEB] via-[#5FB8E8] to-[#87CEEB] opacity-90"></div>
+            <div className="relative z-10">
+              {/* Logo */}
+              <div className="flex justify-center mb-6 animate-scale-in">
+                <Logo 
+                  size="lg" 
+                  showTagline={true} 
+                  variant="dark"
+                  className="justify-center"
+                />
+              </div>
+              
+              {/* Title */}
+              <h2 className="text-2xl font-bold text-white mb-2 animate-slide-in-right">
+                Welcome Back
+              </h2>
+              <p className="text-sm text-white/90 animate-fade-in-up">
+                Sign in to access your dashboard
+              </p>
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">
-              TheXL Gym
-            </h1>
-            <p className="text-blue-100">
-              Admin Panel Login
-            </p>
           </div>
 
-          {/* Form */}
-          <div className="px-8 py-8">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Form Section */}
+          <div className="px-8 py-8 bg-white/50 backdrop-blur-sm">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               {/* Email Field */}
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    {...register("email")}
-                    type="email"
-                    id="email"
-                    autoComplete="email"
-                    className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-                    placeholder="admin@thexlgym.com"
-                  />
-                </div>
-                {errors.email && (
-                  <p className="mt-2 text-sm text-red-600 flex items-center">
-                    <span className="mr-1">⚠</span>
-                    {errors.email.message}
-                  </p>
-                )}
-              </div>
+              <GlassInput
+                label="Email Address"
+                type="email"
+                id="email"
+                {...register("email")}
+                icon={<Mail className="h-5 w-5" />}
+                error={errors.email?.message}
+                placeholder="admin@thexlgym.com"
+                autoComplete="email"
+              />
 
               {/* Password Field */}
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    {...register("password")}
-                    type={showPassword ? "text" : "password"}
-                    id="password"
-                    autoComplete="current-password"
-                    className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-                    placeholder="••••••••"
-                  />
+              <GlassInput
+                label="Password"
+                type={showPassword ? "text" : "password"}
+                id="password"
+                {...register("password")}
+                icon={<Lock className="h-5 w-5" />}
+                error={errors.password?.message}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                suffix={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="flex items-center justify-center w-8 h-8 hover:bg-white/20 rounded-lg transition-colors"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      <EyeOff className="h-5 w-5 text-[#87CEEB] hover:text-[#5FB8E8] transition-colors" />
                     ) : (
-                      <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      <Eye className="h-5 w-5 text-[#87CEEB] hover:text-[#5FB8E8] transition-colors" />
                     )}
                   </button>
-                </div>
-                {errors.password && (
-                  <p className="mt-2 text-sm text-red-600 flex items-center">
-                    <span className="mr-1">⚠</span>
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
+                }
+              />
 
               {/* Submit Button */}
-              <button
+              <GlassButton
                 type="submit"
-                disabled={isLoading}
-                className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isLoading}
+                icon={!isLoading ? <LogIn className="h-5 w-5" /> : undefined}
+                iconPosition="left"
+                className="mt-6"
               >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="animate-spin -ml-1 mr-3 h-5 w-5" />
-                    Signing in...
-                  </>
-                ) : (
-                  "Sign In"
-                )}
-              </button>
+                {isLoading ? "Signing in..." : "Sign In"}
+              </GlassButton>
             </form>
 
             {/* Footer */}
             <div className="mt-6">
-              <div className="bg-blue-50 rounded-lg p-4 mb-4">
-                <p className="text-xs font-semibold text-blue-900 mb-2">Test Credentials (All roles use same password):</p>
-                <p className="text-xs text-blue-700 mb-1">
-                  Password: <span className="font-mono font-semibold">TheXL@Gym2024!Secure</span>
+              <GlassCard variant="subtle" className="p-4 mb-4 border border-[#87CEEB]/20">
+                <p className="text-xs font-bold text-gray-900 dark:text-white mb-3">Test Credentials</p>
+                <p className="text-xs text-gray-700 dark:text-gray-300 mb-2 font-medium">
+                  Password: <span className="font-mono font-bold text-[#87CEEB]">TheXL@Gym2024!Secure</span>
                 </p>
-                <div className="mt-3 space-y-1 text-xs text-blue-600">
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-gray-700 dark:text-gray-300">
                   <p><span className="font-semibold">Admin:</span> admin@thexlgym.com</p>
                   <p><span className="font-semibold">Accountant:</span> accountant@thexlgym.com</p>
                   <p><span className="font-semibold">Front Desk:</span> frontdesk@thexlgym.com</p>
@@ -284,18 +269,26 @@ export default function LoginPage() {
                   <p><span className="font-semibold">Maintenance:</span> maintenance@thexlgym.com</p>
                   <p><span className="font-semibold">HRM:</span> hrm@thexlgym.com</p>
                 </div>
-              </div>
-              <p className="text-xs text-gray-500 text-center">
+              </GlassCard>
+              <p className="text-xs text-gray-500 dark:text-gray-400 text-center font-medium">
                 Contact administrator if you need access
               </p>
             </div>
           </div>
-        </div>
+        </GlassCard>
 
         {/* Info Card */}
-        <div className="mt-6 bg-white/10 backdrop-blur-sm rounded-lg p-4 text-center">
-          <p className="text-white text-sm">
-            🔒 Secure JWT-based authentication
+        <GlassCard variant="subtle" className="mt-6 p-4 text-center border border-[#87CEEB]/20 shadow-sm animate-fade-in-up">
+          <p className="text-gray-700 dark:text-gray-300 font-semibold text-sm flex items-center justify-center">
+            <Lock className="h-4 w-4 mr-2 text-[#87CEEB]" />
+            Secure JWT-based authentication
+          </p>
+        </GlassCard>
+
+        {/* Version Info */}
+        <div className="mt-4 text-center">
+          <p className="text-xs text-gray-500 font-medium">
+            v1.0.0
           </p>
         </div>
       </div>

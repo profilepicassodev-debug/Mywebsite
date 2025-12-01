@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { attendanceApi, membersApi } from "@/lib/services/api.service"
-import { Search, Filter, User, Clock, Check, X, Calendar as CalendarIcon, Clock4, Users, CheckCircle, XCircle, MoreVertical, Loader2 } from "lucide-react"
+import { Search, Filter, User, Clock, Check, X, Calendar as CalendarIcon, Clock4, Users, CheckCircle, XCircle, MoreVertical, Loader2, Edit } from "lucide-react"
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused"
 
@@ -41,6 +41,7 @@ export default function AttendancePage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [attendances, setAttendances] = useState<Attendance[]>([])
+  const [members, setMembers] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isBulkMode, setIsBulkMode] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
@@ -84,8 +85,8 @@ export default function AttendancePage() {
         membersApi.getAll()
       ])
 
-      const attendanceData = Array.isArray(attendanceResponse.data) ? attendanceResponse.data : attendanceResponse
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
+      const attendanceData = Array.isArray(attendanceResponse.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
+      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
 
       setAttendances(attendanceData.map((a: any) => ({
         id: a.id || a._id,
@@ -124,7 +125,7 @@ export default function AttendancePage() {
       
       const response = await attendanceApi.mark({
         memberId: data.memberId,
-        date: data.date,
+        date: typeof data.date === 'string' ? data.date : data.date.toISOString().split('T')[0],
         checkIn: data.checkIn,
         checkOut: data.checkOut,
         status: data.status,
@@ -192,7 +193,7 @@ export default function AttendancePage() {
             memberId,
             date: selectedDate,
             status,
-            markedBy: user?.id || "admin",
+            markedBy: session?.user?.email || "admin",
             createdAt: new Date(),
             updatedAt: new Date(),
           })
@@ -224,7 +225,7 @@ export default function AttendancePage() {
     if (selectedMembers.length === filteredMembers.length) {
       setSelectedMembers([])
     } else {
-      setSelectedMembers(filteredMembers.map(member => member.id))
+      setSelectedMembers(filteredMembers.map((member: any) => member.id))
     }
   }
 
@@ -258,7 +259,7 @@ export default function AttendancePage() {
   }
 
   // Filter members based on search term
-  const filteredMembers = mockMembers.filter(member => 
+  const filteredMembers = members.filter((member: any) => 
     member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.phone.includes(searchTerm)
@@ -295,7 +296,7 @@ export default function AttendancePage() {
         )
       case 'excused':
         return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
             <User className="h-3.5 w-3.5 mr-1" />
             Excused
           </span>
@@ -314,13 +315,18 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Attendance Management</h1>
-          <p className="text-gray-500">Track and manage member attendance</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Attendance Management
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Track and manage member attendance
+          </p>
         </div>
-        <div className="flex space-x-2 mt-4 md:mt-0">
+        <div className="flex gap-3">
           {isBulkMode ? (
             <div className="flex space-x-2">
               <button
@@ -364,7 +370,7 @@ export default function AttendancePage() {
                   setSelectedMembers([])
                   setIsBulkMode(false)
                 }}
-                className="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 <X className="mr-1 h-3 w-3" />
                 Cancel
@@ -374,7 +380,7 @@ export default function AttendancePage() {
             <>
               <button
                 onClick={() => setIsBulkMode(true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 <Users className="mr-1 h-3 w-3" />
                 Bulk Update
@@ -387,7 +393,7 @@ export default function AttendancePage() {
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                  className="block w-full pl-10 pr-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                 />
               </div>
             </>
@@ -396,7 +402,7 @@ export default function AttendancePage() {
       </div>
 
       {/* Search and filter */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -405,7 +411,7 @@ export default function AttendancePage() {
             <input
               type="text"
               placeholder="Search members..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -417,7 +423,7 @@ export default function AttendancePage() {
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -430,7 +436,7 @@ export default function AttendancePage() {
           </div>
           
           <div className="flex items-end">
-            <div className="bg-blue-50 text-blue-700 px-4 py-2 rounded-md w-full">
+            <div className="bg-brand-light-blue/20 text-brand-light-blue px-4 py-2 rounded-md w-full">
               <div className="text-sm font-medium">{formatDate(selectedDate)}</div>
               <div className="text-xs">
                 {filteredAttendances.filter(a => a.status === 'present').length} present • 
@@ -443,15 +449,15 @@ export default function AttendancePage() {
       </div>
 
       {/* Attendance list */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
           </div>
         ) : filteredMembers.length === 0 ? (
           <div className="text-center py-12">
             <User className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No members found</h3>
+            <h3 className="mt-2 text-sm font-medium text-white">No members found</h3>
             <p className="mt-1 text-sm text-gray-500">
               {searchTerm
                 ? 'Try adjusting your search or filter criteria.'
@@ -465,7 +471,7 @@ export default function AttendancePage() {
               const isSelected = selectedMembers.includes(member.id)
               
               return (
-                <li key={member.id} className={`${isSelected ? 'bg-blue-50' : 'bg-white'} hover:bg-gray-50`}>
+                <li key={member.id} className={`${isSelected ? 'bg-brand-light-blue/20' : 'bg-white'} hover:bg-gray-50`}>
                   <div className="px-4 py-4 sm:px-6">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
@@ -474,14 +480,14 @@ export default function AttendancePage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleMemberSelection(member.id)}
-                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mr-3"
+                            className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded mr-3"
                           />
                         )}
                         <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-medium">
                           {member.name.charAt(0)}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{member.name}</div>
+                          <div className="text-sm font-medium text-white">{member.name}</div>
                           <div className="text-sm text-gray-500">{member.email}</div>
                         </div>
                       </div>
@@ -511,7 +517,7 @@ export default function AttendancePage() {
                               // Open modal or show form
                               document.getElementById('attendance-form')?.scrollIntoView({ behavior: 'smooth' })
                             }}
-                            className="ml-2 text-blue-600 hover:text-blue-900"
+                            className="ml-2 text-brand-light-blue hover:text-brand-light-blue"
                           >
                             <Edit className="h-5 w-5" />
                           </button>
@@ -527,19 +533,19 @@ export default function AttendancePage() {
       </div>
 
       {/* Quick Attendance Form */}
-      <div id="attendance-form" className="mt-8 bg-white shadow overflow-hidden sm:rounded-lg">
+      <div id="attendance-form" className="mt-8 bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-lg">
         <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-          <h3 className="text-lg leading-6 font-medium text-gray-900">
+          <h3 className="text-lg leading-6 font-medium text-white">
             {watch('memberId') ? 'Update Attendance' : 'Mark Attendance'}
           </h3>
           <p className="mt-1 max-w-2xl text-sm text-gray-500">
             {watch('memberId')
-              ? `Mark attendance for ${mockMembers.find(m => m.id === watch('memberId'))?.name || 'selected member'}`
+              ? `Mark attendance for ${members.find((m: any) => m.id === watch('memberId'))?.name || 'selected member'}`
               : 'Select a member from the list above or fill the form manually'}
           </p>
         </div>
         <div className="px-4 py-5 sm:p-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 relative">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <label htmlFor="memberId" className="block text-sm font-medium text-gray-700">
@@ -550,11 +556,11 @@ export default function AttendancePage() {
                   {...register('memberId')}
                   className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                     errors.memberId ? 'border-red-500' : 'border-gray-300'
-                  } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                  } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                   disabled={!!watch('memberId')}
                 >
                   <option value="">Select a member</option>
-                  {mockMembers.map((member) => (
+                  {members.map((member: any) => (
                     <option key={member.id} value={member.id}>
                       {member.name} ({member.email})
                     </option>
@@ -579,7 +585,7 @@ export default function AttendancePage() {
                     {...register('date')}
                     className={`block w-full pl-10 pr-3 py-2 border ${
                       errors.date ? 'border-red-500' : 'border-gray-300'
-                    } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                    } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                   />
                 </div>
                 {errors.date && (
@@ -596,7 +602,7 @@ export default function AttendancePage() {
                   {...register('status')}
                   className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                     errors.status ? 'border-red-500' : 'border-gray-300'
-                  } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                  } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                 >
                   <option value="present">Present</option>
                   <option value="absent">Absent</option>
@@ -624,7 +630,7 @@ export default function AttendancePage() {
                     {...register('checkIn')}
                     className={`block w-full pl-10 pr-3 py-2 border ${
                       errors.checkIn ? 'border-red-500' : 'border-gray-300'
-                    } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                    } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                   />
                 </div>
                 {errors.checkIn && (
@@ -646,7 +652,7 @@ export default function AttendancePage() {
                     {...register('checkOut')}
                     className={`block w-full pl-10 pr-3 py-2 border ${
                       errors.checkOut ? 'border-red-500' : 'border-gray-300'
-                    } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                    } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                   />
                 </div>
                 {errors.checkOut && (
@@ -664,7 +670,7 @@ export default function AttendancePage() {
                   id="notes"
                   rows={3}
                   {...register('notes')}
-                  className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                  className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
                   placeholder="Add any notes about this attendance..."
                 />
               </div>
@@ -677,14 +683,14 @@ export default function AttendancePage() {
               <button
                 type="button"
                 onClick={() => reset()}
-                className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 Reset
               </button>
               <button
                 type="submit"
                 disabled={isMarking}
-                className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isMarking ? (
                   <>
@@ -703,10 +709,10 @@ export default function AttendancePage() {
       {/* Recent Attendance */}
       <div className="mt-8">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-medium text-gray-900">Recent Attendance</h2>
+          <h2 className="text-lg font-medium text-white">Recent Attendance</h2>
           <button
             type="button"
-            className="text-sm text-blue-600 hover:text-blue-800"
+            className="text-sm text-brand-light-blue hover:text-brand-light-blue"
             onClick={() => {
               const today = new Date().toISOString().split('T')[0]
               setSelectedDate(today)
@@ -717,11 +723,11 @@ export default function AttendancePage() {
           </button>
         </div>
         
-        <div className="bg-white shadow overflow-hidden sm:rounded-md">
+        <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
           {filteredAttendances.length === 0 ? (
             <div className="text-center py-12">
               <CalendarIcon className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-medium text-gray-900">No attendance records</h3>
+              <h3 className="mt-2 text-sm font-medium text-white">No attendance records</h3>
               <p className="mt-1 text-sm text-gray-500">
                 No attendance has been marked for {formatDate(selectedDate)}.
               </p>
@@ -729,7 +735,7 @@ export default function AttendancePage() {
           ) : (
             <ul className="divide-y divide-gray-200">
               {filteredAttendances.slice(0, 5).map((attendance) => {
-                const member = mockMembers.find(m => m.id === attendance.memberId)
+                const member = members.find((m: any) => m.id === attendance.memberId)
                 if (!member) return null
                 
                 return (
@@ -741,7 +747,7 @@ export default function AttendancePage() {
                             {member.name.charAt(0)}
                           </div>
                           <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">{member.name}</div>
+                            <div className="text-sm font-medium text-white">{member.name}</div>
                             <div className="text-sm text-gray-500">
                               {attendance.checkIn && `Checked in at ${formatTime(attendance.checkIn)}`}
                               {attendance.checkOut && ` • Out at ${formatTime(attendance.checkOut)}`}

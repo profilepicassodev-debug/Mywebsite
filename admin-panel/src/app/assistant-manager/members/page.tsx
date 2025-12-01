@@ -29,7 +29,7 @@ export default function AssistantManagerMembersPage() {
   const fetchMembers = async () => {
     try {
       const response = await membersApi.getAll()
-      const membersData = Array.isArray(response.data) ? response.data : response
+      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
         name: m.name || `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
@@ -57,11 +57,11 @@ export default function AssistantManagerMembersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Members</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Members</h1>
+          <p className="text-base text-muted-foreground">
             View and manage all gym members
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function AssistantManagerMembersPage() {
           <CardTitle>All Members ({filteredMembers.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {filteredMembers.map((member) => (
               <div
                 key={member.id}
@@ -126,5 +126,6 @@ export default function AssistantManagerMembersPage() {
     </div>
   )
 }
+
 
 

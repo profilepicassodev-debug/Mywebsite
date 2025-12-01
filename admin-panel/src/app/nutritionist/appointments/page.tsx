@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { PageTemplate } from "@/components/PageTemplate"
-import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon, Calendar as CalendarIcon } from "lucide-react"
+import { toast } from "sonner"
+import { nutritionistApi } from "@/lib/services/api.service"
+import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon, Calendar as CalendarIcon, ClipboardList } from "lucide-react"
 
 type Appointment = {
   id: number
@@ -32,24 +33,15 @@ export default function AppointmentsPage() {
     notes: ''
   })
 
-  useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
-      return
-    }
-    fetchAppointments()
-  }, [session, status, router, activeTab, selectedDate])
-
   const fetchAppointments = async () => {
     try {
       setIsLoading(true)
       const response = await nutritionistApi.getAppointments({
-        date: selectedDate || undefined,
+        date: selectedDate ? selectedDate.toISOString().split('T')[0] : undefined,
         status: activeTab !== 'all' ? activeTab : undefined,
       })
       
-      const appointmentsData = Array.isArray(response.data) ? response.data : response
+      const appointmentsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       const mockData: Appointment[] = appointmentsData.map((a: any) => ({
         id: a.id || a._id,
         memberName: a.member_name || a.memberName || `${a.member?.first_name || ''} ${a.member?.last_name || ''}`.trim(),
@@ -86,6 +78,16 @@ export default function AppointmentsPage() {
     }
   }
 
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+      router.push("/login")
+      return
+    }
+    fetchAppointments()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, status, router, activeTab, selectedDate])
+
   const handleStatusUpdate = (id: number, status: 'completed' | 'cancelled') => {
     setAppointments(appointments.map(a => 
       a.id === id ? { ...a, status } : a
@@ -120,7 +122,7 @@ export default function AppointmentsPage() {
   const getAppointmentTypeColor = (type: string) => {
     switch(type) {
       case 'diet_plan':
-        return 'bg-blue-100 text-blue-800'
+        return 'bg-brand-light-blue/20 text-brand-light-blue'
       case 'progress_review':
         return 'bg-purple-100 text-purple-800'
       case 'consultation':
@@ -138,184 +140,188 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <PageTemplate 
-      title="Appointments"
-      actions={
+    <div className="glass-container-premium p-6">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Appointments</h1>
+          <p className="text-base text-white/70 mt-2">
+            Manage your nutrition appointments
+          </p>
+        </div>
         <div className="flex gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
               placeholder="Search members..." 
-              className="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
             />
           </div>
           <button 
             onClick={() => setShowNewAppointment(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="btn-glass-primary font-bold flex items-center"
           >
-            <Plus size={18} />
+            <Plus size={18} className="mr-2" />
             New Appointment
           </button>
         </div>
-      }
-    >
+      </div>
       {/* New Appointment Modal */}
       {showNewAppointment && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">New Appointment</h3>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="glass-dialog w-full max-w-md">
+            <div className="p-6 border-b border-white/20">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-bold text-white">New Appointment</h3>
                 <button 
                   onClick={() => setShowNewAppointment(false)}
-                  className="text-gray-500 hover:text-gray-700"
+                  className="text-white/70 hover:text-white"
                 >
                   <X size={20} />
                 </button>
               </div>
-              
-              <form onSubmit={handleCreateAppointment} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Member Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={newAppointment.memberName}
-                    onChange={(e) => setNewAppointment({...newAppointment, memberName: e.target.value})}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter member name"
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                    <div className="relative">
-                      <input
-                        type="date"
-                        required
-                        value={newAppointment.date}
-                        onChange={(e) => setNewAppointment({...newAppointment, date: e.target.value})}
-                        className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-                    <div className="relative">
-                      <input
-                        type="time"
-                        required
-                        value={newAppointment.time}
-                        onChange={(e) => setNewAppointment({...newAppointment, time: e.target.value})}
-                        className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                    </div>
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Appointment Type</label>
-                  <select
-                    value={newAppointment.type}
-                    onChange={(e) => setNewAppointment({...newAppointment, type: e.target.value as any})}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="consultation">Consultation</option>
-                    <option value="diet_plan">Diet Plan</option>
-                    <option value="progress_review">Progress Review</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                  <textarea
-                    value={newAppointment.notes}
-                    onChange={(e) => setNewAppointment({...newAppointment, notes: e.target.value})}
-                    rows={3}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Any additional notes..."
-                  />
-                </div>
-                
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowNewAppointment(false)}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                  >
-                    Schedule Appointment
-                  </button>
-                </div>
-              </form>
             </div>
+            
+            <form onSubmit={handleCreateAppointment} className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Member Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newAppointment.memberName}
+                  onChange={(e) => setNewAppointment({...newAppointment, memberName: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter member name"
+                />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-bold text-white mb-2">Date</label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      required
+                      value={newAppointment.date}
+                      onChange={(e) => setNewAppointment({...newAppointment, date: e.target.value})}
+                      className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+                    />
+                    <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-bold text-white mb-2">Time</label>
+                  <div className="relative">
+                    <input
+                      type="time"
+                      required
+                      value={newAppointment.time}
+                      onChange={(e) => setNewAppointment({...newAppointment, time: e.target.value})}
+                      className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+                    />
+                    <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                  </div>
+                </div>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Appointment Type</label>
+                <select
+                  value={newAppointment.type}
+                  onChange={(e) => setNewAppointment({...newAppointment, type: e.target.value as any})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="consultation">Consultation</option>
+                  <option value="diet_plan">Diet Plan</option>
+                  <option value="progress_review">Progress Review</option>
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Notes</label>
+                <textarea
+                  value={newAppointment.notes}
+                  onChange={(e) => setNewAppointment({...newAppointment, notes: e.target.value})}
+                  rows={3}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Any additional notes..."
+                />
+              </div>
+              
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowNewAppointment(false)}
+                  className="btn-glass-secondary font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-glass-primary font-bold"
+                >
+                  Schedule Appointment
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
       
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-6">
-        <div className="border-b border-gray-200">
+      <div className="glass-card-premium overflow-hidden mb-6">
+        <div className="border-b-2 border-white/50">
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('today')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                 activeTab === 'today'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Calendar size={16} />
                 <span>Today</span>
-                <span className="ml-1 bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {appointments.filter(a => a.status === 'scheduled' && a.date === new Date().toISOString().split('T')[0]).length}
                 </span>
               </div>
             </button>
             <button
               onClick={() => setActiveTab('upcoming')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                 activeTab === 'upcoming'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <ClockIcon size={16} />
                 <span>Upcoming</span>
-                <span className="ml-1 bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {appointments.filter(a => a.status === 'scheduled' && a.date >= new Date().toISOString().split('T')[0]).length}
                 </span>
               </div>
             </button>
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                 activeTab === 'completed'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Check size={16} />
                 <span>Completed</span>
-                <span className="ml-1 bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {appointments.filter(a => a.status === 'completed').length}
                 </span>
               </div>
             </button>
             <div className="relative flex-1 flex justify-end items-center px-4">
-              <div className="flex items-center border rounded-lg overflow-hidden">
+              <div className="flex items-center glass-input rounded-xl overflow-hidden">
                 <input
                   type="date"
                   value={activeTab === 'date' && selectedDate ? selectedDate.toISOString().split('T')[0] : ''}
@@ -323,12 +329,15 @@ export default function AppointmentsPage() {
                     setSelectedDate(new Date(e.target.value))
                     setActiveTab('date')
                   }}
-                  className="py-2 px-3 focus:outline-none"
+                  className="py-2 px-3 focus:outline-none bg-transparent text-white font-medium"
                 />
                 <button 
                   type="button"
-                  className="p-2 text-gray-500 hover:text-gray-700"
-                  onClick={() => document.querySelector('input[type="date"]')?.showPicker()}
+                  className="p-2 text-white/70 hover:text-white"
+                  onClick={() => {
+                    const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
+                    dateInput?.showPicker();
+                  }}
                 >
                   <Calendar size={18} />
                 </button>
@@ -340,13 +349,13 @@ export default function AppointmentsPage() {
         <div className="p-6">
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
             </div>
           ) : appointments.length === 0 ? (
             <div className="text-center py-12">
-              <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-medium text-gray-900">No appointments</h3>
-              <p className="mt-1 text-sm text-gray-500">
+              <Calendar className="mx-auto h-12 w-12 text-white/40" />
+              <h3 className="mt-2 text-sm font-black text-white">No appointments</h3>
+              <p className="mt-1 text-sm font-semibold text-white/70">
                 {activeTab === 'today' 
                   ? 'No appointments scheduled for today.' 
                   : activeTab === 'upcoming' 
@@ -359,9 +368,9 @@ export default function AppointmentsPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewAppointment(true)}
-                  className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="btn-glass-primary font-bold flex items-center mx-auto"
                 >
-                  <Plus className="-ml-1 mr-2 h-5 w-5" />
+                  <Plus className="mr-2 h-5 w-5" />
                   New Appointment
                 </button>
               </div>
@@ -371,36 +380,36 @@ export default function AppointmentsPage() {
               {appointments.map((appointment) => (
                 <div 
                   key={appointment.id} 
-                  className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="glass-card-premium p-4 hover:bg-white/30 transition-all"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center space-x-3">
                           <div className="flex-shrink-0">
-                            <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
-                              <User className="h-5 w-5 text-gray-500" />
+                            <div className="h-10 w-10 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
+                              <User className="h-5 w-5 text-white" />
                             </div>
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-gray-900">
+                            <p className="text-sm font-black text-white">
                               {appointment.memberName}
                             </p>
-                            <div className="flex items-center text-sm text-gray-500">
-                              <Clock className="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" />
-                              <p>
+                            <div className="flex items-center text-sm text-white/70 mt-1">
+                              <Clock className="flex-shrink-0 mr-1.5 h-4 w-4" />
+                              <p className="font-semibold">
                                 {new Date(`${appointment.date}T${appointment.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </p>
                             </div>
                           </div>
                         </div>
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getAppointmentTypeColor(appointment.type)}`}>
+                        <span className="glass-badge">
                           {getAppointmentTypeLabel(appointment.type)}
                         </span>
                       </div>
                       
                       {appointment.notes && (
-                        <div className="mt-2 text-sm text-gray-500">
+                        <div className="mt-2 text-sm text-white/70 font-semibold">
                           <p>{appointment.notes}</p>
                         </div>
                       )}
@@ -411,13 +420,13 @@ export default function AppointmentsPage() {
                         <div className="flex space-x-2">
                           <button
                             onClick={() => handleStatusUpdate(appointment.id, 'completed')}
-                            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                            className="btn-glass-success text-xs font-bold px-3 py-1.5"
                           >
                             Complete
                           </button>
                           <button
                             onClick={() => handleStatusUpdate(appointment.id, 'cancelled')}
-                            className="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            className="btn-glass-danger text-xs font-bold px-3 py-1.5"
                           >
                             Cancel
                           </button>
@@ -425,13 +434,13 @@ export default function AppointmentsPage() {
                       )}
                       
                       {appointment.status === 'completed' && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        <span className="glass-badge bg-green-500/20 text-green-400 border-green-500/30">
                           Completed
                         </span>
                       )}
                       
                       {appointment.status === 'cancelled' && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                        <span className="glass-badge bg-red-500/20 text-red-400 border-red-500/30">
                           Cancelled
                         </span>
                       )}
@@ -445,70 +454,62 @@ export default function AppointmentsPage() {
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="font-semibold mb-4">Quick Stats</h3>
+        <div className="glass-card-premium p-6">
+          <h3 className="font-black text-white mb-4">Quick Stats</h3>
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 glass-list-item rounded-xl">
               <div>
-                <p className="text-sm text-gray-500">Scheduled Today</p>
-                <p className="text-xl font-semibold">
+                <p className="text-sm font-semibold text-white/70">Scheduled Today</p>
+                <p className="text-xl font-black text-white">
                   {appointments.filter(a => a.status === 'scheduled' && a.date === new Date().toISOString().split('T')[0]).length}
                 </p>
               </div>
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Calendar className="h-6 w-6 text-blue-600" />
+              <div className="stat-icon">
+                <Calendar className="h-6 w-6 text-[#87CEEB]" />
               </div>
             </div>
             
-            <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 glass-list-item rounded-xl">
               <div>
-                <p className="text-sm text-gray-500">Completed This Week</p>
-                <p className="text-xl font-semibold">
+                <p className="text-sm font-semibold text-white/70">Completed This Week</p>
+                <p className="text-xl font-black text-white">
                   {appointments.filter(a => a.status === 'completed' && 
                     new Date(a.date) >= new Date(new Date().setDate(new Date().getDate() - 7))
                   ).length}
                 </p>
               </div>
-              <div className="p-2 bg-green-100 rounded-lg">
-                <Check className="h-6 w-6 text-green-600" />
+              <div className="stat-icon">
+                <Check className="h-6 w-6 text-[#10B981]" />
               </div>
             </div>
             
-            <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+            <div className="flex items-center justify-between p-3 glass-list-item rounded-xl">
               <div>
-                <p className="text-sm text-gray-500">Diet Plan Consultations</p>
-                <p className="text-xl font-semibold">
+                <p className="text-sm font-semibold text-white/70">Diet Plan Consultations</p>
+                <p className="text-xl font-black text-white">
                   {appointments.filter(a => a.type === 'diet_plan' && a.status === 'scheduled').length}
                 </p>
               </div>
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <ClipboardList className="h-6 w-6 text-purple-600" />
+              <div className="stat-icon">
+                <ClipboardList className="h-6 w-6 text-[#A855F7]" />
               </div>
             </div>
           </div>
         </div>
         
-        <div className="md:col-span-2 bg-white p-6 rounded-lg shadow">
-          <h3 className="font-semibold mb-4">Upcoming Schedule</h3>
+        <div className="md:col-span-2 glass-card-premium p-6 overflow-hidden">
+          <h3 className="font-black text-white mb-4">Upcoming Schedule</h3>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
+            <table className="min-w-full">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Time
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Member
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Type
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Time</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Member</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Type</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="divide-y-2 divide-white/50">
                 {appointments
                   .filter(a => a.status === 'scheduled')
                   .sort((a, b) => {
@@ -518,27 +519,27 @@ export default function AppointmentsPage() {
                   })
                   .slice(0, 5)
                   .map((appointment) => (
-                    <tr key={appointment.id} className="hover:bg-gray-50">
+                    <tr key={appointment.id} className="hover:bg-white/20 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-sm font-black text-white">
                           {new Date(`${appointment.date}T${appointment.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm font-semibold text-white/70">
                           {new Date(appointment.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-sm font-black text-white">
                           {appointment.memberName}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getAppointmentTypeColor(appointment.type)}`}>
+                        <span className="glass-badge">
                           {getAppointmentTypeLabel(appointment.type)}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                        <span className="glass-badge bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
                           Scheduled
                         </span>
                       </td>
@@ -547,7 +548,7 @@ export default function AppointmentsPage() {
                 
                 {appointments.filter(a => a.status === 'scheduled').length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-6 py-4 text-center text-sm text-gray-500">
+                    <td colSpan={4} className="px-6 py-4 text-center text-sm font-semibold text-white/70">
                       No upcoming appointments found
                     </td>
                   </tr>
@@ -557,31 +558,7 @@ export default function AppointmentsPage() {
           </div>
         </div>
       </div>
-    </PageTemplate>
+    </div>
   )
 }
 
-// Add missing icon component
-function ClipboardList(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="M12 11h4" />
-      <path d="M12 16h4" />
-      <path d="M8 11h.01" />
-      <path d="M8 16h.01" />
-    </svg>
-  )
-}

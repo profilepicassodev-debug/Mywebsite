@@ -39,50 +39,56 @@ export default function AppointmentLettersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Appointment Letters</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View appointment letters and related documents
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Appointment Letters</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View appointment letters and related documents
+        </p>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+      {/* Letters Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-white/30 border-b-2 border-white/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Employee</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Position</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Appointment Date</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-white/50">
+              {letters.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Employee</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Position</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Appointment Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Actions</th>
+                  <td colSpan={4} className="px-6 py-12 text-center text-gray-600 font-semibold">No appointment letters found</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {letters.map((letter) => (
-                  <tr key={letter.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{letter.employee_name || letter.name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{letter.position}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+              ) : (
+                letters.map((letter) => (
+                  <tr key={letter.id} className="hover:bg-white/20 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{letter.employee_name || letter.name}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{letter.position}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                       {letter.appointment_date && format(new Date(letter.appointment_date), "MMM dd, yyyy")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <button className="p-2 text-green-600 hover:bg-green-50 rounded">
+                      <button className="btn-glass-premium p-2 text-gray-700">
                         <Download className="h-4 w-4" />
                       </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

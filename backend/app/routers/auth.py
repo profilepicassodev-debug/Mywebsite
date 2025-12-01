@@ -89,12 +89,16 @@ async def login(login_data: LoginRequest):
         mpin_hash = user.get("mpin_hash")
         requires_mpin_setup = mpin_hash is None
         
+        # Get location_id from user document
+        location_id = user.get("location_id")
+        
         # Generate JWT tokens
         token_payload = {
             "userId": user.get("id") or user.get("uid"),
             "email": user.get("email"),
             "role": user.get("role", "member"),
-            "permissions": user.get("permissions", [])
+            "permissions": user.get("permissions", []),
+            "location_id": location_id  # Include location_id in token
         }
         
         tokens = generate_token_pair(token_payload)
@@ -112,7 +116,8 @@ async def login(login_data: LoginRequest):
             "email": user.get("email"),
             "name": user.get("name"),
             "role": user.get("role", "member"),
-            "permissions": user.get("permissions", [])
+            "permissions": user.get("permissions", []),
+            "location_id": location_id
         }
         
         return LoginResponse(
@@ -150,12 +155,16 @@ async def refresh_token(refresh_data: RefreshTokenRequest):
         
         user = users[0]
         
+        # Get location_id from user document
+        location_id = user.get("location_id")
+        
         # Generate new token pair
         token_payload = {
             "userId": user.get("id") or user.get("uid"),
             "email": user.get("email"),
             "role": user.get("role", "member"),
-            "permissions": user.get("permissions", [])
+            "permissions": user.get("permissions", []),
+            "location_id": location_id
         }
         
         tokens = generate_token_pair(token_payload)
@@ -226,12 +235,16 @@ async def verify_mpin(mpin_data: MPINVerifyRequest, user: dict = Depends(get_cur
         if not is_valid:
             raise HTTPException(status_code=401, detail="Invalid MPIN")
         
+        # Get location_id from user document
+        location_id = user_doc.get("location_id")
+        
         # Generate new token pair for quick login
         token_payload = {
             "userId": user_doc.get("id") or user_doc.get("uid"),
             "email": user_doc.get("email"),
             "role": user_doc.get("role", "member"),
-            "permissions": user_doc.get("permissions", [])
+            "permissions": user_doc.get("permissions", []),
+            "location_id": location_id
         }
         
         tokens = generate_token_pair(token_payload)

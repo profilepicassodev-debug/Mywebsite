@@ -67,14 +67,14 @@ export default function WarningLettersPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Warning Letters</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">Warning Letters</h1>
+            <p className="text-base text-white/70 mt-2">
               Manage employee warning letters and notices
             </p>
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
           >
             <Plus className="h-4 w-4" />
             <span>Issue Warning Letter</span>
@@ -83,8 +83,8 @@ export default function WarningLettersPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Issue Warning Letter</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <h2 className="text-xl font-semibold text-white mb-4">Issue Warning Letter</h2>
+            <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Employee ID</label>
@@ -161,7 +161,7 @@ export default function WarningLettersPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
                 >
                   Issue Warning Letter
                 </button>
@@ -179,15 +179,15 @@ export default function WarningLettersPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : letters.length === 0 ? (
           <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
             <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">No warning letters issued yet</p>
+            <p className="text-white/70">No warning letters issued yet</p>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -224,7 +224,7 @@ export default function WarningLettersPage() {
                     <td className="px-6 py-4 whitespace-nowrap">{letter.issued_by}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex space-x-2">
-                        <button className="p-2 text-blue-600 hover:bg-blue-50 rounded">
+                        <button className="p-2 text-brand-light-blue hover:bg-brand-light-blue/10 rounded">
                           <Eye className="h-4 w-4" />
                         </button>
                         <button className="p-2 text-green-600 hover:bg-green-50 rounded">

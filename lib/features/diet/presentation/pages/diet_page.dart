@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/models/user_role.dart';
 
@@ -17,20 +18,19 @@ class DietPage extends StatelessWidget {
     final canEditDietPlans = authController.hasPermission('edit_all_diet_plans') || 
                            authController.hasPermission('create_diet_plans');
     
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(
           'Diet Plans',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
           ),
         ),
-        centerTitle: true, // Added for consistency
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           if (canEditDietPlans)
             IconButton(

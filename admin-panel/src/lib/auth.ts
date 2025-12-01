@@ -12,18 +12,29 @@ interface User {
   name: string;
   role: string;
   permissions: string[];
+  location_id?: string;
 }
 
 // Mock user database - Replace this with actual database calls
 // Password for all users: TheXL@Gym2024!Secure
 const users: User[] = [
   {
+    id: '0',
+    email: 'superadmin@thexlgym.com',
+    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma', // bcrypt hash of 'TheXL@Gym2024!Secure'
+    name: 'Super Admin',
+    role: 'superadmin',
+    permissions: ['manage_locations', 'manage_staff', 'manage_members', 'manage_classes', 'manage_payments', 'view_reports', 'manage_inventory', 'view_all_locations'],
+    location_id: undefined // Superadmin has access to all locations
+  },
+  {
     id: '1',
     email: 'admin@thexlgym.com',
     password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma', // bcrypt hash of 'TheXL@Gym2024!Secure'
     name: 'Admin User',
     role: 'admin',
-    permissions: ['manage_staff', 'manage_members', 'manage_classes', 'manage_payments', 'view_reports', 'manage_inventory']
+    permissions: ['manage_staff', 'manage_members', 'manage_classes', 'manage_payments', 'view_reports', 'manage_inventory'],
+    location_id: 'location_1' // Example location ID
   },
   {
     id: '2',
@@ -135,6 +146,7 @@ declare module 'next-auth' {
       name: string;
       role: string;
       permissions: string[];
+      location_id?: string;
     };
     accessToken: string;
     refreshToken: string;
@@ -146,6 +158,7 @@ declare module 'next-auth' {
     name: string;
     role: string;
     permissions: string[];
+    location_id?: string;
   }
 }
 
@@ -156,6 +169,7 @@ declare module 'next-auth/jwt' {
     name: string;
     role: string;
     permissions: string[];
+    location_id?: string;
     accessToken: string;
     refreshToken: string;
   }
@@ -200,7 +214,8 @@ export const authOptions: AuthOptions = {
           userId: user.id,
           email: user.email,
           role: user.role,
-          permissions: user.permissions
+          permissions: user.permissions,
+          location_id: user.location_id
         });
 
         console.log('✅ [AUTH] Login successful for:', user.email);
@@ -211,6 +226,7 @@ export const authOptions: AuthOptions = {
           name: user.name,
           role: user.role,
           permissions: user.permissions,
+          location_id: user.location_id,
           accessToken,
           refreshToken
         } as any;
@@ -230,6 +246,7 @@ export const authOptions: AuthOptions = {
         token.name = user.name;
         token.role = user.role;
         token.permissions = user.permissions;
+        token.location_id = (user as any).location_id;
         token.accessToken = (user as any).accessToken;
         token.refreshToken = (user as any).refreshToken;
         
@@ -251,7 +268,8 @@ export const authOptions: AuthOptions = {
           email: (token.email as string) || '',
           name: (token.name as string) || '',
           role: (token.role as string) || '',
-          permissions: (token.permissions as string[]) || []
+          permissions: (token.permissions as string[]) || [],
+          location_id: (token.location_id as string) || undefined
         };
         session.accessToken = token.accessToken as string;
         session.refreshToken = token.refreshToken as string;

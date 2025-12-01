@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
+import 'dart:convert';
 
 class HRMDashboardPage extends StatefulWidget {
-  const HRMDashboardPage({Key? key}) : super(key: key);
+  const HRMDashboardPage({super.key});
 
   @override
   State<HRMDashboardPage> createState() => _HRMDashboardPageState();
@@ -39,33 +42,59 @@ class _HRMDashboardPageState extends State<HRMDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('HRM Dashboard')),
+    return GlassScaffold(
+      appBar: AppBar(
+        title: Text(
+          'HRM Dashboard',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadStats,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _buildStatCard('Total Staff', _stats?['totalStaff']?.toString() ?? '0', Icons.people),
-                  _buildStatCard('Pending Offers', _stats?['pendingOffers']?.toString() ?? '0', Icons.mail),
-                  _buildStatCard('Appointments', _stats?['appointments']?.toString() ?? '0', Icons.assignment),
-                ],
+              color: AppTheme.primaryBlue,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  children: [
+                    StatCard(
+                      title: 'Total Staff',
+                      value: '${_stats?['totalStaff']?.toString() ?? '0'}',
+                      icon: Icons.people,
+                      color: AppTheme.primaryBlue,
+                    ),
+                    SizedBox(height: 12.h),
+                    StatCard(
+                      title: 'Pending Offers',
+                      value: '${_stats?['pendingOffers']?.toString() ?? '0'}',
+                      icon: Icons.mail,
+                      color: AppTheme.warning,
+                    ),
+                    SizedBox(height: 12.h),
+                    StatCard(
+                      title: 'Appointments',
+                      value: '${_stats?['appointments']?.toString() ?? '0'}',
+                      icon: Icons.assignment,
+                      color: AppTheme.success,
+                    ),
+                  ],
+                ),
               ),
             ),
     );
   }
-
-  Widget _buildStatCard(String title, String value, IconData icon) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: ListTile(
-        leading: Icon(icon, size: 40),
-        title: Text(title),
-        trailing: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
 }
-

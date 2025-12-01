@@ -20,15 +20,6 @@ export default function MenuManagementPage() {
     available: true
   })
 
-  useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
-      router.push("/login")
-      return
-    }
-    fetchMenu()
-  }, [session, status, router])
-
   const fetchMenu = async () => {
     try {
       const response = await cafeApi.getMenu()
@@ -40,6 +31,15 @@ export default function MenuManagementPage() {
       setMenuItems([])
     }
   }
+
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+      router.push("/login")
+      return
+    }
+    fetchMenu()
+  }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -71,132 +71,142 @@ export default function MenuManagementPage() {
   const categories = ["beverage", "food", "snack", "supplement"]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">Menu Management</h1>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
-            <Plus size={20} />
-            Add Item
-          </button>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Menu Management</h1>
+          <p className="text-base text-gray-600 font-semibold">Manage cafe menu items and categories</p>
         </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="btn-glass-primary font-bold flex items-center"
+          >
+          <Plus size={20} className="mr-2" />
+          Add Item
+        </button>
+      </div>
 
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Add Menu Item</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Item Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Category *</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({...formData, category: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {categories.map(cat => (
-                      <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Price (₹) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.price}
-                    onChange={(e) => setFormData({...formData, price: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Available</label>
-                  <input
-                    type="checkbox"
-                    checked={formData.available}
-                    onChange={(e) => setFormData({...formData, available: e.target.checked})}
-                    className="w-5 h-5"
-                  />
-                </div>
-              </div>
+      {/* Add Menu Item Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">Add Menu Item</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  rows={3}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                <label className="block text-sm font-bold text-gray-900 mb-2">Item Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
-              <div className="flex gap-4">
-                <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                  Add Item
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-6 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Category *</label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({...formData, category: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
-                  Cancel
-                </button>
+                  {categories.map(cat => (
+                    <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
+                  ))}
+                </select>
               </div>
-            </form>
-          </div>
-        )}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.price}
+                  onChange={(e) => setFormData({...formData, price: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Available</label>
+                <input
+                  type="checkbox"
+                  checked={formData.available}
+                  onChange={(e) => setFormData({...formData, available: e.target.checked})}
+                  className="w-5 h-5"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Description</label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                rows={3}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              />
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button type="submit" className="btn-glass-primary font-bold">
+                Add Item
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-premium text-gray-700 font-bold px-6"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {menuItems.map((item: any) => (
-            <div key={item.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      {/* Menu Items Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {menuItems.length === 0 ? (
+          <div className="col-span-full text-center py-12">
+            <p className="text-gray-600 font-semibold">No menu items found</p>
+          </div>
+        ) : (
+          menuItems.map((item: any) => (
+            <div key={item.id} className="glass-card-premium p-6">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-                    <Coffee size={24} className="text-orange-600" />
+                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                    <Coffee size={24} className="text-[#F59E0B]" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg">{item.name}</h3>
-                    <span className="text-sm text-gray-600 capitalize">{item.category}</span>
+                    <h3 className="font-black text-lg text-gray-900">{item.name}</h3>
+                    <span className="text-sm text-gray-600 font-semibold capitalize">{item.category}</span>
                   </div>
                 </div>
-                <span className={`px-2 py-1 rounded-full text-xs ${
-                  item.available ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"
+                <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                  item.available ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
                 }`}>
                   {item.available ? "Available" : "Unavailable"}
                 </span>
               </div>
               
               {item.description && (
-                <p className="text-sm text-gray-600 mb-4">{item.description}</p>
+                <p className="text-sm text-gray-600 font-semibold mb-4">{item.description}</p>
               )}
               
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold text-blue-600">₹{item.price}</span>
+                <span className="text-2xl font-black text-[#87CEEB]">₹{item.price}</span>
                 <div className="flex gap-2">
-                  <button className="p-2 hover:bg-gray-100 rounded">
+                  <button className="btn-glass-premium p-2 text-gray-700">
                     <Edit size={16} />
                   </button>
                   <button
                     onClick={() => handleDelete(item.id)}
-                    className="p-2 hover:bg-gray-100 rounded text-red-600"
+                    className="btn-glass-premium p-2 text-red-600"
                   >
                     <Trash2 size={16} />
                   </button>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+          ))
+        )}
       </div>
     </div>
   )

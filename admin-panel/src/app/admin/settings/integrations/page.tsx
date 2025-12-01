@@ -40,46 +40,47 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Integrations</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Manage third-party integrations and services
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Integrations</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          Manage third-party integrations and services
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {integrations.map((integration) => (
-            <div key={integration.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <Plug2 className="h-6 w-6 text-blue-500" />
-                  <h3 className="text-lg font-semibold">{integration.name}</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {integrations.map((integration) => (
+          <div key={integration.id} className="glass-card-premium p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
+                  <Plug2 className="h-6 w-6 text-[#87CEEB]" />
                 </div>
-                <button
-                  onClick={() => toggleIntegration(integration.id)}
-                  className={`p-2 rounded-lg ${
-                    integration.enabled
-                      ? "bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-400"
-                      : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
-                  }`}
-                >
-                  {integration.enabled ? (
-                    <CheckCircle className="h-5 w-5" />
-                  ) : (
-                    <XCircle className="h-5 w-5" />
-                  )}
-                </button>
+                <h3 className="text-lg font-black text-gray-900">{integration.name}</h3>
               </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{integration.description}</p>
-              <button className="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 flex items-center justify-center space-x-2">
-                <Settings className="h-4 w-4" />
-                <span>Configure</span>
+              <button
+                onClick={() => toggleIntegration(integration.id)}
+                className={`p-2 rounded-xl transition-all ${
+                  integration.enabled
+                    ? "bg-green-100 text-green-600 border-2 border-green-200"
+                    : "bg-gray-100 text-gray-400 border-2 border-gray-200"
+                }`}
+              >
+                {integration.enabled ? (
+                  <CheckCircle className="h-5 w-5" />
+                ) : (
+                  <XCircle className="h-5 w-5" />
+                )}
               </button>
             </div>
-          ))}
-        </div>
+            <p className="text-sm text-gray-600 font-semibold mb-4">{integration.description}</p>
+            <button className="btn-glass-premium w-full text-gray-700 font-bold flex items-center justify-center">
+              <Settings className="h-4 w-4 mr-2" />
+              <span>Configure</span>
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   )

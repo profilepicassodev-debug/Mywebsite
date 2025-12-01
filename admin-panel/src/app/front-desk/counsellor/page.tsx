@@ -63,121 +63,124 @@ export default function CounsellorProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-bold">Counsellor Profile</h1>
-          <div className="flex gap-4">
-            <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-              <Settings size={18} />
-              Settings
-            </button>
-          </div>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Counsellor Profile</h1>
+        <div className="flex gap-4">
+          <button className="btn-glass-primary font-bold flex items-center">
+            <Settings size={18} className="mr-2" />
+            Settings
+          </button>
         </div>
+      </div>
 
-        {/* Profile Overview */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
-          <div className="lg:col-span-1">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex flex-col items-center">
-                <div className="w-32 h-32 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mb-4">
-                  <User size={48} className="text-blue-600 dark:text-blue-400" />
+      {/* Profile Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+        <div className="lg:col-span-1">
+          <div className="glass-card-premium p-6">
+            <div className="flex flex-col items-center">
+              <div className="stat-icon mb-4" style={{ width: '128px', height: '128px', background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <User size={48} className="text-[#3B82F6]" />
+              </div>
+              <h2 className="text-xl font-black text-gray-900">{profile.name}</h2>
+              <p className="text-gray-600 font-semibold mb-4">Senior Counsellor</p>
+              
+              <div className="w-full space-y-3 mt-4">
+                <div className="flex items-center gap-2 text-sm glass-list-item p-2 rounded-xl">
+                  <Mail size={16} className="text-gray-400" />
+                  <span className="text-gray-900 font-semibold">{profile.email}</span>
                 </div>
-                <h2 className="text-xl font-semibold">{profile.name}</h2>
-                <p className="text-gray-500 dark:text-gray-400 mb-4">Senior Counsellor</p>
-                
-                <div className="w-full space-y-3 mt-4">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Mail size={16} className="text-gray-400" />
-                    <span>{profile.email}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <Phone size={16} className="text-gray-400" />
-                    <span>{profile.phone}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar size={16} className="text-gray-400" />
-                    <span>Joined on {new Date(profile.joinDate).toLocaleDateString()}</span>
-                  </div>
+                <div className="flex items-center gap-2 text-sm glass-list-item p-2 rounded-xl">
+                  <Phone size={16} className="text-gray-400" />
+                  <span className="text-gray-900 font-semibold">{profile.phone}</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm glass-list-item p-2 rounded-xl">
+                  <Calendar size={16} className="text-gray-400" />
+                  <span className="text-gray-900 font-semibold">Joined on {new Date(profile.joinDate).toLocaleDateString()}</span>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="lg:col-span-3 space-y-6">
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <StatCard 
-                icon={<Users size={24} />} 
-                title="Total Enquiries" 
-                value={profile.totalEnquiries} 
-                color="bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
-              />
-              <StatCard 
-                icon={<TrendingUp size={24} />} 
-                title="Conversions" 
-                value={`${profile.conversionRate}%`} 
-                description={`${profile.successfulConversions} successful`}
-                color="bg-green-100 text-green-600 dark:bg-green-900/50 dark:text-green-400"
-              />
-              <StatCard 
-                icon={<Clock size={24} />} 
-                title="Avg. Response Time" 
-                value="12 min" 
-                description="Last 30 days"
-                color="bg-purple-100 text-purple-600 dark:bg-purple-900/50 dark:text-purple-400"
-              />
-            </div>
+        <div className="lg:col-span-3 space-y-6">
+          {/* Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <StatCard 
+              icon={Users} 
+              title="Total Enquiries" 
+              value={profile.totalEnquiries} 
+              color="blue"
+            />
+            <StatCard 
+              icon={TrendingUp} 
+              title="Conversions" 
+              value={`${profile.conversionRate}%`} 
+              description={`${profile.successfulConversions} successful`}
+              color="green"
+            />
+            <StatCard 
+              icon={Clock} 
+              title="Avg. Response Time" 
+              value="12 min" 
+              description="Last 30 days"
+              color="purple"
+            />
+          </div>
 
-            {/* Recent Activities */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <MessageSquare size={20} />
-                Recent Activities
-              </h3>
-              <div className="space-y-4">
-                {profile.recentActivities.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg transition-colors">
-                    <div className={`p-2 rounded-full ${getActivityIcon(activity.type).bg} ${getActivityIcon(activity.type).text}`}>
-                      {getActivityIcon(activity.type).icon}
+          {/* Recent Activities */}
+          <div className="glass-card-premium p-6">
+            <h3 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
+              <MessageSquare size={20} />
+              Recent Activities
+            </h3>
+            <div className="space-y-4">
+              {profile.recentActivities.map((activity) => {
+                const iconStyle = getActivityIcon(activity.type)
+                return (
+                <div key={activity.id} className="glass-list-item p-3 rounded-xl">
+                  <div className="flex items-start gap-3">
+                    <div className="stat-icon" style={iconStyle.style}>
+                      {iconStyle.icon}
                     </div>
                     <div className="flex-1">
                       <div className="flex justify-between">
-                        <p className="font-medium">{activity.member}</p>
-                        <span className="text-xs px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700">
+                        <p className="font-black text-gray-900">{activity.member}</p>
+                        <span className="text-xs px-2 py-1 rounded-full glass-badge">
                           {activity.time}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="text-sm text-gray-600 font-semibold mt-1">
                         {activity.type.charAt(0).toUpperCase() + activity.type.slice(1)} {activity.status}
                       </p>
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+                )
+              })}
             </div>
+          </div>
 
-            {/* Upcoming Tasks */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <FileText size={20} />
-                Upcoming Tasks
-              </h3>
-              <div className="space-y-3">
-                {profile.upcomingTasks.map((task) => (
-                  <div key={task.id} className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-2 h-2 rounded-full ${
-                        task.priority === 'high' ? 'bg-red-500' : 
-                        task.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
-                      }`}></div>
-                      <span>{task.task}</span>
-                    </div>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">{task.due}</span>
+          {/* Upcoming Tasks */}
+          <div className="glass-card-premium p-6">
+            <h3 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
+              <FileText size={20} />
+              Upcoming Tasks
+            </h3>
+            <div className="space-y-3">
+              {profile.upcomingTasks.map((task) => (
+                <div key={task.id} className="glass-list-item p-3 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-2 h-2 rounded-full ${
+                      task.priority === 'high' ? 'bg-red-500' : 
+                      task.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
+                    }`}></div>
+                    <span className="text-gray-900 font-semibold">{task.task}</span>
                   </div>
-                ))}
-              </div>
+                  <span className="text-sm text-gray-600 font-semibold">{task.due}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -186,52 +189,68 @@ export default function CounsellorProfilePage() {
   );
 }
 
-const StatCard = ({ icon, title, value, description, color }: { 
-  icon: React.ReactNode; 
+const StatCard = ({ icon: Icon, title, value, description, color }: { 
+  icon: any; 
   title: string; 
   value: string | number;
   description?: string;
   color: string;
-}) => (
-  <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm">
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{title}</p>
-        <h3 className="text-2xl font-bold">{value}</h3>
-        {description && <p className="text-xs text-gray-400">{description}</p>}
-      </div>
-      <div className={`p-3 rounded-full ${color}`}>
-        {icon}
+}) => {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    red: { iconColor: '#EF4444', orb: 'gradient-orb-red' }
+  }
+  const colors = colorMap[color] || colorMap.blue
+
+  return (
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
+        </div>
+        <div className="stat-number mb-3">{value}</div>
+        {description && <p className="text-xs text-gray-600 font-semibold">{description}</p>}
       </div>
     </div>
-  </div>
-);
+  )
+};
 
 const getActivityIcon = (type: string) => {
   switch (type) {
     case 'call':
       return { 
         icon: <Phone size={16} />, 
-        bg: 'bg-blue-100 dark:bg-blue-900/30', 
-        text: 'text-blue-600 dark:text-blue-400' 
+        bg: 'stat-icon', 
+        text: 'text-[#3B82F6]',
+        style: { background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }
       };
     case 'whatsapp':
       return { 
         icon: <MessageSquare size={16} />, 
-        bg: 'bg-green-100 dark:bg-green-900/30', 
-        text: 'text-green-600 dark:text-green-400' 
+        bg: 'stat-icon', 
+        text: 'text-[#10B981]',
+        style: { background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }
       };
     case 'meeting':
       return { 
         icon: <Users size={16} />, 
-        bg: 'bg-purple-100 dark:bg-purple-900/30', 
-        text: 'text-purple-600 dark:text-purple-400' 
+        bg: 'stat-icon', 
+        text: 'text-[#8B5CF6]',
+        style: { background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }
       };
     default:
       return { 
         icon: <FileText size={16} />, 
-        bg: 'bg-gray-100 dark:bg-gray-700', 
-        text: 'text-gray-600 dark:text-gray-300' 
+        bg: 'stat-icon', 
+        text: 'text-gray-600',
+        style: { background: 'linear-gradient(135deg, rgba(107, 114, 128, 0.3) 0%, rgba(107, 114, 128, 0.2) 100%)', border: '1px solid rgba(107, 114, 128, 0.3)' }
       };
   }
 };

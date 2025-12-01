@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:thexl_gym/core/constants/app_colors.dart';
 import 'package:thexl_gym/core/constants/app_text_styles.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/booking/presentation/providers/booking_provider.dart';
 import 'package:thexl_gym/features/booking/presentation/widgets/class_list_item.dart';
 import 'package:thexl_gym/features/booking/presentation/widgets/filter_sheet.dart';
@@ -44,13 +45,21 @@ class _BookingHomePageState extends State<BookingHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: AnimatedOpacity(
           opacity: _showAppBarTitle ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 200),
-          child: const Text('Book a Class'),
+          child: Text(
+            'Book a Class',
+            style: AppTextStyles.titleLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppColors.primary,
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_today),

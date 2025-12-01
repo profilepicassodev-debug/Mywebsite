@@ -97,8 +97,8 @@ export default function VendorsPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Vendor Management</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">Vendor Management</h1>
+            <p className="text-base text-white/70 mt-2">
               Manage all vendor contacts and information
             </p>
           </div>
@@ -108,7 +108,7 @@ export default function VendorsPage() {
               setEditingId(null)
               setFormData({ name: "", contact_person: "", phone: "", email: "", address: "", service_type: "" })
             }}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
           >
             <Plus className="h-4 w-4" />
             <span>Add Vendor</span>
@@ -117,10 +117,10 @@ export default function VendorsPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">
+            <h2 className="text-xl font-semibold text-white mb-4">
               {editingId ? "Edit Vendor" : "Add Vendor"}
             </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Vendor Name</label>
@@ -183,7 +183,7 @@ export default function VendorsPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
                 >
                   {editingId ? "Update" : "Create"} Vendor
                 </button>
@@ -204,10 +204,10 @@ export default function VendorsPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -231,7 +231,7 @@ export default function VendorsPage() {
                       <div className="flex space-x-2">
                         <button
                           onClick={() => handleEdit(vendor)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                          className="p-2 text-brand-light-blue hover:bg-brand-light-blue/10 rounded"
                         >
                           <Edit className="h-4 w-4" />
                         </button>

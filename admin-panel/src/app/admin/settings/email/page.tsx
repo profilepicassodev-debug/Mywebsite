@@ -60,125 +60,126 @@ export default function EmailTemplatesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold">Email Templates</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Manage email templates for automated communications
-            </p>
-          </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Template</span>
-          </button>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Email Templates</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage email templates for automated communications
+          </p>
         </div>
-
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Create Email Template</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Template Name</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  placeholder="Welcome Email"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Type</label>
-                <select
-                  required
-                  value={formData.type}
-                  onChange={(e) => setFormData({...formData, type: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  <option value="welcome">Welcome</option>
-                  <option value="payment_reminder">Payment Reminder</option>
-                  <option value="expiry">Membership Expiry</option>
-                  <option value="renewal">Renewal</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Subject</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.subject}
-                  onChange={(e) => setFormData({...formData, subject: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  placeholder="Email subject"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Body</label>
-                <textarea
-                  required
-                  value={formData.body}
-                  onChange={(e) => setFormData({...formData, body: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  rows={8}
-                  placeholder="Email body content"
-                />
-              </div>
-
-              <div className="flex space-x-4">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-                >
-                  <Save className="h-4 w-4" />
-                  <span>Save Template</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg hover:bg-gray-400"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {templates.map((template) => (
-              <div key={template.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center space-x-2">
-                    <Mail className="h-5 w-5 text-blue-500" />
-                    <h3 className="text-lg font-semibold">{template.name}</h3>
-                  </div>
-                  <button className="text-red-500 hover:text-red-700">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">{template.subject}</p>
-                <span className="inline-block px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded">
-                  {template.type}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        <button
+          onClick={() => setShowForm(true)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          <span>New Template</span>
+        </button>
       </div>
+
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">Create Email Template</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Template Name</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Welcome Email"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Type</label>
+              <select
+                required
+                value={formData.type}
+                onChange={(e) => setFormData({...formData, type: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              >
+                <option value="welcome">Welcome</option>
+                <option value="payment_reminder">Payment Reminder</option>
+                <option value="expiry">Membership Expiry</option>
+                <option value="renewal">Renewal</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Subject</label>
+              <input
+                type="text"
+                required
+                value={formData.subject}
+                onChange={(e) => setFormData({...formData, subject: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Email subject"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Body</label>
+              <textarea
+                required
+                value={formData.body}
+                onChange={(e) => setFormData({...formData, body: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                rows={8}
+                placeholder="Email body content"
+              />
+            </div>
+
+            <div className="flex space-x-4 pt-4">
+              <button
+                type="submit"
+                className="btn-glass-primary font-bold flex items-center"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                <span>Save Template</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-premium text-gray-700 font-bold px-6"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {templates.map((template) => (
+            <div key={template.id} className="glass-card-premium p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
+                    <Mail className="h-5 w-5 text-[#87CEEB]" />
+                  </div>
+                  <h3 className="text-lg font-black text-gray-900">{template.name}</h3>
+                </div>
+                <button className="text-red-600 hover:text-red-700 p-2 rounded-xl hover:bg-red-50 transition-colors">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-sm text-gray-600 font-semibold mb-3">{template.subject}</p>
+              <span className="inline-block px-3 py-1.5 text-xs font-bold bg-[#87CEEB]/20 text-[#87CEEB] border-2 border-[#87CEEB]/30 rounded-xl">
+                {template.type}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

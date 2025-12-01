@@ -9,6 +9,10 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import { signOut } from 'next-auth/react';
+import { LogoText } from '@/components/logo';
+import { LogOut, X, Menu as MenuIcon } from 'lucide-react';
+import { LocationSelector } from '@/components/location-selector';
+import { LocationBadge } from '@/components/location-badge';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -26,74 +30,101 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     .toUpperCase();
 
   return (
-    <div className="flex h-screen relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 animated-gradient opacity-20"></div>
+    <div className="flex h-screen relative overflow-hidden bg-gradient-to-br from-gray-50 via-white to-gray-50">
+      {/* Subtle background pattern */}
+      <div className="fixed inset-0 opacity-[0.02]" style={{
+        backgroundImage: `linear-gradient(rgba(135, 206, 235, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(135, 206, 235, 0.1) 1px, transparent 1px)`,
+        backgroundSize: '50px 50px'
+      }}></div>
+
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden bg-gray-900/50 backdrop-blur-sm animate-fade-in-up"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       
       {/* Mobile sidebar */}
       <div
         className={cn(
-          'fixed inset-0 z-40 lg:hidden',
-          sidebarOpen ? 'block' : 'hidden'
+          'fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-in-out lg:hidden',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="fixed inset-0 glass-modal" onClick={() => setSidebarOpen(false)} />
-        <div className="fixed inset-y-0 left-0 flex w-64 flex-col glass-sidebar">
-          <div className="flex h-16 flex-shrink-0 items-center px-4 glass-gradient border-b border-white/10">
-            <div className="flex items-center space-x-2">
-              <div className="h-8 w-8 rounded-lg bg-white/20 backdrop-blur-md flex items-center justify-center neon-glow">
-                <Icons name="Dumbbell" className="h-5 w-5 text-white" />
-              </div>
-              <h1 className="text-xl font-bold text-white drop-shadow-lg">TheXL Gym</h1>
-            </div>
+        <div className="sidebar-premium h-full flex flex-col shadow-2xl">
+          {/* Mobile header */}
+          <div className="flex items-center justify-between h-20 px-6 border-b border-gray-200/50">
+            <LogoText size="md" variant="default" />
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              <X className="h-5 w-5 text-gray-600" />
+            </button>
           </div>
-          <nav className="flex-1 overflow-y-auto">
-            <div className="space-y-1 px-2 py-4">
-              {navItems.map((item) => (
+          
+          {/* Mobile navigation */}
+          <nav className="flex-1 overflow-y-auto px-4 py-6">
+            {navItems.map((item) => {
+              const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    'flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200',
-                    pathname === item.href || pathname?.startsWith(`${item.href}/`)
-                      ? 'glass-card text-white neon-glow'
-                      : 'text-white/80 hover:glass-card hover:text-white'
+                    'sidebar-nav-item',
+                    isActive && 'active'
                   )}
                 >
-                  <Icons name={item.icon as any} className="mr-3 h-5 w-5" />
-                  {item.title}
+                  <Icons name={item.icon as any} className="h-5 w-5 mr-3 flex-shrink-0" />
+                  <span className="truncate">{item.title}</span>
                 </Link>
-              ))}
-            </div>
+              );
+            })}
           </nav>
-        </div>
-      </div>
 
-      {/* Static sidebar for desktop */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col z-30">
-        <div className="flex min-h-0 flex-1 flex-col glass-sidebar">
-          {/* Logo/Brand */}
-          <div className="flex h-20 flex-shrink-0 items-center px-6 glass-gradient border-b border-white/10">
-            <div className="flex items-center space-x-3">
-              <div className="h-10 w-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center neon-glow float">
-                <Icons name="Dumbbell" className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-white drop-shadow-lg">TheXL Gym</h1>
-                <p className="text-xs text-white/70">Fitness Management</p>
+          {/* Mobile user section */}
+          <div className="border-t border-gray-200/50 p-4">
+            <div className="glass-card-premium rounded-2xl p-4 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 gradient-orb-blue opacity-30"></div>
+              <div className="relative z-10">
+                <div className="flex items-center mb-4">
+                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] shadow-lg ring-2 ring-white/50">
+                    <span className="font-black text-white text-sm">{userInitials}</span>
+                  </div>
+                  <div className="ml-3 flex-1 min-w-0">
+                    <p className="text-sm font-black text-gray-900 truncate">{session.user.name}</p>
+                    <p className="text-xs text-gray-600 font-semibold truncate capitalize">{userRole.replace('_', ' ')}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  className="w-full flex items-center justify-center px-4 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-black text-sm hover:from-red-600 hover:to-red-700 transition-all shadow-lg hover:shadow-xl border-2 border-white/30"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </button>
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Desktop sidebar */}
+      <div className="hidden lg:flex lg:w-72 lg:flex-col z-30 relative">
+        <div className="sidebar-premium h-full flex flex-col">
+          {/* Logo */}
+          <div className="flex h-20 items-center px-6 border-b border-gray-200/50">
+            <LogoText size="md" variant="default" />
+          </div>
+          
+          {/* Location Selector (for superadmin) */}
+          <LocationSelector />
           
           {/* Navigation */}
-          <div className="flex flex-1 flex-col overflow-y-auto">
-            <nav className="flex-1 space-y-2 px-4 py-6">
-              <div className="mb-4">
-                <p className="px-3 text-xs font-semibold text-white/60 uppercase tracking-wider">
-                  Navigation
-                </p>
-              </div>
+          <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1">
               {navItems.map((item) => {
                 const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
                 return (
@@ -101,116 +132,74 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      'flex items-center px-4 py-3 text-sm font-medium rounded-xl transition-all duration-300 group',
-                      isActive
-                        ? 'glass-card text-white neon-glow scale-105'
-                        : 'text-white/70 hover:glass-card hover:text-white hover:scale-102'
+                    'sidebar-nav-item',
+                    isActive && 'active'
                     )}
                   >
-                    <Icons 
-                      name={item.icon as any} 
-                      className={cn(
-                        'mr-3 h-5 w-5 flex-shrink-0 transition-transform duration-300',
-                        isActive ? 'text-white scale-110' : 'text-white/60 group-hover:scale-110'
-                      )} 
-                    />
+                  <Icons name={item.icon as any} className={cn(
+                    'h-5 w-5 mr-3 flex-shrink-0 transition-colors',
+                    isActive ? 'text-[#87CEEB]' : 'text-gray-500'
+                  )} />
                     <span className="truncate">{item.title}</span>
-                    {isActive && (
-                      <div className="ml-auto h-2 w-2 rounded-full bg-white neon-glow animate-pulse"></div>
-                    )}
                   </Link>
                 );
               })}
             </nav>
             
-            {/* Quick Stats or Info */}
-            <div className="border-t border-white/10 p-4">
-              <div className="glass-card rounded-xl p-4">
-                <p className="text-xs font-medium text-white/60 mb-1">Current Role</p>
-                <p className="text-sm font-semibold text-white capitalize">
-                  {userRole.replace('_', ' ')}
-                </p>
+          {/* Current Role Badge */}
+          <div className="px-4 pb-4">
+            <div className="glass-card-premium rounded-2xl p-4 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-20 h-20 gradient-orb-blue opacity-30"></div>
+              <div className="relative z-10">
+                <p className="text-xs font-bold text-gray-600 mb-1 uppercase tracking-wider">Current Role</p>
+                <p className="text-sm font-black text-gray-900 capitalize mb-2">{userRole.replace('_', ' ')}</p>
+                <LocationBadge />
               </div>
             </div>
           </div>
           
-          {/* User Profile Footer */}
-          <div className="flex flex-shrink-0 border-t border-white/10 p-4">
-            <div className="flex items-center w-full glass-card rounded-xl p-3">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/30 to-purple-500/30 backdrop-blur-md border border-white/20 shadow-lg">
-                <span className="font-bold leading-none text-white text-base">
-                  {userInitials}
-                </span>
+          {/* User Profile & Sign Out */}
+          <div className="border-t border-gray-200/50 p-4">
+            <div className="glass-card-premium rounded-2xl p-4 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 gradient-orb-blue opacity-30"></div>
+              <div className="relative z-10">
+                <div className="flex items-center mb-4">
+                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] shadow-lg ring-2 ring-white/50">
+                    <span className="font-black text-white text-sm">{userInitials}</span>
+                  </div>
+                  <div className="ml-3 flex-1 min-w-0">
+                    <p className="text-sm font-black text-gray-900 truncate">{session.user.name}</p>
+                    <p className="text-xs text-gray-600 font-semibold truncate">{session.user.email}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  className="w-full flex items-center justify-center px-4 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-black text-sm hover:from-red-600 hover:to-red-700 transition-all shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 border-2 border-white/30"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </button>
               </div>
-              <div className="ml-3 flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white truncate">
-                  {session.user.name}
-                </p>
-                <p className="text-xs text-white/60 truncate">
-                  {session.user.email}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-2 h-9 w-9 p-0 glass-button text-white/80 hover:text-white"
-                onClick={() => signOut({ callbackUrl: '/login' })}
-                title="Sign out"
-              >
-                <Icons name="LogOut" className="h-4 w-4" />
-              </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="flex flex-1 flex-col lg:pl-72 relative z-10">
-        {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 flex h-20 flex-shrink-0 glass-header">
-          <div className="flex items-center justify-between w-full px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center">
+      {/* Main content - NO TOP BAR */}
+      <div className="flex-1 flex flex-col lg:pl-0 relative z-10 overflow-hidden">
+        {/* Mobile menu button - floating */}
               <button
                 type="button"
-                className="px-2 text-white/80 hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white/50 lg:hidden glass-button rounded-lg"
+          className="lg:hidden fixed top-4 left-4 z-30 p-3 glass-card-premium rounded-xl shadow-lg"
                 onClick={() => setSidebarOpen(true)}
               >
-                <span className="sr-only">Open sidebar</span>
-                <Icons name="Menu" className="h-6 w-6" />
+          <MenuIcon className="h-6 w-6 text-white" />
               </button>
-              <div className="ml-4 lg:ml-0">
-                <h1 className="text-2xl font-bold text-white drop-shadow-lg">
-                  {navItems.find((item) => pathname === item.href || pathname?.startsWith(`${item.href}/`))?.title || 'Dashboard'}
-                </h1>
-                <p className="text-sm text-white/70 hidden sm:block">
-                  {session.user.name} • {userRole.replace('_', ' ')}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="hidden sm:block text-right">
-                <p className="text-sm font-medium text-white">{session.user?.name || 'User'}</p>
-                <p className="text-xs text-white/60 capitalize">{userRole?.replace('_', ' ') || 'Role'}</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => signOut({ callbackUrl: '/login' })}
-                className="flex items-center space-x-2 glass-button text-white/80 hover:text-white border-white/20"
-              >
-                <Icons name="LogOut" className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </Button>
-            </div>
-          </div>
-        </div>
 
-        {/* Main Content Area */}
+        {/* Main Content Area - Full height, no header */}
         <main className="flex-1 overflow-y-auto">
-          <div className="py-8">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto">
               {children}
-            </div>
           </div>
         </main>
       </div>

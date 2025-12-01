@@ -47,81 +47,85 @@ export default function InvoicesPage() {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Invoices</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View and manage payment invoices
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Invoices</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View and manage payment invoices
+        </p>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Search className="h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search invoices..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700"
-            />
-          </div>
+      {/* Search */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Search className="h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search invoices..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+      {/* Invoices Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-white/30 border-b-2 border-white/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Invoice #</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-white/50">
+              {filteredInvoices.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Invoice #</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Member</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Actions</th>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-600 font-semibold">
+                    No invoices found
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredInvoices.map((invoice) => (
-                  <tr key={invoice.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">#{invoice.id?.slice(-8) || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">{invoice.member_name || invoice.member_id || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">${invoice.amount || 0}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+              ) : (
+                filteredInvoices.map((invoice) => (
+                  <tr key={invoice.id} className="hover:bg-white/20 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">#{invoice.id?.slice(-8) || 'N/A'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{invoice.member_name || invoice.member_id || 'N/A'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">${invoice.amount || 0}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                       {invoice.payment_date ? format(new Date(invoice.payment_date), 'MMM dd, yyyy') : 'N/A'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 text-xs rounded-full ${
+                      <span className={`px-3 py-1.5 text-xs font-bold rounded-xl border-2 ${
                         invoice.status === "completed" || invoice.status === "paid"
-                          ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                          : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+                          ? "bg-green-100 text-green-800 border-green-200"
+                          : "bg-yellow-100 text-yellow-800 border-yellow-200"
                       }`}>
                         {invoice.status || 'pending'}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
-                        <Download className="h-4 w-4" />
+                      <button className="btn-glass-premium text-[#87CEEB] font-bold text-xs flex items-center">
+                        <Download className="h-4 w-4 mr-1" />
                         <span>Download</span>
                       </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {filteredInvoices.length === 0 && (
-              <div className="text-center py-12 text-gray-500">
-                No invoices found
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

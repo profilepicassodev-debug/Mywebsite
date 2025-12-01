@@ -69,191 +69,193 @@ export default function MonthlyAuditPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold">Monthly Audit</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Conduct and view monthly cafe audits
-            </p>
-          </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-          >
-            <FileText className="h-4 w-4" />
-            <span>New Audit</span>
-          </button>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Monthly Audit</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Conduct and view monthly cafe audits
+          </p>
         </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <FileText className="h-4 w-4 mr-2" />
+          <span>New Audit</span>
+        </button>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <div className="flex space-x-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Month</label>
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                  className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
-                    <option key={month} value={month}>
-                      {format(new Date(2000, month - 1, 1), "MMMM")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Year</label>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                  className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
-                </select>
-              </div>
+      {/* Month/Year Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Calendar className="h-5 w-5 text-gray-400" />
+          <div className="flex space-x-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Month</label>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                  <option key={month} value={month}>
+                    {format(new Date(2000, month - 1, 1), "MMMM")}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Year</label>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+              >
+                {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
+      </div>
 
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Create Monthly Audit</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Stock Value (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.stock_value}
-                    onChange={(e) => setFormData({...formData, stock_value: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Sales Revenue (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.sales_revenue}
-                    onChange={(e) => setFormData({...formData, sales_revenue: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Expenses (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.expenses}
-                    onChange={(e) => setFormData({...formData, expenses: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Audited By</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.audited_by}
-                    onChange={(e) => setFormData({...formData, audited_by: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-              </div>
+      {/* Create Monthly Audit Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">Create Monthly Audit</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Notes</label>
-                <textarea
-                  value={formData.notes}
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  rows={4}
+                <label className="block text-sm font-bold text-gray-900 mb-2">Stock Value (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.stock_value}
+                  onChange={(e) => setFormData({...formData, stock_value: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
-              <div className="flex space-x-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Create Audit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
-                >
-                  Cancel
-                </button>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Sales Revenue (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.sales_revenue}
+                  onChange={(e) => setFormData({...formData, sales_revenue: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
               </div>
-            </form>
-          </div>
-        )}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Expenses (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.expenses}
+                  onChange={(e) => setFormData({...formData, expenses: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Audited By</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.audited_by}
+                  onChange={(e) => setFormData({...formData, audited_by: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
+              <textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                rows={4}
+              />
+            </div>
+            <div className="flex space-x-2 pt-4">
+              <button
+                type="submit"
+                className="btn-glass-primary font-bold"
+              >
+                Create Audit
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-premium text-gray-700 font-bold px-6"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : audits.length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
-            <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">No audits found for selected month</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {audits.map((audit) => {
-              const profit = parseFloat(audit.sales_revenue || 0) - parseFloat(audit.expenses || 0)
-              return (
-                <div key={audit.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-lg font-semibold">
-                        {format(new Date(audit.audit_year || selectedYear, (audit.audit_month || selectedMonth) - 1, 1), "MMMM yyyy")}
-                      </h3>
-                      <p className="text-sm text-gray-500">Audited by: {audit.audited_by}</p>
-                    </div>
-                    <button className="p-2 text-green-600 hover:bg-green-50 rounded">
-                      <Download className="h-4 w-4" />
-                    </button>
+      {/* Audits List */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : audits.length === 0 ? (
+        <div className="text-center py-12 glass-card-premium">
+          <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 font-semibold">No audits found for selected month</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {audits.map((audit) => {
+            const profit = parseFloat(audit.sales_revenue || 0) - parseFloat(audit.expenses || 0)
+            return (
+              <div key={audit.id} className="glass-card-premium p-6">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h3 className="text-lg font-black text-gray-900">
+                      {format(new Date(audit.audit_year || selectedYear, (audit.audit_month || selectedMonth) - 1, 1), "MMMM yyyy")}
+                    </h3>
+                    <p className="text-sm text-gray-600 font-semibold mt-1">Audited by: {audit.audited_by}</p>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                    <div>
-                      <p className="text-sm text-gray-500">Stock Value</p>
-                      <p className="text-lg font-semibold">₹{parseFloat(audit.stock_value || 0).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Sales Revenue</p>
-                      <p className="text-lg font-semibold text-green-600">₹{parseFloat(audit.sales_revenue || 0).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Expenses</p>
-                      <p className="text-lg font-semibold text-red-600">₹{parseFloat(audit.expenses || 0).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-500">Profit</p>
-                      <p className={`text-lg font-semibold ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        ₹{profit.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                  {audit.notes && (
-                    <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded">
-                      <p className="text-sm">{audit.notes}</p>
-                    </div>
-                  )}
+                  <button className="btn-glass-premium p-2 text-gray-700">
+                    <Download className="h-4 w-4" />
+                  </button>
                 </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <div>
+                    <p className="text-sm font-bold text-gray-600 mb-1">Stock Value</p>
+                    <p className="text-lg font-black text-gray-900">₹{parseFloat(audit.stock_value || 0).toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-gray-600 mb-1">Sales Revenue</p>
+                    <p className="text-lg font-black text-[#10B981]">₹{parseFloat(audit.sales_revenue || 0).toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-gray-600 mb-1">Expenses</p>
+                    <p className="text-lg font-black text-[#EF4444]">₹{parseFloat(audit.expenses || 0).toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-gray-600 mb-1">Profit</p>
+                    <p className={`text-lg font-black ${profit >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                      ₹{profit.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                {audit.notes && (
+                  <div className="mt-4 p-3 glass-card-premium rounded-xl">
+                    <p className="text-sm text-gray-600 font-semibold">{audit.notes}</p>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

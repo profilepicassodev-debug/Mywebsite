@@ -38,11 +38,11 @@ export default function StaffPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Staff Management</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Staff Management</h1>
+          <p className="text-base text-muted-foreground">
             Manage your gym staff and their roles
           </p>
         </div>

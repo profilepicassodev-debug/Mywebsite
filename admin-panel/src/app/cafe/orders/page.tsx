@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { PageTemplate, DataTable } from "@/components/PageTemplate"
+import { toast } from "sonner"
+import { cafeApi } from "@/lib/services/api.service"
 import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee } from "lucide-react"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
@@ -54,7 +55,7 @@ export default function OrdersPage() {
         status: activeTab !== 'all' ? activeTab : undefined,
       })
       
-      const ordersData = Array.isArray(response.data) ? response.data : response
+      const ordersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       const mockData: Order[] = ordersData.map((o: any) => ({
         id: o.id || o._id,
         orderNumber: o.order_number || o.orderNumber,
@@ -153,7 +154,7 @@ export default function OrdersPage() {
       case 'pending':
         return 'bg-yellow-100 text-yellow-800'
       case 'preparing':
-        return 'bg-blue-100 text-blue-800'
+        return 'bg-brand-light-blue/20 text-brand-light-blue'
       case 'ready':
         return 'bg-green-100 text-green-800'
       case 'completed':
@@ -194,35 +195,40 @@ export default function OrdersPage() {
   }
 
   return (
-    <PageTemplate 
-      title="Cafe Orders"
-      actions={
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Cafe Orders</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage cafe orders and track their status
+          </p>
+        </div>
         <div className="flex gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
               placeholder="Search orders..." 
-              className="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
             />
           </div>
           <button 
             onClick={() => setShowNewOrder(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="btn-glass-primary font-bold flex items-center"
           >
-            <Plus size={18} />
+            <Plus size={18} className="mr-2" />
             New Order
           </button>
         </div>
-      }
-    >
+      </div>
       {/* New Order Modal */}
       {showNewOrder && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="glass-dialog w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">New Order</h3>
+                <h3 className="text-lg font-black text-gray-900">New Order</h3>
                 <button 
                   onClick={() => setShowNewOrder(false)}
                   className="text-gray-500 hover:text-gray-700"
@@ -233,48 +239,48 @@ export default function OrdersPage() {
               
               <form onSubmit={handleCreateOrder} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Member Name</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Member Name</label>
                   <input
                     type="text"
                     required
                     value={newOrder.memberName}
                     onChange={(e) => setNewOrder({...newOrder, memberName: e.target.value})}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                     placeholder="Enter member name"
                   />
                 </div>
                 
-                <div className="border rounded-lg overflow-hidden">
-                  <div className="bg-gray-50 px-4 py-2 border-b">
-                    <h4 className="font-medium">Order Items</h4>
+                <div className="glass-card-premium rounded-xl overflow-hidden">
+                  <div className="bg-white/30 px-4 py-3 border-b-2 border-white/50">
+                    <h4 className="font-black text-gray-900">Order Items</h4>
                   </div>
                   <div className="p-4 space-y-4">
                     {newOrder.items.map((item, index) => (
                       <div key={item.id} className="grid grid-cols-12 gap-3 items-end">
                         <div className="col-span-5">
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
+                          <label className="block text-sm font-bold text-gray-900 mb-2">Item Name</label>
                           <input
                             type="text"
                             required
                             value={item.name}
                             onChange={(e) => handleItemChange(item.id, 'name', e.target.value)}
-                            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                             placeholder="Item name"
                           />
                         </div>
                         <div className="col-span-2">
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Qty</label>
+                          <label className="block text-sm font-bold text-gray-900 mb-2">Qty</label>
                           <input
                             type="number"
                             min="1"
                             required
                             value={item.quantity}
                             onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
-                            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                           />
                         </div>
                         <div className="col-span-3">
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                          <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹)</label>
                           <input
                             type="number"
                             min="0"
@@ -282,12 +288,12 @@ export default function OrdersPage() {
                             required
                             value={item.price}
                             onChange={(e) => handleItemChange(item.id, 'price', e.target.value)}
-                            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                             placeholder="0.00"
                           />
                         </div>
                         <div className="col-span-1 flex items-end h-10">
-                          <span className="font-medium">
+                          <span className="font-black text-gray-900">
                             ₹{(item.quantity * item.price).toFixed(2)}
                           </span>
                         </div>
@@ -310,15 +316,15 @@ export default function OrdersPage() {
                       <button
                         type="button"
                         onClick={handleAddItem}
-                        className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                        className="btn-glass-premium text-gray-700 font-bold text-sm"
                       >
-                        <Plus size={16} />
+                        <Plus size={16} className="mr-1" />
                         Add Item
                       </button>
                       
                       <div className="text-right">
-                        <p className="text-sm text-gray-500">Subtotal</p>
-                        <p className="text-lg font-semibold">
+                        <p className="text-sm font-bold text-gray-600">Subtotal</p>
+                        <p className="text-lg font-black text-gray-900">
                           ₹{newOrder.items.reduce((sum, item) => sum + (item.quantity * item.price), 0).toFixed(2)}
                         </p>
                       </div>
@@ -326,17 +332,17 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 
-                <div className="flex justify-end gap-3 pt-2">
+                <div className="flex justify-end gap-3 pt-4">
                   <button
                     type="button"
                     onClick={() => setShowNewOrder(false)}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                    className="btn-glass-premium text-gray-700 font-bold px-6"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    className="btn-glass-primary font-bold"
                   >
                     Place Order
                   </button>
@@ -346,22 +352,22 @@ export default function OrdersPage() {
           </div>
         </div>
       )}
-      
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-6">
-        <div className="border-b border-gray-200">
+      {/* Tabs Navigation */}
+      <div className="glass-card-premium overflow-hidden mb-6">
+        <div className="border-b-2 border-white/50">
           <nav className="flex -mb-px overflow-x-auto">
             <button
               onClick={() => setActiveTab('all')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'all'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <ShoppingCart size={16} />
                 <span>All Orders</span>
-                <span className="ml-1 bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.length}
                 </span>
               </div>
@@ -369,16 +375,16 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('pending')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'pending'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Clock size={16} />
                 <span>Pending</span>
-                <span className="ml-1 bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'pending').length}
                 </span>
               </div>
@@ -386,16 +392,16 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('preparing')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'preparing'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Coffee size={16} />
                 <span>Preparing</span>
-                <span className="ml-1 bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'preparing').length}
                 </span>
               </div>
@@ -403,16 +409,16 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('ready')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'ready'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Check size={16} />
                 <span>Ready</span>
-                <span className="ml-1 bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'ready').length}
                 </span>
               </div>
@@ -420,16 +426,16 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'completed'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <CheckCircle size={16} />
                 <span>Completed</span>
-                <span className="ml-1 bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'completed').length}
                 </span>
               </div>
@@ -437,16 +443,16 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('cancelled')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
                 activeTab === 'cancelled'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <X size={16} />
                 <span>Cancelled</span>
-                <span className="ml-1 bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'cancelled').length}
                 </span>
               </div>
@@ -457,13 +463,13 @@ export default function OrdersPage() {
         <div className="p-6">
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
             </div>
           ) : orders.length === 0 ? (
             <div className="text-center py-12">
               <ShoppingCart className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-medium text-gray-900">No orders</h3>
-              <p className="mt-1 text-sm text-gray-500">
+              <h3 className="mt-2 text-sm font-black text-gray-900">No orders</h3>
+              <p className="mt-1 text-sm text-gray-600 font-semibold">
                 {activeTab === 'all' 
                   ? 'No orders found.' 
                   : `No ${activeTab} orders found.`}
@@ -472,9 +478,9 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewOrder(true)}
-                  className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="btn-glass-primary font-bold"
                 >
-                  <Plus className="-ml-1 mr-2 h-5 w-5" />
+                  <Plus className="mr-2 h-5 w-5" />
                   New Order
                 </button>
               </div>
@@ -484,21 +490,27 @@ export default function OrdersPage() {
               {orders.map((order) => (
                 <div 
                   key={order.id} 
-                  className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                  className="glass-card-premium overflow-hidden hover:shadow-lg transition-shadow"
                 >
-                  <div className="bg-gray-50 px-4 py-3 border-b flex justify-between items-center">
+                  <div className="bg-white/30 px-4 py-3 border-b-2 border-white/50 flex justify-between items-center">
                     <div className="flex items-center gap-3">
-                      <span className="font-medium">{order.orderNumber}</span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      <span className="font-black text-gray-900">{order.orderNumber}</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl text-xs font-bold glass-badge">
                         <User size={12} />
                         {order.memberName}
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
+                      <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                        order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                        order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                        order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
+                        order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                        'bg-red-100 text-red-800 border-red-200'
+                      }`}>
                         {getStatusIcon(order.status)}
                         {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                       </span>
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm font-semibold text-gray-600">
                       {formatTimeAgo(order.orderTime)}
                     </div>
                   </div>
@@ -506,41 +518,41 @@ export default function OrdersPage() {
                   <div className="p-4">
                     <div className="space-y-2 mb-4">
                       {order.items.map((item, index) => (
-                        <div key={index} className="flex justify-between text-sm">
+                        <div key={index} className="flex justify-between text-sm glass-list-item p-2 rounded-xl">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium">{item.quantity}x</span>
-                            <span>{item.name}</span>
+                            <span className="font-black text-gray-900">{item.quantity}x</span>
+                            <span className="font-semibold text-gray-900">{item.name}</span>
                           </div>
-                          <span>₹{(item.quantity * item.price).toFixed(2)}</span>
+                          <span className="font-black text-gray-900">₹{(item.quantity * item.price).toFixed(2)}</span>
                         </div>
                       ))}
                     </div>
                     
-                    <div className="flex justify-between items-center pt-3 border-t">
-                      <div className="text-sm text-gray-500">
+                    <div className="flex justify-between items-center pt-3 border-t-2 border-white/50">
+                      <div className="text-sm font-semibold text-gray-600">
                         {order.preparedBy && (
                           <span>Prepared by: {order.preparedBy}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">Total:</span>
-                        <span className="text-lg font-bold">₹{order.total.toFixed(2)}</span>
+                        <span className="font-bold text-gray-900">Total:</span>
+                        <span className="text-lg font-black text-gray-900">₹{order.total.toFixed(2)}</span>
                       </div>
                     </div>
                     
                     {order.status !== 'completed' && order.status !== 'cancelled' && (
-                      <div className="mt-4 pt-3 border-t flex justify-end gap-2">
+                      <div className="mt-4 pt-3 border-t-2 border-white/50 flex justify-end gap-2">
                         {order.status === 'pending' && (
                           <>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'preparing')}
-                              className="px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200"
+                              className="btn-glass-primary font-bold text-sm"
                             >
                               Start Preparing
                             </button>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'cancelled')}
-                              className="px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded-md hover:bg-red-200"
+                              className="btn-glass-danger font-bold text-sm"
                             >
                               Cancel Order
                             </button>
@@ -550,7 +562,7 @@ export default function OrdersPage() {
                         {order.status === 'preparing' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'ready')}
-                            className="px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded-md hover:bg-green-200"
+                            className="btn-glass-success font-bold text-sm"
                           >
                             Mark as Ready
                           </button>
@@ -559,7 +571,7 @@ export default function OrdersPage() {
                         {order.status === 'ready' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'completed')}
-                            className="px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
+                            className="btn-glass-secondary font-bold text-sm"
                           >
                             Complete Order
                           </button>
@@ -573,42 +585,54 @@ export default function OrdersPage() {
           )}
         </div>
       </div>
-      
+      {/* Summary Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="font-semibold mb-4">Today's Summary</h3>
+        <div className="glass-card-premium p-6">
+          <h3 className="font-black text-gray-900 mb-4">Today's Summary</h3>
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-              <div>
-                <p className="text-sm text-gray-500">Total Orders</p>
-                <p className="text-xl font-semibold">
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Orders</p>
+                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                    <ShoppingCart className="h-6 w-6 text-[#3B82F6]" />
+                  </div>
+                </div>
+                <div className="stat-number mb-3">
                   {orders.filter(o => new Date(o.orderTime).toDateString() === new Date().toDateString()).length}
-                </p>
-              </div>
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <ShoppingCart className="h-6 w-6 text-blue-600" />
+                </div>
               </div>
             </div>
             
-            <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-              <div>
-                <p className="text-sm text-gray-500">Revenue</p>
-                <p className="text-xl font-semibold">
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Revenue</p>
+                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                    <DollarSign className="h-6 w-6 text-[#10B981]" />
+                  </div>
+                </div>
+                <div className="stat-number mb-3">
                   ₹{orders
                     .filter(o => new Date(o.orderTime).toDateString() === new Date().toDateString())
                     .reduce((sum, order) => sum + order.total, 0)
                     .toFixed(2)}
-                </p>
-              </div>
-              <div className="p-2 bg-green-100 rounded-lg">
-                <DollarSign className="h-6 w-6 text-green-600" />
+                </div>
               </div>
             </div>
             
-            <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
-              <div>
-                <p className="text-sm text-gray-500">Avg. Order Value</p>
-                <p className="text-xl font-semibold">
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Avg. Order Value</p>
+                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                    <BarChart2 className="h-6 w-6 text-[#F59E0B]" />
+                  </div>
+                </div>
+                <div className="stat-number mb-3">
                   {(() => {
                     const todayOrders = orders.filter(o => 
                       new Date(o.orderTime).toDateString() === new Date().toDateString()
@@ -617,69 +641,72 @@ export default function OrdersPage() {
                     const count = todayOrders.length
                     return count > 0 ? `₹${(total / count).toFixed(2)}` : '₹0.00'
                   })()}
-                </p>
-              </div>
-              <div className="p-2 bg-yellow-100 rounded-lg">
-                <BarChart2 className="h-6 w-6 text-yellow-600" />
+                </div>
               </div>
             </div>
           </div>
         </div>
         
-        <div className="md:col-span-2 bg-white p-6 rounded-lg shadow">
+        <div className="md:col-span-2 glass-card-premium p-6 overflow-hidden">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-semibold">Recent Orders</h3>
-            <button className="text-sm text-blue-600 hover:text-blue-800">View All</button>
+            <h3 className="font-black text-gray-900">Recent Orders</h3>
+            <button className="text-sm font-bold text-gray-600 hover:text-gray-900">View All</button>
           </div>
           
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
+            <table className="min-w-full">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Order
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Member
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Items
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Total
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Status
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                     Time
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="divide-y-2 divide-white/50">
                 {orders
                   .sort((a, b) => new Date(b.orderTime).getTime() - new Date(a.orderTime).getTime())
                   .slice(0, 5)
                   .map((order) => (
-                    <tr key={order.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <tr key={order.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">
                         {order.orderNumber}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {order.memberName}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {order.items.length} items
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         ₹{order.total.toFixed(2)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(order.status)}`}>
+                        <span className={`px-3 py-1.5 inline-flex text-xs font-bold rounded-xl border-2 ${
+                          order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                          order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                          order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
+                          order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                          'bg-red-100 text-red-800 border-red-200'
+                        }`}>
                           {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {formatTimeAgo(order.orderTime)}
                       </td>
                     </tr>
@@ -697,7 +724,7 @@ export default function OrdersPage() {
           </div>
         </div>
       </div>
-    </PageTemplate>
+    </div>
   )
 }
 
@@ -762,3 +789,4 @@ function BarChart2(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+

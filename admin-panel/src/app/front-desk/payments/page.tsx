@@ -56,77 +56,79 @@ export default function FrontDeskPaymentsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Payments</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View and manage member payments
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Payments</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View and manage member payments
+        </p>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Search className="h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search payments..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700"
-            />
-          </div>
+      {/* Search */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Search className="h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search payments..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+      {/* Payments Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-white/30 border-b-2 border-white/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Method</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-white/50">
+              {filteredPayments.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Member</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Method</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No payments found</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredPayments.map((payment) => {
+              ) : (
+                filteredPayments.map((payment) => {
                   const member = members.find(m => m.id === payment.member_id)
                   return (
-                    <tr key={payment.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">{member?.name || member?.full_name || payment.member_id}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">${payment.amount || 0}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">{payment.payment_method || payment.paymentMethod || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    <tr key={payment.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{member?.name || member?.full_name || payment.member_id}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">${payment.amount || 0}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{payment.payment_method || payment.paymentMethod || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {payment.payment_date ? format(new Date(payment.payment_date), 'MMM dd, yyyy') : 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 text-xs rounded-full ${
+                        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
                           payment.status === "completed" || payment.status === "paid"
-                            ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                            : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+                            ? "bg-green-100 text-green-800 border-green-200"
+                            : "bg-yellow-100 text-yellow-800 border-yellow-200"
                         }`}>
                           {payment.status || 'pending'}
                         </span>
                       </td>
                     </tr>
                   )
-                })}
-              </tbody>
-            </table>
-            {filteredPayments.length === 0 && (
-              <div className="text-center py-12 text-gray-500">
-                No payments found
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

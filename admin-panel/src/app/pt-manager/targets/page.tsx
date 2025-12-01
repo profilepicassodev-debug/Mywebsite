@@ -65,14 +65,14 @@ export default function PTTargetsPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">PT Targets</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">PT Targets</h1>
+            <p className="text-base text-white/70 mt-2">
               Manage Personal Training targets for trainers
             </p>
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
           >
             <Plus className="h-4 w-4" />
             <span>Set Target</span>
@@ -81,8 +81,8 @@ export default function PTTargetsPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Set PT Target</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <h2 className="text-xl font-semibold text-white mb-4">Set PT Target</h2>
+            <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Trainer ID</label>
@@ -136,7 +136,7 @@ export default function PTTargetsPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
                 >
                   Set Target
                 </button>
@@ -154,14 +154,14 @@ export default function PTTargetsPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {targets.map((target) => {
               const percentage = (parseFloat(target.achieved || 0) / parseFloat(target.target || 1)) * 100
               return (
-                <div key={target.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div key={target.id} className="glass-card-modern rounded-2xl p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-semibold">Trainer: {target.trainer_id}</h3>
@@ -169,7 +169,7 @@ export default function PTTargetsPage() {
                         {format(new Date(target.target_year || new Date().getFullYear(), (target.target_month || 1) - 1, 1), "MMMM yyyy")}
                       </p>
                     </div>
-                    <Target className="h-8 w-8 text-blue-600" />
+                    <Target className="h-8 w-8 text-brand-light-blue" />
                   </div>
                   <div className="mb-4">
                     <div className="flex justify-between mb-2">
@@ -180,7 +180,7 @@ export default function PTTargetsPage() {
                       <div
                         className={`h-4 rounded-full ${
                           percentage >= 100 ? "bg-green-500" :
-                          percentage >= 75 ? "bg-blue-500" :
+                          percentage >= 75 ? "bg-brand-light-blue" :
                           percentage >= 50 ? "bg-yellow-500" :
                           "bg-red-500"
                         }`}

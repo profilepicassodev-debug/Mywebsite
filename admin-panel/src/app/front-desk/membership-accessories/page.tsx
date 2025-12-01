@@ -1,0 +1,314 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { membersApi } from "@/lib/services/api.service"
+import { Gift, CheckCircle, Circle, Calendar, Plus } from "lucide-react"
+import { format, addYears } from "date-fns"
+
+export default function MembershipAccessoriesPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [members, setMembers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState<'eligible' | 'received' | 'all'>('eligible')
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    member_id: "",
+    accessory_type: "t-shirt", // t-shirt, bag, water_bottle
+    issue_date: format(new Date(), 'yyyy-MM-dd'),
+    notes: ""
+  })
+
+  const fetchMembers = async () => {
+    try {
+      setLoading(true)
+      const response = await membersApi.getAll()
+      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setMembers(membersData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch members")
+      setMembers([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+      router.push("/login")
+      return
+    }
+    fetchMembers()
+  }, [session, status, router])
+
+  const getEligibleMembers = () => {
+    const today = new Date()
+    return members.filter((member: any) => {
+      const joinDate = new Date(member.join_date || member.created_at)
+      const oneYearAgo = addYears(joinDate, 1)
+      const hasYearlyMembership = member.membership_type?.toLowerCase().includes('year') || 
+                                  member.membership_duration === 'yearly' ||
+                                  member.membership_duration === '1_year'
+      
+      // Eligible if yearly membership and 1 year has passed
+      if (hasYearlyMembership && today >= oneYearAgo) {
+        const accessories = member.yearly_accessories || []
+        const tshirtReceived = accessories.some((a: any) => a.type === 't-shirt' && a.received)
+        return !tshirtReceived
+      }
+      return false
+    })
+  }
+
+  const handleIssueAccessory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      const member = members.find(m => (m.id || m._id) === formData.member_id)
+      if (!member) {
+        toast.error("Member not found")
+        return
+      }
+
+      const accessories = member.yearly_accessories || []
+      accessories.push({
+        type: formData.accessory_type,
+        issue_date: formData.issue_date,
+        received: true,
+        received_by: session?.user?.email,
+        notes: formData.notes
+      })
+
+      await membersApi.update(formData.member_id, {
+        yearly_accessories: accessories
+      })
+
+      toast.success("Accessory issued successfully")
+      setShowForm(false)
+      setFormData({
+        member_id: "",
+        accessory_type: "t-shirt",
+        issue_date: format(new Date(), 'yyyy-MM-dd'),
+        notes: ""
+      })
+      fetchMembers()
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to issue accessory")
+    }
+  }
+
+  const eligibleMembers = getEligibleMembers()
+  const receivedMembers = members.filter((m: any) => {
+    const accessories = m.yearly_accessories || []
+    return accessories.some((a: any) => a.received)
+  })
+
+  const getFilteredMembers = () => {
+    if (filter === 'eligible') return eligibleMembers
+    if (filter === 'received') return receivedMembers
+    return members
+  }
+
+  return (
+    <div className="glass-container-premium p-8">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Yearly Membership Accessories</h1>
+          <p className="text-base text-white/70 mt-2">
+            Track free accessories (T-Shirt) for yearly memberships
+          </p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <Plus size={18} className="mr-2" />
+          Issue Accessory
+        </button>
+      </div>
+
+      {/* Issue Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-bold text-white mb-4">Issue Accessory</h2>
+          <form onSubmit={handleIssueAccessory} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <select
+                  required
+                  value={formData.member_id}
+                  onChange={(e) => setFormData({...formData, member_id: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="">Select member</option>
+                  {eligibleMembers.map((member: any) => (
+                    <option key={member.id || member._id} value={member.id || member._id}>
+                      {member.first_name || member.firstName} {member.last_name || member.lastName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Accessory Type *</label>
+                <select
+                  required
+                  value={formData.accessory_type}
+                  onChange={(e) => setFormData({...formData, accessory_type: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="t-shirt">T-Shirt</option>
+                  <option value="bag">Bag</option>
+                  <option value="water_bottle">Water Bottle</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Issue Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={formData.issue_date}
+                  onChange={(e) => setFormData({...formData, issue_date: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                rows={3}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Additional notes..."
+              />
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button type="submit" className="btn-glass-primary font-bold">
+                Issue Accessory
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-secondary font-bold"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Filter Tabs */}
+      <div className="glass-card-premium overflow-hidden mb-6">
+        <div className="border-b-2 border-white/50">
+          <nav className="flex -mb-px">
+            {[
+              { id: 'eligible', label: 'Eligible', count: eligibleMembers.length },
+              { id: 'received', label: 'Received', count: receivedMembers.length },
+              { id: 'all', label: 'All', count: members.length },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFilter(tab.id as any)}
+                className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
+                  filter === tab.id
+                    ? 'glass-tab-button-active'
+                    : 'glass-tab-button'
+                }`}
+              >
+                {tab.label}
+                {tab.count > 0 && (
+                  <span className="ml-2 glass-badge">{tab.count}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="p-6">
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            </div>
+          ) : getFilteredMembers().length === 0 ? (
+            <div className="text-center py-12">
+              <Gift className="mx-auto h-12 w-12 text-white/40" />
+              <h3 className="mt-2 text-sm font-bold text-white">No members</h3>
+              <p className="mt-1 text-sm font-semibold text-white/70">
+                No {filter} members found
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {getFilteredMembers().map((member: any) => {
+                const accessories = member.yearly_accessories || []
+                const tshirtReceived = accessories.some((a: any) => a.type === 't-shirt' && a.received)
+                const joinDate = new Date(member.join_date || member.created_at)
+                const oneYearAgo = addYears(joinDate, 1)
+
+                return (
+                  <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                            <Gift size={24} className="text-[#F59E0B]" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-lg text-white">
+                              {member.first_name || member.firstName} {member.last_name || member.lastName}
+                            </h3>
+                            <p className="text-sm text-white/70 font-semibold">
+                              Joined: {format(joinDate, 'MMM dd, yyyy')} • 1 Year: {format(oneYearAgo, 'MMM dd, yyyy')}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            {tshirtReceived ? (
+                              <CheckCircle size={20} className="text-green-400" />
+                            ) : (
+                              <Circle size={20} className="text-white/40" />
+                            )}
+                            <span className={`text-sm font-semibold ${tshirtReceived ? 'text-white' : 'text-white/70'}`}>
+                              T-Shirt
+                            </span>
+                            {tshirtReceived && (
+                              <span className="text-xs text-white/70 font-semibold">
+                                {format(new Date(accessories.find((a: any) => a.type === 't-shirt')?.issue_date), 'MMM dd, yyyy')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {!tshirtReceived && filter === 'eligible' && (
+                        <div className="ml-4 flex-shrink-0">
+                          <button
+                            onClick={() => {
+                              setFormData({...formData, member_id: member.id || member._id})
+                              setShowForm(true)
+                            }}
+                            className="btn-glass-primary text-xs font-bold px-4 py-2"
+                          >
+                            Issue T-Shirt
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+

@@ -13,13 +13,13 @@ import { useSession } from "next-auth/react"
 // UI Components
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+// import { Checkbox } from "@/components/ui/checkbox" // Not needed - using input type="checkbox"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+// import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar" // Not needed
 
 // Icons
 import { 
@@ -101,7 +101,7 @@ const roleConfig: Record<StaffRole, { label: string; color: string; icon: JSX.El
   },
   trainer: { 
     label: 'Trainer', 
-    color: 'bg-blue-100 text-blue-800',
+    color: 'bg-brand-light-blue/20 text-brand-light-blue',
     icon: <Dumbbell className="h-4 w-4" />
   },
   front_desk: { 
@@ -129,11 +129,6 @@ const roleConfig: Record<StaffRole, { label: string; color: string; icon: JSX.El
     color: 'bg-indigo-100 text-indigo-800',
     icon: <UserCog className="h-4 w-4" />
   },
-  cafe: {
-    label: 'Cafe Staff',
-    color: 'bg-amber-100 text-amber-800',
-    icon: <Utensils className="h-4 w-4" />
-  },
   maintenance: {
     label: 'Maintenance',
     color: 'bg-gray-100 text-gray-800',
@@ -155,8 +150,8 @@ const statusConfig: Record<StaffStatus, { label: string; color: string; dot: str
   },
   on_leave: {
     label: 'On Leave',
-    color: 'bg-blue-100 text-blue-800',
-    dot: 'bg-blue-500'
+    color: 'bg-brand-light-blue/20 text-brand-light-blue',
+    dot: 'bg-brand-light-blue'
   },
   terminated: {
     label: 'Terminated',
@@ -166,7 +161,7 @@ const statusConfig: Record<StaffStatus, { label: string; color: string; dot: str
 }
 
 // Available permissions
-const availablePermissions = [
+const availablePermissions: Array<{ id: string; label: string; description: string }> = [
   { id: 'manage_members', label: 'Manage Members', description: 'Add, edit, and delete member profiles' },
   { id: 'view_members', label: 'View Members', description: 'View member information and profiles' },
   { id: 'manage_staff', label: 'Manage Staff', description: 'Add, edit, and deactivate staff accounts' },
@@ -231,7 +226,7 @@ export default function StaffManagement() {
           role: roleFilter !== 'all' ? roleFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
         })
-        const data = Array.isArray(response.data) ? response.data : response
+        const data = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
         setStaff(data.map((s: any) => ({
           id: s.id || s._id,
           name: s.name || `${s.first_name || s.firstName} ${s.last_name || s.lastName}`,
@@ -383,7 +378,7 @@ export default function StaffManagement() {
       sendCredentials: true,
       status: staff.status || 'active',
       role: staff.role as StaffRole,
-      joinDate: staff.joinDate || staff.hireDate || new Date().toISOString().split('T')[0]
+      hireDate: (staff as any).joinDate || staff.hireDate || new Date().toISOString().split('T')[0]
     } as StaffFormData);
     setIsEditing(true);
     setShowForm(true);
@@ -438,18 +433,21 @@ export default function StaffManagement() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-light-blue" />
         <span className="ml-2">Loading staff data...</span>
       </div>
     )
   }
 
   return (
-    <div className="container mx-auto p-4 md:p-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Staff Management</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Staff Management
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
             Manage your gym staff members and their permissions
           </p>
         </div>
@@ -458,92 +456,84 @@ export default function StaffManagement() {
             resetForm()
             setShowForm(!showForm)
           }}
-          className="mt-4 md:mt-0 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="btn-glass-primary flex items-center"
         >
-          <Plus className="w-4 h-4 mr-2" />
+          <Plus className="w-5 h-5 mr-2" />
           {showForm ? 'Cancel' : 'Add Staff'}
         </button>
       </div>
 
       {/* Staff Form */}
       {showForm && (
-        <div className="bg-white shadow overflow-hidden rounded-lg mb-6">
-          <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-            <h3 className="text-lg font-medium leading-6 text-gray-900">
+        <div className="glass-card-premium p-8">
+          <div className="mb-6 pb-6 border-b-2 border-gray-200/50">
+            <h3 className="text-2xl font-black text-gray-900 mb-2">
               {isEditing ? 'Edit Staff Member' : 'Add New Staff Member'}
             </h3>
-            <p className="mt-1 max-w-2xl text-sm text-gray-500">
+            <p className="text-sm text-gray-600 font-medium">
               {isEditing ? 'Update staff details and permissions' : 'Add a new staff member to your team'}
             </p>
           </div>
           
-          <div className="px-4 py-5 sm:p-6">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {/* Name */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="name" className="block text-sm font-bold text-gray-900 mb-2">
                     Full Name <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <input
                       type="text"
                       id="name"
                       {...register('name')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                     />
                     {errors.name && (
-                      <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.name.message}</p>
                     )}
-                  </div>
                 </div>
 
                 {/* Email */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="email" className="block text-sm font-bold text-gray-900 mb-2">
                     Email <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <input
                       type="email"
                       id="email"
                       {...register('email')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                     />
                     {errors.email && (
-                      <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.email.message}</p>
                     )}
-                  </div>
                 </div>
 
                 {/* Phone */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="phone" className="block text-sm font-bold text-gray-900 mb-2">
                     Phone <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <input
                       type="tel"
                       id="phone"
                       {...register('phone')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                     />
                     {errors.phone && (
-                      <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.phone.message}</p>
                     )}
-                  </div>
                 </div>
 
                 {/* Role */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="role" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="role" className="block text-sm font-bold text-gray-900 mb-2">
                     Role <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <select
                       id="role"
                       {...register('role')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold transition-all"
                     >
                       {Object.entries(roleConfig).map(([value, config]) => (
                         <option key={value} value={value}>
@@ -552,21 +542,19 @@ export default function StaffManagement() {
                       ))}
                     </select>
                     {errors.role && (
-                      <p className="mt-1 text-sm text-red-600">{errors.role.message}</p>
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.role.message}</p>
                     )}
-                  </div>
                 </div>
 
                 {/* Status */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="status" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">
                     Status <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <select
                       id="status"
                       {...register('status')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold transition-all"
                     >
                       {Object.entries(statusConfig).map(([value, config]) => (
                         <option key={value} value={value}>
@@ -574,36 +562,37 @@ export default function StaffManagement() {
                         </option>
                       ))}
                     </select>
-                  </div>
+                {errors.status && (
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.status.message}</p>
+                )}
                 </div>
 
                 {/* Hire Date */}
-                <div className="sm:col-span-3">
-                  <label htmlFor="hireDate" className="block text-sm font-medium text-gray-700">
+              <div>
+                <label htmlFor="hireDate" className="block text-sm font-bold text-gray-900 mb-2">
                     Hire Date <span className="text-red-500">*</span>
                   </label>
-                  <div className="mt-1">
                     <input
                       type="date"
                       id="hireDate"
                       {...register('hireDate')}
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="block w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                     />
                     {errors.hireDate && (
-                      <p className="mt-1 text-sm text-red-600">{errors.hireDate.message}</p>
+                  <p className="mt-2 text-sm text-red-600 font-semibold">{errors.hireDate.message}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Permissions Section */}
-                <div className="sm:col-span-6 pt-4 border-t border-gray-200">
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-sm font-medium text-gray-900">Permissions</h4>
-                    <div className="flex items-center space-x-2">
+            <div className="pt-6 border-t-2 border-gray-200/50">
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-lg font-black text-gray-900">Permissions</h4>
+                <div className="flex items-center space-x-3">
                       <button
                         type="button"
                         onClick={() => setSelectedPermissions(availablePermissions.map(p => p.id))}
-                        className="text-xs text-blue-600 hover:text-blue-800"
+                    className="text-sm font-semibold text-[#87CEEB] hover:text-[#6BBEE6] transition-colors"
                       >
                         Select All
                       </button>
@@ -611,7 +600,7 @@ export default function StaffManagement() {
                       <button
                         type="button"
                         onClick={() => setSelectedPermissions([])}
-                        className="text-xs text-gray-600 hover:text-gray-800"
+                    className="text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors"
                       >
                         Clear All
                       </button>
@@ -619,56 +608,55 @@ export default function StaffManagement() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {availablePermissions.map((permission) => (
-                      <div key={permission.id} className="relative flex items-start group">
-                        <div className="flex items-center h-5">
+                  <div key={permission.id} className="relative flex items-start group p-4 rounded-xl border-2 border-gray-200/50 bg-white/30 backdrop-blur-sm hover:border-[#87CEEB]/50 transition-all">
+                    <div className="flex items-center h-5 mt-0.5">
                           <input
                             id={`permission-${permission.id}`}
                             name="permissions"
                             type="checkbox"
                             checked={selectedPermissions.includes(permission.id)}
                             onChange={() => togglePermission(permission.id)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        className="w-5 h-5 text-[#87CEEB] border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:ring-offset-0 cursor-pointer"
                             aria-describedby={`permission-${permission.id}-description`}
                           />
                         </div>
-                        <div className="flex-1 min-w-0 ml-3 text-sm">
+                    <div className="flex-1 min-w-0 ml-3">
                           <label 
                             htmlFor={`permission-${permission.id}`} 
-                            className="font-medium text-gray-700 cursor-pointer hover:text-gray-900"
+                        className="font-bold text-sm text-gray-900 cursor-pointer hover:text-[#87CEEB] transition-colors block"
                           >
                             {permission.label}
                           </label>
                           <p 
                             id={`permission-${permission.id}-description`}
-                            className="text-gray-500 group-hover:text-gray-700 transition-colors"
+                        className="text-xs text-gray-600 mt-1"
                           >
-                            {permission.description}
+                            {(permission as any).description || ''}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
                   {errors.permissions && (
-                    <p className="mt-2 text-sm text-red-600" id="permissions-error">
+                <p className="mt-4 text-sm text-red-600 font-semibold" id="permissions-error">
                       {errors.permissions.message}
                     </p>
                   )}
-                </div>
               </div>
 
               {/* Form Actions */}
-              <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+            <div className="flex justify-end gap-3 pt-6 border-t-2 border-gray-200/50">
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                className="btn-glass-premium px-6 py-3 text-gray-900"
                   disabled={loading || isSubmitting}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-wait"
+                className="btn-glass-primary px-6 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={loading || isSubmitting}
                 >
                   {isSubmitting ? (
@@ -684,9 +672,9 @@ export default function StaffManagement() {
                 </button>
               </div>
             </form>
-          </div>
         </div>
       )}
     </div>
   )
 }
+

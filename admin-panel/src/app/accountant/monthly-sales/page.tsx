@@ -56,7 +56,7 @@ export default function MonthlySalesPage() {
   }, [session, status, router, selectedMonth, selectedYear])
 
   const salesCategories = [
-    { name: "Front Desk - Membership", value: sales.membership, color: "blue" },
+    { name: "Front Desk - Membership", value: sales.membership, color: "brand-light-blue" },
     { name: "P.T. Sales", value: sales.pt, color: "green" },
     { name: "Nutrition Sales", value: sales.nutrition, color: "orange" },
     { name: "Massage Sales", value: sales.massage, color: "purple" },
@@ -64,79 +64,92 @@ export default function MonthlySalesPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Monthly Sales Sheet</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View sales breakdown by category for the selected month
-          </p>
-        </div>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white mb-2">Monthly Sales Sheet</h1>
+        <p className="text-base text-white/70 font-semibold">
+          View sales breakdown by category for the selected month
+        </p>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4 mb-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <div className="flex space-x-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Month</label>
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                  className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
-                    <option key={month} value={month}>
-                      {format(new Date(2000, month - 1, 1), "MMMM")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Year</label>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                  className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+      {/* Month/Year Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center gap-4 mb-4">
+          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+            <Calendar className="h-5 w-5 text-[#3B82F6]" />
           </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4 mb-6">
-            <DollarSign className="h-8 w-8 text-green-600" />
+          <div className="flex gap-4">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total Sales</p>
-              <p className="text-3xl font-bold">₹{sales.total.toLocaleString()}</p>
+              <label className="block text-sm font-bold text-white mb-2">Month</label>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
+                  <option key={month} value={month}>
+                    {format(new Date(2000, month - 1, 1), "MMMM")}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Year</label>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+              >
+                {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
-
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {salesCategories.map((category) => (
-                <div key={category.name} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-4 h-4 rounded bg-${category.color}-500`}></div>
-                    <span className="font-medium">{category.name}</span>
-                  </div>
-                  <span className="text-lg font-semibold">₹{category.value.toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Total Sales Card */}
+      <div className="stat-card-premium group mb-6">
+        <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Sales</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <DollarSign className="h-6 w-6 text-[#10B981]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white mb-3">₹{sales.total.toLocaleString()}</div>
+        </div>
+      </div>
+
+      {/* Sales Categories */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {salesCategories.map((category) => (
+            <div key={category.name} className="glass-card-premium p-4 flex items-center justify-between hover:bg-white/30 transition-all">
+              <div className="flex items-center gap-3">
+                <div className={`w-4 h-4 rounded ${
+                  category.color === 'brand-light-blue' ? 'bg-[#3B82F6]' :
+                  category.color === 'green' ? 'bg-[#10B981]' :
+                  category.color === 'orange' ? 'bg-[#F59E0B]' :
+                  category.color === 'purple' ? 'bg-[#8B5CF6]' :
+                  'bg-gray-500'
+                }`}></div>
+                <span className="font-bold text-white">{category.name}</span>
+              </div>
+              <span className="text-lg font-bold text-white">₹{category.value.toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

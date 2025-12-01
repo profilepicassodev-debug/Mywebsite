@@ -38,7 +38,7 @@ export default function SalaryPage() {
     try {
       setLoading(true)
       const response = await hrmApi.getSalary()
-      const salariesData = Array.isArray(response.data) ? response.data : response
+      const salariesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setSalaries(salariesData)
     } catch (error: any) {
       console.error("Error fetching salaries:", error)
@@ -90,8 +90,8 @@ export default function SalaryPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Salary Management</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">Salary Management</h1>
+            <p className="text-base text-white/70 mt-2">
               Manage employee salary records
             </p>
           </div>
@@ -101,7 +101,7 @@ export default function SalaryPage() {
               setEditingId(null)
               setFormData({ employee_id: "", employee_name: "", base_salary: "", allowances: "", deductions: "", effective_date: "", notes: "" })
             }}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
           >
             <Plus className="h-4 w-4" />
             <span>Add Salary Record</span>
@@ -110,10 +110,10 @@ export default function SalaryPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">
+            <h2 className="text-xl font-semibold text-white mb-4">
               {editingId ? "Edit Salary Record" : "Add Salary Record"}
             </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Employee ID</label>
@@ -187,7 +187,7 @@ export default function SalaryPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
                 >
                   {editingId ? "Update" : "Create"} Salary Record
                 </button>
@@ -208,10 +208,10 @@ export default function SalaryPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -245,7 +245,7 @@ export default function SalaryPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <button
                         onClick={() => handleEdit(salary)}
-                        className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                        className="p-2 text-brand-light-blue hover:bg-brand-light-blue/10 rounded"
                       >
                         <Edit className="h-4 w-4" />
                       </button>
@@ -260,4 +260,5 @@ export default function SalaryPage() {
     </div>
   )
 }
+
 

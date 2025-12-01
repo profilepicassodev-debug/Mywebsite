@@ -1,4 +1,5 @@
 enum UserRole {
+  superadmin,
   admin,
   trainer,
   nutritionist,
@@ -18,6 +19,8 @@ enum UserRole {
 extension UserRoleExtension on UserRole {
   String get displayName {
     switch (this) {
+      case UserRole.superadmin:
+        return 'Super Administrator';
       case UserRole.admin:
         return 'Administrator';
       case UserRole.trainer:
@@ -51,8 +54,10 @@ extension UserRoleExtension on UserRole {
 
   String get description {
     switch (this) {
+      case UserRole.superadmin:
+        return 'Full access to all locations and features across the entire organization';
       case UserRole.admin:
-        return 'Full access to all features and data';
+        return 'Full access to all features and data for assigned location';
       case UserRole.trainer:
         return 'Access to member workouts, progress tracking, and scheduling';
       case UserRole.nutritionist:
@@ -84,6 +89,29 @@ extension UserRoleExtension on UserRole {
 
   List<String> get permissions {
     switch (this) {
+      case UserRole.superadmin:
+        return [
+          'view_all_locations',
+          'manage_all_locations',
+          'view_all_members',
+          'edit_all_members',
+          'delete_members',
+          'view_all_trainers',
+          'edit_trainers',
+          'view_all_nutritionists',
+          'edit_nutritionists',
+          'view_all_diet_plans',
+          'edit_all_diet_plans',
+          'delete_diet_plans',
+          'view_all_workouts',
+          'edit_all_workouts',
+          'view_all_statistics',
+          'manage_attendance',
+          'manage_bookings',
+          'view_reports',
+          'manage_settings',
+          'manage_users',
+        ];
       case UserRole.admin:
         return [
           'view_all_members',

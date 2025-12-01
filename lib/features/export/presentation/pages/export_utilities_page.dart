@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class ExportUtilitiesPage extends StatefulWidget {
   const ExportUtilitiesPage({super.key});
@@ -39,11 +40,19 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Export Utilities'),
-        centerTitle: true, // Added for consistency
+        title: Text(
+          'Export Utilities',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             icon: Icon(Icons.history),
@@ -51,9 +60,6 @@ class _ExportUtilitiesPageState extends State<ExportUtilitiesPage> {
             tooltip: 'Export History',
           ),
         ],
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
-        elevation: 0,
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h), // Added bottom padding

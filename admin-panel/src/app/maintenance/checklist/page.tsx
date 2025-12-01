@@ -34,7 +34,7 @@ export default function MaintenanceChecklistPage() {
     try {
       setLoading(true)
       const response = await maintenanceApi.getChecklist()
-      const checklistsData = Array.isArray(response.data) ? response.data : response
+      const checklistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setChecklists(checklistsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -74,14 +74,14 @@ export default function MaintenanceChecklistPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Maintenance Checklist</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">Maintenance Checklist</h1>
+            <p className="text-base text-white/70 mt-2">
               Daily maintenance tasks and checks
             </p>
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
           >
             <Plus className="h-4 w-4" />
             <span>Create Checklist</span>
@@ -90,8 +90,8 @@ export default function MaintenanceChecklistPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Create Maintenance Checklist</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <h2 className="text-xl font-semibold text-white mb-4">Create Maintenance Checklist</h2>
+            <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Checklist Date</label>
@@ -147,7 +147,7 @@ export default function MaintenanceChecklistPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
                 >
                   Create Checklist
                 </button>
@@ -165,12 +165,12 @@ export default function MaintenanceChecklistPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {checklists.map((checklist) => (
-              <div key={checklist.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <div key={checklist.id} className="glass-card-modern rounded-2xl p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="text-lg font-semibold">
@@ -201,4 +201,5 @@ export default function MaintenanceChecklistPage() {
     </div>
   )
 }
+
 

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -49,8 +50,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
     
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

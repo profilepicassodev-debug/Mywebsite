@@ -1,20 +1,21 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:thexl_gym/core/theme/app_theme.dart';
-import 'package:thexl_gym/core/widgets/custom_button.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class EmailVerificationPage extends StatefulWidget {
   final String email;
   final bool isSignUpFlow;
 
   const EmailVerificationPage({
-    Key? key,
+    super.key,
     required this.email,
     this.isSignUpFlow = false,
-  }) : super(key: key);
+  });
 
   @override
-  _EmailVerificationPageState createState() => _EmailVerificationPageState();
+  State<EmailVerificationPage> createState() => _EmailVerificationPageState();
 }
 
 class _EmailVerificationPageState extends State<EmailVerificationPage> {
@@ -54,14 +55,20 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification email sent')),
+          SnackBar(
+            content: const Text('Verification email sent'),
+            backgroundColor: AppTheme.success,
+          ),
         );
         _startResendTimer();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppTheme.error,
+          ),
         );
       }
     } finally {
@@ -87,7 +94,10 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error checking verification status: ${e.toString()}')),
+          SnackBar(
+            content: Text('Error checking verification status: ${e.toString()}'),
+            backgroundColor: AppTheme.error,
+          ),
         );
       }
     } finally {
@@ -105,7 +115,10 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       // Navigate to login with success message
       Navigator.popUntil(context, (route) => route.isFirst);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Email verified successfully')),
+        const SnackBar(
+          content: Text('Email verified successfully'),
+          backgroundColor: AppTheme.success,
+        ),
       );
     }
   }
@@ -118,10 +131,21 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Verify Email'),
+        title: Text(
+          'Verify Email',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -130,44 +154,60 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(height: 40.h),
-              Icon(
-                Icons.mark_email_read_outlined,
-                size: 80.w,
-                color: Theme.of(context).primaryColor,
-              ),
-              SizedBox(height: 24.h),
-              Text(
-                'Verify Your Email',
-                style: Theme.of(context).textTheme.headline4,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                'We\'ve sent a verification link to',
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                widget.email,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
+              GlassCard.strong(
+                padding: EdgeInsets.all(40.w),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.mark_email_read_outlined,
+                      size: 80.sp,
+                      color: AppTheme.primaryBlue,
                     ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 24.h),
-              Text(
-                'Please check your email and click the verification link to continue.',
-                style: Theme.of(context).textTheme.bodyMedium,
-                textAlign: TextAlign.center,
+                    SizedBox(height: 24.h),
+                    Text(
+                      'Verify Your Email',
+                      style: AppTheme.headlineSmall.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 24.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      'We\'ve sent a verification link to',
+                      style: AppTheme.bodyMedium.copyWith(
+                        color: AppTheme.darkGray,
+                        fontSize: 14.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      widget.email,
+                      style: AppTheme.titleMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryBlue,
+                        fontSize: 16.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 24.h),
+                    Text(
+                      'Please check your email and click the verification link to continue.',
+                      style: AppTheme.bodyMedium.copyWith(
+                        color: AppTheme.darkGray,
+                        fontSize: 14.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
               SizedBox(height: 40.h),
-              CustomButton(
+              GlassButton.primary(
+                label: _isLoading ? 'Checking...' : 'I\'ve Verified My Email',
                 onPressed: _isLoading ? null : _checkVerificationStatus,
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : const Text('I\'ve Verified My Email'),
+                isLoading: _isLoading,
               ),
               SizedBox(height: 16.h),
               TextButton(
@@ -175,18 +215,32 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                     ? null
                     : _resendVerificationEmail,
                 child: _isResending
-                    ? const CircularProgressIndicator()
+                    ? CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+                      )
                     : Text(
                         _resendTimeout > 0
                             ? 'Resend in $_resendTimeout seconds'
                             : 'Resend Verification Email',
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: _resendTimeout > 0 || _isResending
+                              ? AppTheme.mediumGray
+                              : AppTheme.primaryBlue,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
               ),
               if (widget.isSignUpFlow) ...[  
                 SizedBox(height: 16.h),
                 TextButton(
                   onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
-                  child: const Text('Already have an account? Sign In'),
+                  child: Text(
+                    'Already have an account? Sign In',
+                    style: AppTheme.bodyMedium.copyWith(
+                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ],

@@ -51,19 +51,19 @@ export default function MassageManagementPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Massage Management</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <h1 className="text-3xl font-bold text-white">Massage Management</h1>
+          <p className="text-base text-white/70 mt-2">
             Manage massage therapists, appointments, and operations
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="blue" />
+          <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="brand-light-blue" />
           <StatCard title="Appointments" value={stats.appointments} icon={<Calendar />} color="green" />
           <StatCard title="Feedback" value={stats.feedback} icon={<MessageSquare />} color="purple" />
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow mb-6 border border-gray-200 dark:border-gray-700">
           <div className="border-b border-gray-200 dark:border-gray-700">
             <nav className="flex space-x-8 px-6">
               {[
@@ -78,7 +78,7 @@ export default function MassageManagementPage() {
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`py-4 px-1 border-b-2 font-medium text-sm ${
                     activeTab === tab.id
-                      ? 'border-blue-500 text-blue-600'
+                      ? 'border-brand-light-blue text-brand-light-blue'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                   }`}
                 >
@@ -102,16 +102,16 @@ export default function MassageManagementPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   const colors = {
-    blue: "bg-blue-500",
+    blue: "bg-brand-light-blue",
     green: "bg-green-500",
     purple: "bg-purple-500"
   }
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="glass-card-modern rounded-2xl p-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+          <p className="text-sm text-white/70">{title}</p>
+          <p className="text-2xl font-bold text-white mt-2">{value}</p>
         </div>
         <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
           {icon}
@@ -167,12 +167,12 @@ function TherapistsTab() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="glass-card-modern rounded-2xl p-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">Massage Therapists</h2>
+        <h2 className="text-xl font-semibold text-white">Massage Therapists</h2>
         <button
           onClick={() => setShowForm(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+          className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
         >
           <Plus className="h-4 w-4" />
           <span>Add Therapist</span>
@@ -182,7 +182,7 @@ function TherapistsTab() {
       {showForm && (
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
           <h3 className="font-semibold mb-4">Add New Therapist</h3>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 relative">
             <div className="grid grid-cols-2 gap-4">
               <input
                 type="text"
@@ -223,7 +223,7 @@ function TherapistsTab() {
               />
             </div>
             <div className="flex space-x-2">
-              <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg">Create</button>
+              <button type="submit" className="px-4 py-2 bg-brand-light-blue text-white rounded-lg">Create</button>
               <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-gray-300 rounded-lg">Cancel</button>
             </div>
           </form>
@@ -232,7 +232,7 @@ function TherapistsTab() {
 
       {loading ? (
         <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -273,14 +273,14 @@ function AppointmentsTab() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Massage Appointments</h2>
+    <div className="glass-card-modern rounded-2xl p-6">
+      <h2 className="text-xl font-semibold text-white mb-4">Massage Appointments</h2>
       {loading ? (
         <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 relative">
           {appointments.map((appointment) => (
             <div key={appointment.id} className="p-4 border rounded-lg">
               <div className="flex justify-between mb-2">
@@ -347,12 +347,12 @@ function SlotsTab() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="glass-card-modern rounded-2xl p-6">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold">Appointment Slots</h2>
+        <h2 className="text-xl font-semibold text-white">Appointment Slots</h2>
         <button
           onClick={() => setShowForm(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+          className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
         >
           <Plus className="h-4 w-4" />
           <span>Add Slot</span>
@@ -362,7 +362,7 @@ function SlotsTab() {
       {showForm && (
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
           <h3 className="font-semibold mb-4">Create Appointment Slot</h3>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 relative">
             <div className="grid grid-cols-2 gap-4">
               <input
                 type="text"
@@ -397,7 +397,7 @@ function SlotsTab() {
               />
             </div>
             <div className="flex space-x-2">
-              <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg">Create</button>
+              <button type="submit" className="px-4 py-2 bg-brand-light-blue text-white rounded-lg">Create</button>
               <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-gray-300 rounded-lg">Cancel</button>
             </div>
           </form>
@@ -406,10 +406,10 @@ function SlotsTab() {
 
       {loading ? (
         <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 relative">
           {slots.map((slot) => (
             <div key={slot.id} className="p-4 border rounded-lg">
               <div className="flex justify-between mb-2">
@@ -458,14 +458,14 @@ function FeedbackTab() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Massage Feedback</h2>
+    <div className="glass-card-modern rounded-2xl p-6">
+      <h2 className="text-xl font-semibold text-white mb-4">Massage Feedback</h2>
       {loading ? (
         <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 relative">
           {feedback.map((item) => (
             <div key={item.id} className="p-4 border rounded-lg">
               <div className="flex justify-between mb-2">
@@ -506,14 +506,14 @@ function StockTab() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Massage Stock</h2>
+    <div className="glass-card-modern rounded-2xl p-6">
+      <h2 className="text-xl font-semibold text-white mb-4">Massage Stock</h2>
       {loading ? (
         <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 relative">
           {stock.map((item) => (
             <div key={item.id} className="p-4 border rounded-lg">
               <h3 className="font-medium">{item.item_name}</h3>

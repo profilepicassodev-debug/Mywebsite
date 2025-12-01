@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/providers/auth_controller.dart';
 
 class NutritionalAssessmentPage extends StatefulWidget {
@@ -39,12 +40,19 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
     
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Nutritional Assessment'),
+        title: Text(
+          'Nutritional Assessment',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             icon: Icon(Icons.history),

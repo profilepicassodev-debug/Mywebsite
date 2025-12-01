@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/providers/membership_freeze_provider.dart';
 import '../../../../core/models/membership_freeze_model.dart';
 import 'membership_freeze_form_page.dart';
@@ -29,20 +30,19 @@ class _MembershipFreezePageState extends State<MembershipFreezePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+    return GlassScaffold(
       appBar: AppBar(
         title: Text(
           'Membership Freeze',
-          style: GoogleFonts.poppins(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.pureWhite,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
           ),
         ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             onPressed: () => _showFilterDialog(context),

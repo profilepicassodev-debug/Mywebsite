@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class BCResultSheetsPage extends StatefulWidget {
   const BCResultSheetsPage({super.key});
@@ -72,12 +73,19 @@ class _BCResultSheetsPageState extends State<BCResultSheetsPage> {
     // Sort by date descending
     _results.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
     
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('BC Machine Result Sheets'),
+        title: Text(
+          'BC Machine Result Sheets',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             icon: const Icon(Icons.info_outline),

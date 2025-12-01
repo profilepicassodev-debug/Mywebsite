@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:thexl_gym/core/models/user_role.dart';
 import 'package:thexl_gym/core/providers/auth_controller.dart';
 import 'package:thexl_gym/core/theme/app_theme.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 
 class BaseDashboard extends StatelessWidget {
   final String title;
@@ -28,9 +29,18 @@ class BaseDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final authController = Get.find<AuthController>();
     
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(
+          title,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           ...?actions,
           // User profile menu

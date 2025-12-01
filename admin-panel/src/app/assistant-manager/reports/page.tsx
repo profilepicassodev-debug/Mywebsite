@@ -27,7 +27,7 @@ export default function AssistantManagerReportsPage() {
   const fetchReports = async () => {
     try {
       const response = await assistantManagerApi.getReports()
-      const reportsData = Array.isArray(response.data) ? response.data : response
+      const reportsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setReports(reportsData)
     } catch (error: any) {
       console.error("Error fetching reports:", error)
@@ -43,10 +43,10 @@ export default function AssistantManagerReportsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Assistant Manager Reports</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold text-white tracking-tight">Assistant Manager Reports</h1>
+        <p className="text-base text-muted-foreground">
           View and download management reports
         </p>
       </div>
@@ -56,7 +56,7 @@ export default function AssistantManagerReportsPage() {
           <CardTitle>Available Reports</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {reports.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 No reports available
@@ -84,5 +84,6 @@ export default function AssistantManagerReportsPage() {
     </div>
   )
 }
+
 
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'glass_widgets.dart';
+import '../theme/app_theme.dart';
 
 class PageTemplate extends StatelessWidget {
   final String title;
@@ -16,9 +18,18 @@ class PageTemplate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(
+          title,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: actions,
       ),
       body: body,

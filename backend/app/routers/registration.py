@@ -15,19 +15,39 @@ from app.models.registration_schemas import (
     WorkoutFrequency,
     WorkoutExperience
 )
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
 from app.services.firestore import create_doc, get_doc, update_doc, db
 
 router = APIRouter(prefix="/registrations", tags=["registrations"])
 
-# Initialize Google Cloud Storage client
-storage_client = storage.Client()
+# Initialize Google Cloud Storage client (lazy initialization)
+_storage_client = None
 BUCKET_NAME = os.getenv("GOOGLE_STORAGE_BUCKET", "thexl-gym-app.appspot.com")
+
+def get_storage_client():
+    """Get or create Storage client."""
+    global _storage_client
+    if _storage_client is None:
+        if os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("FIRESTORE_EMULATOR_HOST"):
+            _storage_client = storage.Client()
+        else:
+            # For development without credentials
+            try:
+                _storage_client = storage.Client()
+            except Exception:
+                pass
+    return _storage_client
 
 async def upload_file_to_storage(file: UploadFile, destination_path: str) -> str:
     """Upload a file to Google Cloud Storage"""
     try:
-        bucket = storage_client.bucket(BUCKET_NAME)
+        client = get_storage_client()
+        if client is None:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Storage client not initialized. Set GOOGLE_APPLICATION_CREDENTIALS environment variable."
+            )
+        bucket = client.bucket(BUCKET_NAME)
         blob = bucket.blob(destination_path)
         
         # Upload the file
@@ -75,6 +95,15 @@ async def register_member(
         
         # Prepare member data for Firestore
         member_data = registration.model_dump()
+        
+        # Set location_id from user context if not provided
+        if not member_data.get("location_id"):
+            location_id = get_location_filter(user)
+            if location_id:
+                member_data["location_id"] = location_id
+            elif user.get("role") != "superadmin":
+                raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
+        
         member_data.update({
             "id": member_id,
             "created_at": datetime.utcnow().isoformat(),

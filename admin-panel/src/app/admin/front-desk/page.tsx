@@ -80,7 +80,7 @@ export default function FrontDeskDashboard() {
       ])
 
       // Transform members
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
+      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
         name: `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
@@ -94,7 +94,7 @@ export default function FrontDeskDashboard() {
       })))
 
       // Transform classes
-      const classesData = Array.isArray(classesResponse.data) ? classesResponse.data : classesResponse
+      const classesData = Array.isArray(classesResponse.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
       setClasses(classesData.map((c: any) => ({
         id: c.id || c._id,
         name: c.title || c.name,
@@ -107,7 +107,7 @@ export default function FrontDeskDashboard() {
       })))
 
       // Transform payments
-      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : paymentsResponse
+      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
       setPayments(paymentsData.map((p: any) => ({
         id: p.id || p._id,
         member: p.member_name || `${p.member?.first_name || ''} ${p.member?.last_name || ''}`.trim(),
@@ -225,7 +225,7 @@ export default function FrontDeskDashboard() {
       icon: <Users className="h-6 w-6 text-white" />,
       change: '+12%',
       changeType: 'increase',
-      bgColor: 'bg-blue-500'
+      bgColor: 'bg-brand-light-blue'
     },
     { 
       name: 'Active Members', 
@@ -271,25 +271,28 @@ export default function FrontDeskDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Front Desk Dashboard</h1>
-          <p className="text-gray-500">Welcome back, {session?.user?.name || 'User'}</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Front Desk Dashboard
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Welcome back, {session?.user?.name || 'User'}
+          </p>
         </div>
-        <div className="mt-4 md:mt-0">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <div className="relative w-80">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-gray-400" />
             </div>
             <input
               type="text"
               placeholder="Search members..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            className="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-          </div>
         </div>
       </div>
 
@@ -306,7 +309,7 @@ export default function FrontDeskDashboard() {
                   <dl>
                     <dt className="text-sm font-medium text-gray-500 truncate">{stat.name}</dt>
                     <dd className="flex items-baseline">
-                      <div className="text-2xl font-semibold text-gray-900">{stat.value}</div>
+                      <div className="text-2xl font-semibold text-white">{stat.value}</div>
                       <div className={`ml-2 flex items-baseline text-sm font-semibold ${
                         stat.changeType === 'increase' ? 'text-green-600' : 
                         stat.changeType === 'decrease' ? 'text-red-600' : 'text-gray-500'
@@ -328,8 +331,8 @@ export default function FrontDeskDashboard() {
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white shadow rounded-lg p-4 mb-6">
-        <h2 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h2>
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-6">
+        <h2 className="text-lg font-medium text-white mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {quickActions.map((action) => (
             <button
@@ -337,7 +340,7 @@ export default function FrontDeskDashboard() {
               onClick={() => handleQuickAction(action.action)}
               className="flex flex-col items-center justify-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
             >
-              <div className="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mb-2">
+              <div className="h-12 w-12 rounded-full bg-brand-light-blue/20 flex items-center justify-center text-brand-light-blue mb-2">
                 {action.icon}
               </div>
               <span className="text-sm font-medium text-gray-700 text-center">{action.name}</span>
@@ -350,9 +353,9 @@ export default function FrontDeskDashboard() {
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Member Check-in/out */}
-          <div className="bg-white shadow rounded-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium leading-6 text-gray-900">Member Check-in/out</h3>
+              <h3 className="text-lg font-semibold text-white leading-6 text-white">Member Check-in/out</h3>
             </div>
             <div className="px-4 py-5 sm:p-6">
               <div className="flex space-x-4 mb-4">
@@ -360,7 +363,7 @@ export default function FrontDeskDashboard() {
                   onClick={() => setActiveTab('check-in')}
                   className={`px-3 py-2 text-sm font-medium rounded-md ${
                     activeTab === 'check-in'
-                      ? 'bg-blue-100 text-blue-700'
+                      ? 'bg-brand-light-blue/20 text-brand-light-blue'
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
@@ -370,7 +373,7 @@ export default function FrontDeskDashboard() {
                   onClick={() => setActiveTab('check-out')}
                   className={`px-3 py-2 text-sm font-medium rounded-md ${
                     activeTab === 'check-out'
-                      ? 'bg-blue-100 text-blue-700'
+                      ? 'bg-brand-light-blue/20 text-brand-light-blue'
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
@@ -384,7 +387,7 @@ export default function FrontDeskDashboard() {
                     <input
                       type="text"
                       placeholder="Search members to check in..."
-                      className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                      className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -417,13 +420,13 @@ export default function FrontDeskDashboard() {
                                   <User className="h-6 w-6 text-gray-500" />
                                 </div>
                                 <div className="ml-4">
-                                  <div className="text-sm font-medium text-gray-900">{member.name}</div>
+                                  <div className="text-sm font-medium text-white">{member.name}</div>
                                   <div className="text-sm text-gray-500">{member.email}</div>
                                 </div>
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{member.membership}</div>
+                              <div className="text-sm text-white">{member.membership}</div>
                               <div className="text-sm text-gray-500">Expires: {formatDate(member.membershipExpiry, false)}</div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
@@ -444,7 +447,7 @@ export default function FrontDeskDashboard() {
                                     setSelectedMember(member)
                                     setShowCheckInModal(true)
                                   }}
-                                  className="text-blue-600 hover:text-blue-900"
+                                  className="text-brand-light-blue hover:text-brand-light-blue"
                                 >
                                   Check In
                                 </button>
@@ -464,7 +467,7 @@ export default function FrontDeskDashboard() {
                     <input
                       type="text"
                       placeholder="Search members to check out..."
-                      className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                      className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -499,7 +502,7 @@ export default function FrontDeskDashboard() {
                                     <User className="h-6 w-6 text-gray-500" />
                                   </div>
                                   <div className="ml-4">
-                                    <div className="text-sm font-medium text-gray-900">{member.name}</div>
+                                    <div className="text-sm font-medium text-white">{member.name}</div>
                                     <div className="text-sm text-gray-500">{member.email}</div>
                                   </div>
                                 </div>
@@ -518,7 +521,7 @@ export default function FrontDeskDashboard() {
                                     setSelectedMember(member)
                                     setShowCheckOutModal(true)
                                   }}
-                                  className="text-blue-600 hover:text-blue-900"
+                                  className="text-brand-light-blue hover:text-brand-light-blue"
                                 >
                                   Check Out
                                 </button>
@@ -534,14 +537,14 @@ export default function FrontDeskDashboard() {
           </div>
 
           {/* Upcoming Classes */}
-          <div className="bg-white shadow rounded-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             <div className="px-4 py-5 sm:px-6 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-medium leading-6 text-gray-900">Upcoming Classes</h3>
+              <h3 className="text-lg font-semibold text-white leading-6 text-white">Upcoming Classes</h3>
               <div className="flex space-x-2">
                 <select
                   value={timeRange}
                   onChange={(e) => setTimeRange(e.target.value as TimeRange)}
-                  className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                  className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
                 >
                   <option value="today">Today</option>
                   <option value="week">This Week</option>
@@ -550,7 +553,7 @@ export default function FrontDeskDashboard() {
                 </select>
                 <button
                   onClick={() => router.push('/admin/classes')}
-                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   View All
                 </button>
@@ -580,14 +583,14 @@ export default function FrontDeskDashboard() {
                       filteredClasses.map((gymClass) => (
                         <tr key={gymClass.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => router.push(`/admin/classes/${gymClass.id}`)}>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-gray-900">{gymClass.name}</div>
+                            <div className="text-sm font-medium text-white">{gymClass.name}</div>
                             <div className="text-sm text-gray-500">{gymClass.duration} min</div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {gymClass.instructor}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900">{formatDate(gymClass.time)}</div>
+                            <div className="text-sm text-white">{formatDate(gymClass.time)}</div>
                             <div className="text-sm text-gray-500">
                               {gymClass.status === 'completed' ? 'Completed' : 'Upcoming'}
                             </div>
@@ -623,11 +626,11 @@ export default function FrontDeskDashboard() {
         </div>
 
         {/* Right Column */}
-        <div className="space-y-6">
+        <div className="space-y-6 relative">
           {/* Recent Activities */}
-          <div className="bg-white shadow rounded-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-              <h3 className="text-lg font-medium leading-6 text-gray-900">Recent Activities</h3>
+              <h3 className="text-lg font-semibold text-white leading-6 text-white">Recent Activities</h3>
             </div>
             <div className="px-4 py-5 sm:p-6">
               <div className="flow-root">
@@ -642,7 +645,7 @@ export default function FrontDeskDashboard() {
                           <div>
                             <span className={`h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-white ${
                               activity.status === 'success' ? 'bg-green-500' :
-                              activity.status === 'pending' ? 'bg-yellow-500' : 'bg-blue-500'
+                              activity.status === 'pending' ? 'bg-yellow-500' : 'bg-brand-light-blue'
                             }`}>
                               {activity.type === 'check-in' || activity.type === 'check-out' ? (
                                 <User className="h-5 w-5 text-white" />
@@ -672,7 +675,7 @@ export default function FrontDeskDashboard() {
                               ) : activity.status === 'pending' ? (
                                 <Clock3 className="h-5 w-5 text-yellow-500" />
                               ) : (
-                                <AlertTriangle className="h-5 w-5 text-blue-500" />
+                                <AlertTriangle className="h-5 w-5 text-brand-light-blue" />
                               )}
                             </div>
                           </div>
@@ -694,29 +697,29 @@ export default function FrontDeskDashboard() {
           </div>
 
           {/* Notifications */}
-          <div className="bg-white shadow rounded-lg overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
             <div className="px-4 py-5 sm:px-6 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-medium leading-6 text-gray-900">Notifications</h3>
+              <h3 className="text-lg font-semibold text-white leading-6 text-white">Notifications</h3>
               <button
                 type="button"
-                className="text-sm font-medium text-blue-600 hover:text-blue-500"
+                className="text-sm font-medium text-brand-light-blue hover:text-brand-light-blue"
               >
                 Mark all as read
               </button>
             </div>
             <div className="px-4 py-5 sm:p-6">
-              <div className="space-y-4">
+              <div className="space-y-4 relative">
                 {notifications.map((notification) => (
                   <div 
                     key={notification.id} 
                     className={`p-3 rounded-lg ${
-                      notification.read ? 'bg-white' : 'bg-blue-50'
+                      notification.read ? 'bg-white' : 'bg-brand-light-blue/20'
                     } border border-gray-200`}
                   >
                     <div className="flex">
                       <div className="flex-shrink-0">
                         {notification.type === 'info' ? (
-                          <MessageSquare className="h-5 w-5 text-blue-500" />
+                          <MessageSquare className="h-5 w-5 text-brand-light-blue" />
                         ) : notification.type === 'warning' ? (
                           <AlertTriangle className="h-5 w-5 text-yellow-500" />
                         ) : (
@@ -724,7 +727,7 @@ export default function FrontDeskDashboard() {
                         )}
                       </div>
                       <div className="ml-3 flex-1">
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-white">
                           {notification.message}
                         </p>
                         <p className="mt-1 text-xs text-gray-500">
@@ -733,7 +736,7 @@ export default function FrontDeskDashboard() {
                       </div>
                       {!notification.read && (
                         <div className="ml-4 flex-shrink-0">
-                          <span className="inline-block h-2 w-2 rounded-full bg-blue-500"></span>
+                          <span className="inline-block h-2 w-2 rounded-full bg-brand-light-blue"></span>
                         </div>
                       )}
                     </div>
@@ -743,7 +746,7 @@ export default function FrontDeskDashboard() {
               <div className="mt-4">
                 <a
                   href="#"
-                  className="w-full text-center block text-sm font-medium text-blue-600 hover:text-blue-500"
+                  className="w-full text-center block text-sm font-medium text-brand-light-blue hover:text-brand-light-blue"
                 >
                   View all notifications
                 </a>
@@ -764,27 +767,27 @@ export default function FrontDeskDashboard() {
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
-                    <User className="h-6 w-6 text-blue-600" />
+                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-brand-light-blue/20 sm:mx-0 sm:h-10 sm:w-10">
+                    <User className="h-6 w-6 text-brand-light-blue" />
                   </div>
                   <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-lg leading-6 font-medium text-gray-900">
+                    <h3 className="text-lg leading-6 font-medium text-white">
                       Check In Member
                     </h3>
                     <div className="mt-2">
                       <p className="text-sm text-gray-500">
                         Are you sure you want to check in <span className="font-medium">{selectedMember.name}</span>?
                       </p>
-                      <div className="mt-4 bg-blue-50 p-4 rounded-md">
+                      <div className="mt-4 bg-brand-light-blue/20 p-4 rounded-md">
                         <div className="flex">
                           <div className="flex-shrink-0">
-                            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                              <User className="h-6 w-6 text-blue-600" />
+                            <div className="h-10 w-10 rounded-full bg-brand-light-blue/20 flex items-center justify-center">
+                              <User className="h-6 w-6 text-brand-light-blue" />
                             </div>
                           </div>
                           <div className="ml-3">
-                            <h4 className="text-sm font-medium text-blue-800">{selectedMember.name}</h4>
-                            <div className="mt-1 text-sm text-blue-700">
+                            <h4 className="text-sm font-medium text-brand-light-blue">{selectedMember.name}</h4>
+                            <div className="mt-1 text-sm text-brand-light-blue">
                               <p>Membership: {selectedMember.membership}</p>
                               <p>Expires: {formatDate(selectedMember.membershipExpiry, false)}</p>
                             </div>
@@ -798,14 +801,14 @@ export default function FrontDeskDashboard() {
               <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                 <button
                   type="button"
-                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm"
+                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-brand-light-blue text-base font-medium text-white hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue sm:ml-3 sm:w-auto sm:text-sm"
                   onClick={() => handleCheckIn(selectedMember.id)}
                 >
                   Check In
                 </button>
                 <button
                   type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
                   onClick={() => setShowCheckInModal(false)}
                 >
                   Cancel
@@ -831,7 +834,7 @@ export default function FrontDeskDashboard() {
                     <Check className="h-6 w-6 text-green-600" />
                   </div>
                   <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-lg leading-6 font-medium text-gray-900">
+                    <h3 className="text-lg leading-6 font-medium text-white">
                       Check Out Member
                     </h3>
                     <div className="mt-2">
@@ -870,7 +873,7 @@ export default function FrontDeskDashboard() {
                 </button>
                 <button
                   type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                  className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
                   onClick={() => setShowCheckOutModal(false)}
                 >
                   Cancel

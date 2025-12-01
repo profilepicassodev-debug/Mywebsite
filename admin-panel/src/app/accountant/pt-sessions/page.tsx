@@ -61,165 +61,176 @@ export default function PTSessionsPage() {
     }
   }
 
-  const totalRevenue = sessions.reduce((sum, s) => sum + (parseFloat(s.amount) || 0), 0)
+  const totalRevenue = sessions.reduce((sum: number, s: any) => sum + (parseFloat(s.amount) || 0), 0)
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold">PT Sessions</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Manage Personal Training sessions and payments
-            </p>
-          </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-          >
-            <Plus className="h-4 w-4" />
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">PT Sessions</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage Personal Training sessions and payments
+          </p>
+        </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <Plus className="h-4 w-4 mr-2" />
             <span>Add Session</span>
           </button>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <DollarSign className="h-8 w-8 text-green-600" />
-            <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total PT Revenue</p>
-              <p className="text-2xl font-bold">₹{totalRevenue.toLocaleString()}</p>
+      {/* Revenue Card */}
+      <div className="stat-card-premium group">
+        <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total PT Revenue</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
+          <div className="stat-number mb-3">₹{totalRevenue.toLocaleString()}</div>
         </div>
+      </div>
 
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Add PT Session</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Member ID</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.member_id}
-                    onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Trainer ID</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.trainer_id}
-                    onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Session Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.session_date}
-                    onChange={(e) => setFormData({...formData, session_date: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Session Time</label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.session_time}
-                    onChange={(e) => setFormData({...formData, session_time: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Amount (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.amount}
-                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({...formData, status: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  >
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
+      {/* Add PT Session Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">Add PT Session</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member ID</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.member_id}
+                  onChange={(e) => setFormData({...formData, member_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
               </div>
-              <div className="flex space-x-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Create Session
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
-                >
-                  Cancel
-                </button>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Trainer ID</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.trainer_id}
+                  onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
               </div>
-            </form>
-          </div>
-        )}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Session Date</label>
+                <input
+                  type="date"
+                  required
+                  value={formData.session_date}
+                  onChange={(e) => setFormData({...formData, session_date: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Session Time</label>
+                <input
+                  type="time"
+                  required
+                  value={formData.session_time}
+                  onChange={(e) => setFormData({...formData, session_time: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Amount (₹)</label>
+                <input
+                  type="number"
+                  required
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Status</label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({...formData, status: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="active">Active</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex space-x-2 pt-4">
+              <button
+                type="submit"
+                className="btn-glass-primary font-bold"
+              >
+                Create Session
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-premium text-gray-700 font-bold px-6"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+      {/* Sessions Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-white/30 border-b-2 border-white/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member ID</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Trainer ID</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date & Time</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-white/50">
+              {sessions.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Member ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Trainer ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date & Time</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No PT sessions found</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {sessions.map((session) => (
-                  <tr key={session.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{session.member_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{session.trainer_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+              ) : (
+                sessions.map((session) => (
+                  <tr key={session.id} className="hover:bg-white/20 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{session.member_id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{session.trainer_id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                       {session.session_date && format(new Date(session.session_date), "MMM dd, yyyy")} {session.session_time}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">₹{parseFloat(session.amount || 0).toLocaleString()}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">₹{parseFloat(session.amount || 0).toLocaleString()}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        session.status === "active" ? "bg-green-100 text-green-800" :
-                        session.status === "completed" ? "bg-blue-100 text-blue-800" :
-                        "bg-red-100 text-red-800"
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                        session.status === "active" ? "bg-green-100 text-green-800 border-green-200" :
+                        session.status === "completed" ? "bg-blue-100 text-blue-800 border-blue-200" :
+                        "bg-red-100 text-red-800 border-red-200"
                       }`}>
                         {session.status}
                       </span>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

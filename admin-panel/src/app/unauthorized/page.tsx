@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { useEffect } from "react"
 import { Shield, Home, ArrowLeft } from "lucide-react"
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 
 export default function UnauthorizedPage() {
   const router = useRouter()
@@ -40,18 +41,28 @@ export default function UnauthorizedPage() {
   }, [session, router])
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center p-4">
-      <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl p-8 md:p-12 max-w-md w-full border border-white/20">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background pattern */}
+      <div className="fixed inset-0 opacity-[0.02]" style={{
+        backgroundImage: `linear-gradient(rgba(135, 206, 235, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(135, 206, 235, 0.1) 1px, transparent 1px)`,
+        backgroundSize: '50px 50px'
+      }}></div>
+      
+      <div className="glass-card-premium p-8 md:p-12 max-w-md w-full relative z-10">
         <div className="text-center">
           <div className="flex justify-center mb-6">
-            <div className="h-20 w-20 rounded-full bg-red-500/20 flex items-center justify-center">
-              <Shield className="h-10 w-10 text-red-400" />
+            <Logo size="lg" variant="default" />
+          </div>
+          
+          <div className="flex justify-center mb-6">
+            <div className="h-20 w-20 rounded-xl bg-gradient-to-br from-red-500/20 to-red-600/20 flex items-center justify-center border-2 border-red-500/30">
+              <Shield className="h-10 w-10 text-red-500" />
             </div>
           </div>
           
-          <h1 className="text-4xl font-bold text-white mb-4">403</h1>
-          <h2 className="text-2xl font-semibold text-white mb-4">Access Denied</h2>
-          <p className="text-gray-300 mb-8">
+          <h1 className="text-4xl font-black text-gray-900 mb-4">403</h1>
+          <h2 className="text-2xl font-black text-gray-900 mb-4">Access Denied</h2>
+          <p className="text-base text-gray-600 font-semibold mb-8">
             You don't have permission to access this page. You'll be redirected to your dashboard shortly.
           </p>
 
@@ -60,17 +71,17 @@ export default function UnauthorizedPage() {
               href={session?.user?.role ? 
                 (session.user.role === 'admin' || session.user.role === 'super_admin' ? '/admin/dashboard' : 
                  `/${session.user.role.replace('_', '-')}/dashboard`) : '/login'}
-              className="inline-flex items-center justify-center w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors space-x-2"
+              className="btn-glass-primary w-full font-bold inline-flex items-center justify-center"
             >
-              <Home className="h-5 w-5" />
+              <Home className="h-5 w-5 mr-2" />
               <span>Go to Dashboard</span>
             </Link>
             
             <button
               onClick={() => router.back()}
-              className="inline-flex items-center justify-center w-full px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors space-x-2 border border-white/20"
+              className="btn-glass-premium w-full text-gray-700 font-bold inline-flex items-center justify-center"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-5 w-5 mr-2" />
               <span>Go Back</span>
             </button>
           </div>

@@ -130,11 +130,22 @@ async def get_pt_sessions(trainer_id: str = None, status: str = None, user=Depen
         where.append(("trainer_id", "==", trainer_id))
     if status:
         where.append(("status", "==", status))
+    # Apply location filter (unless superadmin)
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
     return list_docs("pt_sessions", limit=500, where=where if where else None)
 
 @router.post("/sessions")
 async def create_pt_session(payload: dict, user=Depends(get_current_user)):
     """Create PT session"""
+    # Set location_id from user context if not provided
+    if not payload.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            payload["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     payload["created_by"] = user.get("uid")
     payload["created_at"] = datetime.utcnow().isoformat()
     session_id = create_doc("pt_sessions", payload)

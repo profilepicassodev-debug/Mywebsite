@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class NutriCafeLandingPage extends StatefulWidget {
   const NutriCafeLandingPage({super.key});
@@ -29,8 +30,7 @@ class _NutriCafeLandingPageState extends State<NutriCafeLandingPage> with Single
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

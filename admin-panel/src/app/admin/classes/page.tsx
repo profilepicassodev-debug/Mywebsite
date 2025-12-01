@@ -117,9 +117,9 @@ export default function ClassesPage() {
         membersApi.getAll()
       ])
 
-      const classesData = Array.isArray(classesResponse.data) ? classesResponse.data : classesResponse
-      const trainersData = Array.isArray(trainersResponse.data) ? trainersResponse.data : trainersResponse
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
+      const classesData = Array.isArray(classesResponse.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+      const trainersData = Array.isArray(trainersResponse.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
+      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
 
       setClasses(classesData.map((c: any) => ({
         id: c.id || c._id,
@@ -321,7 +321,7 @@ export default function ClassesPage() {
     switch (status) {
       case 'upcoming':
         return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
             <Clock className="h-3.5 w-3.5 mr-1" />
             Upcoming
           </span>
@@ -357,7 +357,7 @@ export default function ClassesPage() {
     const colors: Record<string, string> = {
       yoga: 'bg-purple-100 text-purple-800',
       hiit: 'bg-red-100 text-red-800',
-      pilates: 'bg-blue-100 text-blue-800',
+      pilates: 'bg-brand-light-blue/20 text-brand-light-blue',
       spinning: 'bg-indigo-100 text-indigo-800',
       zumba: 'bg-pink-100 text-pink-800',
       crossfit: 'bg-orange-100 text-orange-800',
@@ -377,11 +377,16 @@ export default function ClassesPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Fitness Classes</h1>
-          <p className="text-gray-500">Manage and schedule group fitness classes</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Fitness Classes
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Manage and schedule group fitness classes
+          </p>
         </div>
         <button
           onClick={() => {
@@ -390,36 +395,36 @@ export default function ClassesPage() {
             setSelectedMembers([])
             setIsDialogOpen(true)
           }}
-          className="mt-4 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center gap-2 self-start"
+          className="btn-glass-primary flex items-center"
         >
-          <Plus size={16} />
+          <Plus className="h-5 w-5 mr-2" />
           Schedule Class
         </button>
       </div>
 
       {/* Search and filter */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="glass-card-premium p-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
               <Search className="h-5 w-5 text-gray-400" />
             </div>
             <input
               type="text"
               placeholder="Search classes..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="block w-full pl-12 pr-4 h-12 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           <div>
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Status
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold transition-all"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -432,12 +437,12 @@ export default function ClassesPage() {
           </div>
           
           <div>
-            <label htmlFor="type-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="type-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Class Type
             </label>
             <select
               id="type-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold transition-all"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
             >
@@ -451,14 +456,14 @@ export default function ClassesPage() {
           </div>
           
           <div>
-            <label htmlFor="date-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="date-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Date
             </label>
-            <div className="flex">
+            <div className="flex gap-2">
               <input
                 type="date"
                 id="date-filter"
-                className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-l-md"
+                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
               />
@@ -466,9 +471,9 @@ export default function ClassesPage() {
                 <button
                   type="button"
                   onClick={() => setDateFilter("")}
-                  className="inline-flex items-center px-3 py-2 border border-l-0 border-gray-300 bg-gray-50 text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 rounded-r-md"
+                  className="btn-glass-premium px-4 h-12"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               )}
             </div>
@@ -479,12 +484,12 @@ export default function ClassesPage() {
       {/* Classes grid */}
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
         </div>
       ) : filteredClasses.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-8 text-center">
           <Calendar className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-lg font-medium text-gray-900">No classes found</h3>
+          <h3 className="mt-2 text-lg font-medium text-white">No classes found</h3>
           <p className="mt-1 text-sm text-gray-500">
             {searchTerm || statusFilter !== 'all' || typeFilter !== 'all' || dateFilter
               ? 'Try adjusting your search or filter criteria.'
@@ -499,7 +504,7 @@ export default function ClassesPage() {
                 setSelectedMembers([])
                 setIsDialogOpen(true)
               }}
-              className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
             >
               <Plus className="-ml-1 mr-2 h-5 w-5" />
               New Class
@@ -519,7 +524,7 @@ export default function ClassesPage() {
                 <div className="p-6">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900">{cls.title}</h3>
+                      <h3 className="text-lg font-semibold text-white">{cls.title}</h3>
                       <p className="mt-1 text-sm text-gray-500">{cls.description}</p>
                     </div>
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getTypeColor(cls.type)}`}>
@@ -561,7 +566,7 @@ export default function ClassesPage() {
                     <div className="flex space-x-2">
                       <button
                         onClick={() => handleEdit(cls)}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-brand-light-blue hover:text-brand-light-blue"
                         title="Edit"
                       >
                         <Edit className="h-5 w-5" />
@@ -612,7 +617,7 @@ export default function ClassesPage() {
                         setSelectedMembers([...cls.attendees, ...(cls.waitlist || [])])
                         setShowMemberSelector(true)
                       }}
-                      className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                      className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                     >
                       Manage
                     </button>
@@ -627,10 +632,10 @@ export default function ClassesPage() {
       {/* Add/Edit Class Dialog */}
       {isDialogOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-bold text-white">
                   {editingClass ? 'Edit Class' : 'Schedule New Class'}
                 </h2>
                 <button
@@ -649,7 +654,7 @@ export default function ClassesPage() {
 
               <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
+                  <div className="space-y-4 relative">
                     <div>
                       <label
                         htmlFor="title"
@@ -663,7 +668,7 @@ export default function ClassesPage() {
                         {...register('title')}
                         className={`mt-1 block w-full border ${
                           errors.title ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., Morning Yoga"
                       />
                       {errors.title && (
@@ -686,7 +691,7 @@ export default function ClassesPage() {
                         rows={3}
                         className={`mt-1 block w-full border ${
                           errors.description ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="Describe the class..."
                       ></textarea>
                       {errors.description && (
@@ -709,7 +714,7 @@ export default function ClassesPage() {
                           {...register('type')}
                           className={`mt-1 block w-full border ${
                             errors.type ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         >
                           {classTypes.map((type) => (
                             <option key={type.value} value={type.value}>
@@ -736,7 +741,7 @@ export default function ClassesPage() {
                           {...register('trainer')}
                           className={`mt-1 block w-full border ${
                             errors.trainer ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         >
                           <option value="">Select a trainer</option>
                           {trainers.map((trainer) => (
@@ -767,7 +772,7 @@ export default function ClassesPage() {
                           {...register('date')}
                           className={`mt-1 block w-full border ${
                             errors.date ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         />
                         {errors.date && (
                           <p className="mt-1 text-sm text-red-600">
@@ -788,7 +793,7 @@ export default function ClassesPage() {
                               {...register('startTime')}
                               className={`block w-full border ${
                                 errors.startTime ? 'border-red-500' : 'border-gray-300'
-                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                             />
                           </div>
                           <span className="flex items-center">to</span>
@@ -799,7 +804,7 @@ export default function ClassesPage() {
                               {...register('endTime')}
                               className={`block w-full border ${
                                 errors.endTime ? 'border-red-500' : 'border-gray-300'
-                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                             />
                           </div>
                         </div>
@@ -812,7 +817,7 @@ export default function ClassesPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-4 relative">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label
@@ -828,7 +833,7 @@ export default function ClassesPage() {
                           {...register('capacity', { valueAsNumber: true })}
                           className={`mt-1 block w-full border ${
                             errors.capacity ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                           placeholder="e.g., 20"
                         />
                         {errors.capacity && (
@@ -851,7 +856,7 @@ export default function ClassesPage() {
                           {...register('location')}
                           className={`mt-1 block w-full border ${
                             errors.location ? 'border-red-500' : 'border-gray-300'
-                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                          } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                           placeholder="e.g., Main Studio"
                         />
                         {errors.location && (
@@ -889,13 +894,13 @@ export default function ClassesPage() {
                             />
                             <span className="flex flex-1">
                               <span className="flex flex-col">
-                                <span className="block text-sm font-medium text-gray-900">
+                                <span className="block text-sm font-medium text-white">
                                   {status.label}
                                 </span>
                               </span>
                             </span>
                             {watch('status') === status.value && (
-                              <Check className="h-5 w-5 text-blue-600" aria-hidden="true" />
+                              <Check className="h-5 w-5 text-brand-light-blue" aria-hidden="true" />
                             )}
                             <span
                               className={`pointer-events-none absolute -inset-px rounded-lg ${
@@ -913,7 +918,7 @@ export default function ClassesPage() {
                         <button
                           type="button"
                           onClick={() => setShowMemberSelector(true)}
-                          className="w-full flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                          className="w-full flex justify-center items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                         >
                           <Users className="-ml-1 mr-2 h-5 w-5 text-gray-400" />
                           {editingClass ? 'Manage Attendees' : 'Add Attendees'}
@@ -940,7 +945,7 @@ export default function ClassesPage() {
                               </div>
                               <input
                                 type="text"
-                                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                                 placeholder="Search members..."
                                 value={newMember}
                                 onChange={(e) => setNewMember(e.target.value)}
@@ -950,8 +955,8 @@ export default function ClassesPage() {
                         </div>
                         
                         <div className="space-y-2 max-h-60 overflow-y-auto">
-                          {mockMembers
-                            .filter(member => 
+                          {members
+                            .filter((member: any) => 
                               member.name.toLowerCase().includes(newMember.toLowerCase()) ||
                               member.email.toLowerCase().includes(newMember.toLowerCase())
                             )
@@ -969,7 +974,7 @@ export default function ClassesPage() {
                                       {member.name.charAt(0)}
                                     </div>
                                     <div>
-                                      <div className="text-sm font-medium text-gray-900">
+                                      <div className="text-sm font-medium text-white">
                                         {member.name}
                                       </div>
                                       <div className="text-xs text-gray-500">
@@ -995,7 +1000,7 @@ export default function ClassesPage() {
                                       className={`ml-2 px-2.5 py-1 rounded-md text-xs font-medium ${
                                         isAttending || isOnWaitlist
                                           ? 'text-red-700 bg-red-100 hover:bg-red-200'
-                                          : 'text-blue-700 bg-blue-100 hover:bg-blue-200'
+                                          : 'text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30'
                                       }`}
                                     >
                                       {isAttending || isOnWaitlist ? 'Remove' : 'Add'}
@@ -1022,7 +1027,7 @@ export default function ClassesPage() {
                           </div>
                           <div className="w-full bg-gray-200 rounded-full h-2.5">
                             <div 
-                              className="bg-blue-600 h-2.5 rounded-full" 
+                              className="bg-brand-light-blue h-2.5 rounded-full" 
                               style={{ 
                                 width: `${Math.min(100, ((currentAttendees?.length || 0) / watch('capacity')) * 100)}%` 
                               }}
@@ -1043,7 +1048,7 @@ export default function ClassesPage() {
                         id="notes"
                         {...register('notes')}
                         rows={2}
-                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         placeholder="Any additional notes..."
                       ></textarea>
                     </div>
@@ -1059,14 +1064,14 @@ export default function ClassesPage() {
                       setShowMemberSelector(false)
                       reset()
                     }}
-                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <>

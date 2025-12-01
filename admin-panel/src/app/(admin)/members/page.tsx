@@ -12,11 +12,11 @@ export default function MembersPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Members</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Members</h1>
+          <p className="text-base text-muted-foreground">
             Manage your gym members and their memberships
           </p>
         </div>

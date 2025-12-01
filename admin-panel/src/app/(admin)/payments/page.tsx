@@ -45,11 +45,11 @@ export default function PaymentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Payments</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Payments</h1>
+          <p className="text-base text-muted-foreground">
             Manage member payments and transactions
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function PaymentsPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$12,345</div>
+            <div className="text-2xl font-bold text-white">$12,345</div>
             <p className="text-xs text-muted-foreground">+20.1% from last month</p>
           </CardContent>
         </Card>
@@ -84,7 +84,7 @@ export default function PaymentsPage() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$3,245</div>
+            <div className="text-2xl font-bold text-white">$3,245</div>
             <p className="text-xs text-muted-foreground">+12% from last month</p>
           </CardContent>
         </Card>
@@ -94,7 +94,7 @@ export default function PaymentsPage() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$1,234</div>
+            <div className="text-2xl font-bold text-white">$1,234</div>
             <p className="text-xs text-muted-foreground">+2 pending payments</p>
           </CardContent>
         </Card>
@@ -104,7 +104,7 @@ export default function PaymentsPage() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">156</div>
+            <div className="text-2xl font-bold text-white">156</div>
             <p className="text-xs text-muted-foreground">Active members</p>
           </CardContent>
         </Card>

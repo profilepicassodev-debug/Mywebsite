@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/auth-store';
+import { LogoText } from '@/components/logo';
 import { 
   LogOut, 
   User, 
@@ -123,8 +124,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <div className="flex flex-col w-64 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
           <div className="flex flex-col flex-grow pt-5 pb-4 overflow-y-auto">
             <div className="flex items-center flex-shrink-0 px-4">
-              <Dumbbell className="h-8 w-8 text-blue-600" />
-              <span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">The XL Gym</span>
+              <LogoText size="md" variant="default" />
             </div>
             <div className="mt-5 flex-1 flex flex-col">
               <nav className="flex-1 px-2 space-y-1">
@@ -132,10 +132,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   <div key={item.name}>
                     <Link
                       href={item.href}
-                      className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
+                      className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors ${
                         isActive(item.href)
-                          ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'
+                          ? 'bg-brand-light-blue/20 text-brand-light-blue dark:bg-brand-light-blue/30 dark:text-brand-light-blue'
+                          : 'text-gray-600 hover:bg-brand-yellow/10 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white'
                       }`}
                     >
                       <span className="mr-3">{item.icon}</span>
@@ -147,9 +147,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                           <Link
                             key={child.name}
                             href={child.href}
-                            className={`group flex items-center px-3 py-1.5 text-sm rounded-md ${
+                            className={`group flex items-center px-3 py-1.5 text-sm rounded-md transition-colors ${
                               isActive(child.href)
-                                ? 'text-blue-600 dark:text-blue-400 font-medium'
+                                ? 'text-brand-light-blue dark:text-brand-light-blue font-medium'
                                 : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
                             }`}
                           >

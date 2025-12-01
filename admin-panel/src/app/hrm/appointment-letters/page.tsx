@@ -63,109 +63,111 @@ export default function AppointmentLettersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
+    <div className="glass-container-premium p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Appointment Letters</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-3xl font-bold text-white">Appointment Letters</h1>
+            <p className="text-base text-white/70 mt-2">
               Manage employee appointment letters
             </p>
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
+            className="btn-glass-primary font-bold flex items-center"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 mr-2" />
             <span>Create Appointment Letter</span>
           </button>
         </div>
 
         {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Create Appointment Letter</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="glass-card-premium mb-6">
+            <div className="p-6 border-b border-white/20">
+              <h2 className="text-xl font-semibold text-white">Create Appointment Letter</h2>
+            </div>
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Employee Name</label>
+                  <label className="block text-sm font-bold text-white mb-2">Employee Name</label>
                   <input
                     type="text"
                     required
                     value={formData.employee_name}
                     onChange={(e) => setFormData({...formData, employee_name: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Employee ID</label>
+                  <label className="block text-sm font-bold text-white mb-2">Employee ID</label>
                   <input
                     type="text"
                     required
                     value={formData.employee_id}
                     onChange={(e) => setFormData({...formData, employee_id: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Position</label>
+                  <label className="block text-sm font-bold text-white mb-2">Position</label>
                   <input
                     type="text"
                     required
                     value={formData.position}
                     onChange={(e) => setFormData({...formData, position: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Department</label>
+                  <label className="block text-sm font-bold text-white mb-2">Department</label>
                   <input
                     type="text"
                     required
                     value={formData.department}
                     onChange={(e) => setFormData({...formData, department: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Appointment Date</label>
+                  <label className="block text-sm font-bold text-white mb-2">Appointment Date</label>
                   <input
                     type="date"
                     required
                     value={formData.appointment_date}
                     onChange={(e) => setFormData({...formData, appointment_date: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Reporting To</label>
+                  <label className="block text-sm font-bold text-white mb-2">Reporting To</label>
                   <input
                     type="text"
                     value={formData.reporting_to}
                     onChange={(e) => setFormData({...formData, reporting_to: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Terms & Conditions</label>
+                <label className="block text-sm font-bold text-white mb-2">Terms & Conditions</label>
                 <textarea
                   value={formData.terms}
                   onChange={(e) => setFormData({...formData, terms: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   rows={4}
                 />
               </div>
-              <div className="flex space-x-2">
+              <div className="flex space-x-2 pt-4">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  className="btn-glass-primary font-bold"
                 >
                   Create Appointment Letter
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
+                  className="btn-glass-secondary font-bold"
                 >
                   Cancel
                 </button>
@@ -176,35 +178,43 @@ export default function AppointmentLettersPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB] mx-auto"></div>
+          </div>
+        ) : letters.length === 0 ? (
+          <div className="glass-card-premium text-center py-12">
+            <FileText className="mx-auto h-12 w-12 text-white/40" />
+            <h3 className="mt-2 text-sm font-black text-white">No appointment letters</h3>
+            <p className="mt-1 text-sm font-semibold text-white/70">
+              Get started by creating a new appointment letter.
+            </p>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="glass-card-premium overflow-hidden">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Employee</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Position</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Department</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Appointment Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Actions</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Employee</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Position</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Department</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Appointment Date</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-white uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y-2 divide-white/50">
                 {letters.map((letter) => (
-                  <tr key={letter.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{letter.employee_name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{letter.position}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{letter.department}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr key={letter.id} className="hover:bg-white/20 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-white font-semibold">{letter.employee_name}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-white font-semibold">{letter.position}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-white font-semibold">{letter.department}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-white font-semibold">
                       {letter.appointment_date && format(new Date(letter.appointment_date), "MMM dd, yyyy")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex space-x-2">
-                        <button className="p-2 text-blue-600 hover:bg-blue-50 rounded">
+                        <button className="btn-glass-premium p-2 text-white">
                           <Eye className="h-4 w-4" />
                         </button>
-                        <button className="p-2 text-green-600 hover:bg-green-50 rounded">
+                        <button className="btn-glass-success p-2">
                           <Download className="h-4 w-4" />
                         </button>
                       </div>

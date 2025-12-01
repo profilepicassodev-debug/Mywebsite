@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 import 'dart:convert';
 
 class BackOfficeReportsPage extends StatefulWidget {
-  const BackOfficeReportsPage({Key? key}) : super(key: key);
+  const BackOfficeReportsPage({super.key});
 
   @override
   State<BackOfficeReportsPage> createState() => _BackOfficeReportsPageState();
@@ -39,29 +42,107 @@ class _BackOfficeReportsPageState extends State<BackOfficeReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+    return GlassScaffold(
+      appBar: AppBar(
+        title: Text(
+          'Reports',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadReports,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _reports.length,
-                itemBuilder: (context, index) {
-                  final report = _reports[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: ListTile(
-                      title: Text(report['title'] ?? 'Report'),
-                      subtitle: Text(report['date'] ?? ''),
-                      trailing: const Icon(Icons.arrow_forward),
+              color: AppTheme.primaryBlue,
+              child: _reports.isEmpty
+                  ? Center(
+                      child: GlassCard.strong(
+                        padding: EdgeInsets.all(40.w),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.assessment_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'No reports found',
+                              style: AppTheme.titleMedium.copyWith(
+                                color: AppTheme.darkGray,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: EdgeInsets.all(16.w),
+                      itemCount: _reports.length,
+                      itemBuilder: (context, index) {
+                        return _buildReportCard(_reports[index]);
+                      },
                     ),
-                  );
-                },
-              ),
             ),
     );
   }
-}
 
+  Widget _buildReportCard(Map<String, dynamic> report) {
+    return GlassCard.strong(
+      padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        children: [
+          Container(
+            width: 48.w,
+            height: 48.w,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryBlue.withValues(alpha: 0.3),
+                  AppTheme.primaryBlue.withValues(alpha: 0.1),
+                ],
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.assessment, color: AppTheme.primaryBlue, size: 24.sp),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  report['title'] ?? 'Report',
+                  style: AppTheme.titleMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16.sp,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  report['date'] ?? '',
+                  style: AppTheme.bodySmall.copyWith(
+                    color: AppTheme.darkGray,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
+        ],
+      ),
+    );
+  }
+}

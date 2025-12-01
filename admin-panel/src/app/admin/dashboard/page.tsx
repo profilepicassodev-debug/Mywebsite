@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -9,18 +9,14 @@ import {
   Users, 
   Calendar, 
   DollarSign, 
-  Activity, 
-  TrendingUp, 
   UserPlus, 
   Clock,
   CheckCircle,
   AlertCircle,
-  ArrowRight,
-  Plus,
   CreditCard,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  TrendingUp
 } from "lucide-react"
-import { format } from 'date-fns'
 
 interface DashboardStats {
   totalMembers: number;
@@ -29,23 +25,6 @@ interface DashboardStats {
   monthlyRevenue: number;
   newEnquiries: number;
   pendingFollowups: number;
-  recentActivity: Array<{
-    id: string;
-    type: 'checkin' | 'registration' | 'payment' | 'enquiry';
-    title: string;
-    description: string;
-    timestamp: Date;
-    user?: {
-      name: string;
-      avatar?: string;
-    };
-  }>;
-  upcomingRenewals: Array<{
-    id: string;
-    memberName: string;
-    planName: string;
-    dueDate: Date;
-  }>;
 }
 
 export default function AdminDashboard() {
@@ -58,10 +37,9 @@ export default function AdminDashboard() {
     monthlyRevenue: 0,
     newEnquiries: 0,
     pendingFollowups: 0,
-    recentActivity: [],
-    upcomingRenewals: []
   })
   const [loading, setLoading] = useState(true)
+  const isFetchingRef = useRef(false)
 
   useEffect(() => {
     if (status === "loading") return
@@ -71,26 +49,51 @@ export default function AdminDashboard() {
       return
     }
     
-    if (session?.user?.role !== "admin") {
+    if (session?.user?.role !== "admin" && session?.user?.role !== "super_admin") {
       router.push("/login")
       return
     }
     
+    // Redirect superadmin to superadmin dashboard
+    if (session?.user?.role === "super_admin") {
+      router.push("/admin/superadmin-dashboard")
+      return
+    }
+    
+    // Fetch stats when component mounts or when navigating back
+    if (!isFetchingRef.current) {
     fetchStats()
-  }, [session, status, router])
+    }
+    
+    // Cleanup function to reset fetching flag if component unmounts
+    return () => {
+      isFetchingRef.current = false
+    }
+  }, [session?.user?.role, status])
 
   const fetchStats = async () => {
+    if (isFetchingRef.current) return // Prevent concurrent fetches
+    
     try {
-      const [membersResponse, attendanceResponse, enquiriesResponse] = await Promise.all([
+      isFetchingRef.current = true
+      setLoading(true)
+      
+      const [membersResponse, attendanceResponse, enquiriesResponse] = await Promise.allSettled([
         membersApi.getAll(),
         attendanceApi.getAll({ date: new Date().toISOString().split('T')[0] }),
         frontDeskApi.getEnquiries()
       ])
-      const members = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
-      const attendance = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
-      const enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      
+      const members = membersResponse.status === 'fulfilled' 
+        ? (Array.isArray(membersResponse.value?.data) ? membersResponse.value.data : (Array.isArray(membersResponse.value) ? membersResponse.value : []))
+        : []
+      const attendance = attendanceResponse.status === 'fulfilled'
+        ? (Array.isArray(attendanceResponse.value?.data) ? attendanceResponse.value.data : (Array.isArray(attendanceResponse.value) ? attendanceResponse.value : []))
+        : []
+      const enquiries = enquiriesResponse.status === 'fulfilled'
+        ? (Array.isArray(enquiriesResponse.value?.data) ? enquiriesResponse.value.data : (Array.isArray(enquiriesResponse.value) ? enquiriesResponse.value : []))
+        : []
 
-      // TODO: Add endpoints for recent-activity and upcoming-renewals
       setStats({
         totalMembers: members.length,
         activeMembers: members.filter((m: any) => m.status === "active").length,
@@ -98,21 +101,20 @@ export default function AdminDashboard() {
         monthlyRevenue: members.reduce((sum: number, m: any) => sum + (m.monthlyPayment || m.monthly_payment || 0), 0),
         newEnquiries: enquiries.filter((e: any) => e.status === "new").length,
         pendingFollowups: enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
-        recentActivity: [], // TODO: Get from recent-activity API
-        upcomingRenewals: [] // TODO: Get from upcoming-renewals API
       })
     } catch (error: any) {
       console.error("Error fetching stats:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      // Silently handle errors - don't show toast on every navigation
     } finally {
       setLoading(false)
+      isFetchingRef.current = false
     }
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
       </div>
     )
   }
@@ -121,194 +123,221 @@ export default function AdminDashboard() {
     {
       id: 'add-member',
       label: 'Add Member',
-      icon: <UserPlus className="h-5 w-5" />,
-      onClick: () => router.push('/admin/members/new')
+      icon: UserPlus,
+      onClick: () => router.push('/admin/members/new'),
+      iconColor: '#3B82F6',
+      iconStyle: { background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }
     },
     {
       id: 'record-payment',
       label: 'Record Payment',
-      icon: <CreditCard className="h-5 w-5" />,
-      onClick: () => router.push('/admin/payments/new')
+      icon: CreditCard,
+      onClick: () => router.push('/admin/payments/new'),
+      iconColor: '#10B981',
+      iconStyle: { background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }
     },
     {
       id: 'checkin',
       label: 'Check-in Member',
-      icon: <CheckCircle className="h-5 w-5" />,
-      onClick: () => router.push('/admin/attendance/checkin')
+      icon: CheckCircle,
+      onClick: () => router.push('/admin/attendance'),
+      iconColor: '#8B5CF6',
+      iconStyle: { background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }
     },
     {
       id: 'schedule',
       label: 'View Schedule',
-      icon: <CalendarIcon className="h-5 w-5" />,
-      onClick: () => router.push('/admin/classes/schedule')
+      icon: CalendarIcon,
+      onClick: () => router.push('/admin/classes/schedule'),
+      iconColor: '#F59E0B',
+      iconStyle: { background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }
     }
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Welcome back, {session?.user?.name || session?.user?.email}. Here's what's happening today.
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Welcome back, {session?.user?.name?.split(' ')[0] || 'Admin'}
+          </h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Here's what's happening with your gym today.
           </p>
         </div>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {quickActions.map((action) => (
-            <button
-              key={action.id}
-              onClick={action.onClick}
-              className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow hover:shadow-md transition-shadow flex items-center space-x-3 text-left"
-            >
-              <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-blue-600 dark:text-blue-400">
-                {action.icon}
-              </div>
-              <span className="font-medium text-gray-900 dark:text-white">
-                {action.label}
-              </span>
-            </button>
-          ))}
+        <div className="flex gap-3">
+          <button className="btn-glass-premium text-gray-900 font-bold">
+            Export data
+          </button>
+          <button className="btn-glass-primary font-bold">
+            Create report
+          </button>
         </div>
+      </div>
 
-        {/* Key Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+      {/* Key Metrics - Top Row with Premium Glass Effect */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Total Members */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Members</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.totalMembers}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  <span className="text-green-500 dark:text-green-400 font-medium">
-                    +{Math.floor(stats.totalMembers * 0.12)}% 
-                  </span>
-                  from last month
-                </p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Members</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <Users className="h-6 w-6 text-[#8B5CF6]" />
               </div>
-              <div className="p-3 rounded-full bg-blue-100 dark:bg-blue-900/30">
-                <Users className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.totalMembers}</div>
+            <div className="flex items-center text-xs gap-2">
+              <TrendingUp className="h-4 w-4 text-green-600" />
+              <span className="text-green-600 font-bold">
+                +{Math.floor(stats.totalMembers * 0.12)}%
+              </span>
+              <span className="text-gray-500 font-medium">from last month</span>
+            </div>
             </div>
           </div>
 
           {/* Active Members */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Active Members</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.activeMembers}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  {Math.round((stats.activeMembers / stats.totalMembers) * 100) || 0}% of total
-                </p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Active Members</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <CheckCircle className="h-6 w-6 text-[#10B981]" />
               </div>
-              <div className="p-3 rounded-full bg-green-100 dark:bg-green-900/30">
-                <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
-              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.activeMembers}</div>
+            <div className="flex items-center text-xs">
+              <span className="text-gray-600 font-semibold">
+                {Math.round((stats.activeMembers / stats.totalMembers) * 100) || 0}% of total
+              </span>
+            </div>
             </div>
           </div>
 
           {/* Today's Attendance */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Today's Attendance</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.todayAttendance}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  {stats.activeMembers > 0 ? 
-                    `${Math.round((stats.todayAttendance / stats.activeMembers) * 100)}% of active members` : 
-                    'No active members'}
-                </p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Calendar className="h-6 w-6 text-[#3B82F6]" />
               </div>
-              <div className="p-3 rounded-full bg-purple-100 dark:bg-purple-900/30">
-                <Calendar className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.todayAttendance}</div>
+            <div className="flex items-center text-xs">
+              <span className="text-gray-600 font-semibold">
+                {stats.activeMembers > 0 ? 
+                  `${Math.round((stats.todayAttendance / stats.activeMembers) * 100)}% of active` : 
+                  'No active members'}
+              </span>
+            </div>
             </div>
           </div>
 
           {/* Monthly Revenue */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Monthly Revenue</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  ${stats.monthlyRevenue.toLocaleString()}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  <span className="text-green-500 dark:text-green-400 font-medium">
-                    +8.2% 
-                  </span>
-                  from last month
-                </p>
-              </div>
-              <div className="p-3 rounded-full bg-yellow-100 dark:bg-yellow-900/30">
-                <DollarSign className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Monthly Revenue</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <DollarSign className="h-6 w-6 text-[#F59E0B]" />
               </div>
             </div>
-          </div>
-
-          {/* New Enquiries */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">New Enquiries</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.newEnquiries}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  {stats.newEnquiries > 0 ? 'Needs follow up' : 'No new enquiries'}
-                </p>
-              </div>
-              <div className="p-3 rounded-full bg-red-100 dark:bg-red-900/30">
-                <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
-              </div>
+            <div className="stat-number mb-3">${stats.monthlyRevenue.toLocaleString()}</div>
+            <div className="flex items-center text-xs gap-2">
+              <TrendingUp className="h-4 w-4 text-green-600" />
+              <span className="text-green-600 font-bold">+8.2%</span>
+              <span className="text-gray-500 font-medium">from last month</span>
             </div>
-          </div>
-
-          {/* Pending Follow-ups */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Follow-ups</p>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-white">{stats.pendingFollowups}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  {stats.pendingFollowups > 0 ? 'Action required' : 'All caught up'}
-                </p>
-              </div>
-              <div className="p-3 rounded-full bg-orange-100 dark:bg-orange-900/30">
-                <Clock className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-              </div>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
-            <div className="space-y-3">
-              <QuickActionButton onClick={() => router.push("/admin/staff")}>
-                Manage Staff
-              </QuickActionButton>
-              <QuickActionButton onClick={() => router.push("/admin/members")}>
-                View Members
-              </QuickActionButton>
-              <QuickActionButton onClick={() => router.push("/admin/reports")}>
-                Generate Reports
-              </QuickActionButton>
-              <QuickActionButton onClick={() => router.push("/admin/settings")}>
-                System Settings
-              </QuickActionButton>
+        {/* Additional Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* New Enquiries */}
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-black text-gray-900 mb-1">New Enquiries</h3>
+                <p className="text-sm text-gray-600 font-semibold">Pending follow-ups</p>
+              </div>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+                <AlertCircle className="h-6 w-6 text-[#EF4444]" />
+              </div>
             </div>
+            <div className="stat-number mb-3">{stats.newEnquiries}</div>
+            <p className="text-sm text-gray-600 font-semibold">
+              {stats.newEnquiries > 0 ? 'Needs follow up' : 'All caught up!'}
+            </p>
           </div>
+        </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
-            <div className="space-y-3">
-              <ActivityItem text="New member registered: John Doe" time="5 min ago" />
-              <ActivityItem text="Payment received: ₹5000" time="15 min ago" />
-              <ActivityItem text="Staff added: Jane Smith (Trainer)" time="1 hour ago" />
-              <ActivityItem text="Enquiry converted to member" time="2 hours ago" />
+        {/* Pending Follow-ups */}
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-black text-gray-900 mb-1">Pending Follow-ups</h3>
+                <p className="text-sm text-gray-600 font-semibold">Action required</p>
+              </div>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <Clock className="h-6 w-6 text-[#F59E0B]" />
+              </div>
             </div>
+            <div className="stat-number mb-3">{stats.pendingFollowups}</div>
+            <p className="text-sm text-gray-600 font-semibold">
+              {stats.pendingFollowups > 0 ? 'Action required' : 'All tasks completed!'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions and Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Quick Actions */}
+        <div className="glass-card-premium p-8">
+          <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
+          <div className="grid grid-cols-2 gap-4">
+            {quickActions.map((action) => {
+              const IconComponent = action.icon;
+              return (
+                <button
+                  key={action.id}
+                  onClick={action.onClick}
+                  className="action-card-premium group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="stat-icon" style={action.iconStyle}>
+                      <IconComponent className="h-6 w-6" style={{ color: action.iconColor }} />
+                    </div>
+                    <span className="font-bold text-sm text-gray-900">
+                      {action.label}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Recent Activity */}
+        <div className="glass-card-premium p-8">
+          <h2 className="text-xl font-black text-gray-900 mb-6">Recent Activity</h2>
+          <div className="space-y-4">
+            <ActivityItem text="New member registered: John Doe" time="5 min ago" />
+            <ActivityItem text="Payment received: ₹5000" time="15 min ago" />
+            <ActivityItem text="Staff added: Jane Smith (Trainer)" time="1 hour ago" />
+            <ActivityItem text="Enquiry converted to member" time="2 hours ago" />
           </div>
         </div>
       </div>
@@ -316,49 +345,13 @@ export default function AdminDashboard() {
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    blue: "bg-blue-500",
-    green: "bg-green-500",
-    purple: "bg-purple-500",
-    yellow: "bg-yellow-500",
-    indigo: "bg-indigo-500",
-    red: "bg-red-500"
-  }
-
+function ActivityItem({ text, time }: { text: string; time: string }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
-        </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function QuickActionButton({ children, onClick }: any) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
-    >
-      {children}
-    </button>
-  )
-}
-
-function ActivityItem({ text, time }: any) {
-  return (
-    <div className="flex items-start space-x-3">
-      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-      <div className="flex-1">
-        <p className="text-sm">{text}</p>
-        <p className="text-xs text-gray-500">{time}</p>
+    <div className="flex items-start space-x-3 p-4 rounded-xl bg-white/30 backdrop-blur-sm border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all group">
+      <div className="w-3 h-3 bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] rounded-full mt-1 flex-shrink-0 shadow-lg group-hover:scale-125 transition-transform"></div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm text-gray-900 font-bold">{text}</p>
+        <p className="text-xs text-gray-600 font-semibold mt-1">{time}</p>
       </div>
     </div>
   )

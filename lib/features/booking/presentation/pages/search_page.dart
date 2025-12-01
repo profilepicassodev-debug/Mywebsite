@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:thexl_gym/core/constants/app_colors.dart';
 import 'package:thexl_gym/core/constants/app_text_styles.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/booking/data/models/class_model.dart';
 import 'package:thexl_gym/features/booking/presentation/providers/search_provider.dart';
 import 'package:thexl_gym/features/booking/presentation/widgets/class_list_item.dart';
@@ -38,9 +39,17 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Search Classes'),
+        title: Text(
+          'Search Classes',
+          style: AppTextStyles.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppColors.primary,
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_list),

@@ -54,62 +54,72 @@ export default function AttendanceReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Attendance Reports</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View attendance reports and analytics
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">From Date</label>
-              <input
-                type="date"
-                value={dateRange.from}
-                onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">To Date</label>
-              <input
-                type="date"
-                value={dateRange.to}
-                onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-              />
-            </div>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Total Check-ins</h3>
-                <CheckCircle className="h-8 w-8 text-green-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.totalCheckIns}</p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Average Daily Attendance</h3>
-                <Users className="h-8 w-8 text-blue-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.averageDailyAttendance.toFixed(1)}</p>
-            </div>
-          </div>
-        )}
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Attendance Reports</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View attendance reports and analytics
+        </p>
       </div>
+
+      {/* Date Range Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">From Date</label>
+            <input
+              type="date"
+              value={dateRange.from}
+              onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">To Date</label>
+            <input
+              type="date"
+              value={dateRange.to}
+              onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+            />
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="stat-card-premium group">
+            <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Check-ins</p>
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                  <CheckCircle className="h-6 w-6 text-[#10B981]" />
+                </div>
+              </div>
+              <div className="stat-number mb-3">{reports.totalCheckIns}</div>
+            </div>
+          </div>
+
+          <div className="stat-card-premium group">
+            <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Average Daily Attendance</p>
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                  <Users className="h-6 w-6 text-[#3B82F6]" />
+                </div>
+              </div>
+              <div className="stat-number mb-3">{reports.averageDailyAttendance.toFixed(1)}</div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

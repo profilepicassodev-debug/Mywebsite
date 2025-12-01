@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/providers/payment_provider.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 class PaymentManagementPage extends StatefulWidget {
   const PaymentManagementPage({super.key});
 
@@ -38,20 +39,25 @@ class _PaymentManagementPageState extends State<PaymentManagementPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Payments Console'),
+        title: Text(
+          'Payments Console',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: <Widget>[
           IconButton(
             onPressed: () => _exportCsv(context), 
-            icon: const Icon(Icons.download, color: AppTheme.pureWhite)
+            icon: Icon(Icons.download, color: AppTheme.pureBlack)
           ),
         ],
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
-        elevation: 0,
       ),
       body: ListView.separated(
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:thexl_gym/core/constants/app_colors.dart';
 import 'package:thexl_gym/core/constants/app_text_styles.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/booking/data/models/class_model.dart';
 import 'package:thexl_gym/features/booking/presentation/providers/booking_provider.dart';
 import 'package:thexl_gym/features/booking/presentation/widgets/instructor_card.dart';
@@ -70,7 +71,7 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return Scaffold(
+    return GlassScaffold(
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

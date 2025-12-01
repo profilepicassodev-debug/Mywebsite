@@ -64,11 +64,18 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">System Settings</h1>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+          System Settings
+        </h1>
+        <p className="text-base text-gray-600 font-medium">
+          Configure your gym management system
+        </p>
+      </div>
 
-        <div className="space-y-6">
+      <div className="space-y-6">
           <SettingsSection icon={<Building />} title="Gym Information">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <InputField label="Gym Name" value={settings.gymName} onChange={(v) => setSettings({...settings, gymName: v})} />
@@ -80,7 +87,7 @@ export default function SettingsPage() {
           </SettingsSection>
 
           <SettingsSection icon={<Bell />} title="Notifications">
-            <div className="space-y-4">
+            <div className="space-y-4 relative">
               <SwitchField label="Email Notifications" checked={settings.emailNotifications} onChange={(v) => setSettings({...settings, emailNotifications: v})} />
               <SwitchField label="SMS Notifications" checked={settings.smsNotifications} onChange={(v) => setSettings({...settings, smsNotifications: v})} />
               <SwitchField label="Membership Reminders" checked={settings.membershipReminders} onChange={(v) => setSettings({...settings, membershipReminders: v})} />
@@ -89,34 +96,35 @@ export default function SettingsPage() {
           </SettingsSection>
 
           <SettingsSection icon={<Shield />} title="Security">
-            <div className="space-y-4">
-              <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            <div className="space-y-4 relative">
+              <button className="btn-glass-primary">
                 Change Password
               </button>
-              <button className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">
+              <button className="btn-glass-premium">
                 Two-Factor Authentication
               </button>
             </div>
           </SettingsSection>
 
           <div className="flex justify-end">
-            <button onClick={handleSave} className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700">
-              <Save size={20} />
+            <button onClick={handleSave} className="btn-glass-primary font-bold flex items-center">
+              <Save size={20} className="mr-2" />
               Save Settings
             </button>
           </div>
         </div>
-      </div>
     </div>
   )
 }
 
 function SettingsSection({ icon, title, children }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="text-blue-600">{icon}</div>
-        <h2 className="text-xl font-semibold">{title}</h2>
+    <div className="glass-card-premium p-8">
+      <div className="flex items-center gap-4 mb-6 pb-6 border-b-2 border-gray-200/50">
+        <div className="p-3 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] text-white shadow-lg">
+          {icon}
+        </div>
+        <h2 className="text-2xl font-black text-gray-900">{title}</h2>
       </div>
       {children}
     </div>
@@ -126,12 +134,12 @@ function SettingsSection({ icon, title, children }: any) {
 function InputField({ label, value, onChange }: any) {
   return (
     <div>
-      <label className="block text-sm font-medium mb-2">{label}</label>
+      <label className="block text-sm font-bold text-gray-900 mb-2">{label}</label>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
       />
     </div>
   )

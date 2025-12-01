@@ -13,7 +13,7 @@ import { Search, Filter, Plus, Trash2, Edit, Utensils, Clock, User, BarChart2, C
 type NutritionPlanStatus = 'active' | 'inactive' | 'draft'
 type MealType = 'breakfast' | 'morning_snack' | 'lunch' | 'afternoon_snack' | 'dinner' | 'pre_workout' | 'post_workout' | 'other'
 
-export const mealTypeOptions = [
+const mealTypeOptions = [
   { value: 'breakfast', label: 'Breakfast' },
   { value: 'morning_snack', label: 'Morning Snack' },
   { value: 'lunch', label: 'Lunch' },
@@ -274,7 +274,7 @@ export default function NutritionPlansPage() {
     setIsLoading(true)
     try {
       const response = await nutritionPlansApi.getAll()
-      const plansData = Array.isArray(response.data) ? response.data : response
+      const plansData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       setNutritionPlans(plansData.map((p: any) => ({
         id: p.id || p._id,
         title: p.title || p.name,
@@ -544,11 +544,12 @@ export default function NutritionPlansPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
         <div>
-          <h1 className="text-2xl font-bold">Nutrition Plans</h1>
-          <p className="text-gray-500">Create and manage nutrition plans for your members</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Plans</h1>
+          <p className="text-base text-gray-600 font-semibold">Create and manage nutrition plans for your members</p>
         </div>
         <div className="mt-4 md:mt-0">
           <button
@@ -557,17 +558,17 @@ export default function NutritionPlansPage() {
               setEditingPlan(null)
               setIsDialogOpen(true)
             }}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="btn-glass-primary font-bold inline-flex items-center"
           >
-            <Plus className="-ml-1 mr-2 h-5 w-5" />
+            <Plus className="mr-2 h-5 w-5" />
             New Nutrition Plan
           </button>
         </div>
       </div>
 
       {/* Search and filter */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-gray-400" />
@@ -575,19 +576,19 @@ export default function NutritionPlansPage() {
             <input
               type="text"
               placeholder="Search nutrition plans..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="glass-input block w-full pl-10 pr-3 py-2.5 rounded-xl leading-5 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           <div>
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Status
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="glass-input block w-full pl-3 pr-10 py-2.5 text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
               value={filters.status}
               onChange={(e) => setFilters({...filters, status: e.target.value})}
             >
@@ -599,12 +600,12 @@ export default function NutritionPlansPage() {
           </div>
           
           <div>
-            <label htmlFor="goal-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="goal-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Goal
             </label>
             <select
               id="goal-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="glass-input block w-full pl-3 pr-10 py-2.5 text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
               value={filters.goal}
               onChange={(e) => setFilters({...filters, goal: e.target.value})}
             >
@@ -619,19 +620,19 @@ export default function NutritionPlansPage() {
         </div>
         
         <div className="flex justify-between items-center">
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-gray-600 font-semibold">
             {filteredNutritionPlans.length} nutrition plans found
           </div>
           <div className="flex space-x-2">
             {isBulkAction ? (
               <div className="flex space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-[#87CEEB]/20 text-[#87CEEB] border-2 border-[#87CEEB]/30">
                   {selectedPlans.length} selected
                 </span>
                 <button
                   onClick={() => handleBulkStatusUpdate("active")}
                   disabled={isProcessing}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-green-700 bg-green-100 hover:bg-green-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                  className="btn-glass-premium text-green-700 font-bold text-xs disabled:opacity-50"
                 >
                   <Check className="h-3 w-3 mr-1" />
                   Set Active
@@ -639,7 +640,7 @@ export default function NutritionPlansPage() {
                 <button
                   onClick={() => handleBulkStatusUpdate("inactive")}
                   disabled={isProcessing}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-gray-700 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50"
+                  className="btn-glass-premium text-gray-700 font-bold text-xs disabled:opacity-50"
                 >
                   <X className="h-3 w-3 mr-1" />
                   Set Inactive
@@ -649,7 +650,7 @@ export default function NutritionPlansPage() {
                     setSelectedPlans([])
                     setIsBulkAction(false)
                   }}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   <X className="h-3 w-3 mr-1" />
                   Cancel
@@ -658,7 +659,7 @@ export default function NutritionPlansPage() {
             ) : (
               <button
                 onClick={() => setIsBulkAction(true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 Bulk Actions
               </button>
@@ -668,15 +669,15 @@ export default function NutritionPlansPage() {
       </div>
 
       {/* Nutrition plans list */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
           </div>
         ) : filteredNutritionPlans.length === 0 ? (
           <div className="text-center py-12">
             <Utensils className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No nutrition plans found</h3>
+            <h3 className="mt-2 text-sm font-medium text-white">No nutrition plans found</h3>
             <p className="mt-1 text-sm text-gray-500">
               {searchTerm || filters.status !== 'all' || filters.goal !== 'all'
                 ? 'Try adjusting your search or filter criteria.'
@@ -690,7 +691,7 @@ export default function NutritionPlansPage() {
                   setEditingPlan(null)
                   setIsDialogOpen(true)
                 }}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 <Plus className="-ml-1 mr-2 h-5 w-5" />
                 New Nutrition Plan
@@ -700,7 +701,7 @@ export default function NutritionPlansPage() {
         ) : (
           <ul className="divide-y divide-gray-200">
             {currentItems.map((plan) => (
-              <li key={plan.id} className={`${selectedPlans.includes(plan.id!) ? 'bg-blue-50' : 'bg-white'} hover:bg-gray-50`}>
+              <li key={plan.id} className={`${selectedPlans.includes(plan.id!) ? 'bg-brand-light-blue/20' : 'bg-white'} hover:bg-gray-50`}>
                 <div className="px-4 py-4 sm:px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
@@ -709,15 +710,15 @@ export default function NutritionPlansPage() {
                           type="checkbox"
                           checked={selectedPlans.includes(plan.id!)}
                           onChange={() => togglePlanSelection(plan.id!)}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mr-3"
+                          className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded mr-3"
                         />
                       )}
-                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-brand-light-blue/20 flex items-center justify-center text-brand-light-blue">
                         <Utensils className="h-5 w-5" />
                       </div>
                       <div className="ml-4">
                         <div className="flex items-center">
-                          <p className="text-sm font-medium text-blue-600 truncate">
+                          <p className="text-sm font-medium text-brand-light-blue truncate">
                             {plan.title}
                           </p>
                           <div className="ml-2 flex space-x-1">
@@ -760,13 +761,13 @@ export default function NutritionPlansPage() {
                   {/* Expanded view */}
                   {expandedPlan === plan.id && (
                     <div className="mt-4 pl-14">
-                      <h4 className="text-sm font-medium text-gray-900 mb-2">Meal Plan</h4>
-                      <div className="space-y-4">
+                      <h4 className="text-sm font-medium text-white mb-2">Meal Plan</h4>
+                      <div className="space-y-4 relative">
                         {plan.meals?.map((meal, mealIndex) => (
-                          <div key={meal.id || mealIndex} className="border-l-4 border-blue-200 pl-4 py-2">
+                          <div key={meal.id || mealIndex} className="border-l-4 border-brand-light-blue/30 pl-4 py-2">
                             <div className="flex justify-between items-start">
                               <div>
-                                <p className="text-sm font-medium text-gray-900">
+                                <p className="text-sm font-medium text-white">
                                   {meal.name}
                                   <span className="ml-2 text-xs text-gray-500">
                                     ({mealTypeOptions.find(m => m.value === meal.type)?.label || meal.type})
@@ -777,7 +778,7 @@ export default function NutritionPlansPage() {
                                 )}
                               </div>
                               <div className="text-right">
-                                <p className="text-sm font-medium text-gray-900">
+                                <p className="text-sm font-medium text-white">
                                   {meal.calories} cal • P: {meal.protein}g • C: {meal.carbs}g • F: {meal.fat}g
                                 </p>
                                 {(meal.prepTime || meal.cookTime) && (
@@ -833,7 +834,7 @@ export default function NutritionPlansPage() {
                         <button
                           type="button"
                           onClick={() => handleEdit(plan)}
-                          className="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                          className="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                         >
                           <Edit className="h-3 w-3 mr-1" />
                           Edit
@@ -901,7 +902,7 @@ export default function NutritionPlansPage() {
                       onClick={() => setCurrentPage(page)}
                       className={`relative inline-flex items-center px-4 py-2 border ${
                         currentPage === page
-                          ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                          ? 'z-10 bg-brand-light-blue/20 border-brand-light-blue text-brand-light-blue'
                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
                       } text-sm font-medium`}
                     >
@@ -927,10 +928,10 @@ export default function NutritionPlansPage() {
       {/* Add/Edit Nutrition Plan Dialog */}
       {isDialogOpen && (
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-gray-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-medium text-gray-900">
+                <h2 className="text-lg font-medium text-white">
                   {editingPlan ? 'Edit Nutrition Plan' : 'Create New Nutrition Plan'}
                 </h2>
                 <button
@@ -962,7 +963,7 @@ export default function NutritionPlansPage() {
                         {...register('title')}
                         className={`block w-full border ${
                           errors.title ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., High Protein Muscle Gain"
                       />
                     </div>
@@ -980,7 +981,7 @@ export default function NutritionPlansPage() {
                       {...register('goal')}
                       className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                         errors.goal ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                     >
                       <option value="weight_loss">Weight Loss</option>
                       <option value="muscle_gain">Muscle Gain</option>
@@ -1003,7 +1004,7 @@ export default function NutritionPlansPage() {
                       id="description"
                       rows={2}
                       {...register('description')}
-                      className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                      className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
                       placeholder="Provide a brief description of this nutrition plan..."
                     />
                   </div>
@@ -1023,7 +1024,7 @@ export default function NutritionPlansPage() {
                         {...register('dailyCalories', { valueAsNumber: true })}
                         className={`block w-full border ${
                           errors.dailyCalories ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., 2000"
                       />
                     </div>
@@ -1045,7 +1046,7 @@ export default function NutritionPlansPage() {
                         {...register('protein', { valueAsNumber: true })}
                         className={`block w-full border ${
                           errors.protein ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., 150"
                       />
                     </div>
@@ -1067,7 +1068,7 @@ export default function NutritionPlansPage() {
                         {...register('carbs', { valueAsNumber: true })}
                         className={`block w-full border ${
                           errors.carbs ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., 200"
                       />
                     </div>
@@ -1089,7 +1090,7 @@ export default function NutritionPlansPage() {
                         {...register('fat', { valueAsNumber: true })}
                         className={`block w-full border ${
                           errors.fat ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="e.g., 60"
                       />
                     </div>
@@ -1107,7 +1108,7 @@ export default function NutritionPlansPage() {
                     <button
                       type="button"
                       onClick={addMeal}
-                      className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                      className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                     >
                       <Plus className="h-3 w-3 mr-1" />
                       Add Meal
@@ -1118,7 +1119,7 @@ export default function NutritionPlansPage() {
                     {meals?.map((meal, mealIndex) => (
                       <div key={meal.id || mealIndex} className="border border-gray-200 rounded-md p-4">
                         <div className="flex justify-between items-start">
-                          <h4 className="text-sm font-medium text-gray-900">Meal {mealIndex + 1}</h4>
+                          <h4 className="text-sm font-medium text-white">Meal {mealIndex + 1}</h4>
                           <button
                             type="button"
                             onClick={() => removeMeal(mealIndex)}
@@ -1136,7 +1137,7 @@ export default function NutritionPlansPage() {
                               {...register(`meals.${mealIndex}.name` as const, { required: true })}
                               className={`mt-1 block w-full border ${
                                 errors.meals?.[mealIndex]?.name ? 'border-red-500' : 'border-gray-300'
-                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm`}
+                              } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm`}
                               placeholder="e.g., Protein Oatmeal"
                             />
                             {errors.meals?.[mealIndex]?.name && (
@@ -1148,7 +1149,7 @@ export default function NutritionPlansPage() {
                             <label className="block text-xs font-medium text-gray-700">Meal Type *</label>
                             <select
                               {...register(`meals.${mealIndex}.type` as const, { required: true })}
-                              className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                              className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
                             >
                               {mealTypeOptions.map(option => (
                                 <option key={option.value} value={option.value}>
@@ -1164,7 +1165,7 @@ export default function NutritionPlansPage() {
                           <input
                             type="text"
                             {...register(`meals.${mealIndex}.description` as const)}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                             placeholder="Brief description of this meal"
                           />
                         </div>
@@ -1177,7 +1178,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="1"
                               {...register(`meals.${mealIndex}.calories` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 350"
                             />
                           </div>
@@ -1189,7 +1190,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="0.1"
                               {...register(`meals.${mealIndex}.protein` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 25"
                             />
                           </div>
@@ -1201,7 +1202,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="0.1"
                               {...register(`meals.${mealIndex}.carbs` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 40"
                             />
                           </div>
@@ -1213,7 +1214,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="0.1"
                               {...register(`meals.${mealIndex}.fat` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 12"
                             />
                           </div>
@@ -1227,7 +1228,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="1"
                               {...register(`meals.${mealIndex}.prepTime` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 10"
                             />
                           </div>
@@ -1239,7 +1240,7 @@ export default function NutritionPlansPage() {
                               min="0"
                               step="1"
                               {...register(`meals.${mealIndex}.cookTime` as const, { valueAsNumber: true })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 20"
                             />
                           </div>
@@ -1251,7 +1252,7 @@ export default function NutritionPlansPage() {
                               min="1"
                               step="1"
                               {...register(`meals.${mealIndex}.servings` as const, { valueAsNumber: true, min: 1 })}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                               placeholder="e.g., 2"
                             />
                           </div>
@@ -1265,7 +1266,7 @@ export default function NutritionPlansPage() {
                             <button
                               type="button"
                               onClick={() => addIngredient(mealIndex)}
-                              className="text-xs text-blue-600 hover:text-blue-800"
+                              className="text-xs text-brand-light-blue hover:text-brand-light-blue"
                             >
                               + Add Ingredient
                             </button>
@@ -1278,7 +1279,7 @@ export default function NutritionPlansPage() {
                                   <input
                                     type="text"
                                     {...register(`meals.${mealIndex}.ingredients.${ingIndex}.name` as const, { required: true })}
-                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                                     placeholder="Ingredient name"
                                   />
                                 </div>
@@ -1286,7 +1287,7 @@ export default function NutritionPlansPage() {
                                   <input
                                     type="text"
                                     {...register(`meals.${mealIndex}.ingredients.${ingIndex}.amount` as const, { required: true })}
-                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                                     placeholder="Amount"
                                   />
                                 </div>
@@ -1294,7 +1295,7 @@ export default function NutritionPlansPage() {
                                   <input
                                     type="text"
                                     {...register(`meals.${mealIndex}.ingredients.${ingIndex}.unit` as const)}
-                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                    className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                                     placeholder="Unit (e.g., cup, g, oz)"
                                   />
                                 </div>
@@ -1317,7 +1318,7 @@ export default function NutritionPlansPage() {
                           <textarea
                             rows={3}
                             {...register(`meals.${mealIndex}.instructions` as const)}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                             placeholder="Step-by-step instructions for preparing this meal..."
                           />
                         </div>
@@ -1327,7 +1328,7 @@ export default function NutritionPlansPage() {
                           <input
                             type="text"
                             {...register(`meals.${mealIndex}.notes` as const)}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm"
+                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
                             placeholder="Any additional notes about this meal"
                           />
                         </div>
@@ -1349,7 +1350,7 @@ export default function NutritionPlansPage() {
                       id="notes"
                       rows={3}
                       {...register('notes')}
-                      className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                      className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
                       placeholder="Add any additional notes or instructions for this nutrition plan..."
                     />
                   </div>
@@ -1361,7 +1362,7 @@ export default function NutritionPlansPage() {
                     type="radio"
                     value="active"
                     {...register('status')}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                    className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300"
                   />
                   <label htmlFor="status-active" className="ml-2 block text-sm text-gray-700">
                     Active
@@ -1373,7 +1374,7 @@ export default function NutritionPlansPage() {
                       type="radio"
                       value="inactive"
                       {...register('status')}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                      className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300"
                     />
                     <label htmlFor="status-inactive" className="ml-2 block text-sm text-gray-700">
                       Inactive
@@ -1386,7 +1387,7 @@ export default function NutritionPlansPage() {
                       type="radio"
                       value="draft"
                       {...register('status')}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                      className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300"
                     />
                     <label htmlFor="status-draft" className="ml-2 block text-sm text-gray-700">
                       Draft
@@ -1403,14 +1404,14 @@ export default function NutritionPlansPage() {
                     setEditingPlan(null)
                     reset()
                   }}
-                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
                     <>
@@ -1431,3 +1432,4 @@ export default function NutritionPlansPage() {
     </div>
   )
 }
+

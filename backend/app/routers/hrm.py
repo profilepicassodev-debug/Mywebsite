@@ -1,13 +1,15 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends
 from app.services.firestore import create_doc, list_docs, update_doc
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/hrm", tags=["hrm"])
 
 @router.get("/offer_letters")
 async def get_offer_letters(user=Depends(get_current_user)):
-    return list_docs("offer_letters", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("offer_letters", limit=500, where=where)
 
 @router.post("/offer_letters")
 async def create_offer_letter(payload: dict, user=Depends(get_current_user)):
@@ -17,7 +19,9 @@ async def create_offer_letter(payload: dict, user=Depends(get_current_user)):
 
 @router.get("/appointment_letters")
 async def get_appointment_letters(user=Depends(get_current_user)):
-    return list_docs("appointment_letters", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("appointment_letters", limit=500, where=where)
 
 @router.post("/appointment_letters")
 async def create_appointment_letter(payload: dict, user=Depends(get_current_user)):
@@ -27,7 +31,9 @@ async def create_appointment_letter(payload: dict, user=Depends(get_current_user
 
 @router.get("/salary")
 async def get_salary_records(user=Depends(get_current_user)):
-    return list_docs("salary_records", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("salary_records", limit=500, where=where)
 
 @router.post("/salary")
 async def create_salary_record(payload: dict, user=Depends(get_current_user)):

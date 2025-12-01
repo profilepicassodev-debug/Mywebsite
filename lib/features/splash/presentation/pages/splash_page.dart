@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/widgets/app_logo_enhanced.dart';
 
 class SplashPage extends StatefulWidget {
@@ -73,7 +74,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,

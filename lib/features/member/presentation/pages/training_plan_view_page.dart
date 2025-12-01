@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/spivi_service.dart' as spivi;
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class TrainingPlanViewPage extends StatelessWidget {
   const TrainingPlanViewPage({super.key});
@@ -13,12 +14,19 @@ class TrainingPlanViewPage extends StatelessWidget {
       <String, String>{'name': 'Bench Press', 'reps': '5x5', 'day': 'Wed'},
       <String, String>{'name': 'Deadlift', 'reps': '1x5', 'day': 'Fri'},
     ];
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('My Training Plan'),
+        title: Text(
+          'My Training Plan',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
       ),
       body: Column(
         children: [

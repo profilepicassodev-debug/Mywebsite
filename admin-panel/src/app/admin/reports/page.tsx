@@ -10,6 +10,7 @@ import { BarChart3, TrendingUp, Users, DollarSign, Download } from "lucide-react
 export default function ReportsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const [loading, setLoading] = useState(true)
   const [reportData, setReportData] = useState({
     totalMembers: 0,
     activeMembers: 0,
@@ -30,13 +31,18 @@ export default function ReportsPage() {
 
   const fetchReports = async () => {
     try {
-      const [membersResponse, expensesResponse] = await Promise.all([
+      setLoading(true)
+      const [membersResponse, expensesResponse] = await Promise.allSettled([
         membersApi.getAll(),
         accountantApi.getReports({ type: 'expenses' })
       ])
       
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
-      const expensesData = Array.isArray(expensesResponse.data) ? expensesResponse.data : expensesResponse
+      const membersData = membersResponse.status === 'fulfilled'
+        ? (Array.isArray(membersResponse.value.data) ? membersResponse.value.data : (Array.isArray(membersResponse.value) ? membersResponse.value : []))
+        : []
+      const expensesData = expensesResponse.status === 'fulfilled'
+        ? (Array.isArray(expensesResponse.value.data) ? expensesResponse.value.data : (Array.isArray(expensesResponse.value) ? expensesResponse.value : []))
+        : []
       
       setReportData({
         totalMembers: membersData.length,
@@ -48,7 +54,12 @@ export default function ReportsPage() {
       })
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch report data")
+      // Only show error if it's a critical error, not on every navigation
+      if (error?.response?.status !== 401 && error?.response?.status !== 403) {
+        // Silently handle - don't show toast on every tab switch
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -56,23 +67,117 @@ export default function ReportsPage() {
     alert(`Generating ${type} report...`)
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Reports & Analytics</h1>
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      </div>
+    )
+  }
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          <StatCard title="Total Members" value={reportData.totalMembers} icon={<Users />} color="blue" />
-          <StatCard title="Active Members" value={reportData.activeMembers} icon={<TrendingUp />} color="green" />
-          <StatCard title="Monthly Revenue" value={`₹${reportData.revenue.toLocaleString()}`} icon={<DollarSign />} color="purple" />
-          <StatCard title="Monthly Expenses" value={`₹${reportData.expenses.toLocaleString()}`} icon={<BarChart3 />} color="red" />
-          <StatCard title="New This Month" value={reportData.newMembersThisMonth} icon={<Users />} color="orange" />
-          <StatCard title="Expiring Soon" value={reportData.expiringMemberships} icon={<TrendingUp />} color="yellow" />
+  return (
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Reports & Analytics
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Comprehensive insights into your gym operations
+          </p>
+        </div>
+        <button className="btn-glass-premium flex items-center">
+          <Download className="h-5 w-5 mr-2" />
+          Export All
+        </button>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Members</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Users className="h-6 w-6 text-[#3B82F6]" />
+              </div>
+            </div>
+            <div className="stat-number">{reportData.totalMembers}</div>
+          </div>
         </div>
 
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Active Members</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <TrendingUp className="h-6 w-6 text-[#10B981]" />
+              </div>
+            </div>
+            <div className="stat-number">{reportData.activeMembers}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Monthly Revenue</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <DollarSign className="h-6 w-6 text-[#8B5CF6]" />
+              </div>
+            </div>
+            <div className="stat-number">₹{reportData.revenue.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Monthly Expenses</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+                <BarChart3 className="h-6 w-6 text-[#EF4444]" />
+              </div>
+            </div>
+            <div className="stat-number">₹{reportData.expenses.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New This Month</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <Users className="h-6 w-6 text-[#F59E0B]" />
+              </div>
+            </div>
+            <div className="stat-number">{reportData.newMembersThisMonth}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Expiring Soon</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <TrendingUp className="h-6 w-6 text-[#F59E0B]" />
+              </div>
+            </div>
+            <div className="stat-number">{reportData.expiringMemberships}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Reports and Insights */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Generate Reports</h2>
+        <div className="glass-card-premium p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Generate Reports</h2>
             <div className="space-y-3">
               <ReportButton title="Member Report" onClick={() => generateReport("Member")} />
               <ReportButton title="Revenue Report" onClick={() => generateReport("Revenue")} />
@@ -83,14 +188,13 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Quick Insights</h2>
-            <div className="space-y-4">
+        <div className="glass-card-premium p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Quick Insights</h2>
+          <div className="space-y-4">
               <InsightItem label="Net Profit" value={`₹${(reportData.revenue - reportData.expenses).toLocaleString()}`} positive />
               <InsightItem label="Member Growth" value="+12%" positive />
               <InsightItem label="Retention Rate" value="87%" positive />
               <InsightItem label="Avg. Membership Value" value="₹15,000" />
-            </div>
           </div>
         </div>
       </div>
@@ -100,7 +204,7 @@ export default function ReportsPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   const colors = {
-    blue: "bg-blue-500",
+    blue: "bg-brand-light-blue",
     green: "bg-green-500",
     purple: "bg-purple-500",
     red: "bg-red-500",
@@ -109,11 +213,11 @@ function StatCard({ title, value, icon, color }: any) {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+    <div className="glass-card-modern rounded-2xl p-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+          <p className="text-sm text-white/70">{title}</p>
+          <p className="text-2xl font-bold text-white mt-2">{value}</p>
         </div>
         <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
           {icon}
@@ -139,7 +243,7 @@ function InsightItem({ label, value, positive }: any) {
   return (
     <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
       <span className="text-sm font-medium">{label}</span>
-      <span className={`font-bold ${positive ? "text-green-600" : "text-gray-900 dark:text-white"}`}>
+      <span className={`font-bold ${positive ? "text-green-600" : "text-white"}`}>
         {value}
       </span>
     </div>

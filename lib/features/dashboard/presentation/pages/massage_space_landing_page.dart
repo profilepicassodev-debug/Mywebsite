@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class MassageSpaceLandingPage extends StatefulWidget {
   const MassageSpaceLandingPage({super.key});
@@ -29,8 +30,7 @@ class _MassageSpaceLandingPageState extends State<MassageSpaceLandingPage> with 
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

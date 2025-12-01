@@ -5,6 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:thexl_gym/core/theme/app_theme.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/schedule/presentation/providers/schedule_provider.dart';
 import 'package:thexl_gym/features/auth/presentation/providers/auth_provider.dart';
 
@@ -81,12 +82,21 @@ class _SchedulePageState extends State<SchedulePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Class Schedule'),
+        title: Text(
+          'Class Schedule',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
-            icon: const Icon(Icons.filter_list_rounded),
+            icon: Icon(Icons.filter_list_rounded, color: AppTheme.pureBlack),
             onPressed: _showFilterDialog,
           ),
         ],
@@ -96,19 +106,8 @@ class _SchedulePageState extends State<SchedulePage> {
         child: Column(
           children: [
             // Calendar View
-            Container(
+            GlassCard.strong(
               margin: EdgeInsets.all(12.r),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(12.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
               child: TableCalendar(
                 firstDay: DateTime.now().subtract(const Duration(days: 365)),
                 lastDay: DateTime.now().add(const Duration(days: 365)),
@@ -263,24 +262,12 @@ class _SchedulePageState extends State<SchedulePage> {
     final isFull = schedule.currentBookings >= schedule.maxCapacity;
     final isPast = schedule.startTime.isBefore(DateTime.now());
 
-    return Card(
+    return GlassCard.strong(
       margin: EdgeInsets.only(bottom: 12.h),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        side: BorderSide(
-          color: isBooked 
-              ? AppTheme.primaryColor.withOpacity(0.3) 
-              : theme.dividerColor.withOpacity(0.5),
-        ),
-      ),
-      elevation: 0,
-      child: InkWell(
-        onTap: () {
-          // TODO: Navigate to class details
-        },
-        borderRadius: BorderRadius.circular(12.r),
-        child: Padding(
-          padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(16.r),
+      onTap: () {
+        // TODO: Navigate to class details
+      },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -456,8 +443,6 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 

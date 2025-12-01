@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:thexl_gym/core/theme/app_theme.dart';
-import 'package:thexl_gym/core/widgets/custom_button.dart';
-import 'package:thexl_gym/core/widgets/custom_text_field.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
-  const ForgotPasswordPage({Key? key}) : super(key: key);
+  const ForgotPasswordPage({super.key});
 
   @override
-  _ForgotPasswordPageState createState() => _ForgotPasswordPageState();
+  State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
@@ -27,14 +26,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password reset link sent to your email')),
+          SnackBar(
+            content: const Text('Password reset link sent to your email'),
+            backgroundColor: AppTheme.success,
+          ),
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppTheme.error,
+          ),
         );
       }
     } finally {
@@ -46,10 +51,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Forgot Password'),
+        title: Text(
+          'Forgot Password',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -60,21 +76,41 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(height: 40.h),
-                Text(
-                  'Reset Password',
-                  style: Theme.of(context).textTheme.headline4,
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  'Enter your email address and we\'ll send you a link to reset your password',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
+                GlassCard.strong(
+                  padding: EdgeInsets.all(40.w),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.lock_reset,
+                        size: 80.sp,
+                        color: AppTheme.primaryBlue,
+                      ),
+                      SizedBox(height: 24.h),
+                      Text(
+                        'Reset Password',
+                        style: AppTheme.headlineSmall.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 24.sp,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: 16.h),
+                      Text(
+                        'Enter your email address and we\'ll send you a link to reset your password',
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: AppTheme.darkGray,
+                          fontSize: 14.sp,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(height: 40.h),
-                CustomTextField(
+                GlassTextField(
                   controller: _emailController,
-                  label: 'Email Address',
+                  hintText: 'Email Address',
+                  prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -87,16 +123,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   },
                 ),
                 SizedBox(height: 24.h),
-                CustomButton(
+                GlassButton.primary(
+                  label: _isLoading ? 'Sending...' : 'Send Reset Link',
                   onPressed: _isLoading ? null : _submit,
-                  child: _isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('Send Reset Link'),
+                  isLoading: _isLoading,
                 ),
                 SizedBox(height: 16.h),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Back to Login'),
+                  child: Text(
+                    'Back to Login',
+                    style: AppTheme.bodyMedium.copyWith(
+                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),

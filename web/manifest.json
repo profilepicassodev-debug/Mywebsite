@@ -1,13 +1,15 @@
 {
-    "name": "thexl_gym",
-    "short_name": "thexl_gym",
-    "start_url": ".",
+    "name": "TheXL Gym Management",
+    "short_name": "TheXL Gym",
+    "start_url": "/",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "description": "Fitness Club Management Software - Complete gym management solution for members, trainers, nutritionists, and staff.",
+    "orientation": "any",
+    "scope": "/",
     "prefer_related_applications": false,
+    "categories": ["health", "fitness", "business"],
     "icons": [
         {
             "src": "icons/Icon-192.png",

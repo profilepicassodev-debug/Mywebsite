@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class DailyFollowUp {
   final String id;
@@ -94,9 +96,18 @@ class _DailyFollowUpsPageState extends State<DailyFollowUpsPage> {
       return matchesSearch && matchesStatus && matchesDate;
     }).toList();
 
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Daily Follow-ups'),
+        title: Text(
+          'Daily Follow-ups',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

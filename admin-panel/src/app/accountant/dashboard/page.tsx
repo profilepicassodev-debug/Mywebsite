@@ -48,44 +48,50 @@ export default function AccountantDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Accountant Dashboard</h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Monthly Revenue" value={`₹${stats.monthlyRevenue.toLocaleString()}`} icon={<DollarSign />} color="green" />
-          <StatCard title="Monthly Expenses" value={`₹${stats.monthlyExpenses.toLocaleString()}`} icon={<TrendingUp />} color="red" />
-          <StatCard title="Pending Payments" value={stats.pendingPayments} icon={<FileText />} color="orange" />
-          <StatCard title="Cash Balance" value={`₹${stats.cashBalance.toLocaleString()}`} icon={<Package />} color="blue" />
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Accountant Dashboard</h1>
+        <p className="text-base text-gray-600 font-semibold">Financial overview and quick actions</p>
+      </div>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard title="Monthly Revenue" value={`₹${stats.monthlyRevenue.toLocaleString()}`} icon={DollarSign} color="green" />
+        <StatCard title="Monthly Expenses" value={`₹${stats.monthlyExpenses.toLocaleString()}`} icon={TrendingUp} color="red" />
+        <StatCard title="Pending Payments" value={stats.pendingPayments} icon={FileText} color="orange" />
+        <StatCard title="Cash Balance" value={`₹${stats.cashBalance.toLocaleString()}`} icon={Package} color="blue" />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <QuickActions router={router} />
-          <RecentTransactions />
-        </div>
+      {/* Quick Actions & Recent Transactions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <QuickActions router={router} />
+        <RecentTransactions />
       </div>
     </div>
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    green: "bg-green-500",
-    red: "bg-red-500",
-    orange: "bg-orange-500",
-    blue: "bg-blue-500"
+function StatCard({ title, value, icon: Icon, color }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    red: { iconColor: '#EF4444', orb: 'gradient-orb-red' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' }
   }
+  const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
         </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )
@@ -93,20 +99,20 @@ function StatCard({ title, value, icon, color }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
-        <button onClick={() => router.push("/accountant/expenses")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Record Expense
+        <button onClick={() => router.push("/accountant/expenses")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Record Expense</span>
         </button>
-        <button onClick={() => router.push("/accountant/cash-book")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Monthly Cash Book
+        <button onClick={() => router.push("/accountant/cash-handover")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Monthly Cash Book</span>
         </button>
-        <button onClick={() => router.push("/accountant/pt-sessions")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          PT Sessions
+        <button onClick={() => router.push("/accountant/pt-sessions")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">PT Sessions</span>
         </button>
-        <button onClick={() => router.push("/accountant/gym-stock")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Gym Stock
+        <button onClick={() => router.push("/accountant/gym-stock")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Gym Stock</span>
         </button>
       </div>
     </div>
@@ -115,13 +121,12 @@ function QuickActions({ router }: any) {
 
 function RecentTransactions() {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Recent Transactions</h2>
-      <div className="space-y-3">
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Recent Transactions</h2>
+      <div className="space-y-4">
         <TransactionItem desc="Membership Payment - John Doe" amount="₹5000" type="income" />
         <TransactionItem desc="Equipment Purchase" amount="₹15000" type="expense" />
-        <TransactionItem desc="PT Session Payment" amount="₹2000" type="income" />
-        <TransactionItem desc="Electricity Bill" amount="₹8000" type="expense" />
+        <TransactionItem desc="Monthly Subscription" amount="₹8000" type="income" />
       </div>
     </div>
   )
@@ -129,12 +134,12 @@ function RecentTransactions() {
 
 function TransactionItem({ desc, amount, type }: any) {
   return (
-    <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+    <div className="glass-card-premium p-4 flex items-center justify-between">
       <div>
-        <p className="text-sm font-medium">{desc}</p>
-        <p className="text-xs text-gray-500">{type === "income" ? "Income" : "Expense"}</p>
+        <p className="text-sm font-black text-gray-900">{desc}</p>
+        <p className="text-xs text-gray-600 font-semibold mt-1">{type === "income" ? "Income" : "Expense"}</p>
       </div>
-      <span className={`font-semibold ${type === "income" ? "text-green-600" : "text-red-600"}`}>
+      <span className={`font-black text-lg ${type === "income" ? "text-green-600" : "text-red-600"}`}>
         {type === "income" ? "+" : "-"}{amount}
       </span>
     </div>

@@ -12,7 +12,8 @@ export type UserRole =
   | 'cafe'           // Cafe Staff
   | 'maintenance'    // Maintenance
   | 'housekeeping'   // Housekeeping Supervisor
-  | 'assistant_manager'; // Assistant Manager
+  | 'assistant_manager' // Assistant Manager
+  | 'hrm';           // Human Resource Management
 
 export interface User {
   id: string;
@@ -108,6 +109,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'staff:read',
     'payment:read',
     'report:view'
+  ],
+  hrm: [
+    'staff:create', 'staff:read', 'staff:update', 'staff:delete',
+    'report:view'
   ]
 };
 
@@ -119,7 +124,8 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   permissions: Permission[];
 }>> = {
   super_admin: [
-    { title: 'Dashboard', href: '/admin/dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    { title: 'Super Admin Dashboard', href: '/admin/superadmin-dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    { title: 'Locations', href: '/admin/locations', icon: 'MapPin', permissions: ['settings:manage'] },
     { title: 'Users', href: '/admin/users', icon: 'Users', permissions: ['user:read'] },
     { title: 'Members', href: '/admin/members', icon: 'User', permissions: ['member:read'] },
     { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
@@ -152,9 +158,14 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['payment:read'] },
     { title: 'Gym Checklist', href: '/accountant/gym-checklist', icon: 'ClipboardCheck', permissions: ['payment:read'] },
     { title: 'Gym Stock', href: '/accountant/gym-stock', icon: 'Package', permissions: ['payment:read'] },
+    { title: 'Gym Expenses', href: '/accountant/gym-expenses', icon: 'DollarSign', permissions: ['payment:read'] },
+    { title: 'PT Slot Sheet', href: '/accountant/pt-slot-sheet', icon: 'Calendar', permissions: ['payment:read'] },
     { title: 'Cash Handover', href: '/accountant/cash-handover', icon: 'DollarSign', permissions: ['payment:read'] },
     { title: 'Monthly Sales', href: '/accountant/monthly-sales', icon: 'TrendingUp', permissions: ['payment:read'] },
     { title: 'Reports', href: '/accountant/reports', icon: 'FileText', permissions: ['report:view'] },
+    { title: 'Merchandising', href: '/accountant/merchandising', icon: 'ShoppingBag', permissions: ['sale:manage'] },
+    { title: 'Sales Tracking', href: '/accountant/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Department Sales Report', href: '/accountant/department-sales-report', icon: 'BarChart3', permissions: ['report:view'] },
   ],
   front_desk: [
     { title: 'Dashboard', href: '/front-desk/dashboard', icon: 'LayoutDashboard', permissions: [] },
@@ -163,11 +174,23 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Monthly Service Call', href: '/front-desk/monthly-service-call', icon: 'Phone', permissions: ['member:read'] },
     { title: 'Follow-up', href: '/front-desk/follow-up', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Registrations', href: '/front-desk/registrations', icon: 'UserPlus', permissions: ['member:create'] },
+    { title: 'Membership Expiry', href: '/front-desk/membership-expiry', icon: 'AlertTriangle', permissions: ['member:read'] },
+    { title: 'Service Calls', href: '/front-desk/service-calls', icon: 'Phone', permissions: ['member:read'] },
+    { title: 'Buddy Referrals', href: '/front-desk/buddy-referrals', icon: 'UserPlus', permissions: ['member:read'] },
+    { title: 'New Member Checklist', href: '/front-desk/new-member-checklist', icon: 'ClipboardCheck', permissions: ['member:read'] },
+    { title: 'Birthday Wishes', href: '/front-desk/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
+    { title: 'Thank You Messages', href: '/front-desk/thank-you-message', icon: 'MessageSquare', permissions: ['member:read'] },
+    { title: 'Membership Accessories', href: '/front-desk/membership-accessories', icon: 'Gift', permissions: ['member:read'] },
+    { title: 'BC & Nutrition Appointment', href: '/front-desk/bc-nutrition-appointment', icon: 'Calendar', permissions: ['member:read'] },
+    { title: 'Referral Extension', href: '/front-desk/buddy-referral-extension', icon: 'Gift', permissions: ['member:read'] },
+    { title: 'Google Form Integration', href: '/front-desk/google-form-integration', icon: 'FileText', permissions: ['member:read'] },
   ],
   back_office: [
     { title: 'Dashboard', href: '/back-office', icon: 'LayoutDashboard', permissions: [] },
     { title: 'Thumb Attendance', href: '/back-office/thumb-attendance', icon: 'Fingerprint', permissions: ['member:read'] },
+    { title: 'Absent Follow-up', href: '/back-office/absent-followup', icon: 'Phone', permissions: ['member:read'] },
     { title: 'Daily Follow-up Report', href: '/back-office/daily-followup-report', icon: 'FileText', permissions: ['report:view'] },
+    { title: 'Birthday Wishes', href: '/back-office/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
     { title: 'Swimming Tasks', href: '/back-office/swimming-tasks', icon: 'Waves', permissions: ['member:read'] },
     { title: 'Reports', href: '/back-office/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
@@ -175,7 +198,10 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Dashboard', href: '/floor-supervisor/dashboard', icon: 'LayoutDashboard', permissions: [] },
     { title: 'Leave Approvals', href: '/floor-supervisor/leave-approvals', icon: 'CheckCircle', permissions: ['staff:read'] },
     { title: 'Trainers', href: '/floor-supervisor/trainers', icon: 'Users', permissions: ['staff:read'] },
+    { title: 'Trainer Profiles', href: '/trainer/public-profile', icon: 'User', permissions: ['staff:read'] },
+    { title: 'Rules & Regulations', href: '/floor-supervisor/rules-regulations', icon: 'FileText', permissions: ['staff:read'] },
     { title: 'Reports', href: '/floor-supervisor/reports', icon: 'FileText', permissions: ['report:view'] },
+    { title: 'PT Targets', href: '/floor-supervisor/pt-targets', icon: 'Target', permissions: ['target:manage'] },
   ],
   pt_manager: [
     { title: 'Dashboard', href: '/pt-manager/dashboard', icon: 'LayoutDashboard', permissions: [] },
@@ -183,6 +209,10 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['report:view'] },
     { title: 'PT Trial', href: '/pt-manager/pt-trial', icon: 'PlayCircle', permissions: ['member:read'] },
     { title: 'Massage', href: '/pt-manager/massage', icon: 'Spa', permissions: ['member:read'] },
+    { title: 'Therapist Profiles', href: '/pt-manager/massage/therapist-profiles', icon: 'User', permissions: ['member:read'] },
+    { title: 'Appointment Sheet', href: '/pt-manager/massage/appointment-sheet', icon: 'Calendar', permissions: ['member:read'] },
+    { title: 'Massage Checklist', href: '/pt-manager/massage/checklist', icon: 'ClipboardCheck', permissions: ['member:read'] },
+    { title: 'Massage Stock', href: '/pt-manager/massage/stock', icon: 'Package', permissions: ['member:read'] },
     { title: 'Reports', href: '/pt-manager/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
   trainer: [
@@ -199,7 +229,14 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Shift Timings', href: '/nutritionist/shift-timings', icon: 'Clock', permissions: [] },
     { title: 'Member Assignment', href: '/nutritionist/member-assignment', icon: 'UserPlus', permissions: ['member:read'] },
     { title: 'Follow-up Tracking', href: '/nutritionist/follow-up-tracking', icon: 'Calendar', permissions: ['member:read'] },
+    { title: 'Follow-up Calls', href: '/nutritionist/follow-up-calls', icon: 'Phone', permissions: ['member:read'] },
+    { title: 'Birthday Wishes', href: '/nutritionist/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
+    { title: 'Plan Notifications', href: '/nutritionist/plan-notifications', icon: 'Bell', permissions: ['member:read'] },
+    { title: 'Paid Nutrition Plans', href: '/nutritionist/paid-nutrition-plan', icon: 'DollarSign', permissions: ['member:read'] },
+    { title: 'Result Sheet Upload', href: '/nutritionist/result-sheet', icon: 'Upload', permissions: ['member:read'] },
+    { title: 'Non-member Paid BC', href: '/nutritionist/non-member-bc', icon: 'User', permissions: ['member:read'] },
     { title: 'Reports', href: '/nutritionist/reports', icon: 'FileText', permissions: ['report:view'] },
+    { title: 'Manager Approval', href: '/nutritionist/manager-approval', icon: 'CheckCircle', permissions: ['plan:approve'] },
   ],
   cafe: [
     { title: 'Dashboard', href: '/cafe/dashboard', icon: 'LayoutDashboard', permissions: [] },
@@ -226,5 +263,16 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Members', href: '/assistant-manager/members', icon: 'User', permissions: ['member:read'] },
     { title: 'Staff', href: '/assistant-manager/staff', icon: 'Briefcase', permissions: ['staff:read'] },
     { title: 'Reports', href: '/assistant-manager/reports', icon: 'FileText', permissions: ['report:view'] },
+  ],
+  hrm: [
+    { title: 'Dashboard', href: '/hrm/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Staff Onboarding', href: '/hrm/staff-onboarding', icon: 'UserPlus', permissions: ['staff:read'] },
+    { title: 'Appointment Letters', href: '/hrm/appointment-letters', icon: 'FileText', permissions: ['staff:read'] },
+    { title: 'Offer Letters', href: '/hrm/offer-letters', icon: 'FileText', permissions: ['staff:read'] },
+    { title: 'Promotions', href: '/hrm/promotions', icon: 'TrendingUp', permissions: ['staff:read'] },
+    { title: 'Warning Letters', href: '/hrm/warning-letters', icon: 'AlertTriangle', permissions: ['staff:read'] },
+    { title: 'Termination Letters', href: '/hrm/termination-letters', icon: 'XCircle', permissions: ['staff:read'] },
+    { title: 'Notice to Staff', href: '/hrm/notice-to-staff', icon: 'Bell', permissions: ['staff:read'] },
+    { title: 'Salary', href: '/hrm/salary', icon: 'DollarSign', permissions: ['staff:read'] },
   ],
 };

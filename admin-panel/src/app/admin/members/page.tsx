@@ -6,9 +6,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { membersApi } from '@/lib/services/api.service';
-import { PageHeader } from '@/components/admin/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -60,7 +58,7 @@ export default function MembersPage() {
       });
       
       // Transform API response to match Member interface
-      const membersData = Array.isArray(response.data) ? response.data : response;
+      const membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
       setMembers(membersData.map((member: any) => ({
         id: member.id || member._id,
         firstName: member.first_name || member.firstName,
@@ -98,55 +96,65 @@ export default function MembersPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">Active</Badge>;
+        return <Badge className="bg-green-100 text-green-800 border-green-200 font-bold">Active</Badge>;
       case 'inactive':
-        return <Badge variant="outline">Inactive</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800 border-gray-200 font-bold">Inactive</Badge>;
       case 'frozen':
-        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">Frozen</Badge>;
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-200 font-bold">Frozen</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800 border-gray-200 font-bold">{status}</Badge>;
     }
   };
 
   const getMembershipBadge = (type: string) => {
     switch (type.toLowerCase()) {
       case 'premium':
-        return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-100">Premium</Badge>;
+        return <Badge className="bg-purple-100 text-purple-800 border-purple-200 font-bold">Premium</Badge>;
       case 'vip':
-        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100">VIP</Badge>;
+        return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200 font-bold">VIP</Badge>;
       default:
-        return <Badge variant="outline">{type}</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800 border-gray-200 font-bold">{type}</Badge>;
     }
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Members"
-        description="Manage your gym members and their memberships"
-        action={{
-          label: 'Add Member',
-          onClick: () => router.push('/admin/members/new'),
-          icon: <UserPlus className="h-4 w-4 mr-2" />,
-        }}
-      />
+    <div className="space-y-6 animate-fade-in-up">
+        {/* Header */}
+      <div className="flex items-center justify-between">
+            <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+                Members
+              </h1>
+          <p className="text-base text-gray-600 font-medium">
+                Manage your gym members and their memberships
+              </p>
+            </div>
+        <button 
+              onClick={() => router.push('/admin/members/new')}
+          className="btn-glass-primary flex items-center"
+            >
+          <UserPlus className="h-5 w-5 mr-2" />
+              Add Member
+        </button>
+        </div>
 
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        {/* Main Content Card */}
+      <div className="glass-card-premium p-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <Input
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 z-10" />
+            <input
               type="search"
               placeholder="Search members..."
-              className="pl-10 w-full"
+              className="w-full pl-12 pr-4 h-12 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
-          <div className="flex items-center space-x-2 w-full sm:w-auto">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
             <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-w-xs"
+              className="h-12 px-4 rounded-xl border-2 border-gray-200 bg-white/50 backdrop-blur-sm font-semibold text-gray-900 focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] transition-all"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
             >
@@ -155,89 +163,92 @@ export default function MembersPage() {
               <option value="inactive">Inactive</option>
               <option value="frozen">Frozen</option>
             </select>
-            <Button variant="outline" className="w-full sm:w-auto">
-              <Filter className="h-4 w-4 mr-2" />
+            <button className="btn-glass-premium flex items-center px-4 py-3">
+              <Filter className="h-5 w-5 mr-2" />
               More Filters
-            </Button>
-            <Button variant="outline" className="w-full sm:w-auto">
+            </button>
+            <button className="btn-glass-premium flex items-center px-4 py-3">
               Export
-            </Button>
+            </button>
           </div>
         </div>
 
-        <div className="rounded-md border">
+        <div className="rounded-2xl border-2 border-gray-200/50 overflow-hidden bg-white/30 backdrop-blur-sm">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Membership</TableHead>
-                <TableHead>Last Visit</TableHead>
-                <TableHead>Status</TableHead>
+                  <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
+                    <TableHead className="font-black text-gray-900">Member</TableHead>
+                    <TableHead className="font-black text-gray-900">Contact</TableHead>
+                    <TableHead className="font-black text-gray-900">Membership</TableHead>
+                    <TableHead className="font-black text-gray-900">Last Visit</TableHead>
+                    <TableHead className="font-black text-gray-900">Status</TableHead>
                 <TableHead className="w-[50px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                      <TableCell colSpan={6} className="h-32 text-center">
                     <div className="flex items-center justify-center space-x-2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-                      <span>Loading members...</span>
+                          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#87CEEB] border-t-transparent"></div>
+                          <span className="text-gray-600 font-semibold">Loading members...</span>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : filteredMembers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
-                    No members found. Try adjusting your search or filters.
+                      <TableCell colSpan={6} className="h-32 text-center">
+                        <div className="flex flex-col items-center justify-center space-y-3">
+                          <User className="h-12 w-12 text-gray-400" />
+                          <p className="text-gray-900 font-black text-lg">No members found</p>
+                          <p className="text-sm text-gray-500 font-medium">Try adjusting your search or filters</p>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredMembers.map((member) => (
-                  <TableRow key={member.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <TableRow key={member.id} className="hover:bg-blue-50/50 transition-all border-b border-gray-100">
                     <TableCell className="font-medium">
                       <div className="flex items-center">
-                        <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-gray-600 flex items-center justify-center mr-3">
-                          <User className="h-5 w-5 text-gray-500 dark:text-gray-300" />
+                            <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center mr-3 shadow-lg">
+                              <User className="h-5 w-5 text-white" />
                         </div>
                         <div>
-                          <div className="font-medium">{member.firstName} {member.lastName}</div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                              <div className="font-black text-gray-900">{member.firstName} {member.lastName}</div>
+                              <div className="text-xs text-gray-500 mt-0.5 font-semibold">
                             Joined {format(new Date(member.joinDate), 'MMM d, yyyy')}
                           </div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <div className="flex items-center">
                           <Mail className="h-4 w-4 mr-2 text-gray-400" />
-                          <span className="text-sm">{member.email}</span>
+                              <span className="text-sm text-gray-700 font-semibold">{member.email}</span>
                         </div>
                         <div className="flex items-center">
                           <Phone className="h-4 w-4 mr-2 text-gray-400" />
-                          <span className="text-sm">{member.phone}</span>
+                              <span className="text-sm text-gray-700 font-semibold">{member.phone}</span>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col">
+                          <div className="flex flex-col gap-2">
                         {getMembershipBadge(member.membershipType)}
-                        <span className="text-xs text-gray-500 mt-1">
+                            <span className="text-xs text-gray-500 font-bold">
                           {member.totalVisits} visits
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-gray-500 dark:text-gray-400">
-                      {member.lastVisit ? format(new Date(member.lastVisit), 'MMM d, yyyy') : 'Never'}
+                        <TableCell className="text-sm text-gray-700 font-semibold">
+                      {member.lastVisit ? format(new Date(member.lastVisit), 'MMM d, yyyy') : <span className="text-gray-400">Never</span>}
                     </TableCell>
                     <TableCell>{getStatusBadge(member.status)}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" asChild>
+                          <Button variant="ghost" size="icon" asChild className="hover:bg-blue-50">
                         <Link href={`/admin/members/${member.id}`}>
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">More options</span>
                         </Link>
                       </Button>
                     </TableCell>
@@ -248,18 +259,18 @@ export default function MembersPage() {
           </Table>
         </div>
         
-        <div className="flex items-center justify-between px-2 py-4">
-          <div className="text-sm text-gray-500 dark:text-gray-400">
-            Showing <span className="font-medium">1</span> to <span className="font-medium">{filteredMembers.length}</span> of{' '}
-            <span className="font-medium">{filteredMembers.length}</span> members
+            <div className="flex items-center justify-between px-2 py-4 mt-4">
+              <div className="text-sm text-gray-600 font-semibold">
+                Showing <span className="font-black text-gray-900">1</span> to <span className="font-black text-gray-900">{filteredMembers.length}</span> of{' '}
+                <span className="font-black text-gray-900">{filteredMembers.length}</span> members
           </div>
           <div className="flex space-x-2">
-            <Button variant="outline" size="sm" disabled>
+                <button className="btn-glass-premium px-4 py-2 text-sm" disabled>
               Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled>
+                </button>
+                <button className="btn-glass-premium px-4 py-2 text-sm" disabled>
               Next
-            </Button>
+                </button>
           </div>
         </div>
       </div>

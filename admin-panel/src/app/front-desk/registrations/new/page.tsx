@@ -9,15 +9,7 @@ import {
   User, Phone, Mail, Calendar, CreditCard, FileText, 
   ArrowLeft, ArrowRight, Check, Loader2 
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { useToast } from '@/components/ui/use-toast';
-import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 // Form schemas
 const personalInfoSchema = z.object({
@@ -63,11 +55,12 @@ type FormData = z.infer<typeof formSchema>;
 
 export default function NewRegistrationPage() {
   const router = useRouter();
-  const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [aadharFile, setAadharFile] = useState<File | null>(null);
+  const [aadharPreviewUrl, setAadharPreviewUrl] = useState<string | null>(null);
 
   const {
     register,
@@ -104,20 +97,25 @@ export default function NewRegistrationPage() {
     }
   };
 
+  const handleAadharChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAadharFile(file);
+      setAadharPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
   const nextStep = async () => {
     let isValid = false;
     
     if (step === 1) {
       isValid = await trigger([
         'firstName', 'lastName', 'email', 'phone', 'dateOfBirth', 'gender',
-        'address', 'city', 'state', 'zipCode', 'emergencyContactName',
-        'emergencyContactPhone', 'emergencyContactRelation'
+        'address', 'city', 'state', 'zipCode',
+        'emergencyContactName', 'emergencyContactPhone', 'emergencyContactRelation'
       ]);
     } else if (step === 2) {
-      isValid = await trigger([
-        'membershipType', 'startDate', 'paymentPlan', 'amount',
-        'paymentMethod', 'termsAccepted'
-      ]);
+      isValid = await trigger(['membershipType', 'startDate', 'paymentPlan', 'amount', 'paymentMethod', 'termsAccepted']);
     } else if (step === 3) {
       isValid = await trigger([
         'fitnessGoals', 'workoutFrequency', 'workoutExperience'
@@ -141,659 +139,603 @@ export default function NewRegistrationPage() {
       // In a real app, you would submit the form data to your API
       console.log('Form data:', data);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      toast.success('Member has been registered successfully.');
       
-      toast({
-        title: 'Success!',
-        description: 'Member registered successfully!',
-      });
-      
+      // Redirect to members list or dashboard
       router.push('/front-desk/registrations');
     } catch (error) {
-      console.error('Error submitting form:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to register member. Please try again.',
-        variant: 'destructive',
-      });
+      console.error('Registration error:', error);
+      toast.error('There was an error registering the member. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const renderStep = (): JSX.Element | null => {
+  const renderStep = () => {
     if (step === 1) {
       return (
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold">Personal Information</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <Label htmlFor="firstName">First Name *</Label>
-                <Input
-                  id="firstName"
-                  {...register('firstName')}
-                  placeholder="John"
-                />
-                {errors.firstName && (
-                  <p className="text-sm text-red-500 mt-1">{errors.firstName.message}</p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="lastName">Last Name *</Label>
-                <Input
-                  id="lastName"
-                  {...register('lastName')}
-                  placeholder="Doe"
-                />
-                {errors.lastName && (
-                  <p className="text-sm text-red-500 mt-1">{errors.lastName.message}</p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="email">Email *</Label>
-                <Input
-                  id="email"
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">First Name *</label>
+              <input
+                type="text"
+                {...register('firstName')}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Enter first name"
+              />
+              {errors.firstName && (
+                <p className="mt-1 text-sm text-red-400">{errors.firstName.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Last Name *</label>
+              <input
+                type="text"
+                {...register('lastName')}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Enter last name"
+              />
+              {errors.lastName && (
+                <p className="mt-1 text-sm text-red-400">{errors.lastName.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Email *</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <input
                   type="email"
                   {...register('email')}
-                  placeholder="john@example.com"
+                  className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter email address"
                 />
-                {errors.email && (
-                  <p className="text-sm text-red-500 mt-1">{errors.email.message}</p>
-                )}
               </div>
-              
-              <div>
-                <Label htmlFor="phone">Phone *</Label>
-                <Input
-                  id="phone"
+              {errors.email && (
+                <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Phone *</label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <input
                   type="tel"
                   {...register('phone')}
-                  placeholder="+91 9876543210"
+                  className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter phone number"
                 />
-                {errors.phone && (
-                  <p className="text-sm text-red-500 mt-1">{errors.phone.message}</p>
-                )}
               </div>
-              
-              <div>
-                <Label htmlFor="dateOfBirth">Date of Birth *</Label>
-                <Input
-                  id="dateOfBirth"
+              {errors.phone && (
+                <p className="mt-1 text-sm text-red-400">{errors.phone.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Date of Birth *</label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <input
                   type="date"
                   {...register('dateOfBirth')}
+                  className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
                 />
-                {errors.dateOfBirth && (
-                  <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth.message}</p>
-                )}
               </div>
-              
-              <div>
-                <Label>Gender *</Label>
-                <Controller
-                  name="gender"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select gender" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.gender && (
-                  <p className="text-sm text-red-500 mt-1">{errors.gender.message}</p>
-                )}
-              </div>
-              
-              <div className="md:col-span-2">
-                <Label htmlFor="address">Address *</Label>
-                <Input
-                  id="address"
-                  {...register('address')}
-                  placeholder="123 Main St"
-                />
-                {errors.address && (
-                  <p className="text-sm text-red-500 mt-1">{errors.address.message}</p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="city">City *</Label>
-                <Input
-                  id="city"
-                  {...register('city')}
-                  placeholder="Mumbai"
-                />
-                {errors.city && (
-                  <p className="text-sm text-red-500 mt-1">{errors.city.message}</p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="state">State *</Label>
-                <Input
-                  id="state"
-                  {...register('state')}
-                  placeholder="Maharashtra"
-                />
-                {errors.state && (
-                  <p className="text-sm text-red-500 mt-1">{errors.state.message}</p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="zipCode">ZIP Code *</Label>
-                <Input
-                  id="zipCode"
-                  {...register('zipCode')}
-                  placeholder="400001"
-                />
-                {errors.zipCode && (
-                  <p className="text-sm text-red-500 mt-1">{errors.zipCode.message}</p>
-                )}
-              </div>
+              {errors.dateOfBirth && (
+                <p className="mt-1 text-sm text-red-400">{errors.dateOfBirth.message}</p>
+              )}
             </div>
-            
-            <div className="mt-8">
-              <h3 className="text-lg font-medium mb-4">Emergency Contact</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <Label htmlFor="emergencyContactName">Name *</Label>
-                  <Input
-                    id="emergencyContactName"
-                    {...register('emergencyContactName')}
-                    placeholder="Emergency contact name"
-                  />
-                  {errors.emergencyContactName && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.emergencyContactName.message}
-                    </p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="emergencyContactPhone">Phone *</Label>
-                  <Input
-                    id="emergencyContactPhone"
-                    type="tel"
-                    {...register('emergencyContactPhone')}
-                    placeholder="+91 9876543210"
-                  />
-                  {errors.emergencyContactPhone && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.emergencyContactPhone.message}
-                    </p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="emergencyContactRelation">Relationship *</Label>
-                  <Input
-                    id="emergencyContactRelation"
-                    {...register('emergencyContactRelation')}
-                    placeholder="e.g., Spouse, Parent, Sibling"
-                  />
-                  {errors.emergencyContactRelation && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.emergencyContactRelation.message}
-                    </p>
-                  )}
-                </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Gender *</label>
+              <Controller
+                name="gender"
+                control={control}
+                render={({ field }) => (
+                  <select {...field} className="glass-select w-full px-4 py-2.5 rounded-xl font-medium">
+                    <option value="">Select gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </select>
+                )}
+              />
+              {errors.gender && (
+                <p className="mt-1 text-sm text-red-400">{errors.gender.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-white mb-2">Address *</label>
+            <input
+              type="text"
+              {...register('address')}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              placeholder="Enter street address"
+            />
+            {errors.address && (
+              <p className="mt-1 text-sm text-red-400">{errors.address.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">City *</label>
+              <input
+                type="text"
+                {...register('city')}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Enter city"
+              />
+              {errors.city && (
+                <p className="mt-1 text-sm text-red-400">{errors.city.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">State *</label>
+              <input
+                type="text"
+                {...register('state')}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Enter state"
+              />
+              {errors.state && (
+                <p className="mt-1 text-sm text-red-400">{errors.state.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">ZIP Code *</label>
+              <input
+                type="text"
+                {...register('zipCode')}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Enter ZIP code"
+              />
+              {errors.zipCode && (
+                <p className="mt-1 text-sm text-red-400">{errors.zipCode.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="border-t border-white/20 pt-6">
+            <h3 className="text-lg font-black text-white mb-4">Emergency Contact</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Contact Name *</label>
+                <input
+                  type="text"
+                  {...register('emergencyContactName')}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter contact name"
+                />
+                {errors.emergencyContactName && (
+                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactName.message}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Contact Phone *</label>
+                <input
+                  type="tel"
+                  {...register('emergencyContactPhone')}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter contact phone"
+                />
+                {errors.emergencyContactPhone && (
+                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactPhone.message}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Relationship *</label>
+                <input
+                  type="text"
+                  {...register('emergencyContactRelation')}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter relationship"
+                />
+                {errors.emergencyContactRelation && (
+                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactRelation.message}</p>
+                )}
               </div>
             </div>
           </div>
-        );
+
+          {/* Photo Upload */}
+          <div>
+            <label className="block text-sm font-bold text-white mb-2">Photo *</label>
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              {previewUrl && (
+                <div className="w-20 h-20 rounded-lg overflow-hidden border-2 border-white/30">
+                  <img src={previewUrl} alt="Photo preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+            </div>
+            {!selectedFile && (
+              <p className="mt-1 text-sm text-white/70">Please upload a photo</p>
+            )}
+          </div>
+
+          {/* Aadhar Card Upload */}
+          <div>
+            <label className="block text-sm font-bold text-white mb-2">Aadhar Card *</label>
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleAadharChange}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              {aadharPreviewUrl && (
+                <div className="w-20 h-20 rounded-lg overflow-hidden border-2 border-white/30">
+                  <img src={aadharPreviewUrl} alt="Aadhar preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+            </div>
+            {!aadharFile && (
+              <p className="mt-1 text-sm text-white/70">Please upload Aadhar Card (Image or PDF)</p>
+            )}
+          </div>
+        </div>
+      );
     }
-    
+
     if (step === 2) {
       return (
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold">Membership Details</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="md:col-span-2">
-                <Label>Membership Type *</Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
-                  {membershipPlans.map((plan) => (
-                    <div
-                      key={plan.id}
-                      className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                        membershipType === plan.id
-                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                          : 'border-gray-200 dark:border-gray-700 hover:border-blue-300'
-                      }`}
-                      onClick={() => {
-                        // Update form value
-                        const event = { target: { name: 'membershipType', value: plan.id } };
-                        // @ts-ignore
-                        register('membershipType').onChange(event);
-                        
-                        // Also update the amount
-                        const amountEvent = { target: { name: 'amount', value: plan.price } };
-                        // @ts-ignore
-                        register('amount').onChange(amountEvent);
-                      }}
-                    >
-                      <div className="flex justify-between items-start">
-                        <h3 className="font-medium">{plan.name}</h3>
-                        <span className="text-lg font-bold">₹{plan.price}/mo</span>
-                      </div>
-                      <ul className="mt-3 space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                        {plan.features.map((feature, i) => (
-                          <li key={i} className="flex items-center">
-                            <Check className="w-4 h-4 mr-2 text-green-500" />
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-bold text-white mb-2">Membership Type *</label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {membershipPlans.map((plan) => (
+                <div
+                  key={plan.id}
+                  onClick={() => {
+                    const setValue = (control as any)._formValues;
+                    setValue('membershipType', plan.id);
+                    setValue('amount', plan.price);
+                    trigger('membershipType');
+                    trigger('amount');
+                  }}
+                  className={`glass-card-premium p-4 cursor-pointer transition-all ${
+                    membershipType === plan.id ? 'ring-2 ring-[#87CEEB]' : ''
+                  }`}
+                >
+                  <h4 className="font-black text-white mb-2">{plan.name}</h4>
+                  <p className="text-2xl font-black text-[#87CEEB] mb-3">₹{plan.price}</p>
+                  <ul className="space-y-1">
+                    {plan.features.map((feature, idx) => (
+                      <li key={idx} className="text-sm font-semibold text-white/70 flex items-center gap-2">
+                        <Check size={14} />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                {errors.membershipType && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.membershipType.message}
-                  </p>
-                )}
-              </div>
-              
-              <div>
-                <Label htmlFor="startDate">Start Date *</Label>
-                <Input
-                  id="startDate"
+              ))}
+            </div>
+            {errors.membershipType && (
+              <p className="mt-1 text-sm text-red-400">{errors.membershipType.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Start Date *</label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <input
                   type="date"
                   {...register('startDate')}
+                  className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
                 />
-                {errors.startDate && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.startDate.message}
-                  </p>
-                )}
               </div>
-              
-              <div>
-                <Label>Payment Plan *</Label>
-                <Controller
-                  name="paymentPlan"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select payment plan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="quarterly">Quarterly (5% off)</SelectItem>
-                        <SelectItem value="yearly">Yearly (15% off)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.paymentPlan && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.paymentPlan.message}
-                  </p>
+              {errors.startDate && (
+                <p className="mt-1 text-sm text-red-400">{errors.startDate.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Payment Plan *</label>
+              <Controller
+                name="paymentPlan"
+                control={control}
+                render={({ field }) => (
+                  <select {...field} className="glass-select w-full px-4 py-2.5 rounded-xl font-medium">
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
                 )}
-              </div>
-              
-              <div>
-                <Label>Payment Method *</Label>
-                <Controller
-                  name="paymentMethod"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select payment method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="credit_card">Credit Card</SelectItem>
-                        <SelectItem value="debit_card">Debit Card</SelectItem>
-                        <SelectItem value="upi">UPI</SelectItem>
-                        <SelectItem value="net_banking">Net Banking</SelectItem>
-                        <SelectItem value="cash">Cash</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.paymentMethod && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.paymentMethod.message}
-                  </p>
-                )}
-              </div>
-              
-              <div>
-                <Label>Amount (₹) *</Label>
-                <Input
-                  type="number"
-                  {...register('amount', { valueAsNumber: true })}
-                  placeholder="0.00"
-                  readOnly
-                />
-                {errors.amount && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.amount.message}
-                  </p>
-                )}
-              </div>
-              
-              <div className="md:col-span-2">
-                <div className="flex items-center space-x-2">
-                  <Controller
-                    name="termsAccepted"
-                    control={control}
-                    render={({ field }) => (
-                      <Switch
-                        id="terms"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    )}
-                  />
-                  <Label htmlFor="terms" className="!m-0">
-                    I agree to the terms and conditions *
-                  </Label>
-                </div>
-                {errors.termsAccepted && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.termsAccepted.message}
-                  </p>
-                )}
-              </div>
+              />
+              {errors.paymentPlan && (
+                <p className="mt-1 text-sm text-red-400">{errors.paymentPlan.message}</p>
+              )}
             </div>
           </div>
-        );
-        
-      case 3:
-        return (
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold">Health & Fitness Information</h2>
-            
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-medium mb-4">Medical Information</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-2">
-                    <Controller
-                      name="hasMedicalCondition"
-                      control={control}
-                      render={({ field }) => (
-                        <Switch
-                          id="hasMedicalCondition"
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      )}
-                    />
-                    <Label htmlFor="hasMedicalCondition" className="!m-0">
-                      Do you have any medical conditions we should know about?
-                    </Label>
-                  </div>
-                  
-                  {hasMedicalCondition && (
-                    <div className="space-y-4 pl-10">
-                      <div>
-                            <Label htmlFor="medicalConditions">Medical Conditions</Label>
-                            <Input
-                              id="medicalConditions"
-                              {...register('medicalConditions')}
-                              placeholder="e.g., Asthma, Diabetes, High Blood Pressure"
-                            />
-                            {errors.medicalConditions && (
-                              <p className="text-sm text-red-500 mt-1">
-                                {errors.medicalConditions.message}
-                              </p>
-                            )}
-                          </div>
-                          
-                          <div>
-                            <Label htmlFor="medications">Current Medications</Label>
-                            <Input
-                              id="medications"
-                              {...register('medications')}
-                              placeholder="List any medications you're currently taking"
-                            />
-                            {errors.medications && (
-                              <p className="text-sm text-red-500 mt-1">
-                                {errors.medications.message}
-                              </p>
-                            )}
-                          </div>
-                          
-                          <div>
-                            <Label htmlFor="injuries">Previous Injuries</Label>
-                            <Input
-                              id="injuries"
-                              {...register('injuries')}
-                              placeholder="List any previous injuries"
-                            />
-                            {errors.injuries && (
-                              <p className="text-sm text-red-500 mt-1">
-                                {errors.injuries.message}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-lg font-medium">Fitness Goals</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                        Help us understand your fitness objectives
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="fitnessGoals">What are your main fitness goals? *</Label>
-                      <textarea
-                        id="fitnessGoals"
-                        {...register('fitnessGoals')}
-                        className="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="e.g., Lose weight, build muscle, improve endurance, train for a marathon, etc."
-                      />
-                      {errors.fitnessGoals && (
-                        <p className="text-sm text-red-500 mt-1">
-                          {errors.fitnessGoals.message}
-                        </p>
-                      )}
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <Label>How often do you plan to work out? *</Label>
-                        <Controller
-                          name="workoutFrequency"
-                          control={control}
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select frequency" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="1-2">1-2 times per week</SelectItem>
-                                <SelectItem value="3-4">3-4 times per week</SelectItem>
-                                <SelectItem value="5+">5+ times per week</SelectItem>
-                                <SelectItem value="daily">Daily</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                        {errors.workoutFrequency && (
-                          <p className="text-sm text-red-500 mt-1">
-                            {errors.workoutFrequency.message}
-                          </p>
-                        )}
-                      </div>
-                      
-                      <div>
-                        <Label>Your fitness experience level *</Label>
-                        <Controller
-                          name="workoutExperience"
-                          control={control}
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select experience level" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="beginner">Beginner (0-6 months)</SelectItem>
-                                <SelectItem value="intermediate">Intermediate (6 months - 2 years)</SelectItem>
-                                <SelectItem value="advanced">Advanced (2+ years)</SelectItem>
-                                <SelectItem value="athlete">Athlete</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                        {errors.workoutExperience && (
-                          <p className="text-sm text-red-500 mt-1">
-                            {errors.workoutExperience.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <div className="pt-4">
-                      <Label>Upload Photo (Optional)</Label>
-                      <div className="mt-2 flex items-center gap-4">
-                        <div className="w-24 h-24 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center overflow-hidden">
-                          {previewUrl ? (
-                            <img
-                              src={previewUrl}
-                              alt="Profile preview"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <User className="w-10 h-10 text-gray-400" />
-                          )}
-                        </div>
-                        <div>
-                          <label className="cursor-pointer">
-                            <span className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                              Choose Photo
-                            </span>
-                            <input
-                              type="file"
-                              className="hidden"
-                              accept="image/*"
-                              onChange={handleFileChange}
-                            />
-                          </label>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {selectedFile ? selectedFile.name : 'JPG, PNG up to 5MB'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-              
-      default:
-        return null;
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+              <div className="relative">
+                <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  type="number"
+                  {...register('amount', { valueAsNumber: true })}
+                  className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter amount"
+                />
+              </div>
+              {errors.amount && (
+                <p className="mt-1 text-sm text-red-400">{errors.amount.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Payment Method *</label>
+              <Controller
+                name="paymentMethod"
+                control={control}
+                render={({ field }) => (
+                  <select {...field} className="glass-select w-full px-4 py-2.5 rounded-xl font-medium">
+                    <option value="credit_card">Credit Card</option>
+                    <option value="debit_card">Debit Card</option>
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                  </select>
+                )}
+              />
+              {errors.paymentMethod && (
+                <p className="mt-1 text-sm text-red-400">{errors.paymentMethod.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Controller
+              name="termsAccepted"
+              control={control}
+              render={({ field }) => (
+                <input
+                  type="checkbox"
+                  checked={field.value}
+                  onChange={field.onChange}
+                  className="mt-1 w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
+                />
+              )}
+            />
+            <label className="text-sm font-semibold text-white">
+              I accept the terms and conditions *
+            </label>
+          </div>
+          {errors.termsAccepted && (
+            <p className="text-sm text-red-400">{errors.termsAccepted.message}</p>
+          )}
+        </div>
+      );
     }
+
+    if (step === 3) {
+      return (
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-bold text-white mb-2">Fitness Goals *</label>
+            <textarea
+              {...register('fitnessGoals')}
+              rows={4}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              placeholder="Describe your fitness goals..."
+            />
+            {errors.fitnessGoals && (
+              <p className="mt-1 text-sm text-red-400">{errors.fitnessGoals.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Workout Frequency *</label>
+              <Controller
+                name="workoutFrequency"
+                control={control}
+                render={({ field }) => (
+                  <select {...field} className="glass-select w-full px-4 py-2.5 rounded-xl font-medium">
+                    <option value="">Select frequency</option>
+                    <option value="daily">Daily</option>
+                    <option value="3-4_times">3-4 times per week</option>
+                    <option value="1-2_times">1-2 times per week</option>
+                    <option value="occasional">Occasional</option>
+                  </select>
+                )}
+              />
+              {errors.workoutFrequency && (
+                <p className="mt-1 text-sm text-red-400">{errors.workoutFrequency.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Experience Level *</label>
+              <Controller
+                name="workoutExperience"
+                control={control}
+                render={({ field }) => (
+                  <select {...field} className="glass-select w-full px-4 py-2.5 rounded-xl font-medium">
+                    <option value="">Select experience</option>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                )}
+              />
+              {errors.workoutExperience && (
+                <p className="mt-1 text-sm text-red-400">{errors.workoutExperience.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Controller
+              name="hasMedicalCondition"
+              control={control}
+              render={({ field }) => (
+                <input
+                  type="checkbox"
+                  checked={field.value}
+                  onChange={field.onChange}
+                  className="mt-1 w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
+                />
+              )}
+            />
+            <label className="text-sm font-semibold text-white">
+              I have a medical condition
+            </label>
+          </div>
+
+          {hasMedicalCondition && (
+            <>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Medical Conditions</label>
+                <textarea
+                  {...register('medicalConditions')}
+                  rows={3}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Describe any medical conditions..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Medications</label>
+                <textarea
+                  {...register('medications')}
+                  rows={3}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="List any medications..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Injuries</label>
+                <textarea
+                  {...register('injuries')}
+                  rows={3}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Describe any injuries..."
+                />
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    return null;
   };
 
   return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 md:p-8">
-              <div className="max-w-4xl mx-auto">
-                <div className="mb-8">
-                  <h1 className="text-2xl md:text-3xl font-bold">New Member Registration</h1>
-                  <p className="text-gray-500 dark:text-gray-400 mt-2">
-                    Fill in the details to register a new member
-                  </p>
-                </div>
-                
-                {/* Progress Bar */}
-                <div className="mb-8">
-                  <div className="flex justify-between mb-2">
-                    <span className="text-sm font-medium">
-                      Step {step} of 3
-                    </span>
-                    <span className="text-sm font-medium">
-                      {Math.round((step / 3) * 100)}% Complete
-                    </span>
-                  </div>
-                  <Progress value={(step / 3) * 100} className="h-2" />
-                </div>
-                
-                {/* Form */}
-                <Card>
-                  <CardHeader>
-                    <div className="flex items-center space-x-2">
-                      <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/30">
-                        {step === 1 && <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
-                        {step === 2 && <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
-                        {step === 3 && <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
-                      </div>
-                      <CardTitle>
-                        {step === 1 && 'Personal Information'}
-                        {step === 2 && 'Membership Details'}
-                        {step === 3 && 'Health & Fitness Information'}
-                      </CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                      {renderStep()}
-                      
-                      <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex justify-between">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={prevStep}
-                          disabled={step === 1 || isSubmitting}
-                        >
-                          <ArrowLeft className="w-4 h-4 mr-2" />
-                          Previous
-                        </Button>
-                        
-                        {step < 3 ? (
-                          <Button
-                            type="button"
-                            onClick={nextStep}
-                            disabled={isSubmitting}
-                          >
-                            Next
-                            <ArrowRight className="w-4 h-4 ml-2" />
-                          </Button>
-                        ) : (
-                          <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting ? (
-                              <>
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                Submitting...
-                              </>
-                            ) : (
-                              <>
-                                Complete Registration
-                                <Check className="w-4 h-4 ml-2" />
-                              </>
-                            )}
-                          </Button>
-                        )}
-                      </div>
-                    </form>
-                  </CardContent>
-                </Card>
-                
-                <div className="mt-6 text-center">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Step {step} of 3 • {step === 1 ? 'Personal Information' : step === 2 ? 'Membership Details' : 'Health & Fitness'}
-                  </p>
-                </div>
+    <div className="glass-container-premium p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white">New Member Registration</h1>
+          <p className="text-base text-white/70 mt-2">
+            Fill in the details to register a new member
+          </p>
+        </div>
+        
+        {/* Progress Bar */}
+        <div className="mb-8">
+          <div className="flex justify-between mb-2">
+            <span className="text-sm font-bold text-white">
+              Step {step} of 3
+            </span>
+            <span className="text-sm font-bold text-white">
+              {Math.round((step / 3) * 100)}% Complete
+            </span>
+          </div>
+          <div className="w-full bg-white/20 rounded-full h-2">
+            <div 
+              className="bg-gradient-to-r from-brand-light-blue to-brand-yellow h-2 rounded-full transition-all duration-300"
+              style={{ width: `${(step / 3) * 100}%` }}
+            />
+          </div>
+        </div>
+        
+        {/* Form */}
+        <div className="glass-card-premium">
+          <div className="p-6 border-b border-white/20">
+            <div className="flex items-center space-x-3">
+              <div className="stat-icon">
+                {step === 1 && <User className="w-5 h-5 text-[#87CEEB]" />}
+                {step === 2 && <CreditCard className="w-5 h-5 text-[#87CEEB]" />}
+                {step === 3 && <FileText className="w-5 h-5 text-[#87CEEB]" />}
               </div>
+              <h2 className="text-xl font-semibold text-white">
+                {step === 1 && 'Personal Information'}
+                {step === 2 && 'Membership Details'}
+                {step === 3 && 'Health & Fitness Information'}
+              </h2>
             </div>
-          );
+            </div>
+          <div className="p-6">
+            <form onSubmit={handleSubmit(onSubmit)}>
+              {renderStep()}
+              
+              <div className="mt-8 pt-6 border-t border-white/20 flex justify-between">
+                <button
+                  type="button"
+                  onClick={prevStep}
+                  disabled={step === 1 || isSubmitting}
+                  className="btn-glass-secondary font-bold flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Previous
+                </button>
+                
+                {step < 3 ? (
+                  <button
+                    type="button"
+                    onClick={nextStep}
+                    disabled={isSubmitting}
+                    className="btn-glass-primary font-bold flex items-center"
+                  >
+                    Next
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </button>
+                ) : (
+                  <button 
+                    type="submit" 
+                    disabled={isSubmitting}
+                    className="btn-glass-primary font-bold flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        Complete Registration
+                        <Check className="w-4 h-4 ml-2" />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <div className="mt-6 text-center">
+          <p className="text-sm font-semibold text-white/70">
+            Step {step} of 3 • {step === 1 ? 'Personal Information' : step === 2 ? 'Membership Details' : 'Health & Fitness'}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }

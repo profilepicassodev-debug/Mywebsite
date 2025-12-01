@@ -53,44 +53,50 @@ export default function PTManagerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">PT Manager Dashboard</h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Massage Therapists" value={stats.therapists} icon={<Users />} color="blue" />
-          <StatCard title="Today's Appointments" value={stats.todayAppointments} icon={<Calendar />} color="green" />
-          <StatCard title="Pending Feedback" value={stats.pendingFeedback} icon={<MessageSquare />} color="orange" />
-          <StatCard title="Stock Requests" value={stats.stockRequests} icon={<Package />} color="purple" />
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">PT Manager Dashboard</h1>
+        <p className="text-base text-gray-600 font-semibold">Therapists, appointments, and massage services overview</p>
+      </div>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard title="Massage Therapists" value={stats.therapists} icon={Users} color="blue" />
+        <StatCard title="Today's Appointments" value={stats.todayAppointments} icon={Calendar} color="green" />
+        <StatCard title="Pending Feedback" value={stats.pendingFeedback} icon={MessageSquare} color="orange" />
+        <StatCard title="Stock Requests" value={stats.stockRequests} icon={Package} color="purple" />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <QuickActions router={router} />
-          <UpcomingAppointments />
-        </div>
+      {/* Quick Actions & Upcoming Appointments */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <QuickActions router={router} />
+        <UpcomingAppointments />
       </div>
     </div>
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    blue: "bg-blue-500",
-    green: "bg-green-500",
-    orange: "bg-orange-500",
-    purple: "bg-purple-500"
+function StatCard({ title, value, icon: Icon, color }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' }
   }
+  const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
         </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )
@@ -98,20 +104,20 @@ function StatCard({ title, value, icon, color }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
-        <button onClick={() => router.push("/pt-manager/therapists")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Manage Therapists
+        <button onClick={() => router.push("/pt-manager/massage")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Manage Therapists</span>
         </button>
-        <button onClick={() => router.push("/pt-manager/appointments")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Appointment Slots
+        <button onClick={() => router.push("/pt-manager/sessions")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Appointment Slots</span>
         </button>
-        <button onClick={() => router.push("/pt-manager/feedback")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          View Feedback
+        <button onClick={() => router.push("/pt-manager/massage")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">View Feedback</span>
         </button>
-        <button onClick={() => router.push("/pt-manager/stock")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Stock Requisition
+        <button onClick={() => router.push("/pt-manager/targets")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Targets</span>
         </button>
       </div>
     </div>
@@ -120,9 +126,9 @@ function QuickActions({ router }: any) {
 
 function UpcomingAppointments() {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Upcoming Appointments</h2>
-      <div className="space-y-3">
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Upcoming Appointments</h2>
+      <div className="space-y-4">
         <AppointmentItem member="John Doe" therapist="Sarah" time="10:00 AM" />
         <AppointmentItem member="Jane Smith" therapist="Mike" time="11:30 AM" />
         <AppointmentItem member="Bob Wilson" therapist="Sarah" time="2:00 PM" />
@@ -134,12 +140,12 @@ function UpcomingAppointments() {
 
 function AppointmentItem({ member, therapist, time }: any) {
   return (
-    <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+    <div className="glass-card-premium p-4 flex items-center justify-between">
       <div>
-        <p className="text-sm font-medium">{member}</p>
-        <p className="text-xs text-gray-500">Therapist: {therapist}</p>
+        <p className="text-sm font-black text-gray-900">{member}</p>
+        <p className="text-xs text-gray-600 font-semibold mt-1">Therapist: {therapist}</p>
       </div>
-      <span className="text-sm font-semibold text-blue-600">{time}</span>
+      <span className="text-sm font-black text-[#87CEEB]">{time}</span>
     </div>
   )
 }

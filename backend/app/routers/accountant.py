@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from fastapi import APIRouter, Depends
 from app.services.firestore import create_doc, get_doc, list_docs, update_doc
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/accountant", tags=["accountant"])
 
@@ -9,7 +9,9 @@ router = APIRouter(prefix="/accountant", tags=["accountant"])
 @router.get("/pt_sessions")
 async def get_pt_sessions(user=Depends(get_current_user)):
     """Get PT sessions/slots"""
-    return list_docs("pt_sessions", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("pt_sessions", limit=500, where=where)
 
 
 @router.post("/pt_sessions")
@@ -23,8 +25,13 @@ async def create_pt_session(payload: dict, user=Depends(get_current_user)):
 @router.get("/staff_attendance")
 async def get_staff_attendance(date_filter: str = None, user=Depends(get_current_user)):
     """Get staff attendance"""
-    where = [("date", "==", date_filter)] if date_filter else None
-    return list_docs("staff_attendance", limit=500, where=where)
+    where = []
+    if date_filter:
+        where.append(("date", "==", date_filter))
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("staff_attendance", limit=500, where=where or None)
 
 
 @router.post("/staff_attendance")

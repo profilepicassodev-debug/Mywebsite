@@ -69,100 +69,105 @@ export default function CallAssignmentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Call Assignment</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Assign enquiry calls to counsellors with preferred time
-          </p>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Call Assignment</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          Assign enquiry calls to counsellors with preferred time
+        </p>
+      </div>
+
+      {/* Enquiries List */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
         </div>
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {enquiries.map((enquiry) => (
-              <div key={enquiry.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold">{enquiry.name}</h3>
-                    <p className="text-sm text-gray-500">{enquiry.phone}</p>
-                    <p className="text-sm text-gray-500">{enquiry.source || "N/A"}</p>
-                  </div>
-                  {!enquiry.assigned_counselor_id && (
-                    <button
-                      onClick={() => setSelectedEnquiry(enquiry.id)}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                      Assign Call
-                    </button>
-                  )}
+      ) : enquiries.length === 0 ? (
+        <div className="text-center py-12 glass-card-premium">
+          <Phone className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 font-semibold">No unassigned enquiries found</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {enquiries.map((enquiry) => (
+            <div key={enquiry.id} className="glass-card-premium p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="text-lg font-black text-gray-900">{enquiry.name}</h3>
+                  <p className="text-sm text-gray-600 font-semibold mt-1">{enquiry.phone}</p>
+                  <p className="text-sm text-gray-600 font-semibold">{enquiry.source || "N/A"}</p>
                 </div>
-
-                {selectedEnquiry === enquiry.id && (
-                  <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <h4 className="font-semibold mb-4">Assign to Counsellor</h4>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Select Counsellor</label>
-                        <select
-                          value={assignmentData.counsellor_id}
-                          onChange={(e) => setAssignmentData({...assignmentData, counsellor_id: e.target.value})}
-                          className="w-full px-4 py-2 border rounded-lg dark:bg-gray-600"
-                        >
-                          <option value="">Select Counsellor</option>
-                          {counsellors.map((c) => (
-                            <option key={c.uid} value={c.uid}>{c.name || c.uid}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Preferred Time to Call</label>
-                        <input
-                          type="time"
-                          value={assignmentData.preferred_time}
-                          onChange={(e) => setAssignmentData({...assignmentData, preferred_time: e.target.value})}
-                          className="w-full px-4 py-2 border rounded-lg dark:bg-gray-600"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Notes</label>
-                        <textarea
-                          value={assignmentData.notes}
-                          onChange={(e) => setAssignmentData({...assignmentData, notes: e.target.value})}
-                          className="w-full px-4 py-2 border rounded-lg dark:bg-gray-600"
-                          rows={2}
-                        />
-                      </div>
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => handleAssign(enquiry.id)}
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
-                          disabled={!assignmentData.counsellor_id}
-                        >
-                          Assign
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedEnquiry(null)
-                            setAssignmentData({ counsellor_id: "", preferred_time: "", notes: "" })
-                          }}
-                          className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                {!enquiry.assigned_counselor_id && (
+                  <button
+                    onClick={() => setSelectedEnquiry(enquiry.id)}
+                    className="btn-glass-primary font-bold"
+                  >
+                    Assign Call
+                  </button>
                 )}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+
+              {selectedEnquiry === enquiry.id && (
+                <div className="mt-4 p-4 glass-card-premium rounded-xl">
+                  <h4 className="font-black text-gray-900 mb-4">Assign to Counsellor</h4>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">Select Counsellor</label>
+                      <select
+                        value={assignmentData.counsellor_id}
+                        onChange={(e) => setAssignmentData({...assignmentData, counsellor_id: e.target.value})}
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                      >
+                        <option value="">Select Counsellor</option>
+                        {counsellors.map((c) => (
+                          <option key={c.uid} value={c.uid}>{c.name || c.uid}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Time to Call</label>
+                      <input
+                        type="time"
+                        value={assignmentData.preferred_time}
+                        onChange={(e) => setAssignmentData({...assignmentData, preferred_time: e.target.value})}
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
+                      <textarea
+                        value={assignmentData.notes}
+                        onChange={(e) => setAssignmentData({...assignmentData, notes: e.target.value})}
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                        rows={2}
+                      />
+                    </div>
+                    <div className="flex space-x-2 pt-2">
+                      <button
+                        onClick={() => handleAssign(enquiry.id)}
+                        className="btn-glass-success font-bold"
+                        disabled={!assignmentData.counsellor_id}
+                      >
+                        Assign
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedEnquiry(null)
+                          setAssignmentData({ counsellor_id: "", preferred_time: "", notes: "" })
+                        }}
+                        className="btn-glass-premium text-gray-700 font-bold px-6"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:video_player/video_player.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class SimpleVideoSplash extends StatefulWidget {
   const SimpleVideoSplash({super.key});
@@ -82,7 +83,7 @@ class _SimpleVideoSplashState extends State<SimpleVideoSplash> with TickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: Stack(
         children: [
           // Fallback background color

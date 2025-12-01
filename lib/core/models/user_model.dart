@@ -115,6 +115,15 @@ class UserModel {
         return true; // Front desk can access all members
       case UserRole.caffe:
         return true; // Café staff can access member data for diet management
+      case UserRole.ptManager:
+      case UserRole.floorSupervisor:
+      case UserRole.operations:
+      case UserRole.backOffice:
+      case UserRole.accountant:
+      case UserRole.maintenance:
+      case UserRole.housekeeping:
+      case UserRole.assistantManager:
+        return true;
     }
   }
 
@@ -129,6 +138,15 @@ class UserModel {
         return false;
       case UserRole.caffe:
         return true; // Café staff can edit diet plans
+      case UserRole.ptManager:
+      case UserRole.floorSupervisor:
+      case UserRole.operations:
+      case UserRole.backOffice:
+      case UserRole.accountant:
+      case UserRole.maintenance:
+      case UserRole.housekeeping:
+      case UserRole.assistantManager:
+        return false;
     }
   }
 
@@ -144,6 +162,15 @@ class UserModel {
         return true; // Front desk can view statistics
       case UserRole.caffe:
         return true; // Café staff can view statistics
+      case UserRole.ptManager:
+      case UserRole.floorSupervisor:
+      case UserRole.operations:
+      case UserRole.backOffice:
+      case UserRole.accountant:
+      case UserRole.maintenance:
+      case UserRole.housekeeping:
+      case UserRole.assistantManager:
+        return true;
     }
   }
 }

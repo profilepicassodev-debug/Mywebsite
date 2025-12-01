@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class TrainingPlanBuilderPage extends StatefulWidget {
   const TrainingPlanBuilderPage({super.key});
@@ -25,18 +26,25 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('Training Plan Builder'),
-        centerTitle: true, // Added for consistency
+        title: Text(
+          'Training Plan Builder',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: <Widget>[
           IconButton(
             onPressed: _save, 
-            icon: const Icon(Icons.save, color: Colors.white)
+            icon: Icon(Icons.save, color: AppTheme.pureBlack)
           )
         ],
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
       ),
       body: Row(
         children: <Widget>[

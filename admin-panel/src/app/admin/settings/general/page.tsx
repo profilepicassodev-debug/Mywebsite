@@ -70,147 +70,146 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">General Settings</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Manage general gym settings and preferences
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">General Settings</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          Manage general gym settings and preferences
+        </p>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="glass-card-premium p-8">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Gym Name</label>
+            <input
+              type="text"
+              required
+              value={settings.gym_name}
+              onChange={(e) => setSettings({...settings, gym_name: e.target.value})}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              placeholder="TheXL Gym"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Address</label>
+            <textarea
+              value={settings.address}
+              onChange={(e) => setSettings({...settings, address: e.target.value})}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              rows={3}
+              placeholder="123 Main Street, City, State, ZIP"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Gym Name</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Phone</label>
               <input
-                type="text"
-                required
-                value={settings.gym_name}
-                onChange={(e) => setSettings({...settings, gym_name: e.target.value})}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                placeholder="TheXL Gym"
+                type="tel"
+                value={settings.phone}
+                onChange={(e) => setSettings({...settings, phone: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="+1234567890"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Address</label>
-              <textarea
-                value={settings.address}
-                onChange={(e) => setSettings({...settings, address: e.target.value})}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                rows={3}
-                placeholder="123 Main Street, City, State, ZIP"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Phone</label>
-                <input
-                  type="tel"
-                  value={settings.phone}
-                  onChange={(e) => setSettings({...settings, phone: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  placeholder="+1234567890"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Email</label>
-                <input
-                  type="email"
-                  value={settings.email}
-                  onChange={(e) => setSettings({...settings, email: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  placeholder="info@thexlgym.com"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Timezone</label>
-                <select
-                  value={settings.timezone}
-                  onChange={(e) => setSettings({...settings, timezone: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  <option value="UTC">UTC</option>
-                  <option value="America/New_York">Eastern Time</option>
-                  <option value="America/Chicago">Central Time</option>
-                  <option value="America/Denver">Mountain Time</option>
-                  <option value="America/Los_Angeles">Pacific Time</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Currency</label>
-                <select
-                  value={settings.currency}
-                  onChange={(e) => setSettings({...settings, currency: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                >
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                  <option value="INR">INR (₹)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Tax Rate (%)</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
               <input
-                type="number"
-                step="0.01"
-                value={settings.tax_rate}
-                onChange={(e) => setSettings({...settings, tax_rate: e.target.value})}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                placeholder="0.00"
+                type="email"
+                value={settings.email}
+                onChange={(e) => setSettings({...settings, email: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="info@thexlgym.com"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Timezone</label>
+              <select
+                value={settings.timezone}
+                onChange={(e) => setSettings({...settings, timezone: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              >
+                <option value="UTC">UTC</option>
+                <option value="America/New_York">Eastern Time</option>
+                <option value="America/Chicago">Central Time</option>
+                <option value="America/Denver">Mountain Time</option>
+                <option value="America/Los_Angeles">Pacific Time</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Currency</label>
+              <select
+                value={settings.currency}
+                onChange={(e) => setSettings({...settings, currency: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              >
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="INR">INR (₹)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Tax Rate (%)</label>
+            <input
+              type="number"
+              step="0.01"
+              value={settings.tax_rate}
+              onChange={(e) => setSettings({...settings, tax_rate: e.target.value})}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              placeholder="0.00"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Working Hours Start</label>
+              <input
+                type="time"
+                value={settings.working_hours_start}
+                onChange={(e) => setSettings({...settings, working_hours_start: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Working Hours Start</label>
-                <input
-                  type="time"
-                  value={settings.working_hours_start}
-                  onChange={(e) => setSettings({...settings, working_hours_start: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Working Hours End</label>
-                <input
-                  type="time"
-                  value={settings.working_hours_end}
-                  onChange={(e) => setSettings({...settings, working_hours_end: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                />
-              </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Working Hours End</label>
+              <input
+                type="time"
+                value={settings.working_hours_end}
+                onChange={(e) => setSettings({...settings, working_hours_end: e.target.value})}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              />
             </div>
+          </div>
 
-            <div className="flex space-x-4">
-              <button
-                type="submit"
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center space-x-2"
-              >
-                <Save className="h-4 w-4" />
-                <span>Save Settings</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/admin/settings")}
-                className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg hover:bg-gray-400"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
+          <div className="flex space-x-4 pt-4">
+            <button
+              type="submit"
+              className="btn-glass-primary flex-1 font-bold flex items-center justify-center"
+            >
+              <Save className="h-4 w-4 mr-2" />
+              <span>Save Settings</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/admin/settings")}
+              className="btn-glass-premium text-gray-700 font-bold px-6"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   )

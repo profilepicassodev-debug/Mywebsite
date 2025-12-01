@@ -41,60 +41,61 @@ export default function ClassSchedulePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Class Schedule</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View and manage class schedules
-          </p>
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Class Schedule</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View and manage class schedules
+        </p>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4 mb-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <input
-              type="date"
-              value={format(selectedDate, 'yyyy-MM-dd')}
-              onChange={(e) => setSelectedDate(new Date(e.target.value))}
-              className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-            />
-          </div>
+      {/* Date Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Calendar className="h-5 w-5 text-gray-400" />
+          <input
+            type="date"
+            value={format(selectedDate, 'yyyy-MM-dd')}
+            onChange={(e) => setSelectedDate(new Date(e.target.value))}
+            className="glass-input px-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {classes.map((classItem) => (
-              <div key={classItem.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <h3 className="text-xl font-semibold mb-2">{classItem.name || classItem.class_name}</h3>
-                <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                  <div className="flex items-center space-x-2">
-                    <Clock className="h-4 w-4" />
-                    <span>{classItem.time || classItem.start_time} - {classItem.end_time}</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Users className="h-4 w-4" />
-                    <span>{classItem.capacity || 0} / {classItem.max_capacity || 0} members</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Calendar className="h-4 w-4" />
-                    <span>{classItem.instructor || classItem.trainer_name || 'TBA'}</span>
-                  </div>
+      {/* Classes Grid */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {classes.map((classItem) => (
+            <div key={classItem.id} className="glass-card-premium p-6">
+              <h3 className="text-xl font-black text-gray-900 mb-4">{classItem.name || classItem.class_name}</h3>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center space-x-2">
+                  <Clock className="h-4 w-4 text-gray-600" />
+                  <span className="text-gray-900 font-bold">{classItem.time || classItem.start_time} - {classItem.end_time}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Users className="h-4 w-4 text-gray-600" />
+                  <span className="text-gray-900 font-bold">{classItem.capacity || 0} / {classItem.max_capacity || 0} members</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Calendar className="h-4 w-4 text-gray-600" />
+                  <span className="text-gray-900 font-bold">{classItem.instructor || classItem.trainer_name || 'TBA'}</span>
                 </div>
               </div>
-            ))}
-            {classes.length === 0 && (
-              <div className="col-span-full text-center py-12 text-gray-500">
-                No classes scheduled for this date
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          ))}
+          {classes.length === 0 && (
+            <div className="col-span-full text-center py-12">
+              <p className="text-gray-600 font-semibold">No classes scheduled for this date</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -50,44 +50,50 @@ export default function TrainerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Trainer Dashboard</h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Active PT Sessions" value={stats.activePT} icon={<Users />} color="blue" />
-          <StatCard title="Expiring Soon" value={stats.expiringPT} icon={<Calendar />} color="orange" />
-          <StatCard title="Monthly Target" value={stats.monthlyTarget} icon={<Target />} color="green" />
-          <StatCard title="Achieved" value={stats.achieved} icon={<TrendingUp />} color="purple" />
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Trainer Dashboard</h1>
+        <p className="text-base text-gray-600 font-semibold">PT sessions and performance overview</p>
+      </div>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard title="Active PT Sessions" value={stats.activePT} icon={Users} color="blue" />
+        <StatCard title="Expiring Soon" value={stats.expiringPT} icon={Calendar} color="orange" />
+        <StatCard title="Monthly Target" value={stats.monthlyTarget} icon={Target} color="green" />
+        <StatCard title="Achieved" value={stats.achieved} icon={TrendingUp} color="purple" />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <QuickActions router={router} />
-          <TargetProgress stats={stats} />
-        </div>
+      {/* Quick Actions & Target Progress */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <QuickActions router={router} />
+        <TargetProgress stats={stats} />
       </div>
     </div>
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    blue: "bg-blue-500",
-    orange: "bg-orange-500",
-    green: "bg-green-500",
-    purple: "bg-purple-500"
+function StatCard({ title, value, icon: Icon, color }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' }
   }
+  const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
         </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )
@@ -95,20 +101,20 @@ function StatCard({ title, value, icon, color }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
-        <button onClick={() => router.push("/trainer/profile")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          My Profile
+        <button onClick={() => router.push("/trainer/profile")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">My Profile</span>
         </button>
-        <button onClick={() => router.push("/trainer/pt-sessions")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          PT Sessions
+        <button onClick={() => router.push("/trainer/pt-sessions")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">PT Sessions</span>
         </button>
-        <button onClick={() => router.push("/trainer/leave")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Apply for Leave
+        <button onClick={() => router.push("/trainer/leave")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Apply for Leave</span>
         </button>
-        <button onClick={() => router.push("/trainer/targets")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          View Targets
+        <button onClick={() => router.push("/trainer/targets")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">View Targets</span>
         </button>
       </div>
     </div>
@@ -119,19 +125,17 @@ function TargetProgress({ stats }: any) {
   const percentage = (stats.achieved / stats.monthlyTarget) * 100
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Monthly Target Progress</h2>
-      <div className="space-y-4">
-        <div>
-          <div className="flex justify-between mb-2">
-            <span>Progress</span>
-            <span className="font-semibold">{stats.achieved} / {stats.monthlyTarget}</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-4">
-            <div className="bg-green-500 h-4 rounded-full" style={{ width: `${percentage}%` }}></div>
-          </div>
-          <p className="text-sm text-gray-600 mt-2">{percentage.toFixed(0)}% completed</p>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-semibold text-white mb-4">Monthly Target Progress</h2>
+      <div>
+        <div className="flex justify-between items-center mb-2">
+          <span className="text-sm font-bold text-gray-600">Progress</span>
+          <span className="text-sm font-black text-gray-900">{stats.achieved} / {stats.monthlyTarget}</span>
         </div>
+        <div className="glass-card-premium p-1">
+          <div className="h-4 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] transition-all" style={{ width: `${Math.min(percentage, 100)}%` }}></div>
+        </div>
+        <p className="text-sm text-gray-600 font-semibold mt-3">{percentage.toFixed(0)}% completed</p>
       </div>
     </div>
   )

@@ -50,74 +50,77 @@ export default function HRMDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">HRM Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Human Resources Management
-          </p>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard 
-            title="Offer Letters" 
-            value={stats.offerLetters} 
-            icon={<FileText className="h-6 w-6" />} 
-            color="blue"
-            onClick={() => router.push("/hrm/offer-letters")}
-          />
-          <StatCard 
-            title="Appointment Letters" 
-            value={stats.appointmentLetters} 
-            icon={<FileText className="h-6 w-6" />} 
-            color="green"
-            onClick={() => router.push("/hrm/appointment-letters")}
-          />
-          <StatCard 
-            title="Salary Records" 
-            value={stats.salaryRecords} 
-            icon={<DollarSign className="h-6 w-6" />} 
-            color="purple"
-            onClick={() => router.push("/hrm/salary")}
-          />
-          <StatCard 
-            title="Pending Actions" 
-            value={stats.pendingActions} 
-            icon={<AlertCircle className="h-6 w-6" />} 
-            color="orange"
-          />
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">HRM Dashboard</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          Human Resources Management
+        </p>
+      </div>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard 
+          title="Offer Letters" 
+          value={stats.offerLetters} 
+          icon={FileText} 
+          color="blue"
+          onClick={() => router.push("/hrm/offer-letters")}
+        />
+        <StatCard 
+          title="Appointment Letters" 
+          value={stats.appointmentLetters} 
+          icon={FileText} 
+          color="green"
+          onClick={() => router.push("/hrm/appointment-letters")}
+        />
+        <StatCard 
+          title="Salary Records" 
+          value={stats.salaryRecords} 
+          icon={DollarSign} 
+          color="purple"
+          onClick={() => router.push("/hrm/salary")}
+        />
+        <StatCard 
+          title="Pending Actions" 
+          value={stats.pendingActions} 
+          icon={AlertCircle} 
+          color="orange"
+        />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <QuickActions router={router} />
-        </div>
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <QuickActions router={router} />
       </div>
     </div>
   )
 }
 
-function StatCard({ title, value, icon, color, onClick }: any) {
-  const colors = {
-    blue: "bg-blue-500",
-    green: "bg-green-500",
-    purple: "bg-purple-500",
-    orange: "bg-orange-500"
+function StatCard({ title, value, icon: Icon, color, onClick }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' }
   }
+  const colors = colorMap[color] || colorMap.blue
 
   return (
     <div 
-      className={`bg-white dark:bg-gray-800 rounded-lg shadow p-6 ${onClick ? 'cursor-pointer hover:shadow-lg transition-shadow' : ''}`}
+      className={`stat-card-premium group ${onClick ? 'cursor-pointer hover:scale-[1.02] transition-transform' : ''}`}
       onClick={onClick}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
         </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )
@@ -125,44 +128,32 @@ function StatCard({ title, value, icon, color, onClick }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
         <button 
-          onClick={() => router.push("/hrm/offer-letters/new")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
+          onClick={() => router.push("/hrm/offer-letters")} 
+          className="action-card-premium w-full text-left"
         >
-          Create Offer Letter
+          <span className="font-bold text-sm text-gray-900">Create Offer Letter</span>
         </button>
         <button 
-          onClick={() => router.push("/hrm/appointment-letters/new")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
+          onClick={() => router.push("/hrm/appointment-letters")} 
+          className="action-card-premium w-full text-left"
         >
-          Create Appointment Letter
+          <span className="font-bold text-sm text-gray-900">Create Appointment Letter</span>
         </button>
         <button 
-          onClick={() => router.push("/hrm/salary/new")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
+          onClick={() => router.push("/hrm/salary")} 
+          className="action-card-premium w-full text-left"
         >
-          Add Salary Record
+          <span className="font-bold text-sm text-gray-900">Add Salary Record</span>
         </button>
         <button 
           onClick={() => router.push("/hrm/promotions")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
+          className="action-card-premium w-full text-left"
         >
-          Manage Promotions
-        </button>
-        <button 
-          onClick={() => router.push("/hrm/warning-letters")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
-        >
-          Warning Letters
-        </button>
-        <button 
-          onClick={() => router.push("/hrm/termination-letters")} 
-          className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg transition-colors"
-        >
-          Termination Letters
+          <span className="font-bold text-sm text-gray-900">Manage Promotions</span>
         </button>
       </div>
     </div>

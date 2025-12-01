@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/models/user_role.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/animations/app_animations.dart';
 import '../../../../core/widgets/app_logo_enhanced.dart';
 import '../../../../core/providers/auth_controller.dart';
@@ -20,7 +21,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -316,6 +317,22 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
         return Icons.local_cafe_rounded;
       case UserRole.frontDesk:
         return Icons.desk_rounded;
+      case UserRole.ptManager:
+        return Icons.manage_accounts_rounded;
+      case UserRole.floorSupervisor:
+        return Icons.supervisor_account_rounded;
+      case UserRole.operations:
+        return Icons.business_center_rounded;
+      case UserRole.backOffice:
+        return Icons.work_outline_rounded;
+      case UserRole.accountant:
+        return Icons.account_balance_rounded;
+      case UserRole.maintenance:
+        return Icons.build_rounded;
+      case UserRole.housekeeping:
+        return Icons.cleaning_services_rounded;
+      case UserRole.assistantManager:
+        return Icons.assistant_rounded;
     }
   }
 
@@ -341,11 +358,35 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> with TickerProvid
       case UserRole.frontDesk:
         route = '/front-desk-dashboard';
         break;
+      case UserRole.ptManager:
+        route = '/pt-manager-dashboard';
+        break;
+      case UserRole.floorSupervisor:
+        route = '/floor-supervisor-dashboard';
+        break;
+      case UserRole.operations:
+        route = '/operations-dashboard';
+        break;
+      case UserRole.backOffice:
+        route = '/back-office-dashboard';
+        break;
+      case UserRole.accountant:
+        route = '/accountant-dashboard';
+        break;
+      case UserRole.maintenance:
+        route = '/maintenance-dashboard';
+        break;
+      case UserRole.housekeeping:
+        route = '/housekeeping-dashboard';
+        break;
+      case UserRole.assistantManager:
+        route = '/assistant-manager-dashboard';
+        break;
     }
     
     // Update auth controller with selected role first
     final authController = Get.find<AuthController>();
-    authController.login('user@thexlgym.com', 'password', role);
+    authController.loginWithRole('user@thexlgym.com', 'password', role);
     
     // Navigate to role-specific dashboard
     Get.offAllNamed(route);

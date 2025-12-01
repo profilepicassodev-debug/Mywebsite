@@ -88,104 +88,123 @@ export default function AnalyticsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">Analytics Dashboard</h1>
-          <div className="flex gap-4">
-            <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-2 rounded-lg">
-              <Calendar className="text-gray-500" size={18} />
-              <input
-                type="date"
-                value={dateRange.start}
-                onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
-                className="bg-transparent text-sm border-none focus:outline-none"
-              />
-              <span>to</span>
-              <input
-                type="date"
-                value={dateRange.end}
-                onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
-                className="bg-transparent text-sm border-none focus:outline-none"
-              />
-            </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-              <Download size={18} />
-              Export
-            </button>
-          </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Analytics Dashboard</h1>
+          <p className="text-base text-gray-600 font-semibold">View detailed analytics and insights</p>
         </div>
-
-        {loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="flex gap-3">
+          <div className="glass-card-premium flex items-center gap-3 px-4 py-2">
+            <Calendar className="text-gray-600" size={18} />
+            <input
+              type="date"
+              value={dateRange.start}
+              onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
+              className="glass-input bg-transparent border-none text-sm font-medium focus:outline-none focus:ring-0"
+            />
+            <span className="text-gray-600 font-semibold">to</span>
+            <input
+              type="date"
+              value={dateRange.end}
+              onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
+              className="glass-input bg-transparent border-none text-sm font-medium focus:outline-none focus:ring-0"
+            />
           </div>
-        ) : (
-          <>
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <MetricCard 
-                title="Total Members" 
-                value={metrics.totalMembers} 
-                change={12.5} 
-                icon="👥"
-                color="bg-blue-100 dark:bg-blue-900/50"
-              />
-              <MetricCard 
-                title="Active Members" 
-                value={metrics.activeMembers} 
-                change={8.2} 
-                icon="✅"
-                color="bg-green-100 dark:bg-green-900/50"
-              />
-              <MetricCard 
-                title="New Members" 
-                value={metrics.newMembers} 
-                change={-3.1} 
-                icon="🆕"
-                color="bg-purple-100 dark:bg-purple-900/50"
-              />
-              <MetricCard 
-                title="Revenue" 
-                value={`$${metrics.revenue.toLocaleString()}`} 
-                change={18.7} 
-                icon="💰"
-                color="bg-yellow-100 dark:bg-yellow-900/50"
-              />
+          <button className="btn-glass-primary font-bold flex items-center gap-2">
+            <Download size={18} />
+            Export
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <>
+          {/* Metrics Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Members</p>
+                  <div className="text-2xl">👥</div>
+                </div>
+                <div className="stat-number mb-3">{metrics.totalMembers}</div>
+                <div className="text-xs text-green-600 font-bold">+12.5%</div>
+              </div>
             </div>
-
-            {/* Main Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-              <ChartCard title="Member Growth">
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={memberGrowthData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line type="monotone" dataKey="members" stroke="#3b82f6" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </ChartCard>
-
-              <ChartCard title="Revenue Overview">
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={revenueData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="revenue" fill="#10b981" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartCard>
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Active Members</p>
+                  <div className="text-2xl">✅</div>
+                </div>
+                <div className="stat-number mb-3">{metrics.activeMembers}</div>
+                <div className="text-xs text-green-600 font-bold">+8.2%</div>
+              </div>
             </div>
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New Members</p>
+                  <div className="text-2xl">🆕</div>
+                </div>
+                <div className="stat-number mb-3">{metrics.newMembers}</div>
+                <div className="text-xs text-red-600 font-bold">-3.1%</div>
+              </div>
+            </div>
+            <div className="stat-card-premium group">
+              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Revenue</p>
+                  <div className="text-2xl">💰</div>
+                </div>
+                <div className="stat-number mb-3">${metrics.revenue.toLocaleString()}</div>
+                <div className="text-xs text-green-600 font-bold">+18.7%</div>
+              </div>
+            </div>
+          </div>
 
-            {/* Bottom Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <ChartCard title="Membership Distribution">
+          {/* Main Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <ChartCard title="Member Growth">
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={memberGrowthData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="members" stroke="#3b82f6" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard title="Revenue Overview">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={revenueData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="revenue" fill="#10b981" />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+
+          {/* Bottom Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <ChartCard title="Membership Distribution">
                 <div className="h-64 flex items-center justify-center">
                   <PieChart width={300} height={250}>
                     <Pie
@@ -207,50 +226,34 @@ export default function AnalyticsPage() {
                 </div>
               </ChartCard>
 
-              <div className="lg:col-span-2">
-                <ChartCard title="Recent Activities">
-                  <div className="space-y-4">
-                    {[1, 2, 3, 4, 5].map((item) => (
-                      <div key={item} className="flex items-start gap-3 p-3 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
-                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
-                          <span className="text-sm">👤</span>
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium">New member registered</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">John Doe signed up for a premium membership</p>
-                          <p className="text-xs text-gray-400">2 hours ago</p>
-                        </div>
+            <div className="lg:col-span-2">
+              <ChartCard title="Recent Activities">
+                <div className="space-y-4">
+                  {[1, 2, 3, 4, 5].map((item) => (
+                    <div key={item} className="glass-card-premium p-4 flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#87CEEB]/20 to-[#5FB8E8]/20 flex items-center justify-center border-2 border-[#87CEEB]/30">
+                        <span className="text-lg">👤</span>
                       </div>
-                    ))}
-                  </div>
-                </ChartCard>
-              </div>
+                      <div className="flex-1">
+                        <p className="font-black text-gray-900">New member registered</p>
+                        <p className="text-sm text-gray-600 font-semibold mt-1">John Doe signed up for a premium membership</p>
+                        <p className="text-xs text-gray-600 font-semibold mt-1">2 hours ago</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ChartCard>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-const MetricCard = ({ title, value, change, icon, color }: { title: string; value: number | string; change: number; icon: string; color: string }) => (
-  <div className={`p-6 rounded-xl ${color}`}>
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{title}</p>
-        <h3 className="text-2xl font-bold mt-1">{value}</h3>
-      </div>
-      <div className={`px-2 py-1 rounded-md text-xs font-medium ${change >= 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-        {change >= 0 ? '↑' : '↓'} {Math.abs(change)}%
-      </div>
-    </div>
-    <div className="mt-4 text-2xl">{icon}</div>
-  </div>
-);
-
 const ChartCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-    <h3 className="text-lg font-semibold mb-4">{title}</h3>
+  <div className="glass-card-premium p-6">
+    <h3 className="text-lg font-black text-gray-900 mb-4">{title}</h3>
     {children}
   </div>
 );

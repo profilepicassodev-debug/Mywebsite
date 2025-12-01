@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class WhatsAppTemplatesPage extends StatefulWidget {
   const WhatsAppTemplatesPage({super.key});
@@ -68,12 +69,19 @@ class _WhatsAppTemplatesPageState extends State<WhatsAppTemplatesPage> {
         ? _templates
         : _templates.where((t) => t['category'] == _selectedCategory).toList();
 
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: const Text('WhatsApp Templates'),
+        title: Text(
+          'WhatsApp Templates',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: AppTheme.primaryBlue,
-        foregroundColor: AppTheme.pureWhite,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

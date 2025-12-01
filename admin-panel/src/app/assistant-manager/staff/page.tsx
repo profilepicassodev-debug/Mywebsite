@@ -57,11 +57,11 @@ export default function AssistantManagerStaffPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Staff</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-white tracking-tight">Staff</h1>
+          <p className="text-base text-muted-foreground">
             View and manage all staff members
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function AssistantManagerStaffPage() {
           <CardTitle>All Staff ({filteredStaff.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {filteredStaff.map((member) => (
               <div
                 key={member.id}

@@ -1,8 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 
 class MaintenanceDashboardPage extends StatefulWidget {
   const MaintenanceDashboardPage({super.key});
@@ -34,8 +36,7 @@ class _MaintenanceDashboardPageState extends State<MaintenanceDashboardPage> wit
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
 
-    return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+    return GlassScaffold(
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -43,14 +44,14 @@ class _MaintenanceDashboardPageState extends State<MaintenanceDashboardPage> wit
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
-                child: Container(
+                child: GlassCard.strong(
                   margin: EdgeInsets.all(16.w),
                   padding: EdgeInsets.all(20.w),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFFFF9800), Color(0xFFF57C00)]),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
-                    boxShadow: [BoxShadow(color: Color(0xFFFF9800).withValues(alpha: 0.3), blurRadius: 20.r)],
-                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFFF9800), Color(0xFFF57C00)]),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusXXL),
+                    ),
                   child: Row(
                     children: [
                       Container(
@@ -74,6 +75,7 @@ class _MaintenanceDashboardPageState extends State<MaintenanceDashboardPage> wit
                   ),
                 ),
               ),
+            ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -84,17 +86,17 @@ class _MaintenanceDashboardPageState extends State<MaintenanceDashboardPage> wit
                       SizedBox(height: 16.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('Active Vendors', '8', Icons.local_shipping_rounded, Colors.blue)),
+                          Expanded(child: StatCard(title: 'Active Vendors', value: '8', icon: Icons.local_shipping_rounded, color: Colors.blue)),
                           SizedBox(width: 12.w),
-                          Expanded(child: _buildStatCard('Pending Reports', '3', Icons.assignment_rounded, Colors.orange)),
+                          Expanded(child: StatCard(title: 'Pending Reports', value: '3', icon: Icons.assignment_rounded, color: Colors.orange)),
                         ],
                       ),
                       SizedBox(height: 12.h),
                       Row(
                         children: [
-                          Expanded(child: _buildStatCard('Checklists', '12', Icons.checklist_rounded, Colors.green)),
+                          Expanded(child: StatCard(title: 'Checklists', value: '12', icon: Icons.checklist_rounded, color: Colors.green)),
                           SizedBox(width: 12.w),
-                          Expanded(child: _buildStatCard('Completed', '45', Icons.check_circle_rounded, Colors.purple)),
+                          Expanded(child: StatCard(title: 'Completed', value: '45', icon: Icons.check_circle_rounded, color: Colors.purple)),
                         ],
                       ),
                       SizedBox(height: 24.h),
@@ -116,42 +118,21 @@ class _MaintenanceDashboardPageState extends State<MaintenanceDashboardPage> wit
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusXL), boxShadow: [BoxShadow(color: AppTheme.pureBlack.withValues(alpha: 0.05), blurRadius: 10.r)]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24.sp),
-          SizedBox(height: 12.h),
-          Text(value, style: AppTheme.headlineMedium.copyWith(fontWeight: FontWeight.w900, fontSize: 24.sp)),
-          SizedBox(height: 4.h),
-          Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray, fontSize: 12.sp)),
-        ],
-      ),
-    );
-  }
-
   Widget _buildQuickAction(String title, IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
+    return GlassCard.strong(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-      child: Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(color: AppTheme.pureWhite, borderRadius: BorderRadius.circular(AppTheme.radiusXL), boxShadow: [BoxShadow(color: AppTheme.pureBlack.withValues(alpha: 0.05), blurRadius: 10.r)]),
-        child: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
-              child: Icon(icon, color: color, size: 24.sp),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(child: Text(title, style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700, fontSize: 15.sp))),
-            Icon(Icons.chevron_right_rounded, color: AppTheme.darkGray, size: 24.sp),
-          ],
-        ),
+      padding: EdgeInsets.all(16.w),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppTheme.radiusMD)),
+            child: Icon(icon, color: color, size: 24.sp),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(child: Text(title, style: AppTheme.titleMedium.copyWith(fontWeight: FontWeight.w700, fontSize: 15.sp))),
+          Icon(Icons.chevron_right_rounded, color: AppTheme.darkGray, size: 24.sp),
+        ],
       ),
     );
   }

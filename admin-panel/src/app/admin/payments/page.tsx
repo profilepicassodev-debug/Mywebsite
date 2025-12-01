@@ -44,93 +44,7 @@ type Member = {
   photoUrl?: string
 }
 
-// Mock data
-const mockMembers: Member[] = [
-  { id: "1", name: "John Doe", email: "john@example.com", phone: "+1234567890", membershipType: "Premium", membershipStatus: "active", joinDate: "2023-01-15" },
-  { id: "2", name: "Jane Smith", email: "jane@example.com", phone: "+1234567891", membershipType: "Standard", membershipStatus: "active", joinDate: "2023-02-20" },
-  { id: "3", name: "Robert Johnson", email: "robert@example.com", phone: "+1234567892", membershipType: "Premium", membershipStatus: "active", joinDate: "2023-03-10" },
-  { id: "4", name: "Emily Davis", email: "emily@example.com", phone: "+1234567893", membershipType: "Basic", membershipStatus: "active", joinDate: "2023-04-05" },
-  { id: "5", name: "Michael Wilson", email: "michael@example.com", phone: "+1234567894", membershipType: "Standard", membershipStatus: "expired", joinDate: "2023-01-25" },
-]
-
-// Mock payment data
-const mockPayments: Payment[] = [
-  {
-    id: "P001",
-    memberId: "1",
-    amount: 99.99,
-    paymentDate: new Date().toISOString().split('T')[0],
-    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    status: "completed",
-    paymentMethod: "credit_card",
-    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
-    description: "Monthly Membership Fee - March 2023",
-    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
-    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
-    processedBy: "admin",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "P002",
-    memberId: "2",
-    amount: 79.99,
-    paymentDate: new Date().toISOString().split('T')[0],
-    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    status: "completed",
-    paymentMethod: "debit_card",
-    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
-    description: "Monthly Membership Fee - March 2023",
-    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
-    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
-    processedBy: "admin",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "P003",
-    memberId: "3",
-    amount: 99.99,
-    dueDate: new Date().toISOString().split('T')[0],
-    status: "pending",
-    paymentMethod: "bank_transfer",
-    description: "Monthly Membership Fee - March 2023",
-    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
-    processedBy: "admin",
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: "P004",
-    memberId: "4",
-    amount: 59.99,
-    paymentDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    dueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    status: "completed",
-    paymentMethod: "cash",
-    transactionId: "TXN" + Math.floor(Math.random() * 1000000),
-    description: "Monthly Membership Fee - February 2023",
-    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
-    receiptNumber: "RCPT" + Math.floor(Math.random() * 10000),
-    processedBy: "admin",
-    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    updatedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: "P005",
-    memberId: "5",
-    amount: 79.99,
-    dueDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    status: "failed",
-    paymentMethod: "credit_card",
-    description: "Monthly Membership Fee - March 2023",
-    invoiceNumber: "INV" + Math.floor(Math.random() * 10000),
-    notes: "Card declined",
-    processedBy: "admin",
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-  },
-]
+// Mock data removed - using API calls
 
 export default function PaymentsPage() {
   const router = useRouter()
@@ -206,8 +120,8 @@ export default function PaymentsPage() {
       ])
 
       // Transform API responses
-      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : paymentsResponse
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : membersResponse
+      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
       setPayments(paymentsData.map((p: any) => ({
         id: p.id || p._id,
@@ -453,7 +367,7 @@ export default function PaymentsPage() {
         )
       case 'refunded':
         return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
             <Receipt className="h-3.5 w-3.5 mr-1" />
             Refunded
           </span>
@@ -469,7 +383,7 @@ export default function PaymentsPage() {
       case 'credit_card':
         return <CreditCard className="h-4 w-4 text-gray-500 mr-1" />
       case 'debit_card':
-        return <CreditCard className="h-4 w-4 text-blue-500 mr-1" />
+        return <CreditCard className="h-4 w-4 text-brand-light-blue mr-1" />
       case 'bank_transfer':
         return <Wallet className="h-4 w-4 text-green-500 mr-1" />
       case 'cash':
@@ -569,148 +483,130 @@ export default function PaymentsPage() {
   }
 
   if (status === "loading") {
-    return <div className="p-6">Loading...</div>
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      </div>
+    )
   }
   
   if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    router.push("/login")
     return null
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Payments</h1>
-          <p className="text-gray-500">Manage and track all payments</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Payments
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Manage and track all payments
+          </p>
         </div>
-        <div className="flex space-x-2 mt-4 md:mt-0">
+        <div className="flex gap-3">
           <button
             onClick={() => {
               reset()
               setEditingPayment(null)
               setIsDialogOpen(true)
             }}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="btn-glass-primary flex items-center"
           >
-            <Plus className="-ml-1 mr-2 h-5 w-5" />
+            <Plus className="h-5 w-5 mr-2" />
             Record Payment
           </button>
           <button
             onClick={handleExportCSV}
-            className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="btn-glass-premium flex items-center"
           >
-            <Download className="-ml-1 mr-2 h-5 w-5 text-gray-500" />
+            <Download className="h-5 w-5 mr-2" />
             Export
           </button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-blue-500 rounded-md p-3">
-                <DollarSign className="h-6 w-6 text-white" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <DollarSign className="h-6 w-6 text-[#3B82F6]" />
               </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Total Revenue</dt>
-                  <dd className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-gray-900">
-                      {formatCurrency(stats.totalRevenue)}
                     </div>
-                  </dd>
-                </dl>
-              </div>
-            </div>
+            <div className="stat-number">{formatCurrency(stats.totalRevenue)}</div>
           </div>
         </div>
 
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-yellow-500 rounded-md p-3">
-                <Clock className="h-6 w-6 text-white" />
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Pending Payments</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <Clock className="h-6 w-6 text-[#F59E0B]" />
               </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Pending Payments</dt>
-                  <dd className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-gray-900">
-                      {stats.pendingPayments}
                     </div>
-                  </dd>
-                </dl>
-              </div>
-            </div>
+            <div className="stat-number">{stats.pendingPayments}</div>
           </div>
         </div>
 
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-green-500 rounded-md p-3">
-                <Check className="h-6 w-6 text-white" />
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Completed Payments</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <Check className="h-6 w-6 text-[#10B981]" />
               </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Completed Payments</dt>
-                  <dd className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-gray-900">
-                      {stats.completedPayments}
                     </div>
-                  </dd>
-                </dl>
-              </div>
-            </div>
+            <div className="stat-number">{stats.completedPayments}</div>
           </div>
         </div>
 
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-purple-500 rounded-md p-3">
-                <TrendingUp className="h-6 w-6 text-white" />
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Avg. Payment</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <TrendingUp className="h-6 w-6 text-[#8B5CF6]" />
               </div>
-              <div className="ml-5 w-0 flex-1">
-                <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Avg. Payment</dt>
-                  <dd className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-gray-900">
-                      {formatCurrency(stats.averagePayment)}
                     </div>
-                  </dd>
-                </dl>
-              </div>
-            </div>
+            <div className="stat-number">{formatCurrency(stats.averagePayment)}</div>
           </div>
         </div>
       </div>
 
       {/* Search and filter */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
+      <div className="glass-card-premium p-6">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-gray-400" />
             </div>
             <input
               type="text"
               placeholder="Search payments..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           <div>
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
               Status
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full pl-4 pr-10 py-3 text-base border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -723,19 +619,19 @@ export default function PaymentsPage() {
           </div>
           
           <div>
-            <label htmlFor="date-range" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="date-range" className="block text-sm font-bold text-gray-900 mb-2">
               Date Range
             </label>
-            <div className="flex space-x-2">
+            <div className="flex gap-3">
               <input
                 type="date"
-                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                 value={dateRange.start}
                 onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
               />
               <input
                 type="date"
-                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                 value={dateRange.end}
                 onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
               />
@@ -743,14 +639,14 @@ export default function PaymentsPage() {
           </div>
           
           <div>
-            <label htmlFor="amount-range" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="amount-range" className="block text-sm font-bold text-gray-900 mb-2">
               Amount Range
             </label>
-            <div className="flex space-x-2">
+            <div className="flex gap-3">
               <input
                 type="number"
                 placeholder="Min"
-                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                 value={amountRange.min}
                 onChange={(e) => setAmountRange({...amountRange, min: e.target.value})}
                 min="0"
@@ -759,7 +655,7 @@ export default function PaymentsPage() {
               <input
                 type="number"
                 placeholder="Max"
-                className="block w-1/2 pl-3 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
                 value={amountRange.max}
                 onChange={(e) => setAmountRange({...amountRange, max: e.target.value})}
                 min={amountRange.min || "0"}
@@ -776,13 +672,13 @@ export default function PaymentsPage() {
           <div className="flex space-x-2">
             {isBulkAction ? (
               <div className="flex space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
                   {selectedPayments.length} selected
                 </span>
                 <button
                   onClick={() => handleBulkStatusUpdate("completed")}
                   disabled={isProcessing}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
                 >
                   <Check className="h-3 w-3 mr-1" />
                   Mark as Paid
@@ -800,7 +696,7 @@ export default function PaymentsPage() {
                     setSelectedPayments([])
                     setIsBulkAction(false)
                   }}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   <X className="h-3 w-3 mr-1" />
                   Cancel
@@ -809,7 +705,7 @@ export default function PaymentsPage() {
             ) : (
               <button
                 onClick={() => setIsBulkAction(true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 Bulk Actions
               </button>
@@ -819,15 +715,15 @@ export default function PaymentsPage() {
       </div>
 
       {/* Payments list */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
           </div>
         ) : filteredPayments.length === 0 ? (
           <div className="text-center py-12">
             <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No payments found</h3>
+            <h3 className="mt-2 text-sm font-medium text-white">No payments found</h3>
             <p className="mt-1 text-sm text-gray-500">
               {searchTerm || statusFilter !== 'all' || dateRange.start || dateRange.end || amountRange.min || amountRange.max
                 ? 'Try adjusting your search or filter criteria.'
@@ -841,7 +737,7 @@ export default function PaymentsPage() {
                   setEditingPayment(null)
                   setIsDialogOpen(true)
                 }}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 <Plus className="-ml-1 mr-2 h-5 w-5" />
                 Record Payment
@@ -851,7 +747,7 @@ export default function PaymentsPage() {
         ) : (
           <ul className="divide-y divide-gray-200">
             {filteredPayments.map((payment) => (
-              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-blue-50' : 'bg-white'} hover:bg-gray-50`}>
+              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-brand-light-blue/20' : 'bg-white'} hover:bg-gray-50`}>
                 <div className="px-4 py-4 sm:px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
@@ -860,15 +756,15 @@ export default function PaymentsPage() {
                           type="checkbox"
                           checked={selectedPayments.includes(payment.id!)}
                           onChange={() => togglePaymentSelection(payment.id!)}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mr-3"
+                          className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded mr-3"
                         />
                       )}
-                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium">
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-brand-light-blue/20 flex items-center justify-center text-brand-light-blue font-medium">
                         {getPaymentMethodIcon(payment.paymentMethod as PaymentMethod)}
                       </div>
                       <div className="ml-4">
                         <div className="flex items-center">
-                          <p className="text-sm font-medium text-blue-600 truncate">
+                          <p className="text-sm font-medium text-brand-light-blue truncate">
                             {payment.description || 'Payment'}
                           </p>
                           <span className="ml-2">
@@ -882,7 +778,7 @@ export default function PaymentsPage() {
                       </div>
                     </div>
                     <div className="ml-2 flex-shrink-0 flex flex-col items-end">
-                      <p className="text-sm font-medium text-gray-900">
+                      <p className="text-sm font-medium text-white">
                         {formatCurrency(payment.amount || 0)}
                       </p>
                       <p className="text-xs text-gray-500">
@@ -896,7 +792,7 @@ export default function PaymentsPage() {
                               setEditingPayment(payment)
                               setIsDialogOpen(true)
                             }}
-                            className="text-blue-600 hover:text-blue-900"
+                            className="text-brand-light-blue hover:text-brand-light-blue"
                           >
                             <Edit className="h-4 w-4" />
                           </button>
@@ -921,10 +817,10 @@ export default function PaymentsPage() {
       {/* Add/Edit Payment Dialog */}
       {isDialogOpen && (
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700-xl w-full max-w-2xl">
             <div className="px-6 py-4 border-b border-gray-200">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-medium text-gray-900">
+                <h2 className="text-lg font-medium text-white">
                   {editingPayment ? 'Edit Payment' : 'Record New Payment'}
                 </h2>
                 <button
@@ -954,7 +850,7 @@ export default function PaymentsPage() {
                       {...register('memberId')}
                       className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                         errors.memberId ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                       disabled={!!editingPayment}
                     >
                       <option value="">Select a member</option>
@@ -985,7 +881,7 @@ export default function PaymentsPage() {
                         {...register('amount', { valueAsNumber: true })}
                         className={`block w-full pl-7 pr-12 py-2 border ${
                           errors.amount ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                         placeholder="0.00"
                       />
                     </div>
@@ -1010,7 +906,7 @@ export default function PaymentsPage() {
                         {...register('paymentDate')}
                         className={`block w-full pl-10 pr-3 py-2 border ${
                           errors.paymentDate ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       />
                     </div>
                     {errors.paymentDate && (
@@ -1032,7 +928,7 @@ export default function PaymentsPage() {
                         {...register('dueDate')}
                         className={`block w-full pl-10 pr-3 py-2 border ${
                           errors.dueDate ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       />
                     </div>
                     {errors.dueDate && (
@@ -1051,7 +947,7 @@ export default function PaymentsPage() {
                       {...register('status')}
                       className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                         errors.status ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                     >
                       <option value="pending">Pending</option>
                       <option value="completed">Completed</option>
@@ -1072,7 +968,7 @@ export default function PaymentsPage() {
                       {...register('paymentMethod')}
                       className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
                         errors.paymentMethod ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md`}
+                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
                     >
                       <option value="cash">Cash</option>
                       <option value="credit_card">Credit Card</option>
@@ -1097,7 +993,7 @@ export default function PaymentsPage() {
                       {...register('description')}
                       className={`block w-full border ${
                         errors.description ? 'border-red-500' : 'border-gray-300'
-                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm`}
+                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
                       placeholder="e.g., Monthly Membership Fee - March 2023"
                     />
                   </div>
@@ -1116,7 +1012,7 @@ export default function PaymentsPage() {
                         type="text"
                         id="transactionId"
                         {...register('transactionId')}
-                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         placeholder="e.g., TXN123456"
                       />
                     </div>
@@ -1131,7 +1027,7 @@ export default function PaymentsPage() {
                         type="text"
                         id="invoiceNumber"
                         {...register('invoiceNumber')}
-                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                         placeholder="e.g., INV2023-001"
                       />
                     </div>
@@ -1147,7 +1043,7 @@ export default function PaymentsPage() {
                       id="notes"
                       rows={3}
                       {...register('notes')}
-                      className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                      className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
                       placeholder="Add any additional notes about this payment..."
                     />
                   </div>
@@ -1162,14 +1058,14 @@ export default function PaymentsPage() {
                     setEditingPayment(null)
                     reset()
                   }}
-                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
                     <>

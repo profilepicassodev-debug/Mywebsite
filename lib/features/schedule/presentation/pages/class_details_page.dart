@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:thexl_gym/core/theme/app_theme.dart';
+import 'package:thexl_gym/core/widgets/glass_widgets.dart';
 import 'package:thexl_gym/features/schedule/data/models/class_schedule_model.dart';
 import 'package:thexl_gym/features/schedule/presentation/providers/schedule_provider.dart';
 import 'package:thexl_gym/features/auth/presentation/providers/auth_provider.dart';
@@ -23,7 +24,7 @@ class ClassDetailsPage extends StatelessWidget {
     final timeFormat = DateFormat('h:mm a');
     final dateFormat = DateFormat('EEEE, MMM d, y');
     
-    return Scaffold(
+    return GlassScaffold(
       body: CustomScrollView(
         slivers: [
           // Header with image and back button

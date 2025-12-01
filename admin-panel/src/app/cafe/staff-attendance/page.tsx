@@ -62,150 +62,158 @@ export default function CafeStaffAttendancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Cafe Staff Attendance</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage cafe staff attendance and shift timings
+          </p>
+        </div>
+        <button
+          onClick={() => setShowForm(true)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <CheckCircle className="h-4 w-4 mr-2" />
+          <span>Mark Attendance</span>
+        </button>
+      </div>
+
+      {/* Date Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Calendar className="h-5 w-5 text-gray-400" />
           <div>
-            <h1 className="text-3xl font-bold">Cafe Staff Attendance</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Manage cafe staff attendance and shift timings
-            </p>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Select Date</label>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => {
+                setSelectedDate(e.target.value)
+                setFormData({...formData, date: e.target.value})
+              }}
+              className="glass-input px-4 py-2.5 rounded-xl font-medium"
+            />
           </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2"
-          >
-            <CheckCircle className="h-4 w-4" />
-            <span>Mark Attendance</span>
-          </button>
         </div>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <div>
-              <label className="block text-sm font-medium mb-2">Select Date</label>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => {
-                  setSelectedDate(e.target.value)
-                  setFormData({...formData, date: e.target.value})
-                }}
-                className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-              />
+      {/* Mark Attendance Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">Mark Attendance</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Staff ID</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.staff_id}
+                  onChange={(e) => setFormData({...formData, staff_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Status</label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({...formData, status: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="present">Present</option>
+                  <option value="absent">Absent</option>
+                  <option value="late">Late</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Shift Start</label>
+                <input
+                  type="time"
+                  required
+                  value={formData.shift_start}
+                  onChange={(e) => setFormData({...formData, shift_start: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Shift End</label>
+                <input
+                  type="time"
+                  required
+                  value={formData.shift_end}
+                  onChange={(e) => setFormData({...formData, shift_end: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
             </div>
-          </div>
+            <div className="flex space-x-2 pt-4">
+              <button
+                type="submit"
+                className="btn-glass-primary font-bold"
+              >
+                Mark Attendance
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-premium text-gray-700 font-bold px-6"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         </div>
+      )}
 
-        {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Mark Attendance</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Staff ID</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.staff_id}
-                    onChange={(e) => setFormData({...formData, staff_id: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({...formData, status: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  >
-                    <option value="present">Present</option>
-                    <option value="absent">Absent</option>
-                    <option value="late">Late</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Shift Start</label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.shift_start}
-                    onChange={(e) => setFormData({...formData, shift_start: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Shift End</label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.shift_end}
-                    onChange={(e) => setFormData({...formData, shift_end: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
-                  />
-                </div>
-              </div>
-              <div className="flex space-x-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Mark Attendance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+      {/* Attendance Table */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-white/30 border-b-2 border-white/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Staff ID</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Shift Start</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Shift End</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y-2 divide-white/50">
+              {attendance.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Staff ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Shift Start</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Shift End</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No attendance records found</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {attendance.map((record) => (
-                  <tr key={record.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{record.staff_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+              ) : (
+                attendance.map((record) => (
+                  <tr key={record.id} className="hover:bg-white/20 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{record.staff_id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                       {record.date && format(new Date(record.date), "MMM dd, yyyy")}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">{record.shift_start || "N/A"}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{record.shift_end || "N/A"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{record.shift_start || "N/A"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{record.shift_end || "N/A"}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        record.status === "present" ? "bg-green-100 text-green-800" :
-                        record.status === "absent" ? "bg-red-100 text-red-800" :
-                        "bg-yellow-100 text-yellow-800"
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                        record.status === "present" ? "bg-green-100 text-green-800 border-green-200" :
+                        record.status === "absent" ? "bg-red-100 text-red-800 border-red-200" :
+                        "bg-yellow-100 text-yellow-800 border-yellow-200"
                       }`}>
                         {record.status || "N/A"}
                       </span>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

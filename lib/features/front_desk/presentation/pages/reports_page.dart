@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 import 'dart:convert';
 
 class FrontDeskReportsPage extends StatefulWidget {
-  const FrontDeskReportsPage({Key? key}) : super(key: key);
+  const FrontDeskReportsPage({super.key});
 
   @override
   State<FrontDeskReportsPage> createState() => _FrontDeskReportsPageState();
@@ -39,32 +42,52 @@ class _FrontDeskReportsPageState extends State<FrontDeskReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+    return GlassScaffold(
+      appBar: AppBar(
+        title: Text(
+          'Reports',
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _loadReports,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _buildStatCard('Today Enquiries', _reports?['todayEnquiries']?.toString() ?? '0', Icons.phone),
-                  _buildStatCard('Today Registrations', _reports?['todayRegistrations']?.toString() ?? '0', Icons.person_add),
-                ],
+              color: AppTheme.primaryBlue,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  children: [
+                    StatCard(
+                      title: 'Today Enquiries',
+                      value: '${_reports?['todayEnquiries']?.toString() ?? '0'}',
+                      icon: Icons.phone,
+                      color: AppTheme.primaryBlue,
+                    ),
+                    SizedBox(height: 12.h),
+                    StatCard(
+                      title: 'Today Registrations',
+                      value: '${_reports?['todayRegistrations']?.toString() ?? '0'}',
+                      icon: Icons.person_add,
+                      color: AppTheme.success,
+                    ),
+                  ],
+                ),
               ),
             ),
     );
   }
-
-  Widget _buildStatCard(String title, String value, IconData icon) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: ListTile(
-        leading: Icon(icon, size: 40),
-        title: Text(title),
-        trailing: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
 }
-

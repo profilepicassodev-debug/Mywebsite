@@ -7,6 +7,7 @@ import '../models/user_model.dart';
 import '../models/user_role.dart';
 import '../constants/app_constants.dart';
 import '../services/api_service.dart';
+import '../routing/app_routes.dart';
 
 class AuthController extends GetxController {
   static AuthController get to => Get.find();
@@ -214,20 +215,7 @@ class AuthController extends GetxController {
     ),
   ];
 
-  @override
-  void onInit() {
-    super.onInit();
-    // Check if user is already logged in (from storage)
-    _checkExistingLogin();
-  }
-
-  void _checkExistingLogin() {
-    // In a real app, you'd check local storage or secure storage
-    // For now, we'll simulate no existing login
-    _isLoggedIn.value = false;
-  }
-
-  Future<bool> login(String email, String password, UserRole selectedRole) async {
+  Future<bool> loginWithRole(String email, String password, UserRole selectedRole) async {
     // Use the main login method which calls the API
     return await login(email, password);
   }
@@ -279,6 +267,15 @@ class AuthController extends GetxController {
       case UserRole.caffe:
         return _mockUsers.where((user) => user.role == UserRole.member).toList();
       case UserRole.frontDesk:
+        return _mockUsers.where((user) => user.role == UserRole.member).toList();
+      case UserRole.ptManager:
+      case UserRole.floorSupervisor:
+      case UserRole.operations:
+      case UserRole.backOffice:
+      case UserRole.accountant:
+      case UserRole.maintenance:
+      case UserRole.housekeeping:
+      case UserRole.assistantManager:
         return _mockUsers.where((user) => user.role == UserRole.member).toList();
     }
   }

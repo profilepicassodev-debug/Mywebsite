@@ -27,7 +27,7 @@ export default function PTSessionsPage() {
     try {
       setLoading(true)
       const response = await ptSessionsApi.getAll()
-      const ptSessions = Array.isArray(response.data) ? response.data : response
+      const ptSessions = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setSessions(ptSessions)
     } catch (error: any) {
       console.error("Error fetching sessions:", error)
@@ -42,18 +42,18 @@ export default function PTSessionsPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">PT Sessions</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <h1 className="text-3xl font-bold text-white">PT Sessions</h1>
+          <p className="text-base text-white/70 mt-2">
             View and manage all Personal Training sessions
           </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
           </div>
         ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -94,4 +94,5 @@ export default function PTSessionsPage() {
     </div>
   )
 }
+
 

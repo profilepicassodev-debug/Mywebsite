@@ -64,10 +64,10 @@ export default function PTManagerReportsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">PT Manager Reports</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold text-white tracking-tight">PT Manager Reports</h1>
+        <p className="text-base text-muted-foreground">
           View and analyze PT session reports and statistics
         </p>
       </div>
@@ -79,7 +79,7 @@ export default function PTManagerReportsPage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalSessions}</div>
+            <div className="text-2xl font-bold text-white">{stats.totalSessions}</div>
           </CardContent>
         </Card>
         <Card>
@@ -88,7 +88,7 @@ export default function PTManagerReportsPage() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.completedSessions}</div>
+            <div className="text-2xl font-bold text-white">{stats.completedSessions}</div>
           </CardContent>
         </Card>
         <Card>
@@ -97,7 +97,7 @@ export default function PTManagerReportsPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-white">₹{stats.totalRevenue.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
@@ -106,7 +106,7 @@ export default function PTManagerReportsPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.activeTrials}</div>
+            <div className="text-2xl font-bold text-white">{stats.activeTrials}</div>
           </CardContent>
         </Card>
       </div>
@@ -116,7 +116,7 @@ export default function PTManagerReportsPage() {
           <CardTitle>Available Reports</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-4 relative">
             {reports.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 No reports available

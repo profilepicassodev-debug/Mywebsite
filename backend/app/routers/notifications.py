@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from app.services.firestore import create_doc, list_docs
-from app.deps import get_current_user
+from app.deps import get_current_user, get_location_filter
 from app.services.notifications import send_fcm, send_whatsapp_stub
 
 
@@ -16,8 +16,14 @@ async def enqueue_notification(payload: dict, user=Depends(get_current_user)):
 
 @router.get("")
 async def list_notifications(status: str | None = None, user=Depends(get_current_user)):
-    where = [("status", "==", status)] if status else None
-    return list_docs("notifications", limit=500, where=where)
+    where = []
+    if status:
+        where.append(("status", "==", status))
+    # Apply location filter (unless superadmin)
+    location_filter = get_location_filter(user)
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("notifications", limit=500, where=where or None)
 
 
 @router.post("/{notification_id}/dispatch")

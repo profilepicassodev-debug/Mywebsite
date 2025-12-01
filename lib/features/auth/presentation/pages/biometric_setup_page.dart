@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:thexl_gym/core/theme/app_theme.dart';
-import 'package:thexl_gym/core/widgets/custom_button.dart';
+import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class BiometricSetupPage extends StatefulWidget {
   final bool isFirstTime;
 
   const BiometricSetupPage({
-    Key? key,
+    super.key,
     this.isFirstTime = false,
-  }) : super(key: key);
+  });
 
   @override
-  _BiometricSetupPageState createState() => _BiometricSetupPageState();
+  State<BiometricSetupPage> createState() => _BiometricSetupPageState();
 }
 
 class _BiometricSetupPageState extends State<BiometricSetupPage> {
@@ -51,7 +51,10 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
     } on PlatformException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.message}')),
+          SnackBar(
+            content: Text('Error: ${e.message}'),
+            backgroundColor: AppTheme.error,
+          ),
         );
       }
     } finally {
@@ -104,7 +107,10 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
     } on PlatformException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Authentication failed: ${e.message}')),
+          SnackBar(
+            content: Text('Authentication failed: ${e.message}'),
+            backgroundColor: AppTheme.error,
+          ),
         );
       }
     } finally {
@@ -124,12 +130,23 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: widget.isFirstTime
           ? null
           : AppBar(
-              title: const Text('Biometric Login'),
+              title: Text(
+                'Biometric Login',
+                style: AppTheme.titleLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.pureBlack,
+                ),
+              ),
+              backgroundColor: Colors.transparent,
               elevation: 0,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+                onPressed: () => Navigator.pop(context),
+              ),
             ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -138,26 +155,43 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (widget.isFirstTime) SizedBox(height: 40.h),
-              Icon(
-                _getBiometricIcon(),
-                size: 100.w,
-                color: Theme.of(context).primaryColor,
-              ),
-              SizedBox(height: 32.h),
-              Text(
-                'Enable ${_biometricType} Login',
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                'Use your ${_biometricType.toLowerCase()} to log in faster and more securely.',
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
+              GlassCard.strong(
+                padding: EdgeInsets.all(40.w),
+                child: Column(
+                  children: [
+                    Icon(
+                      _getBiometricIcon(),
+                      size: 100.sp,
+                      color: AppTheme.primaryBlue,
+                    ),
+                    SizedBox(height: 32.h),
+                    Text(
+                      'Enable $_biometricType Login',
+                      style: AppTheme.headlineSmall.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 24.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      'Use your ${_biometricType.toLowerCase()} to log in faster and more securely.',
+                      style: AppTheme.bodyMedium.copyWith(
+                        color: AppTheme.darkGray,
+                        fontSize: 14.sp,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
               SizedBox(height: 40.h),
               if (_isLoading)
-                const Center(child: CircularProgressIndicator())
+                Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+                  ),
+                )
               else if (!_biometricAvailable)
                 _buildUnavailableBiometrics()
               else
@@ -166,7 +200,13 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
                 SizedBox(height: 24.h),
                 TextButton(
                   onPressed: _skipBiometricSetup,
-                  child: const Text('Not Now'),
+                  child: Text(
+                    'Not Now',
+                    style: AppTheme.bodyMedium.copyWith(
+                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ],
@@ -179,18 +219,19 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
   Widget _buildBiometricOptions() {
     return Column(
       children: [
-        CustomButton(
+        GlassButton.primary(
+          label: 'Enable $_biometricType',
           onPressed: _enableBiometric,
-          child: Text('Enable $_biometricType'),
         ),
         SizedBox(height: 16.h),
         TextButton(
           onPressed: _skipBiometricSetup,
           child: Text(
             'Skip for Now',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).primaryColor,
-                ),
+            style: AppTheme.bodyMedium.copyWith(
+              color: AppTheme.primaryBlue,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -198,21 +239,27 @@ class _BiometricSetupPageState extends State<BiometricSetupPage> {
   }
 
   Widget _buildUnavailableBiometrics() {
-    return Column(
-      children: [
-        const Icon(Icons.error_outline, size: 48, color: Colors.orange),
-        SizedBox(height: 16.h),
-        Text(
-          'Biometric authentication is not available on this device.',
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
-        SizedBox(height: 16.h),
-        CustomButton(
-          onPressed: _skipBiometricSetup,
-          child: const Text('Continue'),
-        ),
-      ],
+    return GlassCard.strong(
+      padding: EdgeInsets.all(24.w),
+      child: Column(
+        children: [
+          Icon(Icons.error_outline, size: 48.sp, color: AppTheme.warning),
+          SizedBox(height: 16.h),
+          Text(
+            'Biometric authentication is not available on this device.',
+            style: AppTheme.bodyMedium.copyWith(
+              color: AppTheme.darkGray,
+              fontSize: 14.sp,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 16.h),
+          GlassButton.primary(
+            label: 'Continue',
+            onPressed: _skipBiometricSetup,
+          ),
+        ],
+      ),
     );
   }
 

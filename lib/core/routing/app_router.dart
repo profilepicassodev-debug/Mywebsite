@@ -94,6 +94,22 @@ class AppRouter {
         return '/cafe-dashboard';
       case UserRole.frontDesk:
         return '/front-desk-dashboard';
+      case UserRole.ptManager:
+        return '/pt-manager-dashboard';
+      case UserRole.floorSupervisor:
+        return '/floor-supervisor-dashboard';
+      case UserRole.operations:
+        return '/operations-dashboard';
+      case UserRole.backOffice:
+        return '/back-office-dashboard';
+      case UserRole.accountant:
+        return '/accountant-dashboard';
+      case UserRole.maintenance:
+        return '/maintenance-dashboard';
+      case UserRole.housekeeping:
+        return '/housekeeping-dashboard';
+      case UserRole.assistantManager:
+        return '/assistant-manager-dashboard';
     }
   }
 
@@ -232,7 +248,7 @@ class AppRouter {
     // Authentication
     GetPage(
       name: '/login',
-      page: () => const LoginPage(selectedRole: UserRole.member),
+      page: () => const LoginPage(),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 300),
     ),

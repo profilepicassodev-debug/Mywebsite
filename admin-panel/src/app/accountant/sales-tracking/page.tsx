@@ -1,0 +1,403 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { accountantApi, membersApi } from "@/lib/services/api.service"
+import { DollarSign, TrendingUp, Plus, Calendar, Filter } from "lucide-react"
+import { format, startOfMonth, endOfMonth } from "date-fns"
+
+export default function SalesTrackingPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [sales, setSales] = useState<any[]>([])
+  const [members, setMembers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<'new-sales' | 'renewals' | 'nutrition-sales'>('new-sales')
+  const [dateRange, setDateRange] = useState({
+    start: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
+    end: format(endOfMonth(new Date()), 'yyyy-MM-dd')
+  })
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({
+    sale_type: "new", // new, renewal, nutrition
+    member_id: "",
+    amount: "",
+    sale_date: format(new Date(), 'yyyy-MM-dd'),
+    payment_method: "cash", // cash, card, upi, online
+    notes: ""
+  })
+
+  const fetchData = async () => {
+    try {
+      setLoading(true)
+      const [salesResponse, membersResponse] = await Promise.all([
+        accountantApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end }),
+        membersApi.getAll()
+      ])
+      const salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
+      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      setSales(salesData)
+      setMembers(membersData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      setSales([])
+      setMembers([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (status === "loading") return
+    if (status === "unauthenticated" || session?.user?.role !== "accountant") {
+      router.push("/login")
+      return
+    }
+    fetchData()
+  }, [session, status, router, dateRange])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await accountantApi.createSale(formData)
+      toast.success("Sale recorded successfully")
+      setShowForm(false)
+      setFormData({
+        sale_type: "new",
+        member_id: "",
+        amount: "",
+        sale_date: format(new Date(), 'yyyy-MM-dd'),
+        payment_method: "cash",
+        notes: ""
+      })
+      fetchData()
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to record sale")
+    }
+  }
+
+  const getMemberName = (memberId: string) => {
+    const member = members.find(m => (m.id || m._id) === memberId)
+    return member ? `${member.first_name || member.firstName} ${member.last_name || member.lastName}` : 'Unknown'
+  }
+
+  const newSales = sales.filter((s: any) => s.sale_type === 'new' || !s.sale_type)
+  const renewals = sales.filter((s: any) => s.sale_type === 'renewal')
+  const nutritionSales = sales.filter((s: any) => s.sale_type === 'nutrition')
+
+  const totalRevenue = sales.reduce((sum, sale) => sum + (parseFloat(sale.amount) || 0), 0)
+  const newSalesRevenue = newSales.reduce((sum, sale) => sum + (parseFloat(sale.amount) || 0), 0)
+  const renewalsRevenue = renewals.reduce((sum, sale) => sum + (parseFloat(sale.amount) || 0), 0)
+  const nutritionRevenue = nutritionSales.reduce((sum, sale) => sum + (parseFloat(sale.amount) || 0), 0)
+
+  return (
+    <div className="glass-container-premium p-8">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Sales Tracking</h1>
+          <p className="text-base text-white/70 mt-2">
+            Track New Sales, Renewals, and Nutrition Sales
+          </p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
+          <Plus size={18} className="mr-2" />
+          Record Sale
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Revenue</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <DollarSign className="h-6 w-6 text-[#10B981]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">₹{totalRevenue.toLocaleString()}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">New Sales</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+              <TrendingUp className="h-6 w-6 text-[#3B82F6]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">₹{newSalesRevenue.toLocaleString()}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Renewals</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+              <TrendingUp className="h-6 w-6 text-[#8B5CF6]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">₹{renewalsRevenue.toLocaleString()}</div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Nutrition Sales</p>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <TrendingUp className="h-6 w-6 text-[#F59E0B]" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold text-white">₹{nutritionRevenue.toLocaleString()}</div>
+        </div>
+      </div>
+
+      {/* Date Range Filter */}
+      <div className="glass-card-premium p-4 mb-6">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Calendar size={18} className="text-white/70" />
+            <span className="text-sm font-bold text-white">Date Range:</span>
+          </div>
+          <input
+            type="date"
+            value={dateRange.start}
+            onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
+            className="glass-input px-4 py-2 rounded-xl font-medium"
+          />
+          <span className="text-white/70 font-semibold">to</span>
+          <input
+            type="date"
+            value={dateRange.end}
+            onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
+            className="glass-input px-4 py-2 rounded-xl font-medium"
+          />
+        </div>
+      </div>
+
+      {/* Record Sale Form */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-bold text-white mb-4">Record Sale</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Sale Type *</label>
+                <select
+                  required
+                  value={formData.sale_type}
+                  onChange={(e) => setFormData({...formData, sale_type: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="new">New Sale</option>
+                  <option value="renewal">Renewal</option>
+                  <option value="nutrition">Nutrition Sale</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <select
+                  required
+                  value={formData.member_id}
+                  onChange={(e) => setFormData({...formData, member_id: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="">Select member</option>
+                  {members.map((member: any) => (
+                    <option key={member.id || member._id} value={member.id || member._id}>
+                      {member.first_name || member.firstName} {member.last_name || member.lastName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+                <input
+                  type="number"
+                  required
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter amount"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Sale Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={formData.sale_date}
+                  onChange={(e) => setFormData({...formData, sale_date: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-white mb-2">Payment Method *</label>
+                <select
+                  required
+                  value={formData.payment_method}
+                  onChange={(e) => setFormData({...formData, payment_method: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="cash">Cash</option>
+                  <option value="card">Card</option>
+                  <option value="upi">UPI</option>
+                  <option value="online">Online</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                rows={3}
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                placeholder="Sale notes..."
+              />
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button type="submit" className="btn-glass-primary font-bold">
+                Record Sale
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="btn-glass-secondary font-bold"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="glass-card-premium overflow-hidden">
+        <div className="border-b-2 border-white/50">
+          <nav className="flex -mb-px">
+            {[
+              { id: 'new-sales', label: 'New Sales', count: newSales.length },
+              { id: 'renewals', label: 'Renewals', count: renewals.length },
+              { id: 'nutrition-sales', label: 'Nutrition Sales', count: nutritionSales.length },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
+                  activeTab === tab.id
+                    ? 'glass-tab-button-active'
+                    : 'glass-tab-button'
+                }`}
+              >
+                {tab.label}
+                {tab.count > 0 && (
+                  <span className="ml-2 glass-badge">{tab.count}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="p-6">
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'new-sales' && (
+                <div>
+                  {newSales.length === 0 ? (
+                    <div className="text-center py-12">
+                      <DollarSign className="mx-auto h-12 w-12 text-white/40" />
+                      <h3 className="mt-2 text-sm font-bold text-white">No new sales</h3>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {newSales.map((sale: any) => (
+                        <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-white/70 font-semibold">
+                                {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'renewals' && (
+                <div>
+                  {renewals.length === 0 ? (
+                    <div className="text-center py-12">
+                      <TrendingUp className="mx-auto h-12 w-12 text-white/40" />
+                      <h3 className="mt-2 text-sm font-bold text-white">No renewals</h3>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {renewals.map((sale: any) => (
+                        <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-white/70 font-semibold">
+                                {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'nutrition-sales' && (
+                <div>
+                  {nutritionSales.length === 0 ? (
+                    <div className="text-center py-12">
+                      <DollarSign className="mx-auto h-12 w-12 text-white/40" />
+                      <h3 className="mt-2 text-sm font-bold text-white">No nutrition sales</h3>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {nutritionSales.map((sale: any) => (
+                        <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-white/70 font-semibold">
+                                {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+

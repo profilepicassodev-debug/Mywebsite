@@ -57,64 +57,67 @@ export default function TrainerProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">My Profile</h1>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">My Profile</h1>
+        <p className="text-base text-gray-600 font-semibold">View and manage your trainer profile</p>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-center">
-              <div className="w-32 h-32 bg-blue-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                <User size={64} className="text-blue-600" />
-              </div>
-              <h2 className="text-2xl font-bold mb-2">{profile.name || "Trainer Name"}</h2>
-              <p className="text-gray-600 mb-4">{profile.specialization || "Specialization"}</p>
-              <button className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2">
-                <Edit size={16} />
-                Edit Profile
-              </button>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Profile Card */}
+        <div className="lg:col-span-1">
+          <div className="glass-card-premium p-6 text-center">
+            <div className="w-32 h-32 bg-gradient-to-br from-[#87CEEB]/20 to-[#5FB8E8]/20 rounded-full mx-auto mb-4 flex items-center justify-center border-2 border-[#87CEEB]/30">
+              <User size={64} className="text-[#87CEEB]" />
             </div>
+            <h2 className="text-2xl font-black text-gray-900 mb-2">{profile.name || "Trainer Name"}</h2>
+            <p className="text-gray-600 font-semibold mb-4">{profile.specialization || "Specialization"}</p>
+            <button className="btn-glass-primary w-full font-bold flex items-center justify-center">
+              <Edit size={16} className="mr-2" />
+              Edit Profile
+            </button>
+          </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mt-6">
-              <h3 className="font-semibold mb-4">Quick Stats</h3>
-              <div className="space-y-3">
-                <StatItem icon={<Target />} label="Active PT" value={profile.activePT} />
-                <StatItem icon={<Award />} label="Monthly Target" value={profile.monthlyTarget} />
-                <StatItem icon={<Calendar />} label="Achieved" value={profile.achieved} />
-              </div>
+          {/* Quick Stats */}
+          <div className="glass-card-premium p-6 mt-6">
+            <h3 className="font-black text-gray-900 mb-4">Quick Stats</h3>
+            <div className="space-y-3">
+              <StatItem icon={Target} label="Active PT" value={profile.activePT} />
+              <StatItem icon={Award} label="Monthly Target" value={profile.monthlyTarget} />
+              <StatItem icon={Calendar} label="Achieved" value={profile.achieved} />
+            </div>
+          </div>
+        </div>
+
+        {/* Personal Information & Bio */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="glass-card-premium p-6">
+            <h3 className="text-xl font-black text-gray-900 mb-4">Personal Information</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <InfoField label="Email" value={profile.email || "email@example.com"} />
+              <InfoField label="Phone" value={profile.phone || "+91 1234567890"} />
+              <InfoField label="Experience" value={profile.experience || "5 years"} />
+              <InfoField label="Certifications" value={profile.certifications || "ACE, NASM"} />
             </div>
           </div>
 
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <h3 className="text-xl font-semibold mb-4">Personal Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <InfoField label="Email" value={profile.email || "email@example.com"} />
-                <InfoField label="Phone" value={profile.phone || "+91 1234567890"} />
-                <InfoField label="Experience" value={profile.experience || "5 years"} />
-                <InfoField label="Certifications" value={profile.certifications || "ACE, NASM"} />
+          <div className="glass-card-premium p-6">
+            <h3 className="text-xl font-black text-gray-900 mb-4">Bio</h3>
+            <p className="text-gray-600 font-semibold">
+              {profile.bio || "Passionate fitness trainer dedicated to helping clients achieve their fitness goals through personalized training programs and nutritional guidance."}
+            </p>
+          </div>
+
+          <div className="glass-card-premium p-6">
+            <h3 className="text-xl font-black text-gray-900 mb-4">Performance</h3>
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-bold text-gray-600">Monthly Target Progress</span>
+                <span className="text-sm font-black text-gray-900">{profile.achieved}/{profile.monthlyTarget}</span>
               </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <h3 className="text-xl font-semibold mb-4">Bio</h3>
-              <p className="text-gray-600">
-                {profile.bio || "Passionate fitness trainer dedicated to helping clients achieve their fitness goals through personalized training programs and nutritional guidance."}
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <h3 className="text-xl font-semibold mb-4">Performance</h3>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span>Monthly Target Progress</span>
-                    <span className="font-semibold">{profile.achieved}/{profile.monthlyTarget}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-4">
-                    <div className="bg-green-500 h-4 rounded-full" style={{ width: `${(profile.achieved / profile.monthlyTarget) * 100}%` }}></div>
-                  </div>
-                </div>
+              <div className="glass-card-premium p-1">
+                <div className="h-4 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] transition-all" style={{ width: `${Math.min((profile.achieved / profile.monthlyTarget) * 100, 100)}%` }}></div>
               </div>
             </div>
           </div>
@@ -124,14 +127,16 @@ export default function TrainerProfilePage() {
   )
 }
 
-function StatItem({ icon, label, value }: any) {
+function StatItem({ icon: Icon, label, value }: any) {
   return (
-    <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+    <div className="glass-card-premium p-3 flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <div className="text-blue-600">{icon}</div>
-        <span className="text-sm">{label}</span>
+        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
+          <Icon className="h-4 w-4 text-[#87CEEB]" />
+        </div>
+        <span className="text-sm font-bold text-gray-900">{label}</span>
       </div>
-      <span className="font-bold">{value}</span>
+      <span className="font-black text-gray-900">{value}</span>
     </div>
   )
 }
@@ -139,8 +144,8 @@ function StatItem({ icon, label, value }: any) {
 function InfoField({ label, value }: any) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-600 mb-1">{label}</label>
-      <p className="font-semibold">{value}</p>
+      <label className="block text-sm font-bold text-gray-600 mb-1">{label}</label>
+      <p className="font-black text-gray-900">{value}</p>
     </div>
   )
 }

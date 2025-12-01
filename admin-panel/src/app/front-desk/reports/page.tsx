@@ -54,66 +54,66 @@ export default function FrontDeskReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Daily Reports</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            View today's summary and statistics
-          </p>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Daily Reports</h1>
+        <p className="text-base text-gray-600 font-semibold">
+          View today's summary and statistics
+        </p>
+      </div>
+
+      {/* Date Filter */}
+      <div className="glass-card-premium p-6 mb-6">
+        <div className="flex items-center space-x-4">
+          <Calendar className="h-5 w-5 text-gray-400" />
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="glass-input px-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
+      </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center space-x-4">
-            <Calendar className="h-5 w-5 text-gray-400" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="px-4 py-2 border rounded-lg dark:bg-gray-700"
-            />
+      {/* Stats Grid */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard title="Today's Enquiries" value={reports.todayEnquiries} icon={FileText} color="blue" />
+          <StatCard title="Today's Registrations" value={reports.todayRegistrations} icon={Users} color="green" />
+          <StatCard title="Today's Attendance" value={reports.todayAttendance} icon={Calendar} color="purple" />
+          <StatCard title="Pending Follow-ups" value={reports.pendingFollowups} icon={TrendingUp} color="orange" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StatCard({ title, value, icon: Icon, color }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    red: { iconColor: '#EF4444', orb: 'gradient-orb-red' }
+  }
+  const colors = colorMap[color] || colorMap.blue
+
+  return (
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
           </div>
         </div>
-
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Today's Enquiries</h3>
-                <FileText className="h-8 w-8 text-blue-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.todayEnquiries}</p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Today's Registrations</h3>
-                <Users className="h-8 w-8 text-green-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.todayRegistrations}</p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Today's Attendance</h3>
-                <Calendar className="h-8 w-8 text-purple-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.todayAttendance}</p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Pending Follow-ups</h3>
-                <TrendingUp className="h-8 w-8 text-yellow-500" />
-              </div>
-              <p className="text-3xl font-bold">{reports.pendingFollowups}</p>
-            </div>
-          </div>
-        )}
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )

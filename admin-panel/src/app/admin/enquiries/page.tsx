@@ -228,6 +228,7 @@ export default function EnquiriesPage() {
   const router = useRouter()
   // User info from session
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
+  const [staffMembers, setStaffMembers] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedStatus, setSelectedStatus] = useState<EnquiryStatus | 'all'>('all')
@@ -269,8 +270,8 @@ export default function EnquiriesPage() {
         staffApi.getAll()
       ])
 
-      const enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : enquiriesResponse
-      const staffData = Array.isArray(staffResponse.data) ? staffResponse.data : staffResponse
+      const enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      const staffData = Array.isArray(staffResponse.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
 
       setEnquiries(enquiriesData.map((e: any) => ({
         id: e.id || e._id,
@@ -479,7 +480,7 @@ export default function EnquiriesPage() {
   const getStatusBadge = (status: EnquiryStatus) => {
     switch (status) {
       case 'new':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">New</span>
+        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-brand-light-blue/20 text-brand-light-blue">New</span>
       case 'in_progress':
         return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">In Progress</span>
       case 'resolved':
@@ -531,7 +532,7 @@ export default function EnquiriesPage() {
       case 'email':
         return <Mail className="h-4 w-4 text-gray-500" />
       case 'phone':
-        return <Phone className="h-4 w-4 text-blue-500" />
+        return <Phone className="h-4 w-4 text-brand-light-blue" />
       case 'website':
         return <MessageSquare className="h-4 w-4 text-green-500" />
       case 'in_person':
@@ -552,25 +553,28 @@ export default function EnquiriesPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Enquiries</h1>
-          <p className="text-gray-500">Manage and respond to member enquiries</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Enquiries
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Manage and respond to member enquiries
+          </p>
         </div>
-        <div className="mt-4 md:mt-0">
           <button
             onClick={() => router.push('/admin/enquiries/new')}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="btn-glass-primary flex items-center"
           >
-            <Plus className="-ml-1 mr-2 h-5 w-5" />
+          <Plus className="h-5 w-5 mr-2" />
             New Enquiry
           </button>
-        </div>
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -579,7 +583,7 @@ export default function EnquiriesPage() {
             <input
               type="text"
               placeholder="Search enquiries..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -591,7 +595,7 @@ export default function EnquiriesPage() {
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as EnquiryStatus | 'all')}
             >
@@ -609,7 +613,7 @@ export default function EnquiriesPage() {
             </label>
             <select
               id="type-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value as EnquiryType | 'all')}
             >
@@ -629,7 +633,7 @@ export default function EnquiriesPage() {
             </label>
             <select
               id="priority-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
               value={selectedPriority}
               onChange={(e) => setSelectedPriority(e.target.value)}
             >
@@ -648,7 +652,7 @@ export default function EnquiriesPage() {
           <div className="flex space-x-2">
             {isBulkAction ? (
               <div className="flex space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
                   {selectedEnquiries.length} selected
                 </span>
                 <button
@@ -680,7 +684,7 @@ export default function EnquiriesPage() {
                     setSelectedEnquiries([])
                     setIsBulkAction(false)
                   }}
-                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                 >
                   <X className="h-3 w-3 mr-1" />
                   Cancel
@@ -689,7 +693,7 @@ export default function EnquiriesPage() {
             ) : (
               <button
                 onClick={() => setIsBulkAction(true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 Bulk Actions
               </button>
@@ -699,15 +703,15 @@ export default function EnquiriesPage() {
       </div>
 
       {/* Enquiries List */}
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-lg">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
           </div>
         ) : filteredEnquiries.length === 0 ? (
           <div className="text-center py-12">
             <MessageSquare className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No enquiries found</h3>
+            <h3 className="mt-2 text-sm font-medium text-white">No enquiries found</h3>
             <p className="mt-1 text-sm text-gray-500">
               {searchTerm || selectedStatus !== 'all' || selectedType !== 'all' || selectedPriority !== 'all'
                 ? 'Try adjusting your search or filter criteria.'
@@ -722,7 +726,7 @@ export default function EnquiriesPage() {
                   setSelectedType('all')
                   setSelectedPriority('all')
                 }}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 <Plus className="-ml-1 mr-2 h-5 w-5" />
                 Clear Filters
@@ -737,7 +741,7 @@ export default function EnquiriesPage() {
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded"
                       checked={selectedEnquiries.length === currentItems.length && currentItems.length > 0}
                       onChange={toggleSelectAll}
                     />
@@ -763,7 +767,7 @@ export default function EnquiriesPage() {
                 {currentItems.map((enquiry) => (
                   <tr 
                     key={enquiry.id} 
-                    className={`hover:bg-gray-50 cursor-pointer ${selectedEnquiry?.id === enquiry.id ? 'bg-blue-50' : ''}`}
+                    className={`hover:bg-gray-50 cursor-pointer ${selectedEnquiry?.id === enquiry.id ? 'bg-brand-light-blue/20' : ''}`}
                     onClick={() => {
                       setSelectedEnquiry(enquiry)
                       setIsDetailOpen(true)
@@ -772,7 +776,7 @@ export default function EnquiriesPage() {
                     <td className="px-6 py-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded"
                         checked={selectedEnquiries.includes(enquiry.id)}
                         onChange={() => toggleEnquirySelection(enquiry.id)}
                         onClick={(e) => e.stopPropagation()}
@@ -784,13 +788,13 @@ export default function EnquiriesPage() {
                           {enquiry.source === 'email' ? (
                             <Mail className="h-5 w-5 text-gray-500" />
                           ) : enquiry.source === 'phone' ? (
-                            <Phone className="h-5 w-5 text-blue-500" />
+                            <Phone className="h-5 w-5 text-brand-light-blue" />
                           ) : (
                             <MessageSquare className="h-5 w-5 text-gray-400" />
                           )}
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">{enquiry.subject}</div>
+                          <div className="text-sm font-medium text-white">{enquiry.subject}</div>
                           <div className="text-sm text-gray-500">{enquiry.name}</div>
                           <div className="text-xs text-gray-400">{getTypeLabel(enquiry.type)}</div>
                         </div>
@@ -813,7 +817,7 @@ export default function EnquiriesPage() {
                           setSelectedEnquiry(enquiry)
                           setIsDetailOpen(true)
                         }}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-brand-light-blue hover:text-brand-light-blue"
                       >
                         View
                       </button>
@@ -884,7 +888,7 @@ export default function EnquiriesPage() {
                         onClick={() => setCurrentPage(pageNum)}
                         className={`relative inline-flex items-center px-4 py-2 border ${
                           currentPage === pageNum
-                            ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                            ? 'z-10 bg-brand-light-blue/20 border-brand-light-blue text-brand-light-blue'
                             : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
                         } text-sm font-medium`}
                       >
@@ -921,15 +925,15 @@ export default function EnquiriesPage() {
             ></div>
             <div className="fixed inset-y-0 right-0 pl-10 max-w-full flex">
               <div className="w-screen max-w-2xl">
-                <div className="h-full flex flex-col bg-white shadow-xl overflow-y-scroll">
+                <div className="h-full flex flex-col bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700-xl overflow-y-scroll">
                   <div className="flex-1 py-6 overflow-y-auto">
                     <div className="px-4 sm:px-6">
                       <div className="flex items-start justify-between">
-                        <h2 className="text-lg font-medium text-gray-900">Enquiry Details</h2>
+                        <h2 className="text-lg font-medium text-white">Enquiry Details</h2>
                         <div className="ml-3 h-7 flex items-center">
                           <button
                             type="button"
-                            className="bg-white rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            className="bg-white rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                             onClick={() => {
                               setIsDetailOpen(false)
                               setIsReplying(false)
@@ -948,7 +952,7 @@ export default function EnquiriesPage() {
                           <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
                             <div className="flex justify-between items-start">
                               <div>
-                                <h3 className="text-lg leading-6 font-medium text-gray-900">
+                                <h3 className="text-lg leading-6 font-medium text-white">
                                   {selectedEnquiry.subject}
                                 </h3>
                                 <p className="mt-1 max-w-2xl text-sm text-gray-500">
@@ -966,32 +970,32 @@ export default function EnquiriesPage() {
                             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                               <div>
                                 <dt className="text-sm font-medium text-gray-500">From</dt>
-                                <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.name}</dd>
+                                <dd className="mt-1 text-sm text-white">{selectedEnquiry.name}</dd>
                               </div>
                               <div>
                                 <dt className="text-sm font-medium text-gray-500">Email</dt>
-                                <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.email}</dd>
+                                <dd className="mt-1 text-sm text-white">{selectedEnquiry.email}</dd>
                               </div>
                               {selectedEnquiry.phone && (
                                 <div>
                                   <dt className="text-sm font-medium text-gray-500">Phone</dt>
-                                  <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.phone}</dd>
+                                  <dd className="mt-1 text-sm text-white">{selectedEnquiry.phone}</dd>
                                 </div>
                               )}
                               <div>
                                 <dt className="text-sm font-medium text-gray-500">Type</dt>
-                                <dd className="mt-1 text-sm text-gray-900">{getTypeLabel(selectedEnquiry.type)}</dd>
+                                <dd className="mt-1 text-sm text-white">{getTypeLabel(selectedEnquiry.type)}</dd>
                               </div>
                               <div>
                                 <dt className="text-sm font-medium text-gray-500">Source</dt>
-                                <dd className="mt-1 text-sm text-gray-900 flex items-center">
+                                <dd className="mt-1 text-sm text-white flex items-center">
                                   {getSourceIcon(selectedEnquiry.source)}
                                   <span className="ml-2 capitalize">{selectedEnquiry.source.replace('_', ' ')}</span>
                                 </dd>
                               </div>
                               <div>
                                 <dt className="text-sm font-medium text-gray-500">Created</dt>
-                                <dd className="mt-1 text-sm text-gray-900">
+                                <dd className="mt-1 text-sm text-white">
                                   {formatDate(selectedEnquiry.createdAt)}
                                   <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.createdAt)})</span>
                                 </dd>
@@ -999,7 +1003,7 @@ export default function EnquiriesPage() {
                               {selectedEnquiry.lastContacted && (
                                 <div>
                                   <dt className="text-sm font-medium text-gray-500">Last Contacted</dt>
-                                  <dd className="mt-1 text-sm text-gray-900">
+                                  <dd className="mt-1 text-sm text-white">
                                     {formatDate(selectedEnquiry.lastContacted)}
                                     <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.lastContacted)})</span>
                                   </dd>
@@ -1008,7 +1012,7 @@ export default function EnquiriesPage() {
                               {selectedEnquiry.assignedTo && (
                                 <div>
                                   <dt className="text-sm font-medium text-gray-500">Assigned To</dt>
-                                  <dd className="mt-1 text-sm text-gray-900">
+                                  <dd className="mt-1 text-sm text-white">
                                     {staffMembers.find(s => s.id === selectedEnquiry.assignedTo)?.name || selectedEnquiry.assignedTo}
                                   </dd>
                                 </div>
@@ -1017,7 +1021,7 @@ export default function EnquiriesPage() {
                             
                             <div className="mt-6">
                               <dt className="text-sm font-medium text-gray-500">Message</dt>
-                              <dd className="mt-1 text-sm text-gray-900 whitespace-pre-line">
+                              <dd className="mt-1 text-sm text-white whitespace-pre-line">
                                 {selectedEnquiry.message}
                               </dd>
                             </div>
@@ -1039,10 +1043,10 @@ export default function EnquiriesPage() {
                             
                             <div className="mt-6">
                               <div className="flex justify-between items-center">
-                                <h3 className="text-sm font-medium text-gray-900">Notes</h3>
+                                <h3 className="text-sm font-medium text-white">Notes</h3>
                                 <button
                                   type="button"
-                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     const note = prompt('Add a note:')
@@ -1095,7 +1099,7 @@ export default function EnquiriesPage() {
                                     setSelectedEnquiry(updatedEnquiry)
                                     toast.success(`Status updated to ${status.replace('_', ' ')}`)
                                   }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
                                 >
                                   <option value="new">New</option>
                                   <option value="in_progress">In Progress</option>
@@ -1120,7 +1124,7 @@ export default function EnquiriesPage() {
                                     setSelectedEnquiry(updatedEnquiry)
                                     toast.success(`Assigned to ${staff?.name || 'Unassigned'}`)
                                   }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
                                 >
                                   <option value="">Assign to...</option>
                                   {staffMembers.map(staff => (
@@ -1145,7 +1149,7 @@ export default function EnquiriesPage() {
                                     setSelectedEnquiry(updatedEnquiry)
                                     toast.success(`Priority updated to ${priority}`)
                                   }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
                                 >
                                   <option value="low">Low Priority</option>
                                   <option value="medium">Medium Priority</option>
@@ -1175,7 +1179,7 @@ export default function EnquiriesPage() {
                                     setIsReplying(!isReplying)
                                     setReplyMessage(`\n\n--\nOriginal message:\n${selectedEnquiry.message}`)
                                   }}
-                                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                                 >
                                   <Reply className="h-4 w-4 mr-1" />
                                   {isReplying ? 'Cancel Reply' : 'Reply'}
@@ -1192,7 +1196,7 @@ export default function EnquiriesPage() {
                                   <textarea
                                     id="reply-message"
                                     rows={6}
-                                    className="shadow-sm focus:ring-blue-500 focus:border-blue-500 block w-full sm:text-sm border border-gray-300 rounded-md"
+                                    className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
                                     placeholder="Type your reply here..."
                                     value={replyMessage}
                                     onChange={(e) => setReplyMessage(e.target.value)}
@@ -1202,7 +1206,7 @@ export default function EnquiriesPage() {
                                   <button
                                     type="button"
                                     onClick={() => setIsReplying(false)}
-                                    className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
                                   >
                                     Cancel
                                   </button>
@@ -1210,7 +1214,7 @@ export default function EnquiriesPage() {
                                     type="button"
                                     onClick={handleReply}
                                     disabled={isProcessing || !replyMessage.trim()}
-                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     {isProcessing ? (
                                       <>

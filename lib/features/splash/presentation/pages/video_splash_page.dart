@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'dart:async';
 import 'package:video_player/video_player.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_widgets.dart';
 import '../../../../core/widgets/app_logo_enhanced.dart';
 
 class VideoSplashPage extends StatefulWidget {
@@ -91,7 +92,7 @@ class _VideoSplashPageState extends State<VideoSplashPage> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       body: Stack(
         children: [
           // Video background

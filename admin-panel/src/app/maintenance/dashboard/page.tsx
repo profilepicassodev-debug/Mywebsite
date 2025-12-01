@@ -50,44 +50,50 @@ export default function MaintenanceDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Maintenance Dashboard</h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Vendors" value={stats.vendors} icon={<Users />} color="blue" />
-          <StatCard title="Pending Reports" value={stats.pendingReports} icon={<FileText />} color="orange" />
-          <StatCard title="Completed Today" value={stats.completedToday} icon={<CheckSquare />} color="green" />
-          <StatCard title="Checklist Items" value={stats.checklistItems} icon={<Wrench />} color="purple" />
-        </div>
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Maintenance Dashboard</h1>
+        <p className="text-base text-gray-600 font-semibold">Vendors, reports, and maintenance tasks overview</p>
+      </div>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard title="Vendors" value={stats.vendors} icon={Users} color="blue" />
+        <StatCard title="Pending Reports" value={stats.pendingReports} icon={FileText} color="orange" />
+        <StatCard title="Completed Today" value={stats.completedToday} icon={CheckSquare} color="green" />
+        <StatCard title="Checklist Items" value={stats.checklistItems} icon={Wrench} color="purple" />
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <QuickActions router={router} />
-          <RecentReports />
-        </div>
+      {/* Quick Actions & Recent Reports */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <QuickActions router={router} />
+        <RecentReports />
       </div>
     </div>
   )
 }
 
-function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    blue: "bg-blue-500",
-    orange: "bg-orange-500",
-    green: "bg-green-500",
-    purple: "bg-purple-500"
+function StatCard({ title, value, icon: Icon, color }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' }
   }
+  const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold mt-2">{value}</p>
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
         </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
-        </div>
+        <div className="stat-number mb-3">{value}</div>
       </div>
     </div>
   )
@@ -95,17 +101,17 @@ function StatCard({ title, value, icon, color }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
-        <button onClick={() => router.push("/maintenance/vendors")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Manage Vendors
+        <button onClick={() => router.push("/maintenance/vendors")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Manage Vendors</span>
         </button>
-        <button onClick={() => router.push("/maintenance/reports")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Maintenance Reports
+        <button onClick={() => router.push("/maintenance/reports")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Maintenance Reports</span>
         </button>
-        <button onClick={() => router.push("/maintenance/checklist")} className="w-full text-left px-4 py-3 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg">
-          Daily Checklist
+        <button onClick={() => router.push("/maintenance/checklist")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">Daily Checklist</span>
         </button>
       </div>
     </div>
@@ -114,9 +120,9 @@ function QuickActions({ router }: any) {
 
 function RecentReports() {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <h2 className="text-xl font-semibold mb-4">Recent Reports</h2>
-      <div className="space-y-3">
+    <div className="glass-card-premium p-6">
+      <h2 className="text-xl font-black text-gray-900 mb-6">Recent Reports</h2>
+      <div className="space-y-4">
         <ReportItem issue="AC not working - Gym Floor" status="Pending" priority="High" />
         <ReportItem issue="Water leak - Washroom" status="In Progress" priority="High" />
         <ReportItem issue="Light bulb replacement" status="Completed" priority="Low" />
@@ -127,27 +133,28 @@ function RecentReports() {
 }
 
 function ReportItem({ issue, status, priority }: any) {
-  const statusColors = {
-    Pending: "text-orange-600 bg-orange-100",
-    "In Progress": "text-blue-600 bg-blue-100",
-    Completed: "text-green-600 bg-green-100"
+  const statusColors: Record<string, { bg: string; text: string; border: string }> = {
+    Pending: { bg: "bg-yellow-100", text: "text-yellow-800", border: "border-yellow-200" },
+    "In Progress": { bg: "bg-[#87CEEB]/20", text: "text-[#87CEEB]", border: "border-[#87CEEB]/30" },
+    Completed: { bg: "bg-green-100", text: "text-green-800", border: "border-green-200" }
   }
+  const statusColor = statusColors[status] || statusColors.Pending
 
-  const priorityColors = {
+  const priorityColors: Record<string, string> = {
     High: "text-red-600",
     Medium: "text-yellow-600",
     Low: "text-gray-600"
   }
 
   return (
-    <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-      <div className="flex items-center justify-between mb-1">
-        <p className="text-sm font-medium">{issue}</p>
-        <span className={`px-2 py-1 rounded-full text-xs ${statusColors[status as keyof typeof statusColors]}`}>
+    <div className="glass-card-premium p-4">
+      <div className="flex items-start justify-between mb-2">
+        <p className="text-sm font-black text-gray-900 flex-1">{issue}</p>
+        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ml-3 ${statusColor.bg} ${statusColor.text} ${statusColor.border}`}>
           {status}
         </span>
       </div>
-      <p className={`text-xs ${priorityColors[priority as keyof typeof priorityColors]}`}>
+      <p className={`text-xs font-bold ${priorityColors[priority] || priorityColors.Low}`}>
         Priority: {priority}
       </p>
     </div>

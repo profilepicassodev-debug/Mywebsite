@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'glass_widgets.dart';
+import '../theme/app_theme.dart';
 
 /// Generic reusable list page template
 /// Can be used for most CRUD pages across the app
@@ -29,13 +31,22 @@ class GenericListPage<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(
+          title,
+          style: AppTheme.titleLarge.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.pureBlack,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: AppTheme.pureBlack,
         actions: onAdd != null
             ? [
                 IconButton(
-                  icon: const Icon(Icons.add),
+                  icon: Icon(Icons.add, color: AppTheme.pureBlack),
                   onPressed: onAdd,
                   tooltip: addButtonLabel ?? 'Add',
                 ),

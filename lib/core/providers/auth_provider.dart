@@ -21,7 +21,7 @@ class AuthProvider extends ChangeNotifier {
   final LocalAuthentication _localAuth = LocalAuthentication();
   bool _isBiometricAvailable = false;
   bool _isBiometricEnabled = false;
-  final SharedPreferences _prefs;
+  late final SharedPreferences _prefs;
 
   // Getters
   bool get isAuthenticated => _accessToken != null;
@@ -60,7 +60,7 @@ class AuthProvider extends ChangeNotifier {
       if (_tokenExpiry?.isBefore(DateTime.now()) ?? true) {
         // Try to refresh token
         if (_refreshToken != null) {
-          await refreshToken();
+          await refreshAccessToken();
         } else {
           await _clearAuthData();
         }
@@ -154,7 +154,7 @@ class AuthProvider extends ChangeNotifier {
     if (_tokenExpiry!.isBefore(DateTime.now())) {
       // Try to refresh token
       if (_refreshToken != null) {
-        final refreshed = await refreshToken();
+        final refreshed = await refreshAccessToken();
         if (!refreshed) {
           await logout();
           return false;
@@ -202,7 +202,7 @@ class AuthProvider extends ChangeNotifier {
         // Extract user data from response
         if (responseData['user'] != null) {
           _user = UserModel.fromJson(responseData['user']);
-          _userRole = _user?.role;
+          _userRole = _user?.role.toString();
         }
 
         // Save auth data
@@ -289,7 +289,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final authenticated = await _localAuth.authenticate(
         localizedReason: 'Authenticate to login',
-        options: const AuthenticationOptions(
+        options: AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
         ),
@@ -377,7 +377,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final authenticated = await _localAuth.authenticate(
         localizedReason: 'Enable biometric authentication for faster login',
-        options: const AuthenticationOptions(
+        options: AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
         ),
@@ -415,14 +415,14 @@ class AuthProvider extends ChangeNotifier {
 
       // Mock registration logic
       if (name.isNotEmpty && email.isNotEmpty && password.isNotEmpty) {
-        _userToken = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
-        _userRole = role;
-        _isAuthenticated = true;
+        _accessToken = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
+        _userRole = role.toString();
+        _tokenExpiry = DateTime.now().add(const Duration(hours: 24));
 
         // Save to shared preferences
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(AppConstants.userTokenKey, _userToken);
-        await prefs.setString(AppConstants.userRoleKey, _userRole);
+        await prefs.setString(AppConstants.userTokenKey, _accessToken!);
+        await prefs.setString(AppConstants.userRoleKey, _userRole!);
 
         _isLoading = false;
         notifyListeners();
@@ -482,7 +482,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // Refresh token
-  Future<bool> refreshToken() async {
+  Future<bool> refreshAccessToken() async {
     if (_refreshToken == null) {
       return false;
     }

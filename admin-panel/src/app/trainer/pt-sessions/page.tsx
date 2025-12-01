@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptSessionsApi } from "@/lib/services/api.service"
-import { PageTemplate, DataTable } from "@/components/PageTemplate"
 import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon } from "lucide-react"
 
 export default function PTSessionsPage() {
@@ -32,7 +31,7 @@ export default function PTSessionsPage() {
         status: activeTab === 'upcoming' ? 'scheduled' : activeTab === 'completed' ? 'completed' : undefined,
       })
       
-      const sessionsData = Array.isArray(response.data) ? response.data : response
+      const sessionsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
       const mockData = sessionsData.map((s: any) => ({
         id: s.id || s._id,
         memberName: s.member_name || s.memberName || `${s.member?.first_name || ''} ${s.member?.last_name || ''}`.trim(),
@@ -147,7 +146,7 @@ export default function PTSessionsPage() {
           )}
           <button 
             onClick={() => {}}
-            className="p-2 text-blue-600 hover:bg-blue-50 rounded-full"
+            className="p-2 text-brand-light-blue hover:bg-brand-light-blue/10 rounded-full"
             title="View Details"
           >
             <User size={18} />
@@ -158,56 +157,63 @@ export default function PTSessionsPage() {
   ]
 
   return (
-    <PageTemplate 
-      title="PT Sessions"
-      actions={
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">PT Sessions</h1>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage your personal training sessions
+          </p>
+        </div>
         <div className="flex gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
               placeholder="Search members..." 
-              className="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
             />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            <Plus size={18} />
+          <button className="btn-glass-primary font-bold flex items-center">
+            <Plus size={18} className="mr-2" />
             New Session
           </button>
         </div>
-      }
-    >
-      <div className="bg-white rounded-lg shadow overflow-hidden mb-6">
-        <div className="border-b border-gray-200">
+      </div>
+
+      {/* Tabs Navigation */}
+      <div className="glass-card-premium overflow-hidden mb-6">
+        <div className="border-b-2 border-white/50">
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('upcoming')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                 activeTab === 'upcoming'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <ClockIcon size={16} />
                 <span>Upcoming</span>
-                <span className="ml-1 bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {sessions.filter((s: any) => s.status === 'scheduled').length}
                 </span>
               </div>
             </button>
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${
+              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                 activeTab === 'completed'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'glass-tab-button-active'
+                  : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <Check size={16} />
                 <span>Completed</span>
-                <span className="ml-1 bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="ml-1 glass-badge">
                   {sessions.filter((s: any) => s.status === 'completed').length}
                 </span>
               </div>
@@ -217,93 +223,183 @@ export default function PTSessionsPage() {
         
         <div className="p-4">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">
+            <h3 className="text-lg font-black text-gray-900">
               {activeTab === 'upcoming' ? 'Upcoming Sessions' : 'Session History'}
             </h3>
             <div className="flex items-center gap-2">
-              <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+              <button className="btn-glass-premium p-2 text-gray-700">
                 <Filter size={18} />
               </button>
-              <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+              <button className="btn-glass-premium p-2 text-gray-700">
                 <Clock size={18} />
               </button>
             </div>
           </div>
           
-          <DataTable 
-            columns={columns} 
-            data={sessions}
-            isLoading={isLoading}
-            emptyText={`No ${activeTab} sessions found`}
-          />
+          {isLoading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="text-center py-12">
+              <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No sessions</h3>
+              <p className="mt-1 text-sm text-gray-600 font-semibold">
+                {activeTab === 'upcoming' ? 'No upcoming sessions found.' : 'No completed sessions found.'}
+              </p>
+            </div>
+          ) : (
+            <div className="glass-card-premium overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-white/30 border-b-2 border-white/50">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date & Time</th>
+                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
+                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y-2 divide-white/50">
+                  {sessions.map((session: any) => (
+                    <tr key={session.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
+                            <User size={18} className="text-gray-600" />
+                          </div>
+                          <div>
+                            <p className="font-black text-gray-900">{session.memberName}</p>
+                            <p className="text-sm font-semibold text-gray-600">{session.type}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Calendar size={16} className="text-gray-400" />
+                            <span className="text-sm font-semibold text-gray-900">{new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Clock size={16} className="text-gray-400" />
+                            <span className="text-sm font-semibold text-gray-900">{session.time} • {session.duration}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="w-full bg-white/20 rounded-full h-2.5">
+                          <div 
+                            className={`h-2.5 rounded-full ${
+                              session.progress > 70 ? 'bg-[#10B981]' : session.progress > 40 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]'
+                            }`} 
+                            style={{ width: `${session.progress}%` }}
+                          ></div>
+                        </div>
+                        <p className="text-xs font-semibold text-gray-600 mt-1">{session.progress}% complete</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-2">
+                          {session.status === 'scheduled' && (
+                            <>
+                              <button 
+                                onClick={() => handleStatusUpdate(session.id, 'completed')}
+                                className="btn-glass-success p-2"
+                                title="Mark as Completed"
+                              >
+                                <Check size={18} />
+                              </button>
+                              <button 
+                                onClick={() => handleStatusUpdate(session.id, 'cancelled')}
+                                className="btn-glass-danger p-2"
+                                title="Cancel Session"
+                              >
+                                <X size={18} />
+                              </button>
+                            </>
+                          )}
+                          <button 
+                            onClick={() => {}}
+                            className="btn-glass-premium p-2 text-gray-700"
+                            title="View Details"
+                          >
+                            <User size={18} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
       
+      {/* Summary Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h3 className="font-semibold mb-4">Today's Schedule</h3>
+        <div className="glass-card-premium p-6">
+          <h3 className="font-black text-gray-900 mb-4">Today's Schedule</h3>
           <div className="space-y-4">
             {sessions
               .filter((s: any) => s.status === 'scheduled')
               .slice(0, 3)
               .map((session: any) => (
-                <div key={session.id} className="p-3 border rounded-lg hover:bg-gray-50">
+                <div key={session.id} className="glass-list-item p-3 rounded-xl">
                   <div className="flex justify-between items-start">
                     <div>
-                      <p className="font-medium">{session.memberName}</p>
-                      <p className="text-sm text-gray-500">{session.time} • {session.duration}</p>
+                      <p className="font-black text-gray-900">{session.memberName}</p>
+                      <p className="text-sm font-semibold text-gray-600 mt-1">{session.time} • {session.duration}</p>
                     </div>
-                    <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                    <span className="glass-badge">
                       {session.type}
                     </span>
                   </div>
                 </div>
               ))}
             {sessions.filter((s: any) => s.status === 'scheduled').length === 0 && (
-              <p className="text-sm text-gray-500 text-center py-4">No sessions scheduled for today</p>
+              <p className="text-sm font-semibold text-gray-600 text-center py-4">No sessions scheduled for today</p>
             )}
           </div>
         </div>
         
-        <div className="md:col-span-2 bg-white p-6 rounded-lg shadow">
-          <h3 className="font-semibold mb-4">Member Progress</h3>
+        <div className="md:col-span-2 glass-card-premium p-6 overflow-hidden">
+          <h3 className="font-black text-gray-900 mb-4">Member Progress</h3>
           <div className="overflow-x-auto">
             <table className="min-w-full">
-              <thead>
-                <tr className="text-left text-sm text-gray-500 border-b">
-                  <th className="pb-2">Member</th>
-                  <th className="pb-2">Last Session</th>
-                  <th className="pb-2">Next Session</th>
-                  <th className="pb-2">Progress</th>
+              <thead className="bg-white/30 border-b-2 border-white/50">
+                <tr>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Last Session</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Next Session</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y-2 divide-white/50">
                 {sessions.slice(0, 4).map((session: any) => (
-                  <tr key={session.id} className="hover:bg-gray-50">
+                  <tr key={session.id} className="hover:bg-white/20 transition-colors">
                     <td className="py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                          <User size={14} className="text-gray-500" />
+                        <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
+                          <User size={14} className="text-gray-600" />
                         </div>
-                        <span className="font-medium">{session.memberName}</span>
+                        <span className="font-black text-gray-900">{session.memberName}</span>
                       </div>
                     </td>
-                    <td className="text-sm text-gray-600">
-                      {new Date(session.lastSession).toLocaleDateString()}
+                    <td className="text-sm font-semibold text-gray-900">
+                      {session.lastSession ? new Date(session.lastSession).toLocaleDateString() : 'N/A'}
                     </td>
-                    <td className="text-sm text-gray-600">
-                      {new Date(session.nextSession).toLocaleDateString()}
+                    <td className="text-sm font-semibold text-gray-900">
+                      {session.nextSession ? new Date(session.nextSession).toLocaleDateString() : 'N/A'}
                     </td>
                     <td>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="w-full bg-white/20 rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full ${
-                            session.progress > 70 ? 'bg-green-500' : session.progress > 40 ? 'bg-yellow-500' : 'bg-red-500'
+                            session.progress > 70 ? 'bg-[#10B981]' : session.progress > 40 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]'
                           }`} 
                           style={{ width: `${session.progress}%` }}
                         ></div>
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">{session.progress}% complete</p>
+                      <p className="text-xs font-semibold text-gray-600 mt-1">{session.progress}% complete</p>
                     </td>
                   </tr>
                 ))}
@@ -312,6 +408,7 @@ export default function PTSessionsPage() {
           </div>
         </div>
       </div>
-    </PageTemplate>
+    </div>
   )
 }
+
