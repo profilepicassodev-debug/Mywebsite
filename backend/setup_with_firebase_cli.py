@@ -1,9 +1,11 @@
 """
-Create locations and superadmin using Firebase Admin with explicit project
-This works when Firebase CLI is authenticated
+Create locations and superadmin using Firebase Admin with service account key
+Usage: python setup_with_firebase_cli.py [path/to/serviceAccountKey.json]
+Or set: $env:GOOGLE_APPLICATION_CREDENTIALS="path/to/serviceAccountKey.json"
 """
 import sys
 import os
+import json
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -18,23 +20,58 @@ except ImportError:
     print("❌ firebase-admin not installed. Run: pip install firebase-admin")
     sys.exit(1)
 
-# Initialize Firebase Admin with explicit project
+# Get service account key path
+service_account_path = None
+
+# Check command line argument
+if len(sys.argv) > 1:
+    service_account_path = sys.argv[1]
+# Check environment variable
+elif os.getenv('GOOGLE_APPLICATION_CREDENTIALS'):
+    service_account_path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
+# Check for common locations
+else:
+    possible_paths = [
+        'serviceAccountKey.json',
+        '../serviceAccountKey.json',
+        'backend/serviceAccountKey.json',
+        os.path.expanduser('~/Downloads/serviceAccountKey.json')
+    ]
+    for path in possible_paths:
+        if os.path.exists(path):
+            service_account_path = path
+            break
+
+# Initialize Firebase Admin
 if not firebase_admin._apps:
+    if not service_account_path or not os.path.exists(service_account_path):
+        print("\n" + "=" * 70)
+        print("📥 SERVICE ACCOUNT KEY REQUIRED")
+        print("=" * 70)
+        print("\nTo create locations and superadmin, you need a service account key.")
+        print("\n📋 Steps:")
+        print("1. Go to Firebase Console:")
+        print("   https://console.firebase.google.com/project/thexlgym-63422/settings/serviceaccounts/adminsdk")
+        print("\n2. Click 'Generate new private key' button")
+        print("\n3. A JSON file will download (e.g., thexlgym-63422-firebase-adminsdk-xxxxx.json)")
+        print("\n4. Rename it to: serviceAccountKey.json")
+        print("\n5. Place it in: backend/serviceAccountKey.json")
+        print("\n6. Run this script again:")
+        print("   python setup_with_firebase_cli.py")
+        print("\n" + "=" * 70)
+        print("\n💡 Alternative: Specify the path directly:")
+        print("   python setup_with_firebase_cli.py \"C:\\path\\to\\serviceAccountKey.json\"")
+        print("=" * 70)
+        sys.exit(1)
+    
     try:
-        # Use Application Default Credentials
-        cred = credentials.ApplicationDefault()
-        firebase_admin.initialize_app(cred, {
-            'projectId': 'thexlgym-63422'
-        })
-        print("✅ Firebase Admin initialized")
+        # Use service account key file
+        cred = credentials.Certificate(service_account_path)
+        firebase_admin.initialize_app(cred)
+        print(f"✅ Firebase Admin initialized with service account: {service_account_path}")
     except Exception as e:
-        print(f"❌ Error: {e}")
-        print("\nTo fix this:")
-        print("1. Install gcloud SDK: https://cloud.google.com/sdk/docs/install")
-        print("2. Run: gcloud auth application-default login")
-        print("OR")
-        print("1. Get service account key from Firebase Console")
-        print("2. Set: $env:GOOGLE_APPLICATION_CREDENTIALS='path/to/key.json'")
+        print(f"❌ Error initializing Firebase: {e}")
+        print(f"\nMake sure the file exists and is a valid service account key JSON.")
         sys.exit(1)
 
 db = firestore.client()
