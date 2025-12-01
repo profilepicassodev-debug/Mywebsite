@@ -9,7 +9,7 @@ from google.cloud import storage
 
 # Initialize the GCS client
 client = storage.Client()
-BUCKET_NAME = os.getenv("GOOGLE_STORAGE_BUCKET", "thexl-gym-app.appspot.com")
+BUCKET_NAME = os.getenv("GOOGLE_STORAGE_BUCKET", "thexlgym-63422.appspot.com")
 
 class StorageService:
     """Service for handling file uploads to Google Cloud Storage."""
