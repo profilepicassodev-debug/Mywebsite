@@ -18,7 +18,8 @@ export default function AuditTrailPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "admin") {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

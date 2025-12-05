@@ -49,6 +49,8 @@ import '../../features/front_desk/presentation/pages/registration_page.dart';
 import '../../features/front_desk/presentation/pages/member_directory_page.dart';
 import '../../features/front_desk/presentation/pages/payment_collection_page.dart';
 import '../../features/front_desk/presentation/pages/booking_desks_page.dart';
+import '../../features/front_desk/presentation/pages/official_enquiry_form_page.dart';
+import '../../features/front_desk/presentation/pages/enquiries_page.dart' as fd_enq;
 import '../../features/trainer/presentation/pages/assigned_members_page.dart';
 import '../../features/trainer/presentation/pages/training_plan_builder_page.dart';
 import '../../features/trainer/presentation/pages/slot_allocation_page.dart';
@@ -77,11 +79,24 @@ import '../../features/about/presentation/pages/about_gym_page.dart';
 import '../../features/nutritionist/presentation/pages/parameters_fitness_page.dart';
 import '../../features/nutritionist/presentation/pages/nutritional_assessment_page.dart';
 import '../../features/nutritionist/presentation/pages/nutritionist_observations_page.dart';
+import '../../features/dashboard/presentation/pages/hrm_dashboard_page.dart';
+import '../../features/crossfit_studio/presentation/pages/crossfit_dashboard_page.dart';
+import '../../features/crossfit_studio/presentation/pages/crossfit_classes_page.dart';
+import '../../features/hrm/presentation/pages/staff_onboarding_page.dart' as hrm;
+import '../../features/hrm/presentation/pages/offer_letters_page.dart' as hrm_offer;
+import '../../features/hrm/presentation/pages/appointment_letters_page.dart' as hrm_appt;
+import '../../features/hrm/presentation/pages/salary_page.dart' as hrm_salary;
+import '../../features/hrm/presentation/pages/promotions_page.dart' as hrm_promo;
+import '../../features/hrm/presentation/pages/warning_letters_page.dart' as hrm_warn;
+import '../../features/hrm/presentation/pages/termination_letters_page.dart' as hrm_term;
+import '../../features/hrm/presentation/pages/notice_to_staff_page.dart' as hrm_notice;
 
 class AppRouter {
   // Get initial route based on user role
   static String getInitialRoute(UserRole role) {
     switch (role) {
+      case UserRole.superadmin:
+        return '/admin-dashboard'; // Superadmin uses admin dashboard with full access
       case UserRole.admin:
         return '/admin-dashboard';
       case UserRole.trainer:
@@ -110,11 +125,18 @@ class AppRouter {
         return '/housekeeping-dashboard';
       case UserRole.assistantManager:
         return '/assistant-manager-dashboard';
+      case UserRole.hrm:
+        return '/hrm-dashboard';
     }
   }
 
   // Check if user has permission to access a route
   static bool canAccessRoute(String routeName, UserRole role) {
+    // Superadmin has access to ALL routes
+    if (role == UserRole.superadmin) {
+      return true;
+    }
+    
     // Public routes accessible without authentication
     final publicRoutes = ['/', '/video-splash', '/login', '/register', '/role-selection'];
     if (publicRoutes.contains(routeName)) {
@@ -136,6 +158,22 @@ class AppRouter {
     ];
     if (adminOnlyRoutes.contains(routeName)) {
       return role == UserRole.admin;
+    }
+    
+    // HRM routes
+    final hrmRoutes = [
+      '/hrm-dashboard',
+      '/hrm-offer-letters',
+      '/hrm-appointment-letters',
+      '/hrm-salary',
+      '/hrm-promotions',
+      '/hrm-warning-letters',
+      '/hrm-termination-letters',
+      '/hrm-staff-onboarding',
+      '/hrm-notices',
+    ];
+    if (hrmRoutes.contains(routeName)) {
+      return role == UserRole.hrm || role == UserRole.admin;
     }
     
     // Front Desk routes
@@ -555,6 +593,9 @@ class AppRouter {
     GetPage(name: '/fd-payment-collection', page: () => const PaymentCollectionPage()), // Alias
     GetPage(name: '/front-desk-booking-desks', page: () => const BookingDesksPage()),
     GetPage(name: '/fd-booking-desks', page: () => const BookingDesksPage()), // Alias
+    GetPage(name: '/front-desk-official-enquiry', page: () => const OfficialEnquiryFormPage()),
+    GetPage(name: '/front-desk-enquiries', page: () => const fd_enq.EnquiriesPage()),
+    GetPage(name: '/fd-enquiries', page: () => const fd_enq.EnquiriesPage()), // Alias
 
     // Trainer Extensions
     GetPage(name: '/trainer-assigned-members', page: () => const TrainerAssignedMembersPage()),
@@ -597,5 +638,27 @@ class AppRouter {
     GetPage(name: '/thumb-sync-status', page: () => const ThumbSyncStatusPage()),
     GetPage(name: '/global-quick-nav', page: () => const GlobalQuickNavPage()),
     GetPage(name: '/export-utilities', page: () => const ExportUtilitiesPage()),
+    
+    // HRM Extensions
+    GetPage(name: '/hrm-dashboard', page: () => const HRMDashboardPage()),
+    GetPage(name: '/hrm-staff-onboarding', page: () => const hrm.StaffOnboardingPage()),
+    GetPage(name: '/hrm-offer-letters', page: () => const hrm_offer.OfferLettersPage()),
+    GetPage(name: '/hrm-appointment-letters', page: () => const hrm_appt.AppointmentLettersPage()),
+    GetPage(name: '/hrm-salary', page: () => const hrm_salary.SalaryPage()),
+    GetPage(name: '/hrm-promotions', page: () => const hrm_promo.PromotionsPage()),
+    GetPage(name: '/hrm-warning-letters', page: () => const hrm_warn.WarningLettersPage()),
+    GetPage(name: '/hrm-termination-letters', page: () => const hrm_term.TerminationLettersPage()),
+    GetPage(name: '/hrm-notices', page: () => const hrm_notice.NoticeToStaffPage()),
+    
+    // CrossFit & Spinning Studio Extensions
+    GetPage(name: '/crossfit-dashboard', page: () => const CrossfitDashboardPage()),
+    GetPage(name: '/crossfit-classes', page: () => const CrossfitClassesPage()),
+    GetPage(name: '/crossfit-schedule-class', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-instructors', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-bookings', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-equipment', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-checklists', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-reports', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
+    GetPage(name: '/crossfit-maintenance', page: () => const CrossfitClassesPage()), // TODO: Create dedicated page
   ];
 }

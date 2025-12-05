@@ -33,6 +33,10 @@ export default function LoginPage() {
       let redirectPath = "/admin/dashboard"
       
       switch (role) {
+        case 'superadmin':
+        case 'super_admin':
+          redirectPath = "/admin/superadmin-dashboard"
+          break
         case 'admin':
           redirectPath = "/admin/dashboard"
           break
@@ -117,7 +121,9 @@ export default function LoginPage() {
         const email = data.email.toLowerCase()
         let redirectPath = "/admin/dashboard"
         
-        if (email.includes('accountant')) {
+        if (email.includes('superadmin')) {
+          redirectPath = "/admin/superadmin-dashboard"
+        } else if (email.includes('accountant')) {
           redirectPath = "/accountant/dashboard"
         } else if (email.includes('frontdesk') || email.includes('front_desk')) {
           redirectPath = "/front-desk/dashboard"

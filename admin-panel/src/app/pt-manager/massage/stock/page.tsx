@@ -44,7 +44,14 @@ export default function MassageStockPage() {
       setRequisitions(requisitionData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view stock data.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setStock([])
       setRequisitions([])
     } finally {
@@ -54,7 +61,8 @@ export default function MassageStockPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "pt_manager") {
+    const allowedRoles = ['pt_manager', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -77,7 +85,13 @@ export default function MassageStockPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to add stock item")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to add stock items.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to add stock item")
+      }
     }
   }
 
@@ -96,7 +110,13 @@ export default function MassageStockPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to create requisition")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to create requisitions.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to create requisition")
+      }
     }
   }
 
@@ -110,7 +130,13 @@ export default function MassageStockPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to approve requisition")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to approve requisitions.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Requisition not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to approve requisition")
+      }
     }
   }
 

@@ -137,6 +137,16 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                         ),
                       ),
                       SizedBox(height: 12.h),
+                      // Primary Actions - New Member & New Enquiry
+                      Row(
+                        children: [
+                          Expanded(child: _buildPrimaryActionCard('New Member', Icons.person_add_rounded, AppTheme.primaryBlue, () => Get.toNamed('/front-desk-registration'))),
+                          SizedBox(width: 10.w),
+                          Expanded(child: _buildPrimaryActionCard('New Enquiry', Icons.assignment_rounded, Colors.red, () => Get.toNamed('/front-desk-official-enquiry'))),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
+                      // Secondary Actions
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -145,8 +155,8 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
                         mainAxisSpacing: 10.h,
                         childAspectRatio: 3.0, // Increased to prevent overflow
                         children: [
-                          _buildActionCard('Register', Icons.person_add_rounded, const Color(0xFF00BCD4), () => Get.toNamed('/front-desk-registration')),
-                          _buildActionCard('Members', Icons.people_rounded, AppTheme.primaryBlue, () => Get.toNamed('/front-desk-member-directory')),
+                          _buildActionCard('Members', Icons.people_rounded, const Color(0xFF00BCD4), () => Get.toNamed('/front-desk-member-directory')),
+                          _buildActionCard('Enquiries', Icons.list_alt_rounded, Colors.orange, () => Get.toNamed('/front-desk-enquiries')),
                           _buildActionCard('Payment', Icons.payment_rounded, AppTheme.success, () => Get.toNamed('/front-desk-payment-collection')),
                           _buildActionCard('Bookings', Icons.event_available_rounded, AppTheme.warning, () => Get.toNamed('/front-desk-booking-desks')),
                         ],
@@ -187,6 +197,48 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage> with Si
     );
   }
 
+
+  Widget _buildPrimaryActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.8)]),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          boxShadow: [
+            BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 12.r, offset: Offset(0, 4.h)),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: AppTheme.pureWhite.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: Icon(icon, color: AppTheme.pureWhite, size: 24.sp),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTheme.titleMedium.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.sp,
+                  color: AppTheme.pureWhite,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
     return GlassCard.strong(

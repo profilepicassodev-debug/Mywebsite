@@ -15,7 +15,8 @@ import {
   AlertCircle,
   CreditCard,
   Calendar as CalendarIcon,
-  TrendingUp
+  TrendingUp,
+  ClipboardList
 } from "lucide-react"
 
 interface DashboardStats {
@@ -49,13 +50,14 @@ export default function AdminDashboard() {
       return
     }
     
-    if (session?.user?.role !== "admin" && session?.user?.role !== "super_admin") {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (!allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     
     // Redirect superadmin to superadmin dashboard
-    if (session?.user?.role === "super_admin") {
+    if (session?.user?.role === "super_admin" || session?.user?.role === "superadmin") {
       router.push("/admin/superadmin-dashboard")
       return
     }
@@ -121,12 +123,20 @@ export default function AdminDashboard() {
 
   const quickActions = [
     {
-      id: 'add-member',
-      label: 'Add Member',
+      id: 'new-member',
+      label: 'New Member',
       icon: UserPlus,
       onClick: () => router.push('/admin/members/new'),
       iconColor: '#3B82F6',
       iconStyle: { background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }
+    },
+    {
+      id: 'new-enquiry',
+      label: 'New Enquiry',
+      icon: ClipboardList,
+      onClick: () => router.push('/admin/enquiries/new'),
+      iconColor: '#EF4444',
+      iconStyle: { background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }
     },
     {
       id: 'record-payment',
@@ -307,8 +317,26 @@ export default function AdminDashboard() {
         {/* Quick Actions */}
         <div className="glass-card-premium p-8">
           <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {quickActions.map((action) => {
+          {/* Primary Actions - New Member & New Enquiry */}
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <button
+              onClick={() => router.push('/admin/members/new')}
+              className="flex items-center justify-center gap-3 p-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]"
+            >
+              <UserPlus className="h-6 w-6" />
+              <span>New Member</span>
+            </button>
+            <button
+              onClick={() => router.push('/admin/enquiries/new')}
+              className="flex items-center justify-center gap-3 p-4 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]"
+            >
+              <ClipboardList className="h-6 w-6" />
+              <span>New Enquiry</span>
+            </button>
+          </div>
+          {/* Other Quick Actions */}
+          <div className="grid grid-cols-3 gap-3">
+            {quickActions.filter(a => a.id !== 'new-member' && a.id !== 'new-enquiry').map((action) => {
               const IconComponent = action.icon;
               return (
                 <button
@@ -318,9 +346,9 @@ export default function AdminDashboard() {
                 >
                   <div className="flex items-center space-x-3">
                     <div className="stat-icon" style={action.iconStyle}>
-                      <IconComponent className="h-6 w-6" style={{ color: action.iconColor }} />
+                      <IconComponent className="h-5 w-5" style={{ color: action.iconColor }} />
                     </div>
-                    <span className="font-bold text-sm text-gray-900">
+                    <span className="font-bold text-xs text-gray-900">
                       {action.label}
                     </span>
                   </div>

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider } from "next-themes"
 import { SessionProvider } from "next-auth/react"
+import { LocationProvider } from "@/contexts/LocationContext"
 import { useState } from "react"
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -19,7 +20,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+          <LocationProvider>
           {children}
+          </LocationProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SessionProvider>

@@ -14,8 +14,9 @@ export default async function AdminLayout({
     redirect('/login');
   }
 
-  // Allow admin and super_admin roles
-  if (session.user?.role !== 'admin' && session.user?.role !== 'super_admin') {
+  // Allow admin, superadmin, and roles that need access to specific admin pages
+  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist', 'assistant_manager', 'accountant', 'hrm'];
+  if (!allowedRoles.includes(session.user?.role || '')) {
     redirect('/unauthorized');
   }
 

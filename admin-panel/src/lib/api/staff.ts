@@ -1,6 +1,4 @@
-import { getAuth } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@/lib/firebase';
+// Firebase removed - using direct API calls instead
 
 export interface StaffMember {
   id: string;
@@ -25,14 +23,11 @@ export interface StaffMember {
 const STAFF_COLLECTION = 'staff';
 
 export const getStaff = async (): Promise<StaffMember[]> => {
-  const auth = getAuth();
-  const idToken = await auth.currentUser?.getIdToken();
-  
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff`, {
     headers: {
-      'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json',
     },
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -43,14 +38,11 @@ export const getStaff = async (): Promise<StaffMember[]> => {
 };
 
 export const getStaffById = async (id: string): Promise<StaffMember> => {
-  const auth = getAuth();
-  const idToken = await auth.currentUser?.getIdToken();
-  
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff/${id}`, {
     headers: {
-      'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json',
     },
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -61,15 +53,12 @@ export const getStaffById = async (id: string): Promise<StaffMember> => {
 };
 
 export const createStaff = async (data: Omit<StaffMember, 'id' | 'createdAt' | 'updatedAt'>): Promise<StaffMember> => {
-  const auth = getAuth();
-  const idToken = await auth.currentUser?.getIdToken();
-  
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff`, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json',
     },
+    credentials: 'include',
     body: JSON.stringify(data),
   });
 
@@ -82,15 +71,12 @@ export const createStaff = async (data: Omit<StaffMember, 'id' | 'createdAt' | '
 };
 
 export const updateStaff = async (id: string, data: Partial<StaffMember>): Promise<StaffMember> => {
-  const auth = getAuth();
-  const idToken = await auth.currentUser?.getIdToken();
-  
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff/${id}`, {
     method: 'PATCH',
     headers: {
-      'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json',
     },
+    credentials: 'include',
     body: JSON.stringify(data),
   });
 
@@ -103,15 +89,12 @@ export const updateStaff = async (id: string, data: Partial<StaffMember>): Promi
 };
 
 export const deleteStaff = async (id: string): Promise<void> => {
-  const auth = getAuth();
-  const idToken = await auth.currentUser?.getIdToken();
-  
   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff/${id}`, {
     method: 'DELETE',
     headers: {
-      'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json',
     },
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -121,6 +104,17 @@ export const deleteStaff = async (id: string): Promise<void> => {
 };
 
 export const updateStaffRole = async (uid: string, role: string): Promise<void> => {
-  const setRole = httpsCallable(functions, 'setUserRole');
-  await setRole({ uid, role });
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/staff/${uid}/role`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify({ role }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to update staff role');
+  }
 };

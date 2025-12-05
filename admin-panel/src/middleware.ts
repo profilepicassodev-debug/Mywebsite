@@ -13,26 +13,38 @@ export default withAuth(
       return NextResponse.redirect(new URL('/login', req.url));
     }
 
-    // Define role-based access
-    const rolePaths: Record<UserRole, string[]> = {
-      super_admin: ['/admin', '/operations', '/accounting', '/front-desk', '/back-office', '/floor-supervisor', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/maintenance', '/housekeeping', '/assistant-manager'],
-      admin: ['/admin', '/operations', '/front-desk'],
-      operations: ['/operations'],
-      accountant: ['/accounting'],
-      front_desk: ['/front-desk'],
+    // Define role-based access - superadmin has access to everything
+    const allPaths = ['/admin', '/operations', '/accounting', '/accountant', '/front-desk', '/back-office', '/floor-supervisor', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/maintenance', '/housekeeping', '/assistant-manager', '/hrm', '/vendors', '/merchandise', '/transportation'];
+    
+    const rolePaths: Record<string, string[]> = {
+      superadmin: allPaths,
+      super_admin: allPaths,
+      admin: ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/transportation', '/nutritionist', '/cafe', '/maintenance'],
+      operations: ['/operations', '/maintenance', '/vendors'],
+      accountant: ['/accounting', '/accountant'],
+      front_desk: ['/front-desk', '/admin/members', '/admin/enquiries', '/admin/payments'],
       back_office: ['/back-office'],
-      floor_supervisor: ['/floor-supervisor'],
-      pt_manager: ['/pt-manager'],
+      floor_supervisor: ['/floor-supervisor', '/trainer'],
+      pt_manager: ['/pt-manager', '/trainer'],
       trainer: ['/trainer'],
-      nutritionist: ['/nutritionist'],
+      nutritionist: ['/nutritionist', '/admin/members'],
       cafe: ['/cafe'],
-      maintenance: ['/maintenance'],
+      maintenance: ['/maintenance', '/vendors'],
       housekeeping: ['/housekeeping'],
-      assistant_manager: ['/assistant-manager']
+      assistant_manager: ['/assistant-manager', '/admin/members'],
+      hrm: ['/hrm', '/admin/staff'],
+      studio_manager: ['/admin/classes', '/studio']
     };
 
+    const userRole = (token.role as string)?.toLowerCase() || '';
+    
+    // Special handling for superadmin and super_admin - they have access to everything
+    if (userRole === 'superadmin' || userRole === 'super_admin') {
+      return NextResponse.next();
+    }
+    
     // Check if user has access to the requested path
-    const hasAccess = rolePaths[token.role as UserRole]?.some(path => 
+    const hasAccess = rolePaths[userRole]?.some(path => 
       pathname.startsWith(path)
     );
 
@@ -54,6 +66,7 @@ export const config = {
     '/admin/:path*',
     '/operations/:path*',
     '/accounting/:path*',
+    '/accountant/:path*',
     '/front-desk/:path*',
     '/back-office/:path*',
     '/floor-supervisor/:path*',
@@ -64,5 +77,10 @@ export const config = {
     '/maintenance/:path*',
     '/housekeeping/:path*',
     '/assistant-manager/:path*',
+    '/hrm/:path*',
+    '/vendors/:path*',
+    '/merchandise/:path*',
+    '/transportation/:path*',
+    '/studio/:path*',
   ],
 };

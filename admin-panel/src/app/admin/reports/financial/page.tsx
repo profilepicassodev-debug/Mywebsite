@@ -25,7 +25,8 @@ export default function FinancialReportsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'accountant']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

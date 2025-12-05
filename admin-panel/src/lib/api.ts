@@ -69,6 +69,12 @@ api.interceptors.response.use(
       }
     }
 
+    // Handle 403 Forbidden errors - log but don't redirect (might be permission issue)
+    if (error.response?.status === 403) {
+      console.warn('403 Forbidden:', error.response?.data?.message || 'Access denied')
+      // Don't redirect on 403, let the component handle it
+    }
+
     return Promise.reject(error)
   }
 )

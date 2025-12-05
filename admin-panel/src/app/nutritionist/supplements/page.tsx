@@ -45,7 +45,14 @@ export default function SupplementsPage() {
       }
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view supplement data.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       if (activeTab === 'stock') setStock([])
       else setSales([])
     } finally {
@@ -63,7 +70,13 @@ export default function SupplementsPage() {
       toast.success("Supplement added successfully")
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to add supplement")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to add supplements.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to add supplement")
+      }
     }
   }
 

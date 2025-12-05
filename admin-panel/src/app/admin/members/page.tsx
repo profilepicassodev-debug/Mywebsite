@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { membersApi } from '@/lib/services/api.service';
+import { useLocation } from '@/contexts/LocationContext';
 import { Button } from '@/components/ui/button';
 import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,7 @@ export interface Member {
 export default function MembersPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { selectedLocation, isSuperAdmin } = useLocation();
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,23 +44,38 @@ export default function MembersPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist', 'assistant_manager']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push('/login');
       return;
     }
     fetchMembers();
-  }, [session, status, router, searchTerm, filterStatus]);
+  }, [session, status, router, searchTerm, filterStatus, selectedLocation]);
 
   const fetchMembers = async () => {
     setIsLoading(true);
     try {
-      const response = await membersApi.getAll({
+      // Build params object, only include location_id if it's provided
+      const params: any = {
         search: searchTerm || undefined,
         status: filterStatus !== 'all' ? filterStatus : undefined,
-      });
+      };
+      
+      // Only add location_id if we have a selected location and it's not "all"
+      if (selectedLocation) {
+        params.location_id = selectedLocation;
+      }
+      
+      const response = await membersApi.getAll(params);
       
       // Transform API response to match Member interface
-      const membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
+      let membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
+      
+      // Filter by location on client side as fallback if API doesn't filter
+      if (selectedLocation && isSuperAdmin) {
+        membersData = membersData.filter((m: any) => m.location_id === selectedLocation);
+      }
+      
       setMembers(membersData.map((member: any) => ({
         id: member.id || member._id,
         firstName: member.first_name || member.firstName,
@@ -73,8 +90,12 @@ export default function MembersPage() {
       })));
     } catch (error: any) {
       console.error('Error fetching members:', error);
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view members.');
+      } else {
       toast.error(error?.response?.data?.message || 'Failed to fetch members');
-      // Fallback to empty array on error
+      }
       setMembers([]);
     } finally {
       setIsLoading(false);
@@ -176,81 +197,67 @@ export default function MembersPage() {
         <div className="rounded-2xl border-2 border-gray-200/50 overflow-hidden bg-white/30 backdrop-blur-sm">
           <Table>
             <TableHeader>
-                  <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
-                    <TableHead className="font-black text-gray-900">Member</TableHead>
-                    <TableHead className="font-black text-gray-900">Contact</TableHead>
+              <TableRow className="bg-white/50">
+                <TableHead className="font-black text-gray-900">Name</TableHead>
+                <TableHead className="font-black text-gray-900">Email</TableHead>
+                <TableHead className="font-black text-gray-900">Phone</TableHead>
                     <TableHead className="font-black text-gray-900">Membership</TableHead>
-                    <TableHead className="font-black text-gray-900">Last Visit</TableHead>
                     <TableHead className="font-black text-gray-900">Status</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead className="font-black text-gray-900">Join Date</TableHead>
+                <TableHead className="font-black text-gray-900">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center">
-                    <div className="flex items-center justify-center space-x-2">
-                          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#87CEEB] border-t-transparent"></div>
-                          <span className="text-gray-600 font-semibold">Loading members...</span>
+                  <TableCell colSpan={7} className="text-center py-12">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#87CEEB]"></div>
+                      <span className="ml-3 text-gray-600 font-semibold">Loading members...</span>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : filteredMembers.length === 0 ? (
                 <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center">
-                        <div className="flex flex-col items-center justify-center space-y-3">
-                          <User className="h-12 w-12 text-gray-400" />
-                          <p className="text-gray-900 font-black text-lg">No members found</p>
-                          <p className="text-sm text-gray-500 font-medium">Try adjusting your search or filters</p>
+                  <TableCell colSpan={7} className="text-center py-12">
+                    <div className="flex flex-col items-center">
+                      <User className="h-12 w-12 text-gray-400 mb-4" />
+                      <p className="text-gray-600 font-semibold">No members found</p>
+                      <p className="text-sm text-gray-500 mt-1">Try adjusting your search or filters</p>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredMembers.map((member) => (
-                      <TableRow key={member.id} className="hover:bg-blue-50/50 transition-all border-b border-gray-100">
-                    <TableCell className="font-medium">
-                      <div className="flex items-center">
-                            <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center mr-3 shadow-lg">
-                              <User className="h-5 w-5 text-white" />
+                  <TableRow key={member.id} className="hover:bg-white/50 transition-colors">
+                    <TableCell className="font-semibold">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center text-white font-black text-sm">
+                          {member.firstName?.[0]}{member.lastName?.[0]}
                         </div>
                         <div>
-                              <div className="font-black text-gray-900">{member.firstName} {member.lastName}</div>
-                              <div className="text-xs text-gray-500 mt-0.5 font-semibold">
-                            Joined {format(new Date(member.joinDate), 'MMM d, yyyy')}
-                          </div>
+                          <p className="font-bold text-gray-900">{member.firstName} {member.lastName}</p>
+                          {member.email && <p className="text-xs text-gray-500">{member.email}</p>}
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="space-y-1.5">
-                        <div className="flex items-center">
-                          <Mail className="h-4 w-4 mr-2 text-gray-400" />
-                              <span className="text-sm text-gray-700 font-semibold">{member.email}</span>
-                        </div>
-                        <div className="flex items-center">
-                          <Phone className="h-4 w-4 mr-2 text-gray-400" />
-                              <span className="text-sm text-gray-700 font-semibold">{member.phone}</span>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                          <div className="flex flex-col gap-2">
-                        {getMembershipBadge(member.membershipType)}
-                            <span className="text-xs text-gray-500 font-bold">
-                          {member.totalVisits} visits
-                        </span>
-                      </div>
-                    </TableCell>
-                        <TableCell className="text-sm text-gray-700 font-semibold">
-                      {member.lastVisit ? format(new Date(member.lastVisit), 'MMM d, yyyy') : <span className="text-gray-400">Never</span>}
-                    </TableCell>
+                    <TableCell className="text-gray-700">{member.email}</TableCell>
+                    <TableCell className="text-gray-700">{member.phone}</TableCell>
+                    <TableCell>{getMembershipBadge(member.membershipType)}</TableCell>
                     <TableCell>{getStatusBadge(member.status)}</TableCell>
+                    <TableCell className="text-gray-700">
+                      {member.joinDate ? format(new Date(member.joinDate), 'MMM dd, yyyy') : 'N/A'}
+                    </TableCell>
                     <TableCell>
-                          <Button variant="ghost" size="icon" asChild className="hover:bg-blue-50">
-                        <Link href={`/admin/members/${member.id}`}>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Link>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => router.push(`/admin/members/${member.id}`)}
+                          className="p-2 rounded-lg hover:bg-[#87CEEB]/10 transition-colors"
+                          title="View Details"
+                        >
+                          <MoreHorizontal className="h-4 w-4 text-gray-600" />
+                        </button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -258,22 +265,7 @@ export default function MembersPage() {
             </TableBody>
           </Table>
         </div>
-        
-            <div className="flex items-center justify-between px-2 py-4 mt-4">
-              <div className="text-sm text-gray-600 font-semibold">
-                Showing <span className="font-black text-gray-900">1</span> to <span className="font-black text-gray-900">{filteredMembers.length}</span> of{' '}
-                <span className="font-black text-gray-900">{filteredMembers.length}</span> members
-          </div>
-          <div className="flex space-x-2">
-                <button className="btn-glass-premium px-4 py-2 text-sm" disabled>
-              Previous
-                </button>
-                <button className="btn-glass-premium px-4 py-2 text-sm" disabled>
-              Next
-                </button>
-          </div>
-        </div>
       </div>
     </div>
-  )
+  );
 }

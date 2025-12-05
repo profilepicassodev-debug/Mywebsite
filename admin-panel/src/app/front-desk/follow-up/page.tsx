@@ -10,7 +10,7 @@ import { Phone, Search, Filter, Plus, Calendar, User, Clock } from "lucide-react
 export default function FollowUpPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [followUps, setFollowUps] = useState([])
+  const [followUps, setFollowUps] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
@@ -24,7 +24,8 @@ export default function FollowUpPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

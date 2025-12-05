@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { paymentsApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit } from "lucide-react"
 
 type PaymentStatus = "completed" | "pending" | "failed" | "refunded"
@@ -90,47 +91,125 @@ export default function PaymentsPage() {
   })
 
   const { data: session, status } = useSession()
+  const { selectedLocation, isSuperAdmin } = useLocation()
 
   // Load data from API
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const userRole = session?.user?.role?.toLowerCase() || ''
+    const allowedRoles = ['admin', 'superadmin', 'super_admin', 'accountant']
+    if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
       router.push("/login")
       return
     }
 
     fetchData()
-  }, [session, status, router, statusFilter, dateRange])
+  }, [session, status, router, statusFilter, dateRange, selectedLocation])
 
   const fetchData = async () => {
     setIsLoading(true)
     try {
-      // Fetch payments and members in parallel
-      const [paymentsResponse, membersResponse, statsResponse] = await Promise.all([
-        paymentsApi.getAll({
+      // Build params without location_id first to avoid 403 if API doesn't support it
+      const paymentsParams: any = {
           status: statusFilter !== "all" ? statusFilter : undefined,
           dateFrom: dateRange.start,
           dateTo: dateRange.end,
-        }),
-        membersApi.getAll(),
-        paymentsApi.getStats({
+      };
+      
+      const membersParams: any = {};
+      const statsParams: any = {
           dateFrom: dateRange.start,
           dateTo: dateRange.end,
-        }),
+      };
+      
+      // Only add location_id if we have a selected location
+      if (selectedLocation) {
+        paymentsParams.location_id = selectedLocation;
+        membersParams.location_id = selectedLocation;
+        statsParams.location_id = selectedLocation;
+      }
+      
+      // Fetch payments and members in parallel
+      const [paymentsResponse, membersResponse, statsResponse] = await Promise.allSettled([
+        paymentsApi.getAll(paymentsParams),
+        membersApi.getAll(membersParams),
+        paymentsApi.getStats(statsParams),
       ])
 
-      // Transform API responses
-      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      // Handle responses with error checking
+      let paymentsData: any[] = [];
+      let membersData: any[] = [];
+      let statsData: any = null;
+      
+      if (paymentsResponse.status === 'fulfilled') {
+        paymentsData = Array.isArray(paymentsResponse.value.data) 
+          ? paymentsResponse.value.data 
+          : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []);
+      } else {
+        console.error('Error fetching payments:', paymentsResponse.reason);
+        // If 403, try without location_id
+        if (paymentsResponse.reason?.response?.status === 403 && selectedLocation) {
+          try {
+            const retryResponse = await paymentsApi.getAll({
+              status: statusFilter !== "all" ? statusFilter : undefined,
+              dateFrom: dateRange.start,
+              dateTo: dateRange.end,
+            });
+            paymentsData = Array.isArray(retryResponse.data) ? retryResponse.data : (Array.isArray(retryResponse) ? retryResponse : []);
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+      }
+      
+      if (membersResponse.status === 'fulfilled') {
+        membersData = Array.isArray(membersResponse.value.data) 
+          ? membersResponse.value.data 
+          : (Array.isArray(membersResponse.value) ? membersResponse.value : []);
+      } else {
+        console.error('Error fetching members:', membersResponse.reason);
+        if (membersResponse.reason?.response?.status === 403 && selectedLocation) {
+          try {
+            const retryResponse = await membersApi.getAll({});
+            membersData = Array.isArray(retryResponse.data) ? retryResponse.data : (Array.isArray(retryResponse) ? retryResponse : []);
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+      }
+      
+      if (statsResponse.status === 'fulfilled') {
+        statsData = statsResponse.value.data || statsResponse.value;
+      } else {
+        console.error('Error fetching stats:', statsResponse.reason);
+        if (statsResponse.reason?.response?.status === 403 && selectedLocation) {
+          try {
+            const retryResponse = await paymentsApi.getStats({
+              dateFrom: dateRange.start,
+              dateTo: dateRange.end,
+            });
+            statsData = retryResponse.data || retryResponse;
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+      }
+      
+      // Filter by location on client side as fallback
+      if (selectedLocation && isSuperAdmin) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === selectedLocation);
+        membersData = membersData.filter((m: any) => m.location_id === selectedLocation);
+      }
       
       setPayments(paymentsData.map((p: any) => ({
         id: p.id || p._id,
         memberId: p.member_id || p.memberId,
-        amount: p.amount,
+        amount: p.amount || 0,
+        description: p.description || p.notes || 'Payment',
         paymentDate: p.payment_date || p.paymentDate,
         dueDate: p.due_date || p.dueDate,
-        status: p.status,
-        paymentMethod: p.payment_method || p.paymentMethod,
+        status: p.status || 'pending',
+        paymentMethod: p.payment_method || p.paymentMethod || 'cash',
         notes: p.notes,
         createdAt: p.created_at || p.createdAt,
         updatedAt: p.updated_at || p.updatedAt,
@@ -138,34 +217,46 @@ export default function PaymentsPage() {
 
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
-        name: `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
-        email: m.email,
-      })))
+        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim(),
+        email: m.email || '',
+        phone: m.phone || '',
+        membershipType: m.membership_type || m.membershipType || 'regular',
+        membershipStatus: m.membership_status || m.membershipStatus || 'active',
+        joinDate: m.join_date || m.joinDate || new Date().toISOString(),
+      } as any)))
 
-      // Set stats from API or calculate
-      if (statsResponse) {
+      // Set stats from API or calculate from payments
+      if (statsData) {
         setStats({
-          totalRevenue: statsResponse.totalRevenue || 0,
-          pendingPayments: statsResponse.pendingPayments || 0,
-          completedPayments: statsResponse.completedPayments || 0,
-          averagePayment: statsResponse.averagePayment || 0,
-        })
+          totalRevenue: statsData.totalRevenue || statsData.total_revenue || 0,
+          pendingPayments: statsData.pendingPayments || statsData.pending_payments || 0,
+          completedPayments: statsData.completedPayments || statsData.completed_payments || 0,
+          averagePayment: statsData.averagePayment || statsData.average_payment || 0,
+        });
       } else {
-        // Fallback calculation
-        const completedPayments = paymentsData.filter((p: any) => p.status === "completed")
-        const totalRevenue = completedPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0)
+        // Calculate stats from payments data if API doesn't return stats
+        const completedPayments = paymentsData.filter((p: any) => p.status === "completed");
+        const totalRevenue = completedPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
         setStats({
           totalRevenue,
           pendingPayments: paymentsData.filter((p: any) => p.status === "pending").length,
           completedPayments: completedPayments.length,
           averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
-        })
+        });
       }
+      
     } catch (error: any) {
-      console.error('Error fetching data:', error)
-      toast.error(error?.response?.data?.message || 'Failed to fetch payments data')
+      console.error('Error fetching data:', error);
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view payments.');
+      } else {
+        toast.error(error?.response?.data?.message || 'Failed to fetch payments');
+      }
+      setPayments([]);
+      setMembers([]);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
   }
 
@@ -183,6 +274,7 @@ export default function PaymentsPage() {
           processedBy: session?.user?.email || "admin",
         }
         
+        if (!editingPayment.id) return
         await paymentsApi.update(editingPayment.id, updatedPayment)
         
         setPayments(payments.map(p => p.id === editingPayment.id ? updatedPayment : p))
@@ -490,7 +582,10 @@ export default function PaymentsPage() {
     )
   }
   
-  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+  const userRole = session?.user?.role?.toLowerCase() || ''
+  const allowedRoles = ['admin', 'superadmin', 'super_admin', 'accountant']
+  
+  if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
     router.push("/login")
     return null
   }

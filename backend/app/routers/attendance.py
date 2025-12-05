@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import AttendanceEvent, FollowUpCreate
-from app.services.firestore import create_doc, list_docs, update_doc
+from app.services.supabase import create_doc, list_docs, update_doc
 from app.deps import get_current_user, get_location_filter
 
 

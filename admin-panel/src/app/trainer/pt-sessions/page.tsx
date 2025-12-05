@@ -10,7 +10,7 @@ import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIc
 export default function PTSessionsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [sessions, setSessions] = useState([])
+  const [sessions, setSessions] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('upcoming')
 
@@ -55,7 +55,14 @@ export default function PTSessionsPage() {
       setSessions(filteredData)
     } catch (error: any) {
       console.error("Error fetching sessions:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch sessions")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view PT sessions.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch sessions")
+      }
       setSessions([])
     } finally {
       setIsLoading(false)
@@ -70,7 +77,13 @@ export default function PTSessionsPage() {
       ))
       toast.success("Session status updated")
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to update session status")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to update sessions.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Session not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to update session status")
+      }
     }
   }
 

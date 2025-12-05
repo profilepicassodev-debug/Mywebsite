@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc
 from app.deps import get_current_user
 
 router = APIRouter(prefix="/trainer", tags=["trainer"])
@@ -37,10 +37,74 @@ async def create_leave_application(payload: dict, user=Depends(get_current_user)
 
 @router.patch("/leave_applications/{leave_id}/approve")
 async def approve_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
-    payload["approved_by"] = user.get("uid")
-    payload["approved_at"] = datetime.utcnow().isoformat()
-    update_doc("trainer_leave", leave_id, payload)
-    return {"ok": True}
+    """First level approval by Floor Supervisor"""
+    leave = get_doc("trainer_leave", leave_id)
+    if not leave:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Leave application not found")
+    
+    update_data = {
+        "status": "pending_manager_approval",
+        "floor_supervisor_approved": True,
+        "floor_supervisor_id": user.get("uid"),
+        "floor_supervisor_approved_at": datetime.utcnow().isoformat(),
+        "floor_supervisor_remarks": payload.get("remarks", "")
+    }
+    update_doc("trainer_leave", leave_id, update_data)
+    return {"ok": True, "message": "Leave approved by Floor Supervisor. Pending Manager approval."}
+
+
+@router.patch("/leave_applications/{leave_id}/manager_approve")
+async def manager_approve_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
+    """Second level approval by PT Manager"""
+    leave = get_doc("trainer_leave", leave_id)
+    if not leave:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Leave application not found")
+    
+    if leave.get("status") != "pending_manager_approval":
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Leave must be approved by Floor Supervisor first")
+    
+    approved = payload.get("approved", True)
+    update_data = {
+        "status": "approved" if approved else "rejected_by_manager",
+        "manager_approved": approved,
+        "manager_id": user.get("uid"),
+        "manager_approved_at": datetime.utcnow().isoformat(),
+        "manager_remarks": payload.get("remarks", "")
+    }
+    update_doc("trainer_leave", leave_id, update_data)
+    
+    status_msg = "approved" if approved else "rejected"
+    return {"ok": True, "message": f"Leave {status_msg} by Manager"}
+
+
+@router.patch("/leave_applications/{leave_id}/reject")
+async def reject_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
+    """Reject leave application at any level"""
+    leave = get_doc("trainer_leave", leave_id)
+    if not leave:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Leave application not found")
+    
+    update_data = {
+        "status": "rejected",
+        "rejected_by": user.get("uid"),
+        "rejected_at": datetime.utcnow().isoformat(),
+        "rejection_reason": payload.get("reason", "")
+    }
+    update_doc("trainer_leave", leave_id, update_data)
+    return {"ok": True, "message": "Leave application rejected"}
+
+
+@router.get("/leave_applications/pending_manager")
+async def get_pending_manager_approval(user=Depends(get_current_user)):
+    """Get leaves pending manager (2nd level) approval - for PT Manager"""
+    leaves = list_docs("trainer_leave", limit=500, where=[
+        ("status", "==", "pending_manager_approval")
+    ])
+    return leaves
 
 @router.get("/pt_target")
 async def get_pt_target(user=Depends(get_current_user)):
@@ -56,3 +120,177 @@ async def get_active_pt(user=Depends(get_current_user)):
 async def get_expiring_pt(user=Depends(get_current_user)):
     sessions = list_docs("pt_sessions", limit=500, where=[("trainer_id", "==", user.get("uid")), ("status", "==", "expiring")])
     return sessions
+
+
+# ============================================
+# PT NOTIFICATIONS
+# ============================================
+
+@router.get("/pt_notifications")
+async def get_pt_notifications(user=Depends(get_current_user)):
+    """Get PT notifications for trainer"""
+    notifications = list_docs("pt_notifications", limit=100, where=[
+        ("trainer_id", "==", user.get("uid")),
+        ("read", "==", False)
+    ])
+    return notifications
+
+
+@router.patch("/pt_notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, user=Depends(get_current_user)):
+    """Mark PT notification as read"""
+    update_doc("pt_notifications", notification_id, {"read": True})
+    return {"ok": True}
+
+
+# ============================================
+# PT EXPIRY ALERTS
+# ============================================
+
+@router.get("/pt_expiry_alerts")
+async def get_pt_expiry_alerts(user=Depends(get_current_user)):
+    """Get PT sessions expiring soon for this trainer"""
+    from datetime import timedelta
+    
+    sessions = list_docs("pt_sessions", limit=500, where=[
+        ("trainer_id", "==", user.get("uid")),
+        ("status", "==", "active")
+    ])
+    
+    today = datetime.utcnow().date()
+    alerts = []
+    
+    for session in sessions:
+        end_date_str = session.get("end_date")
+        if not end_date_str:
+            continue
+        
+        try:
+            if "T" in str(end_date_str):
+                end_date = datetime.fromisoformat(str(end_date_str).replace("Z", "")).date()
+            else:
+                from datetime import date
+                end_date = date.fromisoformat(str(end_date_str))
+            
+            days_until = (end_date - today).days
+            
+            if 0 <= days_until <= 7:  # Expiring within a week
+                alerts.append({
+                    **session,
+                    "days_until_expiry": days_until,
+                    "urgency": "high" if days_until <= 2 else "medium"
+                })
+        except:
+            continue
+    
+    alerts.sort(key=lambda x: x.get("days_until_expiry", 999))
+    return alerts
+
+
+# ============================================
+# PT SLOT MANAGEMENT
+# ============================================
+
+@router.get("/pt_slots")
+async def get_trainer_pt_slots(user=Depends(get_current_user)):
+    """Get trainer's PT slots"""
+    slots = list_docs("pt_slots", limit=500, where=[("trainer_id", "==", user.get("uid"))])
+    return slots
+
+
+@router.post("/pt_slots")
+async def create_pt_slot(payload: dict, user=Depends(get_current_user)):
+    """Create PT slot"""
+    payload["trainer_id"] = user.get("uid")
+    payload["created_at"] = datetime.utcnow().isoformat()
+    slot_id = create_doc("pt_slots", payload)
+    return {"id": slot_id}
+
+
+@router.patch("/pt_slots/{slot_id}")
+async def update_pt_slot(slot_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update PT slot"""
+    update_doc("pt_slots", slot_id, payload)
+    return {"ok": True}
+
+
+# ============================================
+# EMPLOYMENT & TERMS
+# ============================================
+
+@router.get("/employment_details")
+async def get_trainer_employment_details(user=Depends(get_current_user)):
+    """Get trainer's employment details and terms"""
+    uid = user.get("uid")
+    staff = get_doc("staff", uid)
+    terms = get_doc("employment_terms", uid)
+    return {
+        "staff": staff,
+        "employment_terms": terms
+    }
+
+
+# ============================================
+# RULES & REGULATIONS
+# ============================================
+
+@router.get("/rules_regulations")
+async def get_trainer_rules(user=Depends(get_current_user)):
+    """Get rules and regulations applicable to trainers"""
+    rules = list_docs("rules_regulations", limit=500, where=[
+        ("department", "in", ["fitness_floor", "all"])
+    ])
+    return rules
+
+
+# ============================================
+# PUBLIC PROFILE (Visible to all)
+# ============================================
+
+@router.get("/public_profile/{trainer_id}")
+async def get_trainer_public_profile(trainer_id: str):
+    """Get trainer's public profile (visible to members)"""
+    profile = get_doc("trainer_profiles", trainer_id)
+    staff = get_doc("staff", trainer_id)
+    
+    if not profile and not staff:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Trainer not found")
+    
+    return {
+        "id": trainer_id,
+        "name": staff.get("name") if staff else profile.get("name"),
+        "photo_url": profile.get("photo_url") if profile else None,
+        "specializations": profile.get("specializations", []) if profile else [],
+        "certifications": profile.get("certifications", []) if profile else [],
+        "experience_years": profile.get("experience_years") if profile else None,
+        "bio": profile.get("bio") if profile else None,
+        "shift_timings": profile.get("shift_timings") if profile else None,
+        "available_for_pt": profile.get("available_for_pt", True) if profile else True
+    }
+
+
+@router.get("/public_profiles")
+async def get_all_trainer_public_profiles():
+    """Get all trainers' public profiles"""
+    profiles = list_docs("trainer_profiles", limit=500)
+    staff_list = list_docs("staff", limit=500, where=[("role", "==", "trainer")])
+    
+    # Create a map of staff by ID
+    staff_map = {s.get("id"): s for s in staff_list}
+    
+    public_profiles = []
+    for profile in profiles:
+        trainer_id = profile.get("uid")
+        staff = staff_map.get(trainer_id, {})
+        
+        public_profiles.append({
+            "id": trainer_id,
+            "name": staff.get("name") or profile.get("name"),
+            "photo_url": profile.get("photo_url"),
+            "specializations": profile.get("specializations", []),
+            "experience_years": profile.get("experience_years"),
+            "available_for_pt": profile.get("available_for_pt", True)
+        })
+    
+    return public_profiles

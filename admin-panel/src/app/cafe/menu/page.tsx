@@ -10,7 +10,7 @@ import { Plus, Edit, Trash2, Coffee } from "lucide-react"
 export default function MenuManagementPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [menuItems, setMenuItems] = useState([])
+  const [menuItems, setMenuItems] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     name: "",

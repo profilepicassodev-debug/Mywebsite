@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, date
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import DailyFollowUp, SwimmingTask, BirthdayAnniversary
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc, delete_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user
 
 router = APIRouter(prefix="/back_office", tags=["back_office"])

@@ -58,7 +58,7 @@ export interface PaginatedResponse<T> {
 
 // Members API
 export const membersApi = {
-  getAll: async (params?: { page?: number; limit?: number; search?: string; status?: string }) => {
+  getAll: async (params?: { page?: number; limit?: number; search?: string; status?: string; location_id?: string; expiry_date_from?: string; expiry_date_to?: string }) => {
     const response = await api.get('/members', { params });
     return response;
   },
@@ -82,7 +82,7 @@ export const membersApi = {
 
 // Staff API
 export const staffApi = {
-  getAll: async (params?: { role?: string; status?: string; search?: string }) => {
+  getAll: async (params?: { role?: string; status?: string; search?: string; location_id?: string }) => {
     const response = await api.get('/staff', { params });
     return response;
   },
@@ -130,7 +130,7 @@ export const bookingsApi = {
 
 // Attendance API
 export const attendanceApi = {
-  getAll: async (params?: { date?: string; memberId?: string; status?: string }) => {
+  getAll: async (params?: { date?: string; dateFrom?: string; dateTo?: string; memberId?: string; status?: string }) => {
     const response = await api.get('/attendance', { params });
     return response.data;
   },
@@ -146,7 +146,7 @@ export const attendanceApi = {
 
 // Payments API
 export const paymentsApi = {
-  getAll: async (params?: { status?: string; dateFrom?: string; dateTo?: string; memberId?: string }) => {
+  getAll: async (params?: { status?: string; dateFrom?: string; dateTo?: string; memberId?: string; location_id?: string }) => {
     const response = await api.get('/payments', { params });
     return response;
   },
@@ -162,7 +162,7 @@ export const paymentsApi = {
     const response = await api.patch(`/payments/${id}`, data);
     return response;
   },
-  getStats: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getStats: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/payments/stats', { params });
     return response;
   },
@@ -170,7 +170,7 @@ export const paymentsApi = {
 
 // Enquiries API
 export const enquiriesApi = {
-  getAll: async (params?: { status?: string; type?: string; search?: string }) => {
+  getAll: async (params?: { status?: string; type?: string; search?: string; location_id?: string }) => {
     const response = await api.get('/enquiries', { params });
     return response;
   },
@@ -650,6 +650,14 @@ export const nutritionistApi = {
   },
   createPaidNutritionPlan: async (data: any) => {
     const response = await api.post('/nutrition/paid-plans', data);
+    return response;
+  },
+  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
+    const response = await api.get('/nutrition/reports', { params });
+    return response;
+  },
+  getNutritionPlansForFollowUp: async (params?: { status?: string }) => {
+    const response = await api.get('/nutrition/plans/follow-up', { params });
     return response;
   },
 };

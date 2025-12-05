@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { membersApi, frontDeskApi } from "@/lib/services/api.service"
 import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
 import { GlassButton } from "@/components/ui/GlassButton"
-import { FitnessCenter, Plus, User, Calendar, FileText } from "lucide-react"
+import { Dumbbell, Plus, User, Calendar, FileText } from "lucide-react"
 import { format } from "date-fns"
 
 export default function WorkoutCardPage() {
@@ -55,7 +55,8 @@ export default function WorkoutCardPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -169,7 +170,7 @@ export default function WorkoutCardPage() {
           </div>
         ) : workoutCards.length === 0 ? (
           <div className="glass-card-strong p-12 text-center">
-            <FitnessCenter className="h-16 w-16 mx-auto mb-4 text-white/50" />
+            <Dumbbell className="h-16 w-16 mx-auto mb-4 text-white/50" />
             <p className="text-white/70">No workout cards found</p>
           </div>
         ) : (
@@ -179,7 +180,7 @@ export default function WorkoutCardPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-4">
                     <div className="p-3 bg-brand-light-blue/20 rounded-xl">
-                      <FitnessCenter className="h-6 w-6 text-brand-light-blue" />
+                      <Dumbbell className="h-6 w-6 text-brand-light-blue" />
                     </div>
                     <div>
                       <h3 className="text-lg font-bold text-white mb-1">

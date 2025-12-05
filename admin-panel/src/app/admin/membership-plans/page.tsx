@@ -77,7 +77,8 @@ export default function MembershipPlansPage() {
   // Check authentication and admin status
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -236,6 +237,7 @@ export default function MembershipPlansPage() {
       const direction = sortConfig.direction
       const aVal = a[key as keyof typeof a]
       const bVal = b[key as keyof typeof b]
+      if (aVal === undefined || bVal === undefined) return 0
       if (aVal < bVal) {
         return direction === 'asc' ? -1 : 1
       }
@@ -271,7 +273,8 @@ export default function MembershipPlansPage() {
     return <div className="p-6">Loading...</div>
   }
   
-  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin']
+  if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
     return null
   }
 

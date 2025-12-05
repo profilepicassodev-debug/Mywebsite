@@ -220,6 +220,15 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                         ),
                       ),
                       SizedBox(height: 12.h),
+                      // Primary Actions - New Member & New Enquiry
+                      Row(
+                        children: [
+                          Expanded(child: _buildPrimaryActionCard('New Member', Icons.person_add_rounded, AppTheme.primaryBlue, () => Get.toNamed('/front-desk-registration'))),
+                          SizedBox(width: 10.w),
+                          Expanded(child: _buildPrimaryActionCard('New Enquiry', Icons.assignment_rounded, Colors.red, () => Get.toNamed('/front-desk-official-enquiry'))),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
@@ -273,6 +282,48 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
     );
   }
 
+
+  Widget _buildPrimaryActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.8)]),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          boxShadow: [
+            BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 12.r, offset: Offset(0, 4.h)),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: AppTheme.pureWhite.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: Icon(icon, color: AppTheme.pureWhite, size: 24.sp),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTheme.titleMedium.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.sp,
+                  color: AppTheme.pureWhite,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
     return GlassCard.strong(

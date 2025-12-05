@@ -618,6 +618,61 @@ class AnalyticsApi {
   }
 }
 
+// CrossFit Studio API
+class CrossfitStudioApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getClasses({Map<String, String>? params}) async {
+    final response = await _api.get('/crossfit_studio/classes', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getTodaysClasses() async {
+    final response = await _api.get('/crossfit_studio/classes/today');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<Map<String, dynamic>> getClassDetails(String classId) async {
+    final response = await _api.get('/crossfit_studio/classes/$classId');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> createClass(Map<String, dynamic> data) async {
+    final response = await _api.post('/crossfit_studio/classes', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getBookings({Map<String, String>? params}) async {
+    final response = await _api.get('/crossfit_studio/bookings', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<Map<String, dynamic>> createBooking(Map<String, dynamic> data) async {
+    final response = await _api.post('/crossfit_studio/bookings', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getInstructors() async {
+    final response = await _api.get('/crossfit_studio/instructors');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getEquipmentMaintenance({Map<String, String>? params}) async {
+    final response = await _api.get('/crossfit_studio/equipment/maintenance', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<Map<String, dynamic>> createMaintenanceRequest(Map<String, dynamic> data) async {
+    final response = await _api.post('/crossfit_studio/equipment/maintenance', body: data);
+    return _api.handleResponse(response);
+  }
+}
+
 // Export all APIs
 final membersApi = MembersApi();
 final staffApi = StaffApi();
@@ -641,4 +696,5 @@ final housekeepingApi = HousekeepingApi();
 final assistantManagerApi = AssistantManagerApi();
 final operationsApi = OperationsApi();
 final analyticsApi = AnalyticsApi();
+final crossfitStudioApi = CrossfitStudioApi();
 

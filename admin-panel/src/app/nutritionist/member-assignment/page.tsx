@@ -31,8 +31,20 @@ export default function MemberAssignmentPage() {
         membersApi.getAll(),
         nutritionistApi.getMemberAssignments()
       ])
-      const membersData = Array.isArray(membersRes.data) ? membersRes.data : membersRes
-      const plansData = Array.isArray(plansRes.data) ? plansRes.data : plansRes
+      
+      let membersData: any[] = []
+      if (Array.isArray(membersRes.data)) {
+        membersData = membersRes.data
+      } else if (Array.isArray(membersRes)) {
+        membersData = membersRes
+      }
+      
+      let plansData: any[] = []
+      if (Array.isArray(plansRes.data)) {
+        plansData = plansRes.data
+      } else if (Array.isArray(plansRes)) {
+        plansData = plansRes
+      }
       
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,

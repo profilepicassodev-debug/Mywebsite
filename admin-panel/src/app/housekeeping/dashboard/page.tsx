@@ -21,7 +21,8 @@ export default function HousekeepingDashboard() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "housekeeping") {
+    const allowedRoles = ['housekeeping', 'admin', 'super_admin', 'superadmin', 'operations']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

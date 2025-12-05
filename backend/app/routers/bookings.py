@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import BookingCreate
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc
 from app.deps import get_current_user, get_location_filter
 
 

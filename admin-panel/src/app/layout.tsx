@@ -9,6 +9,11 @@ const inter = Inter({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "TheXL Gym - Admin Panel",
   description: "Comprehensive gym management system",
+  icons: {
+    icon: '/TheXlGymlogo.png',
+    shortcut: '/TheXlGymlogo.png',
+    apple: '/TheXlGymlogo.png',
+  },
 }
 
 export default function RootLayout({

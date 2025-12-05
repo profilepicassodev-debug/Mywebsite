@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { format as formatDate, parseISO } from 'date-fns'
 import { staffApi } from "@/lib/services/api.service"
 import { useSession } from "next-auth/react"
+import { useLocation } from "@/contexts/LocationContext"
 
 // UI Components
 import { Input } from "@/components/ui/input"
@@ -217,6 +218,8 @@ export default function StaffManagement() {
     }
   })
 
+  const { selectedLocation, isSuperAdmin } = useLocation()
+
   // Fetch staff members on component mount
   useEffect(() => {
     const fetchStaff = async () => {
@@ -226,7 +229,13 @@ export default function StaffManagement() {
           role: roleFilter !== 'all' ? roleFilter : undefined,
           status: statusFilter !== 'all' ? statusFilter : undefined,
         })
-        const data = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+        let data = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+        
+        // Filter by location on client side if not filtered by API
+        if (selectedLocation && isSuperAdmin) {
+          data = data.filter((s: any) => s.location_id === selectedLocation);
+        }
+        
         setStaff(data.map((s: any) => ({
           id: s.id || s._id,
           name: s.name || `${s.first_name || s.firstName} ${s.last_name || s.lastName}`,
@@ -248,17 +257,23 @@ export default function StaffManagement() {
           createdAt: s.created_at || s.createdAt,
           updatedAt: s.updated_at || s.updatedAt,
         })))
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error fetching staff:', err)
+        // Handle 403 errors gracefully
+        if (err?.response?.status === 403) {
+          toast.error('Permission denied. You may not have access to view staff members.');
+        } else {
+          toast.error(err?.response?.data?.message || 'Failed to load staff members')
+        }
         setError('Failed to load staff members')
-        toast.error('Failed to load staff members')
+        setStaff([])
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchStaff()
-  }, [session, status, router, roleFilter, statusFilter])
+  }, [session, status, router, roleFilter, statusFilter, selectedLocation])
 
   // Filter and search staff
   useEffect(() => {

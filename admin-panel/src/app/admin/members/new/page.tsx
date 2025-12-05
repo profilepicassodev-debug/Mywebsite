@@ -1,208 +1,1894 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Label } from '@/components/ui/label';
-import { format } from 'date-fns';
+import { useSession } from 'next-auth/react';
+import Image from 'next/image';
+import { toast } from 'sonner';
+import { membersApi } from '@/lib/services/api.service';
+import { 
+  User, Phone, Mail, MapPin, Calendar, Heart, Shield, 
+  Camera, FileText, CheckSquare, Users, Dumbbell, 
+  Utensils, Waves, Sparkles, Save, X, Printer
+} from 'lucide-react';
 
 interface MemberFormData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  membershipPlan: string;
-  dateOfBirth?: Date;
+  // Personal Information
+  srNo: string;
+  membershipId: string;
+  fullName: string;
   address: string;
-  emergencyContact: string;
-  emergencyPhone: string;
-  notes?: string;
+  pinCode: string;
+  phone: string;
+  mobile: string;
+  email: string;
+  dateOfBirth: string;
+  occupation: string;
+  instaId: string;
+  maritalStatus: 'single' | 'married';
+  anniversary: string;
+  gender: 'male' | 'female' | 'other';
+  photo: File | null;
+  
+  // Membership Details
+  membershipDuration1From: string;
+  membershipDuration1To: string;
+  membershipDuration2From: string;
+  membershipDuration2To: string;
+  membershipDuration3From: string;
+  membershipDuration3To: string;
+  
+  // Emergency Contact
+  emergencyName: string;
+  emergencyContact1: string;
+  emergencyRelation1: string;
+  emergencyContact2: string;
+  emergencyRelation2: string;
+  
+  // Physician Details
+  physicianName: string;
+  physicianPhone: string;
+  
+  // Package Includes (checkboxes)
+  packageGymActivity: boolean;
+  packageCrossFit: boolean;
+  packageKickBoxing: boolean;
+  packageSpeedLadder: boolean;
+  
+  // Interested In (checkboxes)
+  interestedPT: boolean;
+  interestedMassage: boolean;
+  interestedNutricafe: boolean;
+  interestedSwimming: boolean;
+  interestedAerialYoga: boolean;
+  
+  // References
+  reference1Name: string;
+  reference1Contact: string;
+  reference2Name: string;
+  reference2Contact: string;
+  
+  // Terms Accepted
+  termsAccepted: boolean;
+  disclaimerAccepted: boolean;
+  memberSignature: string;
+  signatureDate: string;
+  
+  // Medical History - PAR-Q
+  exercisedBefore: boolean;
+  purposeOfJoining: string;
+  parQHeartCondition: { year1: boolean; year2: boolean; year3: boolean };
+  parQChestPainActivity: { year1: boolean; year2: boolean; year3: boolean };
+  parQChestPainPastMonth: { year1: boolean; year2: boolean; year3: boolean };
+  parQDizziness: { year1: boolean; year2: boolean; year3: boolean };
+  parQBoneJointProblem: { year1: boolean; year2: boolean; year3: boolean };
+  
+  // Health History
+  healthHistoryHeartProblems: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryBloodPressure: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryDiabetes: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryChronicIllness: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryRecentSurgery: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryPregnancy: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryThyroid: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryPCOD: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryCholesterol: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryHernia: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryCancer: { year1: boolean; year2: boolean; year3: boolean };
+  healthHistoryCorona: { year1: boolean; year2: boolean; year3: boolean };
+  vaccinationFirst: boolean;
+  vaccinationSecond: boolean;
+  vaccinationBooster: boolean;
+  habits: string;
+  otherMedicalConditions: string;
+  
+  // Consent-Disclaimer
+  consentAccepted: boolean;
+  
+  // Service-Specific Consents
+  massageConsentAccepted: boolean;
+  massageExcludedAreas: string;
+  ptConsentAccepted: boolean;
+  ptDailyTraining: boolean;
+  swimmingConsentAccepted: boolean;
+  swimmingSkinAllergy: boolean;
+  nutricafeConsentAccepted: boolean;
+  
+  // Additional Terms
+  declarationAccepted: boolean;
+  serviceDetails: string;
+  feesAmount: string;
+  feesPaidDate: string;
+  courseDetails: string;
+  receiptNumber: string;
+  balanceAmount: string;
+  balanceDate: string;
+  parentGuardianSignature: string;
+  parentGuardianName: string;
+  counselorSignature: string;
+  counselorName: string;
+  frontDeskOfficerName: string;
+  frontDeskOfficerSignature: string;
 }
+
+const initialFormData: MemberFormData = {
+  srNo: '',
+  membershipId: '',
+  fullName: '',
+  address: '',
+  pinCode: '',
+  phone: '',
+  mobile: '',
+  email: '',
+  dateOfBirth: '',
+  occupation: '',
+  instaId: '',
+  maritalStatus: 'single',
+  anniversary: '',
+  gender: 'male',
+  photo: null,
+  membershipDuration1From: '',
+  membershipDuration1To: '',
+  membershipDuration2From: '',
+  membershipDuration2To: '',
+  membershipDuration3From: '',
+  membershipDuration3To: '',
+  emergencyName: '',
+  emergencyContact1: '',
+  emergencyRelation1: '',
+  emergencyContact2: '',
+  emergencyRelation2: '',
+  physicianName: '',
+  physicianPhone: '',
+  packageGymActivity: false,
+  packageCrossFit: false,
+  packageKickBoxing: false,
+  packageSpeedLadder: false,
+  interestedPT: false,
+  interestedMassage: false,
+  interestedNutricafe: false,
+  interestedSwimming: false,
+  interestedAerialYoga: false,
+  reference1Name: '',
+  reference1Contact: '',
+  reference2Name: '',
+  reference2Contact: '',
+  termsAccepted: false,
+  disclaimerAccepted: false,
+  memberSignature: '',
+  signatureDate: new Date().toISOString().split('T')[0],
+  
+  // Medical History - PAR-Q
+  exercisedBefore: false,
+  purposeOfJoining: '',
+  parQHeartCondition: { year1: false, year2: false, year3: false },
+  parQChestPainActivity: { year1: false, year2: false, year3: false },
+  parQChestPainPastMonth: { year1: false, year2: false, year3: false },
+  parQDizziness: { year1: false, year2: false, year3: false },
+  parQBoneJointProblem: { year1: false, year2: false, year3: false },
+  
+  // Health History
+  healthHistoryHeartProblems: { year1: false, year2: false, year3: false },
+  healthHistoryBloodPressure: { year1: false, year2: false, year3: false },
+  healthHistoryDiabetes: { year1: false, year2: false, year3: false },
+  healthHistoryChronicIllness: { year1: false, year2: false, year3: false },
+  healthHistoryRecentSurgery: { year1: false, year2: false, year3: false },
+  healthHistoryPregnancy: { year1: false, year2: false, year3: false },
+  healthHistoryThyroid: { year1: false, year2: false, year3: false },
+  healthHistoryPCOD: { year1: false, year2: false, year3: false },
+  healthHistoryCholesterol: { year1: false, year2: false, year3: false },
+  healthHistoryHernia: { year1: false, year2: false, year3: false },
+  healthHistoryCancer: { year1: false, year2: false, year3: false },
+  healthHistoryCorona: { year1: false, year2: false, year3: false },
+  vaccinationFirst: false,
+  vaccinationSecond: false,
+  vaccinationBooster: false,
+  habits: '',
+  otherMedicalConditions: '',
+  
+  // Consent-Disclaimer
+  consentAccepted: false,
+  
+  // Service-Specific Consents
+  massageConsentAccepted: false,
+  massageExcludedAreas: '',
+  ptConsentAccepted: false,
+  ptDailyTraining: false,
+  swimmingConsentAccepted: false,
+  swimmingSkinAllergy: false,
+  nutricafeConsentAccepted: false,
+  
+  // Additional Terms
+  declarationAccepted: false,
+  serviceDetails: '',
+  feesAmount: '',
+  feesPaidDate: '',
+  courseDetails: '',
+  receiptNumber: '',
+  balanceAmount: '',
+  balanceDate: '',
+  parentGuardianSignature: '',
+  parentGuardianName: '',
+  counselorSignature: '',
+  counselorName: '',
+  frontDeskOfficerName: '',
+  frontDeskOfficerSignature: '',
+};
 
 export default function NewMemberPage() {
   const router = useRouter();
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [formData, setFormData] = useState<MemberFormData>({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    membershipPlan: 'basic',
-    address: '',
-    emergencyContact: '',
-    emergencyPhone: '',
-    notes: ''
-  });
+  const { data: session } = useSession();
+  const [formData, setFormData] = useState<MemberFormData>(initialFormData);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked;
+      setFormData(prev => ({ ...prev, [name]: checked }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFormData(prev => ({ ...prev, photo: file }));
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const generateMembershipId = () => {
+    const prefix = 'XL';
+    const year = new Date().getFullYear().toString().slice(-2);
+    const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+    return `${prefix}${year}${random}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement form submission
-    console.log('Form submitted:', { ...formData, dateOfBirth: date });
-    // Redirect to members list after submission
+    
+    if (!formData.termsAccepted || !formData.disclaimerAccepted || !formData.consentAccepted || !formData.declarationAccepted) {
+      toast.error('Please accept all required terms, disclaimers, and declarations to proceed');
+      return;
+    }
+    
+    // Check service-specific consents if services are selected
+    if (formData.interestedMassage && !formData.massageConsentAccepted) {
+      toast.error('Please accept the Massage consent terms');
+      return;
+    }
+    if (formData.interestedPT && !formData.ptConsentAccepted) {
+      toast.error('Please accept the Personal Training consent terms');
+      return;
+    }
+    if (formData.interestedSwimming && !formData.swimmingConsentAccepted) {
+      toast.error('Please accept the Swimming consent terms');
+      return;
+    }
+    if (formData.interestedNutricafe && !formData.nutricafeConsentAccepted) {
+      toast.error('Please accept the Nutricafe consent terms');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const membershipId = formData.membershipId || generateMembershipId();
+      
+      const payload = {
+        membership_id: membershipId,
+        first_name: formData.fullName.split(' ')[0],
+        last_name: formData.fullName.split(' ').slice(1).join(' ') || '',
+        full_name: formData.fullName,
+        email: formData.email,
+        phone: formData.mobile || formData.phone,
+        address: formData.address,
+        pin_code: formData.pinCode,
+        date_of_birth: formData.dateOfBirth,
+        gender: formData.gender,
+        marital_status: formData.maritalStatus,
+        anniversary: formData.anniversary || null,
+        occupation: formData.occupation,
+        instagram_id: formData.instaId,
+        emergency_contact_name: formData.emergencyName,
+        emergency_contact_phone: formData.emergencyContact1,
+        emergency_contact_relation: formData.emergencyRelation1,
+        physician_name: formData.physicianName,
+        physician_phone: formData.physicianPhone,
+        membership_start: formData.membershipDuration1From,
+        membership_end: formData.membershipDuration1To,
+        package_includes: {
+          gym_activity: formData.packageGymActivity,
+          crossfit_spinning: formData.packageCrossFit,
+          kickboxing: formData.packageKickBoxing,
+          speed_ladder: formData.packageSpeedLadder,
+        },
+        interested_in: {
+          personal_training: formData.interestedPT,
+          massage_steam: formData.interestedMassage,
+          nutricafe: formData.interestedNutricafe,
+          swimming: formData.interestedSwimming,
+          aerial_yoga: formData.interestedAerialYoga,
+        },
+        references: [
+          { name: formData.reference1Name, contact: formData.reference1Contact },
+          { name: formData.reference2Name, contact: formData.reference2Contact },
+        ],
+        terms_accepted: formData.termsAccepted,
+        disclaimer_accepted: formData.disclaimerAccepted,
+        consent_accepted: formData.consentAccepted,
+        declaration_accepted: formData.declarationAccepted,
+        
+        // Medical History
+        medical_history: {
+          exercised_before: formData.exercisedBefore,
+          purpose_of_joining: formData.purposeOfJoining,
+          par_q: {
+            heart_condition: formData.parQHeartCondition,
+            chest_pain_activity: formData.parQChestPainActivity,
+            chest_pain_past_month: formData.parQChestPainPastMonth,
+            dizziness: formData.parQDizziness,
+            bone_joint_problem: formData.parQBoneJointProblem,
+          },
+          health_history: {
+            heart_problems: formData.healthHistoryHeartProblems,
+            blood_pressure: formData.healthHistoryBloodPressure,
+            diabetes: formData.healthHistoryDiabetes,
+            chronic_illness: formData.healthHistoryChronicIllness,
+            recent_surgery: formData.healthHistoryRecentSurgery,
+            pregnancy: formData.healthHistoryPregnancy,
+            thyroid: formData.healthHistoryThyroid,
+            pcod: formData.healthHistoryPCOD,
+            cholesterol: formData.healthHistoryCholesterol,
+            hernia: formData.healthHistoryHernia,
+            cancer: formData.healthHistoryCancer,
+            corona: formData.healthHistoryCorona,
+          },
+          vaccination: {
+            first: formData.vaccinationFirst,
+            second: formData.vaccinationSecond,
+            booster: formData.vaccinationBooster,
+          },
+          habits: formData.habits,
+          other_medical_conditions: formData.otherMedicalConditions,
+        },
+        
+        // Service-Specific Consents
+        service_consents: {
+          massage: {
+            accepted: formData.massageConsentAccepted,
+            excluded_areas: formData.massageExcludedAreas,
+          },
+          personal_training: {
+            accepted: formData.ptConsentAccepted,
+            daily_training: formData.ptDailyTraining,
+          },
+          swimming: {
+            accepted: formData.swimmingConsentAccepted,
+            skin_allergy: formData.swimmingSkinAllergy,
+          },
+          nutricafe: {
+            accepted: formData.nutricafeConsentAccepted,
+          },
+        },
+        
+        // Additional Terms
+        additional_details: {
+          service_details: formData.serviceDetails,
+          fees: {
+            amount: formData.feesAmount,
+            paid_date: formData.feesPaidDate,
+          },
+          course: {
+            details: formData.courseDetails,
+            receipt_number: formData.receiptNumber,
+          },
+          balance: {
+            amount: formData.balanceAmount,
+            date: formData.balanceDate,
+          },
+          parent_guardian: {
+            name: formData.parentGuardianName,
+            signature: formData.parentGuardianSignature,
+          },
+          counselor: {
+            name: formData.counselorName,
+            signature: formData.counselorSignature,
+          },
+          front_desk_officer: {
+            name: formData.frontDeskOfficerName,
+            signature: formData.frontDeskOfficerSignature,
+          },
+        },
+        
+        registered_by: session?.user?.id,
+        status: 'active',
+      };
+
+      await membersApi.create(payload);
+      toast.success('Member registered successfully!');
     router.push('/admin/members');
+    } catch (error: any) {
+      console.error('Error registering member:', error);
+      toast.error(error?.response?.data?.message || 'Failed to register member');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Add New Member</h1>
-        <p className="text-base text-gray-600 font-semibold">
-          Fill in the details below to add a new member to your gym.
-        </p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 print:bg-white">
+      {/* Header Actions */}
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4 print:hidden">
+        <div className="flex items-center justify-between max-w-5xl mx-auto">
+          <div>
+            <h1 className="text-2xl font-black text-gray-900 tracking-tight">Membership Registration</h1>
+            <p className="text-sm text-gray-600 font-medium">Fill in the membership form for new member</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
+            >
+              <Printer className="w-4 h-4" />
+              Print Form
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push('/admin/members')}
+              className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
+            >
+              <X className="w-4 h-4" />
+              Cancel
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="glass-card-premium p-8">
+      <div ref={formRef} className="max-w-5xl mx-auto p-6 print:p-0 print:max-w-full print:mx-0">
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Label htmlFor="firstName" className="text-sm font-bold text-gray-900 mb-2">First Name</Label>
+          {/* Official Form Header */}
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300">
+            {/* Form Title */}
+            <div className="bg-gradient-to-r from-[#1a365d] to-[#2563eb] px-8 py-4 text-center">
+              <h2 className="text-xl font-bold text-white tracking-wide">MEMBERSHIP FORM</h2>
+            </div>
+
+            {/* Gym Header with Logo */}
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-start justify-between">
+                <div className="flex items-start gap-2">
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="text-xs text-gray-500 font-medium">Sr. No.</span>
+                    <input
+                      type="text"
+                      name="srNo"
+                      value={formData.srNo}
+                      onChange={handleChange}
+                      className="w-32 px-3 py-1.5 border-b-2 border-gray-300 focus:border-blue-500 outline-none text-sm font-medium"
+                      placeholder="Auto"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="relative w-20 h-20">
+                      <Image
+                        src="/TheXlGymlogo.png"
+                        alt="TheXL Gym Logo"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                    <p className="text-xs font-bold text-gray-900">theXL gym®</p>
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm text-gray-600">Kisan Chowk, Market Yard,</p>
+                    <p className="text-sm text-gray-600">South Shivaji Nagar 2,</p>
+                    <p className="text-sm text-gray-600">Sangli 416 416</p>
+                    <p className="text-sm text-gray-600">E-mail: thexlgym@gmail.com</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-xs text-gray-500 font-medium">Membership ID</span>
               <input 
-                id="firstName" 
-                name="firstName"
-                value={formData.firstName}
+                    type="text"
+                    name="membershipId"
+                    value={formData.membershipId}
                 onChange={handleChange}
-                placeholder="John" 
-                required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                    className="w-32 px-3 py-1.5 border-b-2 border-gray-300 focus:border-blue-500 outline-none text-sm font-medium text-right"
+                    placeholder="Auto"
+                  />
+                </div>
+              </div>
+
+              {/* Photo Upload */}
+              <div className="flex justify-end mt-4">
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-28 h-32 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all"
+                >
+                  {photoPreview ? (
+                    <Image src={photoPreview} alt="Member photo" fill className="object-cover rounded-lg" />
+                  ) : (
+                    <>
+                      <Camera className="w-8 h-8 text-gray-400 mb-1" />
+                      <span className="text-xs text-gray-500 font-medium">PHOTO</span>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="hidden"
               />
             </div>
             
-            <div>
-              <Label htmlFor="lastName" className="text-sm font-bold text-gray-900 mb-2">Last Name</Label>
+              {/* Date */}
+              <div className="flex justify-end mt-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-600 font-medium">Date:</span>
               <input 
-                id="lastName" 
-                name="lastName"
-                value={formData.lastName}
+                    type="date"
+                    name="signatureDate"
+                    value={formData.signatureDate}
                 onChange={handleChange}
-                placeholder="Doe" 
+                    className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
+              />
+                </div>
+              </div>
+            </div>
+
+            {/* Personal Information Section */}
+            <div className="p-6 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <User className="w-4 h-4 text-blue-600" />
+                Personal Information
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4">
+                {/* Full Name */}
+                <div className="flex items-center gap-4">
+                  <label className="w-32 text-sm font-medium text-gray-600">Name in full:</label>
+              <input 
+                    type="text"
+                    name="fullName"
+                    value={formData.fullName}
+                onChange={handleChange}
                 required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                    placeholder="Enter full name"
               />
             </div>
 
-            <div>
-              <Label htmlFor="email" className="text-sm font-bold text-gray-900 mb-2">Email</Label>
-              <input 
-                id="email" 
-                name="email"
-                type="email" 
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="john@example.com" 
-                required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              />
-            </div>
+                {/* Address */}
+                <div className="flex items-start gap-4">
+                  <label className="w-32 text-sm font-medium text-gray-600 pt-2">Address:</label>
+                  <div className="flex-1 space-y-2">
+                    <textarea
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      required
+                      rows={2}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all resize-none"
+                      placeholder="Enter complete address"
+                    />
+                    <div className="flex gap-4">
+                      <input
+                        type="text"
+                        name="pinCode"
+                        value={formData.pinCode}
+                        onChange={handleChange}
+                        className="w-32 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                        placeholder="Pin code"
+                      />
+                    </div>
+                  </div>
+                </div>
 
-            <div>
-              <Label htmlFor="phone" className="text-sm font-bold text-gray-900 mb-2">Phone</Label>
+                {/* Contact Details */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Phone:</label>
               <input 
-                id="phone" 
+                      type="tel"
                 name="phone"
-                type="tel"
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="+1 (555) 123-4567" 
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Landline"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Mobile:</label>
+                    <input
+                      type="tel"
+                      name="mobile"
+                      value={formData.mobile}
+                      onChange={handleChange}
                 required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              />
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Mobile number"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Email:</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Email address"
+                    />
+                  </div>
+                </div>
+
+                {/* DOB, Occupation, Insta */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Date of Birth:</label>
+                    <input
+                      type="date"
+                      name="dateOfBirth"
+                      value={formData.dateOfBirth}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Occupation:</label>
+                    <input
+                      type="text"
+                      name="occupation"
+                      value={formData.occupation}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Occupation"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Insta ID:</label>
+                    <input
+                      type="text"
+                      name="instaId"
+                      value={formData.instaId}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="@username"
+                    />
+                  </div>
+                </div>
+
+                {/* Marital Status, Anniversary, Gender */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="flex items-center gap-4">
+                    <label className="text-sm font-medium text-gray-600">Marital Status:</label>
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="maritalStatus"
+                          value="married"
+                          checked={formData.maritalStatus === 'married'}
+                          onChange={handleChange}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <span className="text-sm">Married</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="maritalStatus"
+                          value="single"
+                          checked={formData.maritalStatus === 'single'}
+                          onChange={handleChange}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <span className="text-sm">Unmarried</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Anniversary:</label>
+                    <input
+                      type="date"
+                      name="anniversary"
+                      value={formData.anniversary}
+                      onChange={handleChange}
+                      disabled={formData.maritalStatus !== 'married'}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100"
+                    />
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <label className="text-sm font-medium text-gray-600">Gender:</label>
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="male"
+                          checked={formData.gender === 'male'}
+                          onChange={handleChange}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <span className="text-sm">Male</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="gender"
+                          value="female"
+                          checked={formData.gender === 'female'}
+                          onChange={handleChange}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <span className="text-sm">Female</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div>
-              <Label htmlFor="membershipPlan" className="text-sm font-bold text-gray-900 mb-2">Membership Plan</Label>
-              <select 
-                id="membershipPlan"
-                value={formData.membershipPlan}
-                onChange={(e) => handleSelectChange('membershipPlan', e.target.value)}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              >
-                <option value="basic">Basic Plan</option>
-                <option value="premium">Premium Plan</option>
-                <option value="vip">VIP Plan</option>
-              </select>
+            {/* Membership Duration Section */}
+            <div className="p-6 bg-gray-50 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <Calendar className="w-4 h-4 text-blue-600" />
+                Membership Duration
+              </h3>
+
+              <div className="space-y-3">
+                {[1, 2, 3].map((num) => (
+                  <div key={num} className="flex items-center gap-4">
+                    <span className="text-sm font-medium text-gray-600 w-4">{num})</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="date"
+                        name={`membershipDuration${num}From`}
+                        value={(formData as any)[`membershipDuration${num}From`]}
+                        onChange={handleChange}
+                        className="px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      />
+                      <span className="text-sm text-gray-500">to</span>
+                      <input
+                        type="date"
+                        name={`membershipDuration${num}To`}
+                        value={(formData as any)[`membershipDuration${num}To`]}
+                        onChange={handleChange}
+                        className="px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div>
-              <Label className="text-sm font-bold text-gray-900 mb-2">Date of Birth</Label>
+            {/* Emergency Contact Section */}
+            <div className="p-6 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <Heart className="w-4 h-4 text-red-500" />
+                Person to Contact in Case of Emergency
+              </h3>
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-4">
+                  <label className="w-20 text-sm font-medium text-gray-600">Name:</label>
+                  <input
+                    type="text"
+                    name="emergencyName"
+                    value={formData.emergencyName}
+                    onChange={handleChange}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Emergency contact name"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Contact No.:</label>
+                    <input
+                      type="tel"
+                      name="emergencyContact1"
+                      value={formData.emergencyContact1}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                    <label className="text-sm font-medium text-gray-600">Rel:</label>
+                    <input
+                      type="text"
+                      name="emergencyRelation1"
+                      value={formData.emergencyRelation1}
+                      onChange={handleChange}
+                      className="w-24 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Relation"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Contact No.:</label>
+                    <input
+                      type="tel"
+                      name="emergencyContact2"
+                      value={formData.emergencyContact2}
+                      onChange={handleChange}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                    <label className="text-sm font-medium text-gray-600">Rel:</label>
               <input
-                type="date"
-                value={date ? format(date, 'yyyy-MM-dd') : ''}
-                onChange={(e) => setDate(e.target.value ? new Date(e.target.value) : undefined)}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              />
+                      type="text"
+                      name="emergencyRelation2"
+                      value={formData.emergencyRelation2}
+                      onChange={handleChange}
+                      className="w-24 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      placeholder="Relation"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="md:col-span-2">
-              <Label htmlFor="address" className="text-sm font-bold text-gray-900 mb-2">Address</Label>
-              <textarea 
-                id="address" 
-                name="address"
-                value={formData.address}
+            {/* Physician Details Section */}
+            <div className="p-6 bg-gray-50 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <Shield className="w-4 h-4 text-green-600" />
+                Physician's Details
+              </h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Physician's Name:</label>
+                  <input
+                    type="text"
+                    name="physicianName"
+                    value={formData.physicianName}
+                    onChange={handleChange}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Phone No.:</label>
+                  <input
+                    type="tel"
+                    name="physicianPhone"
+                    value={formData.physicianPhone}
                 onChange={handleChange}
-                placeholder="123 Main St, City, Country" 
-                required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                rows={3}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
               />
+                </div>
+              </div>
             </div>
 
+            {/* Package & Interests Section */}
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-8">
+                {/* Package Includes */}
+                <div>
+                  <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200 mb-3">
+                    <Dumbbell className="w-4 h-4 text-blue-600" />
+                    Package Includes:
+                  </h3>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="packageGymActivity"
+                        checked={formData.packageGymActivity}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-blue-600 rounded"
+                      />
+                      <span className="text-sm">Gym Activity</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="packageCrossFit"
+                        checked={formData.packageCrossFit}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-blue-600 rounded"
+                      />
+                      <span className="text-sm">Cross fit, Spinning (SPIVI), Zumba</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="packageKickBoxing"
+                        checked={formData.packageKickBoxing}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-blue-600 rounded"
+                      />
+                      <span className="text-sm">Kick boxing, kettle bell</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="packageSpeedLadder"
+                        checked={formData.packageSpeedLadder}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-blue-600 rounded"
+                      />
+                      <span className="text-sm">Speed ladder Training, Power Yoga, Aerobics</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Interested In */}
             <div>
-              <Label htmlFor="emergencyContact" className="text-sm font-bold text-gray-900 mb-2">Emergency Contact</Label>
+                  <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200 mb-3">
+                    <Sparkles className="w-4 h-4 text-purple-600" />
+                    Interested In:
+                  </h3>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="interestedPT"
+                        checked={formData.interestedPT}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-purple-600 rounded"
+                      />
+                      <span className="text-sm">Personal Training</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="interestedMassage"
+                        checked={formData.interestedMassage}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-purple-600 rounded"
+                      />
+                      <span className="text-sm">Massage and Steam</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="interestedNutricafe"
+                        checked={formData.interestedNutricafe}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-purple-600 rounded"
+                      />
+                      <span className="text-sm">Nutricafe</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        name="interestedSwimming"
+                        checked={formData.interestedSwimming}
+                        onChange={handleChange}
+                        className="w-5 h-5 text-purple-600 rounded"
+                      />
+                      <span className="text-sm">Swimming</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
               <input 
-                id="emergencyContact" 
-                name="emergencyContact"
-                value={formData.emergencyContact}
+                        type="checkbox"
+                        name="interestedAerialYoga"
+                        checked={formData.interestedAerialYoga}
                 onChange={handleChange}
-                placeholder="Jane Doe" 
-                required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              />
+                        className="w-5 h-5 text-purple-600 rounded"
+                      />
+                      <span className="text-sm">Aerial Yoga, Trampoline, Bosu Ball</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs text-gray-500 italic mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                *Other than gym Activity all exercises are group exercise & batch wise, so member need to book appointment prior.
+              </p>
             </div>
 
-            <div>
-              <Label htmlFor="emergencyPhone" className="text-sm font-bold text-gray-900 mb-2">Emergency Phone</Label>
+            {/* References Section */}
+            <div className="p-6 bg-gray-50 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <Users className="w-4 h-4 text-blue-600" />
+                Two References
+              </h3>
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-gray-600">1.</span>
+                  <label className="text-sm text-gray-600">Name and contact details:</label>
+                  <input
+                    type="text"
+                    name="reference1Name"
+                    value={formData.reference1Name}
+                    onChange={handleChange}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Name"
+                  />
+                  <input
+                    type="tel"
+                    name="reference1Contact"
+                    value={formData.reference1Contact}
+                    onChange={handleChange}
+                    className="w-40 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Contact"
+                  />
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-gray-600">2.</span>
+                  <label className="text-sm text-gray-600">Name and contact details:</label>
+                  <input
+                    type="text"
+                    name="reference2Name"
+                    value={formData.reference2Name}
+                    onChange={handleChange}
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Name"
+                  />
               <input 
-                id="emergencyPhone" 
-                name="emergencyPhone"
                 type="tel"
-                value={formData.emergencyPhone}
+                    name="reference2Contact"
+                    value={formData.reference2Contact}
                 onChange={handleChange}
-                placeholder="+1 (555) 987-6543" 
-                required
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                    className="w-40 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="Contact"
               />
+                </div>
             </div>
           </div>
 
-          <div className="flex justify-end space-x-3 pt-4">
-            <button 
-              type="button"
-              onClick={() => router.push('/admin/members')}
-              className="btn-glass-premium text-gray-700 font-bold px-6"
-            >
-              Cancel
+            {/* Terms & Conditions Section - Always Visible for Printing */}
+            <div className="p-6 space-y-4 print:break-before-page">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <FileText className="w-4 h-4 text-blue-600" />
+                GENERAL TERMS AND CONDITIONS FOR ADMISSION IN THE CLUB
+              </h3>
+
+              <div className="p-4 bg-gray-50 rounded-xl text-xs text-gray-600 space-y-2 border border-gray-200 print:bg-white print:border-black">
+                <div className="space-y-1.5">
+                  <p><strong>1.</strong> Rights of Admission Reserved.</p>
+                  <p><strong>2.</strong> The XL gym is open to members of all communities irrespective of their caste or creed.</p>
+                  <p><strong>3.</strong> All fees will be received strictly in advance at the time of admission.</p>
+                  <p><strong>4.</strong> G.S.T. will be charged as applicable.</p>
+                  <p><strong>5.</strong> Fees once paid will not be refunded under any circumstances/ Force majeure, termination.</p>
+                  <p><strong>6.</strong> Members shall use the equipment/facilities with due care and caution and keep the same in its proper place after use. Any loses or damage to the equipment resulting from careless handling will have to compensate the losses to the concerned member/s.</p>
+                  <p><strong>7.</strong> Members are not allowed to exchange their mobile no's with staff, if anyone exchanged responsibility is their own management will be not responsible of future consequences.</p>
+                  <p><strong>8.</strong> Equipment's installed at the XL gym are of high quality and are manufactured & supplied by agencies from outside India. Therefore, servicing (in case of breakdown) & maintenance duration may be affected due to supply of spares/customs clearance etc. or any other reason beyond the control of the XL gym, members will not be entitled to claim compensation or refund.</p>
+                  <p><strong>9.</strong> Members shall avail the facilities at their own risk and liability and the XL gym will not be liable for any loss or damage arising from the same.</p>
+                  <p><strong>10.</strong> All the ancillary non-paid services being used by a member is at his/her own risk, (including but not limited to shower, valet parking etc.)</p>
+                  <p><strong>11.</strong> Valuables/electronic gadgets/belongings brought and given by the members to keep in the locker for safe custody will be accepted strictly at the concerned members' risk. The XL gym will be not responsible for any loss or damage to the same.</p>
+                  <p><strong>12.</strong> Medical checkups are advisable from time to time - a no objection certificate from your physician is mandatory at the time of joining and/or subsequently from time to time at the XL gym request.</p>
+                  <p><strong>13.</strong> During the program, regular medical check-ups, and/or treatment are recommended for member/s at their own cost.</p>
+                  <p><strong>14.</strong> Members enrolling by not disclosing a history of previous illness/ ailments/ operations/prior it/this programs/ post-pregnancy etc. do so at their own risk.</p>
+                  <p><strong>15.</strong> Any ailment occurring during the period of membership, after admission, has to be reported to the XL gym immediately.</p>
+                  <p><strong>16.</strong> Extension of the program is not permissible if the member is absent, or for any other reason whatsoever, at the XL gym for part/all days missed out during the period of membership, except the medical condition with proper documentation.</p>
+                  <p><strong>17.</strong> Names of those members who are in arrears of fees will be struck off from the register and re-admission will be granted only after payment of arrears, and may also be subject to penalties, interest or late fees.</p>
+                  <p><strong>18.</strong> If any member is enrolling for three time continuously, after 3rd membership he will not be considered as an old member; he will be considered as a new member of the XL gym. After the expiry of 3 years the XL gym will destroy all the data/C.C.T.V. footage of the member.</p>
+                  <p><strong>19.</strong> Members can claim any data/C.C.T.V. footage from the XL gym after making legal compliance with due process of law.</p>
+                  <p><strong>20.</strong> The XL gym has the right to enforce rules and regulations from time to time and they are subject to change according to the prevailing condition in the center. A notice put up on the Notice Board will be deemed to have been served on all members.</p>
+                  <p><strong>21.</strong> Space available for usage to members may be increased/decreased as per circumstances/availability.</p>
+                  <p><strong>22.</strong> Time available for usage/training can be increased/decreased as per circumstances/availability.</p>
+                  <p><strong>23.</strong> If any member commits breach of any terms and condition of the club then club shall have the right to terminate the membership without refunding paid fees.</p>
+                  <p><strong>24.</strong> Dress Code: i. For Ladies: Slacks/Tights and T-shirts/ Track suits. ii. For gents: Track suits/Shorts and T-shirts.</p>
+                  <p><strong>25.</strong> Outside footwear will not be allowed in the gym.</p>
+                  <p><strong>26.</strong> Members are requested to carry their own towel and drinking water for hygienic reasons.</p>
+                  <p><strong>27.</strong> Results of the various training programs, classes or specialized programs vary from person to person and are not guaranteed.</p>
+                  <p><strong>28.</strong> Admission fees of a member will be valid only for 3 months after the expiry of membership.(Non Refundable)</p>
+                  <p><strong>29.</strong> If any accidental injury or death occurs to any members in club premises then club will not be responsible for said incident, nor will be liable to pay any compensation.</p>
+                  <p><strong>30.</strong> No extra facilities will be provided to any specific member/s other than what the member has enrolled for.</p>
+                  <p><strong>31.</strong> Whenever there is a power cut or load shedding, the XL gym is not bound to provide for any alternative source of power (generator etc.).</p>
+                  <p><strong>32.</strong> Members should maintain complete silence in the Gym premises.</p>
+                  <p><strong>33.</strong> If any member wants to transfer their membership then he/she need to submit E-Mail/ written letter to concerned authority along with transfer charges of RS 2899/-</p>
+                  <p><strong>34.</strong> Use of mobile phone inside Gym hall is strictly prohibited and in the other areas of the XL gym it should be kept in silent mode.</p>
+                  <p><strong>35.</strong> Members carrying out their own workout pattern do so at their own risk. The XL gym is not responsible for any accidental damage caused due to unadvised exercise schedule and/ or use of exercise equipment.</p>
+                  <p><strong>36.</strong> The XL gym can contact members for any kind of promotion/offer/scheme etc. even after he/she ceases to be a member.</p>
+                  <p><strong>37.</strong> The member agrees that in the event of any dispute between the XL gym and the member Sangli court shall have exclusive jurisdiction.</p>
+                  <p><strong>38.</strong> The XL gym will take photos and videos without individual consent of member for gym promotion purpose.</p>
+                  <p><strong>39.</strong> Members shall be bound to take his/ her personal data i.e. measurement, BCA etc. valid after one month after his/ her membership expires, after expiry of one month members will not have any right to claim any type of data from the XL gym.</p>
+                  <p><strong>40.</strong> Membership is valid only after signing and/or disclaimer form/s.</p>
+                  <p><strong>41.</strong> The XL gym information(data) is on digital format(i.e. Software, App) so if any miscarriage / loss of information (data) occurs due to some technical problem; the club won't be responsible for it.</p>
+                  <p><strong>42.</strong> It is responsibility of the member to collect the proper physical payment receipt after making the payment otherwise he/she will not be permitted to use the services.</p>
+                  <p><strong>43.</strong> Music & T.V. rights reserved to administration.</p>
+                  <p><strong>44.</strong> The member will not provoke/induce any of the the XL gym staff to give him any services for which he has not paid the adequate fees.</p>
+                  <p><strong>45.</strong> Members are not allowed to bring and not to accompany any person on the gym floor who is not a member of the gym.</p>
+                  <p><strong>46.</strong> Members are not allowed to bring any child or animal/bird etc. in the club.</p>
+                </div>
+              </div>
+
+              {/* Disclaimer Section */}
+              <div className="p-4 bg-red-50 rounded-xl border border-red-200 mb-4">
+                <h4 className="font-bold text-red-800 text-sm mb-3 flex items-center gap-2">
+                  <Shield className="w-4 h-4" />
+                  DISCLAIMER
+                </h4>
+                <div className="text-xs text-gray-700 space-y-2">
+                  <p>I fully understand and acknowledge that (a) exercising includes activities which may be strenuous and are subjective to risk of serious injury, disability, and death; (b) these risks may result not only from my actions, inactions, or negligence, but also the actions, inactions, or negligence of others, or conditions or equipment used; and (c) there may be other risks not known to me or not reasonably foreseeable at the time. I assume all foregoing risks and accept personal responsibility for the damages following such injury, disability, or death. I release and waive of any claim whatsoever against The XL Gym or any of their agents or employees.</p>
+                  <p className="font-medium text-red-700">I hereby represent I am in good physical condition and have no disability, impairment or ailment preventing me from engaging in active or passive exercise that would be aggravated by this type of exercise.</p>
+                  <p>I have read and understood the above terms and conditions. I have been given the opportunity to ask any questions. I have voluntarily agreed to assume all risks and responsibility. I hereby certify that the information provided by me in this form is true.</p>
+                </div>
+              </div>
+
+              <div className="space-y-3 p-4 bg-blue-50 rounded-xl border border-blue-200">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="termsAccepted"
+                    checked={formData.termsAccepted}
+                    onChange={handleChange}
+                    className="w-5 h-5 text-blue-600 rounded mt-0.5"
+                    required
+                  />
+                  <span className="text-sm text-gray-700">
+                    I have carefully and truly read the above terms and conditions along with disclaimer and/or disclaimer form/s and am signing it of my own free will, with the knowledge that the same are bound on me.
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="disclaimerAccepted"
+                    checked={formData.disclaimerAccepted}
+                    onChange={handleChange}
+                    className="w-5 h-5 text-blue-600 rounded mt-0.5"
+                    required
+                  />
+                  <span className="text-sm text-gray-700">
+                    I accept and acknowledge all the terms, conditions and disclaimers mentioned above.
+                  </span>
+                </label>
+              </div>
+
+              {/* Signature Section */}
+              <div className="flex justify-end items-end gap-8 pt-4">
+                <div className="text-center">
+                  <div className="w-48 h-16 border-b-2 border-gray-400 mb-2"></div>
+                  <p className="text-sm text-gray-600 font-medium">Member's Signature</p>
+                </div>
+                <div className="text-center">
+                  <input
+                    type="date"
+                    name="signatureDate"
+                    value={formData.signatureDate}
+                    onChange={handleChange}
+                    className="px-4 py-2 border border-gray-300 rounded-lg text-sm mb-2"
+                  />
+                  <p className="text-sm text-gray-600 font-medium">Date</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Page 3: Medical History Form */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300 print:break-before-page mt-6">
+              <div className="p-6 space-y-6">
+                <h2 className="text-xl font-bold text-gray-900 text-center uppercase tracking-wide border-b-2 border-gray-300 pb-3">
+                  MEDICAL HISTORY
+                </h2>
+                
+                <div className="text-xs text-gray-600 space-y-2 bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <p className="font-semibold">Confidential Information:</p>
+                  <p>The information provided in this form is confidential and will not be shared with any third party without your written consent, except as required by law.</p>
+                  <p className="font-semibold mt-2">Your Medical History is very important for both you and for us to understand what exercise regime will suit you. Please devote some time and carefully fill in the details asked for below.</p>
+                </div>
+
+                {/* Initial Questions */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm font-medium text-gray-700">Did you engage in physical exercise before?</span>
+                    <label className="flex items-center gap-2">
+                      <input type="radio" name="exercisedBefore" value="yes" checked={formData.exercisedBefore === true} onChange={() => setFormData(prev => ({ ...prev, exercisedBefore: true }))} className="w-4 h-4" />
+                      <span className="text-sm">YES</span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="radio" name="exercisedBefore" value="no" checked={formData.exercisedBefore === false} onChange={() => setFormData(prev => ({ ...prev, exercisedBefore: false }))} className="w-4 h-4" />
+                      <span className="text-sm">NO</span>
+                    </label>
+                  </div>
+                  
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm font-medium text-gray-700">What is the purpose of joining gym?</span>
+                    <input
+                      type="text"
+                      name="purposeOfJoining"
+                      value={formData.purposeOfJoining}
+                      onChange={handleChange}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm"
+                      placeholder="Enter purpose"
+                    />
+                  </div>
+                </div>
+
+                {/* PAR-Q Questions */}
+                <div className="space-y-4 border-t border-gray-300 pt-4">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Physical Activity Readiness Questionnaire (PAR-Q)</h3>
+                  <p className="text-xs text-gray-600 mb-4">Please answer YES or NO for each question for the past 1st Year, 2nd Year, and 3rd Year:</p>
+                  
+                  {[
+                    { key: 'parQHeartCondition', label: 'Has your doctor said that you have a heart condition and you should only do activity recommended by a doctor?' },
+                    { key: 'parQChestPainActivity', label: 'Do you experience chest pain when you do physical activity?' },
+                    { key: 'parQChestPainPastMonth', label: 'Have you had chest pain while doing physical activity in past 1 month?' },
+                    { key: 'parQDizziness', label: 'Do you Experience unconsciousness or loss of balance due to dizziness?' },
+                    { key: 'parQBoneJointProblem', label: 'Do you have bone or joint problem (e.g. Back, Knee or hip) that could become worse when doing physical activity?' }
+                  ].map((question, idx) => (
+                    <div key={idx} className="border-b border-gray-200 pb-3">
+                      <p className="text-sm font-medium text-gray-700 mb-2">{idx + 1}. {question.label}</p>
+                      <div className="grid grid-cols-4 gap-4 text-xs">
+                        <div></div>
+                        <div className="text-center font-semibold">1st Year</div>
+                        <div className="text-center font-semibold">2nd Year</div>
+                        <div className="text-center font-semibold">3rd Year</div>
+                        <div className="font-medium">YES</div>
+                        {[1, 2, 3].map(year => (
+                          <label key={year} className="flex justify-center">
+                            <input
+                              type="checkbox"
+                              checked={(formData[question.key as keyof MemberFormData] as any)?.[`year${year}`] || false}
+                              onChange={(e) => {
+                                const current = formData[question.key as keyof MemberFormData] as any;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  [question.key]: { ...current, [`year${year}`]: e.target.checked }
+                                }));
+                              }}
+                              className="w-4 h-4"
+                            />
+                          </label>
+                        ))}
+                        <div className="font-medium">NO</div>
+                        {[1, 2, 3].map(year => (
+                          <label key={year} className="flex justify-center">
+                            <input
+                              type="checkbox"
+                              checked={!((formData[question.key as keyof MemberFormData] as any)?.[`year${year}`] || false)}
+                              onChange={(e) => {
+                                const current = formData[question.key as keyof MemberFormData] as any;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  [question.key]: { ...current, [`year${year}`]: !e.target.checked }
+                                }));
+                              }}
+                              className="w-4 h-4"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg mt-4">
+                    <p className="text-xs font-semibold text-yellow-800">If you answered YES to any question:</p>
+                    <p className="text-xs text-gray-700">You will have to get a clearance letter from your doctor before you begin an exercise program.</p>
+                    <p className="text-xs font-semibold text-yellow-800 mt-2">If you answered NO to all questions:</p>
+                    <p className="text-xs text-gray-700">You can start your workouts.</p>
+                  </div>
+                </div>
+
+                {/* Health History Form */}
+                <div className="space-y-4 border-t border-gray-300 pt-4">
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">HEALTH HISTORY FORM - DO YOU NOW OR HAVE YOU HAD IN THE PAST</h3>
+                  
+                  {[
+                    { key: 'healthHistoryHeartProblems', label: 'History of heart problems.' },
+                    { key: 'healthHistoryBloodPressure', label: 'Increased blood pressure.' },
+                    { key: 'healthHistoryDiabetes', label: 'Diabetes.' },
+                    { key: 'healthHistoryChronicIllness', label: 'Any chronic illness or condition.' },
+                    { key: 'healthHistoryRecentSurgery', label: 'Recent surgery.' },
+                    { key: 'healthHistoryPregnancy', label: 'Pregnancy.' },
+                    { key: 'healthHistoryThyroid', label: 'Thyroid condition.' },
+                    { key: 'healthHistoryPCOD', label: 'P.C.O.D.' },
+                    { key: 'healthHistoryCholesterol', label: 'Increased blood cholesterol.' },
+                    { key: 'healthHistoryHernia', label: 'Hernia.' },
+                    { key: 'healthHistoryCancer', label: 'Do you deal with any cancer disease.' },
+                    { key: 'healthHistoryCorona', label: 'Corona.' }
+                  ].map((condition, idx) => (
+                    <div key={idx} className="border-b border-gray-200 pb-2">
+                      <p className="text-sm font-medium text-gray-700 mb-2">{idx + 1}. {condition.label}</p>
+                      <div className="grid grid-cols-4 gap-4 text-xs">
+                        <div></div>
+                        <div className="text-center font-semibold">1st Year</div>
+                        <div className="text-center font-semibold">2nd Year</div>
+                        <div className="text-center font-semibold">3rd Year</div>
+                        <div className="font-medium">YES</div>
+                        {[1, 2, 3].map(year => (
+                          <label key={year} className="flex justify-center">
+                            <input
+                              type="checkbox"
+                              checked={(formData[condition.key as keyof MemberFormData] as any)?.[`year${year}`] || false}
+                              onChange={(e) => {
+                                const current = formData[condition.key as keyof MemberFormData] as any;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  [condition.key]: { ...current, [`year${year}`]: e.target.checked }
+                                }));
+                              }}
+                              className="w-4 h-4"
+                            />
+                          </label>
+                        ))}
+                        <div className="font-medium">NO</div>
+                        {[1, 2, 3].map(year => (
+                          <label key={year} className="flex justify-center">
+                            <input
+                              type="checkbox"
+                              checked={!((formData[condition.key as keyof MemberFormData] as any)?.[`year${year}`] || false)}
+                              onChange={(e) => {
+                                const current = formData[condition.key as keyof MemberFormData] as any;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  [condition.key]: { ...current, [`year${year}`]: !e.target.checked }
+                                }));
+                              }}
+                              className="w-4 h-4"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* Vaccination Details */}
+                  <div className="border-b border-gray-200 pb-3">
+                    <p className="text-sm font-medium text-gray-700 mb-2">13. Vaccination Details</p>
+                    <div className="flex gap-6">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" name="vaccinationFirst" checked={formData.vaccinationFirst} onChange={handleChange} className="w-4 h-4" />
+                        <span className="text-sm">1st</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" name="vaccinationSecond" checked={formData.vaccinationSecond} onChange={handleChange} className="w-4 h-4" />
+                        <span className="text-sm">2nd</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" name="vaccinationBooster" checked={formData.vaccinationBooster} onChange={handleChange} className="w-4 h-4" />
+                        <span className="text-sm">Booster</span>
+                      </label>
+                    </div>
+                  </div>
+                  
+                  {/* Habits */}
+                  <div className="border-b border-gray-200 pb-3">
+                    <p className="text-sm font-medium text-gray-700 mb-2">14. Any Habits</p>
+                    <input
+                      type="text"
+                      name="habits"
+                      value={formData.habits}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm"
+                      placeholder="Specify habits"
+                    />
+                  </div>
+                  
+                  {/* Other Medical Conditions */}
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Do you have any other medical conditions that should be known, If Yes</p>
+                    <textarea
+                      name="otherMedicalConditions"
+                      value={formData.otherMedicalConditions}
+                      onChange={handleChange}
+                      rows={3}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm"
+                      placeholder="Specify other medical conditions"
+                    />
+                  </div>
+                </div>
+
+                {/* Signatures for Medical History */}
+                <div className="grid grid-cols-2 gap-6 border-t border-gray-300 pt-4 mt-6">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Name of Front Desk Officer</p>
+                    <input
+                      type="text"
+                      name="frontDeskOfficerName"
+                      value={formData.frontDeskOfficerName}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border-b-2 border-gray-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of Front Desk Officer</p>
+                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Member's Signature</p>
+                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Members Name</p>
+                    <input
+                      type="text"
+                      value={formData.fullName}
+                      readOnly
+                      className="w-full px-4 py-2 border-b-2 border-gray-300 text-sm bg-gray-50"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Page 4: Consent-Disclaimer Form */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300 print:break-before-page mt-6">
+              <div className="p-6 space-y-4">
+                <h2 className="text-xl font-bold text-gray-900 text-center uppercase tracking-wide border-b-2 border-gray-300 pb-3">
+                  the XL gym Consent - Disclaimer
+                </h2>
+                
+                <div className="grid grid-cols-2 gap-6 text-xs text-gray-700 space-y-2">
+                  <div>
+                    <p className="font-semibold mb-2">A. I do hereby give my consent to participate in the physical fitness exercise/program/package conducted at the XL gym club/studios.</p>
+                    <p><strong>1.</strong> Benefits of Exercise: Increased work capacity, improved cardiovascular efficiency, strength, flexibility, power, endurance, and body composition.</p>
+                    <p><strong>2.</strong> Types of Activities: Aerobic activities (treadmill, walking, running, cycling, rowing, group aerobics, swimming), callisthenics, and weight lifting.</p>
+                    <p><strong>3.</strong> General Health Benefits & Disclaimers: Benefits for heart, lungs, muscles, and joints, but such effects cannot be guaranteed.</p>
+                    <p><strong>4.</strong> Health Risks and Precautions: Acknowledges that reactions of heart/lung/blood vessel systems to exercise are unpredictable, detailing risks like abnormal changes in blood pressure or heart attacks, and potential injuries from weight lifting or calisthenics if warm-up/procedures are not followed.</p>
+                    <p><strong>5.</strong> Gym Liability Waiver (Injuries): States that the XL gym "shall not be liable for any damage arising from injuries sustained by me while and during the exercise program or thereafter."</p>
+                    <p><strong>6.</strong> Voluntary Participation & Health Conditions: Recognizes voluntary use of the gym and states that the undersigned has no medical, physical, mental, or emotional health conditions that would hinder participation.</p>
+                    <p><strong>7.</strong> Awareness of Risks & Medical Clearance: Warrants physical fitness, acknowledges risks, and emphasizes the member's responsibility to obtain medical clearance.</p>
+                    <p><strong>8.</strong> Equipment Use: States that it can be dangerous to use equipment without familiarity and requires obtaining competent instructions.</p>
+                    <p><strong>9.</strong> Minor Member Clause & Indemnification: For members under 18, the parent/guardian assumes full responsibility for injury/loss and agrees to indemnify and hold harmless the XL gym and its personnel from negligence, claims, demands, and liabilities.</p>
+                  </div>
+                  <div>
+                    <p><strong>10.</strong> Release and Assumption of Risk: Explicitly states the document serves as a release and assumption of risk for the member's heirs, executors, and family members.</p>
+                    <p><strong>11.</strong> Photo Consent: Grants permission for photos of progress to be taken and used by the XL gym for advertising.</p>
+                    <p><strong>12.</strong> Medical Testing Disclaimer: Clarifies that gym testing and evaluation are not a replacement for medical tests or physician services.</p>
+                    <p><strong>13.</strong> Member Responsibility for Health Care: States the member is "ultimately responsible for my health care" and agrees to comply with gym rules and regulations.</p>
+                    <p><strong>14.</strong> Use of Facilities & Non-Member Access: Member acknowledges proper use of facilities. Granting access to non-members incurs full responsibility for claims and risks loss of membership.</p>
+                    <p><strong>15.</strong> Valuables & Supplements: Members are responsible for their valuables, fees are non-refundable/non-transferable, and while supplements are recommended, their consumption is at the member's own risk, requiring physician consultation.</p>
+                    <p><strong>16.</strong> Clinical/Physical Contact: Mentions that clinical and/or physical contact for purposes like range of motion, stretching, and teaching technique may occur between the trainer, member, and other members.</p>
+                    <p><strong>17.</strong> Medical Insurance Recommendation: Strongly recommends participants have medical insurance and submit doctor's clearance.</p>
+                    <p><strong>18.</strong> Food/Drinks/Smoking Rules: Restricts food/drink intake before/after exercise and prohibits smoking during workouts.</p>
+                    <p><strong>19.</strong> Medical Conditions & Indemnity: Acknowledges that exercise can precipitate or aggravate medical conditions and indemnifies the XL gym against such occurrences.</p>
+                    <p><strong>20.</strong> Slippery Surfaces & Indemnity: Understands and accepts risks from slippery surfaces (sweating, water, oil) and agrees to take precautions, indemnifying the gym for incidents arising from such events.</p>
+                  </div>
+                </div>
+                
+                <div className="border-t border-gray-300 pt-4 mt-4">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="consentAccepted"
+                      checked={formData.consentAccepted}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-blue-600 rounded mt-0.5"
+                      required
+                    />
+                    <span className="text-sm text-gray-700">
+                      I have read and understood all the above consent and disclaimer clauses (Points 1-20) and agree to be bound by them.
+                    </span>
+                  </label>
+                </div>
+                
+                <div className="flex justify-end pt-4">
+                  <div className="text-center">
+                    <div className="w-48 h-12 border-b-2 border-gray-400 mb-2"></div>
+                    <p className="text-sm text-gray-600 font-medium">Signature</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Page 5: Service-Specific Consents */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300 print:break-before-page mt-6">
+              <div className="p-6 space-y-6">
+                <h2 className="text-xl font-bold text-gray-900 text-center uppercase tracking-wide border-b-2 border-gray-300 pb-3">
+                  Service-Specific Consents
+                </h2>
+                
+                {/* Section B: Massage */}
+                {(formData.interestedMassage) && (
+                  <div className="border border-gray-300 rounded-lg p-4">
+                    <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Section B: In case I am opting for Massage</h3>
+                    <div className="text-xs text-gray-700 space-y-2">
+                      <p><strong>1.</strong> Member understands that the massage therapist does not diagnose illness, prescribe medicine, or perform bone/joint manipulations.</p>
+                      <p><strong>2.</strong> Massage is not a substitute for medical examination/diagnosis, and the member must see a physician for ailments.</p>
+                      <p><strong>3.</strong> Member declares known medical conditions in the prescribed form and agrees to keep the therapist updated on their health.</p>
+                      <p><strong>4.</strong> Member is informed about the use of various substances (oil, powder, ointments) during massage and potential side effects, absolving the gym/masseur of responsibility.</p>
+                      <p><strong>5.</strong> Member is informed about potential slippery conditions or difficulties with equipment and agrees to exercise care, absolving the gym of responsibility for mishaps.</p>
+                      <div className="mt-3">
+                        <p className="font-semibold mb-2">6. Areas to exclude from massage:</p>
+                        <textarea
+                          name="massageExcludedAreas"
+                          value={formData.massageExcludedAreas}
+                          onChange={handleChange}
+                          rows={2}
+                          className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                          placeholder="Specify areas (a) and (b)"
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                      <input type="checkbox" name="massageConsentAccepted" checked={formData.massageConsentAccepted} onChange={handleChange} className="w-4 h-4 mt-0.5" />
+                      <span className="text-xs text-gray-700">I accept and agree to the above massage consent terms.</span>
+                    </label>
+                  </div>
+                )}
+                
+                {/* Section C: Personal Training */}
+                {(formData.interestedPT) && (
+                  <div className="border border-gray-300 rounded-lg p-4">
+                    <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Section C: In case I am opting for Personal Training</h3>
+                    <div className="text-xs text-gray-700 space-y-2">
+                      <p><strong>1.</strong> Workout time will be finalized before personal training sessions start.</p>
+                      <p><strong>2.</strong> Sessions are conducted strictly as per schedule; no extensions for missed sessions. If a member is absent for a scheduled session, they can be marked absent. Acknowledges that results may vary.</p>
+                      <p><strong>3.</strong> Personal training is strictly on an alternate day basis, but daily training is optional with an additional fee. Member acknowledges potential physical contact during classes and consents to it, absolving the XL gym and instructors from injury/discomfort liability.</p>
+                    </div>
+                    <div className="mt-3">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="ptDailyTraining" checked={formData.ptDailyTraining} onChange={handleChange} className="w-4 h-4" />
+                        <span className="text-xs text-gray-700">I opt for daily training (with additional fee)</span>
+                      </label>
+                    </div>
+                    <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                      <input type="checkbox" name="ptConsentAccepted" checked={formData.ptConsentAccepted} onChange={handleChange} className="w-4 h-4 mt-0.5" />
+                      <span className="text-xs text-gray-700">I accept and agree to the above personal training consent terms.</span>
+                    </label>
+                  </div>
+                )}
+                
+                {/* Section D: Swimming */}
+                {(formData.interestedSwimming) && (
+                  <div className="border border-gray-300 rounded-lg p-4">
+                    <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Section D: In case I am opting for Swimming</h3>
+                    <div className="text-xs text-gray-700 space-y-2">
+                      <p><strong>1.</strong> Member will strictly follow gym rules and not violate rules during swimming.</p>
+                      <p><strong>2.</strong> Member is aware of risks and precautions.</p>
+                      <p><strong>3.</strong> Member will read and follow instructions on the swimming area/notice board.</p>
+                      <p><strong>4.</strong> Member understands the need to wear proper swimming costumes.</p>
+                      <div className="mt-2">
+                        <p className="font-semibold mb-2">5. Skin allergy to chemicals used in swimming pool:</p>
+                        <div className="flex gap-4">
+                          <label className="flex items-center gap-2">
+                            <input type="radio" name="swimmingSkinAllergy" checked={formData.swimmingSkinAllergy === true} onChange={() => setFormData(prev => ({ ...prev, swimmingSkinAllergy: true }))} className="w-4 h-4" />
+                            <span className="text-xs">Yes</span>
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input type="radio" name="swimmingSkinAllergy" checked={formData.swimmingSkinAllergy === false} onChange={() => setFormData(prev => ({ ...prev, swimmingSkinAllergy: false }))} className="w-4 h-4" />
+                            <span className="text-xs">No</span>
+                          </label>
+                        </div>
+                      </div>
+                      <p><strong>6.</strong> Member indemnifies the gym against all claims, losses, and damages arising from negligence or recklessness.</p>
+                      <p><strong>7.</strong> Member agrees to follow pre & post-treatment instructions, confirms the accuracy of their provided information, and assumes responsibility for their health/wellbeing/nutrition, absolving the gym from liability for adverse effects from the swimming program.</p>
+                    </div>
+                    <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                      <input type="checkbox" name="swimmingConsentAccepted" checked={formData.swimmingConsentAccepted} onChange={handleChange} className="w-4 h-4 mt-0.5" />
+                      <span className="text-xs text-gray-700">I accept and agree to the above swimming consent terms.</span>
+                    </label>
+                  </div>
+                )}
+                
+                {/* Section E: Nutricafe */}
+                {(formData.interestedNutricafe) && (
+                  <div className="border border-gray-300 rounded-lg p-4">
+                    <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Section E: In case I am opting for Nutricafe</h3>
+                    <div className="text-xs text-gray-700 space-y-2">
+                      <p><strong>1.</strong> Outlines the general terms and conditions for "Meals" (products).</p>
+                      <p><strong>2.</strong> Advises members to read terms carefully before ordering to understand changes, problems, and other information.</p>
+                      <p><strong>3.</strong> Describes the service as a premium meal delivery subscription using seasonal, sustainable, nutrient-rich, high-protein foods.</p>
+                      <p><strong>4.</strong> Strongly suggests seeking medical advice before starting any nutritional program, stating their information is not medical advice. Disclaims responsibility for disregarding professional medical advice based on their publications or communications.</p>
+                      <p><strong>5.</strong> States that if the member has medical conditions affecting dietary requirements (allergies, intolerances, illnesses), they must not use the services or seek medical advice beforehand.</p>
+                    </div>
+                    <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                      <input type="checkbox" name="nutricafeConsentAccepted" checked={formData.nutricafeConsentAccepted} onChange={handleChange} className="w-4 h-4 mt-0.5" />
+                      <span className="text-xs text-gray-700">I accept and agree to the above Nutricafe consent terms.</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Page 6: Additional Terms & Signatures */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300 print:break-before-page mt-6">
+              <div className="p-6 space-y-6">
+                {/* Declaration */}
+                <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+                  <p className="text-sm font-semibold text-gray-800 leading-relaxed">
+                    I do hereby declare that with the best of my knowledge I had given all the true and correct information in the Admission form, General Terms and Conditions for admission in health club, health Inventory questionnaire with free consent and have signed the above consent after reading it carefully and fully understanding the meaning thereof.
+                  </p>
+                  <label className="flex items-start gap-2 mt-3 cursor-pointer">
+                    <input type="checkbox" name="declarationAccepted" checked={formData.declarationAccepted} onChange={handleChange} className="w-4 h-4 mt-0.5" required />
+                    <span className="text-xs text-gray-700">I accept the above declaration.</span>
+                  </label>
+                </div>
+                
+                {/* Service Details */}
+                <div>
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-3">Service Details</h3>
+                  <textarea
+                    name="serviceDetails"
+                    value={formData.serviceDetails}
+                    onChange={handleChange}
+                    rows={3}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm"
+                    placeholder="Enter service details"
+                  />
+                </div>
+                
+                {/* Interested in Services */}
+                <div>
+                  <h3 className="text-sm font-bold text-gray-800 uppercase mb-3 text-center">Interested in availing the following services from the XL gym:</h3>
+                  <div className="grid grid-cols-3 gap-4 mt-4">
+                    {[
+                      { key: 'interestedPT', label: 'Personal Training' },
+                      { key: 'interestedMassage', label: 'Massage & Steam' },
+                      { key: 'interestedNutricafe', label: 'Nutricafe' },
+                      { key: 'interestedSwimming', label: 'Swimming' },
+                      { key: 'interestedAerialYoga', label: 'Aerial Yoga' }
+                    ].map((service) => (
+                      <label key={service.key} className="flex items-center gap-2 cursor-pointer p-2 border border-gray-300 rounded hover:bg-gray-50">
+                        <input
+                          type="checkbox"
+                          name={service.key}
+                          checked={formData[service.key as keyof MemberFormData] as boolean}
+                          onChange={handleChange}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm text-gray-700">{service.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                
+                {/* Financial Details */}
+                <div className="grid grid-cols-2 gap-6 border-t border-gray-300 pt-4">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Fees</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">Rs.</span>
+                      <input
+                        type="text"
+                        name="feesAmount"
+                        value={formData.feesAmount}
+                        onChange={handleChange}
+                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Amount"
+                      />
+                      <span className="text-sm">Paid Date:</span>
+                      <input
+                        type="date"
+                        name="feesPaidDate"
+                        value={formData.feesPaidDate}
+                        onChange={handleChange}
+                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Course</p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        name="courseDetails"
+                        value={formData.courseDetails}
+                        onChange={handleChange}
+                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Course details"
+                      />
+                      <span className="text-sm">Rec. No.:</span>
+                      <input
+                        type="text"
+                        name="receiptNumber"
+                        value={formData.receiptNumber}
+                        onChange={handleChange}
+                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Receipt No."
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Balance (if any)</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">Rs.</span>
+                      <input
+                        type="text"
+                        name="balanceAmount"
+                        value={formData.balanceAmount}
+                        onChange={handleChange}
+                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Balance amount"
+                      />
+                      <span className="text-sm">Date:</span>
+                      <input
+                        type="date"
+                        name="balanceDate"
+                        value={formData.balanceDate}
+                        onChange={handleChange}
+                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Signatures */}
+                <div className="grid grid-cols-2 gap-6 border-t border-gray-300 pt-4">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of the Member</p>
+                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of Parent or Guardian</p>
+                    <div className="w-full h-12 border-b-2 border-gray-300 mb-1"></div>
+                    <p className="text-xs text-gray-500">(if Guardian kindly attach proof of legal guardianship)</p>
+                    <input
+                      type="text"
+                      name="parentGuardianName"
+                      value={formData.parentGuardianName}
+                      onChange={handleChange}
+                      className="w-full mt-2 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                      placeholder="Name"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-2">Counselor's Sign</p>
+                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                    <input
+                      type="text"
+                      name="counselorName"
+                      value={formData.counselorName}
+                      onChange={handleChange}
+                      className="w-full mt-2 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                      placeholder="Counselor Name"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <div className="p-6 bg-gradient-to-r from-blue-600 to-indigo-600 print:hidden">
+              <button
+                type="submit"
+                disabled={isSubmitting || !formData.termsAccepted || !formData.disclaimerAccepted}
+                className="w-full flex items-center justify-center gap-3 py-4 bg-white text-blue-600 rounded-xl font-bold text-lg hover:bg-blue-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    Registering Member...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Register Member
+                  </>
+                )}
             </button>
-            <button type="submit" className="btn-glass-primary font-bold">
-              Save Member
-            </button>
+            </div>
           </div>
         </form>
       </div>
+
+      {/* Print Styles */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4;
+            margin: 0.5cm;
+          }
+          
+          html, body {
+            background: white !important;
+            height: auto !important;
+            overflow: visible !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          
+          /* Ensure main container is scrollable */
+          body > div {
+            height: auto !important;
+            overflow: visible !important;
+            min-height: auto !important;
+          }
+          
+          /* Hide non-printable elements */
+          .print\\:hidden {
+            display: none !important;
+          }
+          
+          /* Show form content */
+          .print\\:shadow-none {
+            box-shadow: none !important;
+          }
+          
+          .print\\:border {
+            border: 1px solid #333 !important;
+          }
+          
+          .print\\:p-0 {
+            padding: 0 !important;
+          }
+          
+          /* Remove sticky positioning for print */
+          [class*="sticky"] {
+            position: static !important;
+          }
+          
+          /* Ensure form sections can flow across pages */
+          form {
+            page-break-inside: auto;
+            overflow: visible !important;
+            height: auto !important;
+          }
+          
+          /* Allow page breaks within sections if needed */
+          .p-6 {
+            page-break-inside: auto;
+            break-inside: auto;
+          }
+          
+          /* Force page break before Terms & Conditions */
+          .print\\:break-before-page {
+            page-break-before: always;
+            break-before: page;
+          }
+          
+          /* Ensure all containers allow content flow */
+          div {
+            page-break-inside: auto;
+            overflow: visible !important;
+          }
+          
+          /* Print all content */
+          * {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          
+          /* Remove background gradients for print */
+          .bg-gradient-to-br,
+          .bg-gradient-to-r {
+            background: white !important;
+          }
+          
+          /* Ensure proper borders for print */
+          .print\\:border-black {
+            border-color: #000 !important;
+          }
+          
+          /* Ensure text is black for print */
+          .print\\:text-black {
+            color: #000 !important;
+          }
+          
+          /* Remove max-height restrictions */
+          [class*="max-h"] {
+            max-height: none !important;
+          }
+          
+          /* Ensure overflow is visible */
+          [class*="overflow"] {
+            overflow: visible !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

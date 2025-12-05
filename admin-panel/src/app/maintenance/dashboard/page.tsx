@@ -19,7 +19,8 @@ export default function MaintenanceDashboard() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "maintenance") {
+    const allowedRoles = ['maintenance', 'admin', 'super_admin', 'superadmin', 'operations']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

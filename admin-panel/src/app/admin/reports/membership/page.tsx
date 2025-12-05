@@ -26,7 +26,8 @@ export default function MembershipReportsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

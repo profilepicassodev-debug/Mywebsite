@@ -17,7 +17,8 @@ export default function UnauthorizedPage() {
       if (session?.user?.role) {
         const roleDashboards: Record<string, string> = {
           admin: '/admin/dashboard',
-          super_admin: '/admin/dashboard',
+          super_admin: '/admin/superadmin-dashboard',
+          superadmin: '/admin/superadmin-dashboard',
           operations: '/operations',
           accountant: '/accountant/dashboard',
           front_desk: '/front-desk/dashboard',
@@ -29,7 +30,8 @@ export default function UnauthorizedPage() {
           cafe: '/cafe/dashboard',
           maintenance: '/maintenance/dashboard',
           housekeeping: '/housekeeping/dashboard',
-          assistant_manager: '/assistant-manager/dashboard'
+          assistant_manager: '/assistant-manager/dashboard',
+          hrm: '/hrm/dashboard'
         }
         router.push(roleDashboards[session.user.role] || '/login')
       } else {
@@ -69,7 +71,8 @@ export default function UnauthorizedPage() {
           <div className="space-y-4">
             <Link
               href={session?.user?.role ? 
-                (session.user.role === 'admin' || session.user.role === 'super_admin' ? '/admin/dashboard' : 
+                (session.user.role === 'admin' ? '/admin/dashboard' : 
+                 session.user.role === 'super_admin' || session.user.role === 'superadmin' ? '/admin/superadmin-dashboard' :
                  `/${session.user.role.replace('_', '-')}/dashboard`) : '/login'}
               className="btn-glass-primary w-full font-bold inline-flex items-center justify-center"
             >

@@ -37,7 +37,14 @@ export default function PTTargetsPage() {
       setTrainers(trainersData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view targets.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setTargets([])
       setTrainers([])
     } finally {
@@ -70,7 +77,13 @@ export default function PTTargetsPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to create target")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to create targets.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to create target")
+      }
     }
   }
 

@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import CafeMenu, CafeStock, StaffAttendance, CafeOrder
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc, delete_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/cafe", tags=["cafe"])
@@ -207,3 +207,135 @@ async def create_monthly_audit(payload: dict, user=Depends(get_current_user)):
     payload["created_at"] = datetime.utcnow().isoformat()
     audit_id = create_doc("cafe_monthly_audits", payload)
     return {"id": audit_id}
+
+
+# ============================================
+# MEMBER NUTRITION PLAN VISIBILITY
+# ============================================
+
+@router.get("/member_nutrition_plans")
+async def get_member_nutrition_plans(member_id: str = None, user=Depends(get_current_user)):
+    """
+    Get member nutrition plans visible to cafe staff
+    Every member's nutrition plan should be visible to cafe app
+    """
+    where = []
+    if member_id:
+        where.append(("member_id", "==", member_id))
+    where.append(("status", "in", ["active", "approved"]))
+    
+    plans = list_docs("nutrition_plans", limit=500, where=where if len(where) > 1 else [where[0]] if where else None)
+    
+    # Format for cafe display
+    cafe_plans = []
+    for plan in plans:
+        cafe_plans.append({
+            "member_id": plan.get("member_id"),
+            "plan_type": plan.get("plan_type"),
+            "meals": plan.get("meals", []),
+            "dietary_restrictions": plan.get("dietary_restrictions", []),
+            "allergies": plan.get("allergies", []),
+            "calories_target": plan.get("calories_target"),
+            "protein_target": plan.get("protein_target"),
+            "start_date": plan.get("start_date"),
+            "end_date": plan.get("end_date"),
+            "special_instructions": plan.get("special_instructions")
+        })
+    
+    return cafe_plans
+
+
+@router.get("/member_nutrition_plan/{member_id}")
+async def get_member_nutrition_plan_detail(member_id: str, user=Depends(get_current_user)):
+    """Get specific member's active nutrition plan for cafe reference"""
+    plans = list_docs("nutrition_plans", limit=1, where=[
+        ("member_id", "==", member_id),
+        ("status", "==", "active")
+    ])
+    
+    if not plans:
+        return {"message": "No active nutrition plan found", "member_id": member_id}
+    
+    plan = plans[0]
+    
+    # Get member details
+    member = get_doc("members", member_id)
+    
+    return {
+        "member": {
+            "id": member_id,
+            "name": member.get("name") if member else "Unknown",
+            "photo_url": member.get("photo_url") if member else None
+        },
+        "nutrition_plan": {
+            "plan_type": plan.get("plan_type"),
+            "meals": plan.get("meals", []),
+            "dietary_restrictions": plan.get("dietary_restrictions", []),
+            "allergies": plan.get("allergies", []),
+            "calories_target": plan.get("calories_target"),
+            "protein_target": plan.get("protein_target"),
+            "carbs_target": plan.get("carbs_target"),
+            "fat_target": plan.get("fat_target"),
+            "special_instructions": plan.get("special_instructions"),
+            "approved_foods": plan.get("approved_foods", []),
+            "restricted_foods": plan.get("restricted_foods", [])
+        }
+    }
+
+
+# ============================================
+# STAFF SHIFT TIMINGS
+# ============================================
+
+@router.get("/staff_shift_timings")
+async def get_staff_shift_timings(user=Depends(get_current_user)):
+    """Get cafe staff shift timings"""
+    location_filter = get_location_filter(user)
+    where = [("department", "==", "cafe")]
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    
+    staff = list_docs("staff", limit=100, where=where)
+    shift_timings = []
+    
+    for s in staff:
+        shift_timings.append({
+            "staff_id": s.get("id"),
+            "name": s.get("name"),
+            "shift_start": s.get("shift_start"),
+            "shift_end": s.get("shift_end"),
+            "working_days": s.get("working_days", [])
+        })
+    
+    return shift_timings
+
+
+@router.post("/staff_shift_timings")
+async def update_staff_shift_timing(payload: dict, user=Depends(get_current_user)):
+    """Update cafe staff shift timing"""
+    staff_id = payload.get("staff_id")
+    update_doc("staff", staff_id, {
+        "shift_start": payload.get("shift_start"),
+        "shift_end": payload.get("shift_end"),
+        "working_days": payload.get("working_days")
+    })
+    return {"ok": True}
+
+
+# ============================================
+# STOCK TAKING
+# ============================================
+
+@router.get("/stock_taking")
+async def get_stock_taking_records(user=Depends(get_current_user)):
+    """Get stock taking records"""
+    return list_docs("cafe_stock_taking", limit=500)
+
+
+@router.post("/stock_taking")
+async def create_stock_taking(payload: dict, user=Depends(get_current_user)):
+    """Create stock taking record"""
+    payload["taken_by"] = user.get("uid")
+    payload["taken_at"] = datetime.utcnow().isoformat()
+    record_id = create_doc("cafe_stock_taking", payload)
+    return {"id": record_id}

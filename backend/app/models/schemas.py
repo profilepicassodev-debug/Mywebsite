@@ -118,12 +118,69 @@ class ReportFilter(BaseModel):
 
 
 class EnquiryCreate(BaseModel):
+    # Basic Info
     name: str
     phone: str
     email: Optional[str] = None
     interest: Optional[str] = None  # plan/service interest
     source: Optional[str] = None  # walk-in, website, referral, ad, etc.
     assigned_counselor_id: Optional[str] = None
+    
+    # Extended Personal Information
+    first_name: Optional[str] = None
+    middle_name: Optional[str] = None
+    surname: Optional[str] = None
+    address: Optional[str] = None
+    pin_code: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    occupation: Optional[str] = None
+    gender: Optional[str] = None
+    marital_status: Optional[str] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
+    bmi: Optional[float] = None
+    
+    # Workout History
+    workout_frequency: Optional[str] = None
+    months_not_worked_out: Optional[int] = None
+    current_member_status: Optional[str] = None
+    current_club_name: Optional[str] = None
+    
+    # Fitness Goals
+    fitness_goals: Optional[dict] = None
+    other_fitness_goal: Optional[str] = None
+    
+    # Enquiry Source Details
+    enquiry_source: Optional[dict] = None
+    telemarketing_details: Optional[str] = None
+    referred_by_member: Optional[str] = None
+    referred_by_staff: Optional[str] = None
+    other_source_details: Optional[str] = None
+    
+    # Medical Information
+    medications: Optional[str] = None
+    ailments: Optional[str] = None
+    par_q_responses: Optional[dict] = None
+    exercised_before: Optional[bool] = None
+    purpose_of_joining: Optional[str] = None
+    health_history: Optional[dict] = None
+    
+    # Vaccination
+    vaccination_first: Optional[bool] = None
+    vaccination_second: Optional[bool] = None
+    vaccination_booster: Optional[bool] = None
+    habits: Optional[str] = None
+    other_medical_conditions: Optional[str] = None
+    
+    # Services & Consent
+    services_interested: Optional[List[str]] = None
+    consent_given: Optional[bool] = None
+    attendant_name: Optional[str] = None
+    
+    # Type & Priority
+    enquiry_type: Optional[str] = None
+    priority: Optional[str] = "medium"
+    location_id: Optional[str] = None
 
 
 class EnquiryUpdate(BaseModel):
@@ -131,6 +188,25 @@ class EnquiryUpdate(BaseModel):
     notes: Optional[str] = None
     assigned_counselor_id: Optional[str] = None
     followup_date: Optional[date] = None
+    priority: Optional[str] = None
+    
+    # Allow updating any of the extended fields
+    first_name: Optional[str] = None
+    middle_name: Optional[str] = None
+    surname: Optional[str] = None
+    address: Optional[str] = None
+    pin_code: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    occupation: Optional[str] = None
+    gender: Optional[str] = None
+    marital_status: Optional[str] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
+    bmi: Optional[float] = None
+    workout_frequency: Optional[str] = None
+    fitness_goals: Optional[dict] = None
+    health_history: Optional[dict] = None
+    consent_given: Optional[bool] = None
 
 
 # Back Office Schemas

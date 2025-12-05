@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from app.models.schemas import NutritionPlan, BCCounselling, NutritionAppointment, SupplementStock, SupplementSale
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc, delete_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
@@ -256,3 +256,287 @@ async def get_followup_tracking(member_id: str = None, user=Depends(get_current_
     """Get follow-up tracking for members"""
     where = [("member_id", "==", member_id)] if member_id else [("nutritionist_id", "==", user.get("uid"))]
     return list_docs("nutrition_followups", limit=500, where=where)
+
+
+# ============================================
+# 45-DAY FOLLOW-UP CALLS
+# ============================================
+
+@router.get("/followups/45_day_due")
+async def get_45_day_followup_due(user=Depends(get_current_user)):
+    """Get members due for 45-day follow-up after nutrition plan completion"""
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    plans = list_docs("nutrition_plans", limit=2000, where=where)
+    followups = list_docs("nutrition_followups", limit=5000)
+    
+    today = datetime.utcnow().date()
+    due_members = []
+    
+    # Get member's last 45-day followup
+    member_45day_calls = {}
+    for f in followups:
+        if f.get("followup_type") == "45_day":
+            mid = f.get("member_id")
+            if mid not in member_45day_calls:
+                member_45day_calls[mid] = f
+            elif f.get("created_at", "") > member_45day_calls[mid].get("created_at", ""):
+                member_45day_calls[mid] = f
+    
+    for plan in plans:
+        if plan.get("status") != "completed":
+            continue
+        
+        end_date_str = plan.get("end_date")
+        if not end_date_str:
+            continue
+        
+        try:
+            end_date = date.fromisoformat(str(end_date_str))
+            days_since_completion = (today - end_date).days
+            
+            # Check if 45 days have passed
+            if 45 <= days_since_completion <= 60:
+                member_id = plan.get("member_id")
+                
+                # Check if 45-day call was already made for this plan
+                last_call = member_45day_calls.get(member_id)
+                if last_call:
+                    call_date = datetime.fromisoformat(last_call.get("created_at", "1970-01-01").replace("Z", "")).date()
+                    if call_date > end_date:
+                        continue  # Already made after this plan ended
+                
+                due_members.append({
+                    "member_id": member_id,
+                    "plan_id": plan.get("id"),
+                    "plan_end_date": end_date_str,
+                    "days_since_completion": days_since_completion
+                })
+        except:
+            continue
+    
+    return due_members
+
+
+@router.post("/followups/45_day")
+async def create_45_day_followup(payload: dict, user=Depends(get_current_user)):
+    """Create 45-day follow-up call"""
+    payload["followup_type"] = "45_day"
+    payload["nutritionist_id"] = user.get("uid")
+    payload["created_at"] = datetime.utcnow().isoformat()
+    followup_id = create_doc("nutrition_followups", payload)
+    return {"id": followup_id}
+
+
+# ============================================
+# NEXT BC APPOINTMENTS
+# ============================================
+
+@router.get("/bc_appointments/next")
+async def get_next_bc_appointments(user=Depends(get_current_user)):
+    """Get upcoming BC appointments"""
+    location_filter = get_location_filter(user)
+    where = [("status", "==", "scheduled")]
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    
+    counsellings = list_docs("bc_counselling", limit=500, where=where)
+    upcoming = []
+    today = datetime.utcnow().date()
+    
+    for c in counsellings:
+        next_apt = c.get("next_appointment")
+        if not next_apt:
+            continue
+        try:
+            apt_date = date.fromisoformat(str(next_apt))
+            if apt_date >= today:
+                c["days_until"] = (apt_date - today).days
+                upcoming.append(c)
+        except:
+            continue
+    
+    upcoming.sort(key=lambda x: x.get("days_until", 999))
+    return upcoming
+
+
+# ============================================
+# BIRTHDAY/ANNIVERSARY WISH CALLS
+# ============================================
+
+@router.get("/birthday_anniversary_calls")
+async def get_birthday_anniversary_calls_due(days_ahead: int = 7, user=Depends(get_current_user)):
+    """Get members with upcoming birthdays/anniversaries for nutrition team to call"""
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    
+    # Get members assigned to nutrition
+    assignments = list_docs("nutrition_member_assignments", limit=500)
+    assigned_member_ids = set(a.get("member_id") for a in assignments)
+    
+    members = list_docs("members", limit=2000, where=where)
+    today = datetime.utcnow().date()
+    upcoming = []
+    
+    for member in members:
+        if member.get("id") not in assigned_member_ids:
+            continue
+        
+        if member.get("birthday"):
+            try:
+                bday = datetime.fromisoformat(str(member["birthday"]).replace("Z", "")).date()
+                bday_this_year = bday.replace(year=today.year)
+                days_until = (bday_this_year - today).days
+                if 0 <= days_until <= days_ahead:
+                    upcoming.append({
+                        **member,
+                        "event_type": "birthday",
+                        "days_until": days_until,
+                        "event_date": str(bday_this_year)
+                    })
+            except:
+                pass
+        
+        if member.get("anniversary"):
+            try:
+                anniv = datetime.fromisoformat(str(member["anniversary"]).replace("Z", "")).date()
+                anniv_this_year = anniv.replace(year=today.year)
+                days_until = (anniv_this_year - today).days
+                if 0 <= days_until <= days_ahead:
+                    upcoming.append({
+                        **member,
+                        "event_type": "anniversary",
+                        "days_until": days_until,
+                        "event_date": str(anniv_this_year)
+                    })
+            except:
+                pass
+    
+    upcoming.sort(key=lambda x: x.get("days_until", 999))
+    return upcoming
+
+
+@router.post("/birthday_anniversary_calls")
+async def record_birthday_anniversary_call(payload: dict, user=Depends(get_current_user)):
+    """Record birthday/anniversary call made by nutrition team"""
+    payload["called_by"] = user.get("uid")
+    payload["called_at"] = datetime.utcnow().isoformat()
+    payload["department"] = "nutrition"
+    call_id = create_doc("wish_calls", payload)
+    return {"id": call_id}
+
+
+# ============================================
+# TWICE A WEEK FOLLOW-UP (Nutrition Tracking)
+# ============================================
+
+@router.get("/weekly_followups/due")
+async def get_weekly_followups_due(user=Depends(get_current_user)):
+    """Get members due for twice-a-week nutrition tracking follow-up"""
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    
+    # Get active nutrition plans
+    plans = list_docs("nutrition_plans", limit=500, where=[("status", "==", "active")])
+    followups = list_docs("nutrition_followups", limit=5000)
+    
+    today = datetime.utcnow().date()
+    due_members = []
+    
+    # Get last followup for each member
+    member_last_followup = {}
+    for f in followups:
+        if f.get("followup_type") != "weekly":
+            continue
+        mid = f.get("member_id")
+        if mid not in member_last_followup:
+            member_last_followup[mid] = f
+        elif f.get("created_at", "") > member_last_followup[mid].get("created_at", ""):
+            member_last_followup[mid] = f
+    
+    for plan in plans:
+        member_id = plan.get("member_id")
+        last_followup = member_last_followup.get(member_id)
+        
+        if last_followup:
+            try:
+                last_date = datetime.fromisoformat(last_followup.get("created_at", "").replace("Z", "")).date()
+                days_since = (today - last_date).days
+                
+                # Due if more than 3 days since last follow-up (twice a week = every 3-4 days)
+                if days_since >= 3:
+                    due_members.append({
+                        "member_id": member_id,
+                        "plan_id": plan.get("id"),
+                        "days_since_last_followup": days_since,
+                        "last_followup_date": str(last_date)
+                    })
+            except:
+                pass
+        else:
+            # No follow-up yet
+            due_members.append({
+                "member_id": member_id,
+                "plan_id": plan.get("id"),
+                "days_since_last_followup": None,
+                "last_followup_date": None
+            })
+    
+    return due_members
+
+
+@router.post("/weekly_followups")
+async def create_weekly_followup(payload: dict, user=Depends(get_current_user)):
+    """Create weekly nutrition tracking follow-up"""
+    payload["followup_type"] = "weekly"
+    payload["nutritionist_id"] = user.get("uid")
+    payload["created_at"] = datetime.utcnow().isoformat()
+    followup_id = create_doc("nutrition_followups", payload)
+    return {"id": followup_id}
+
+
+# ============================================
+# NON-MEMBER PAID BC
+# ============================================
+
+@router.get("/non_member_bc")
+async def get_non_member_bc(user=Depends(get_current_user)):
+    """Get non-member paid BC sessions"""
+    return list_docs("non_member_bc", limit=500)
+
+
+@router.post("/non_member_bc")
+async def create_non_member_bc(payload: dict, user=Depends(get_current_user)):
+    """Create non-member paid BC session"""
+    payload["created_by"] = user.get("uid")
+    payload["created_at"] = datetime.utcnow().isoformat()
+    bc_id = create_doc("non_member_bc", payload)
+    return {"id": bc_id}
+
+
+# ============================================
+# SUPPLEMENT ORDER FORM
+# ============================================
+
+@router.get("/supplement_orders")
+async def get_supplement_orders(status: str = None, user=Depends(get_current_user)):
+    """Get supplement orders"""
+    where = [("status", "==", status)] if status else None
+    return list_docs("supplement_orders", limit=500, where=where)
+
+
+@router.post("/supplement_orders")
+async def create_supplement_order(payload: dict, user=Depends(get_current_user)):
+    """Create supplement order request"""
+    payload["ordered_by"] = user.get("uid")
+    payload["ordered_at"] = datetime.utcnow().isoformat()
+    payload["status"] = "pending"
+    order_id = create_doc("supplement_orders", payload)
+    return {"id": order_id}
+
+
+@router.patch("/supplement_orders/{order_id}")
+async def update_supplement_order(order_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update supplement order status"""
+    update_doc("supplement_orders", order_id, payload)
+    return {"ok": True}

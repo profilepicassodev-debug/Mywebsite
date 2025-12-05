@@ -15,7 +15,8 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -25,7 +26,15 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     try {
       const response = await usersApi.getAll()
-      const usersData = Array.isArray(response.data) ? response.data : response
+      // Ensure we always have an array
+      let usersData: any[] = []
+      if (Array.isArray(response.data)) {
+        usersData = response.data
+      } else if (Array.isArray(response)) {
+        usersData = response
+      } else if (response?.data && Array.isArray(response.data)) {
+        usersData = response.data
+      }
       setUsers(usersData.map((u: any) => ({
         id: u.id || u._id,
         name: u.name || `${u.first_name || u.firstName} ${u.last_name || u.lastName}`,

@@ -10,7 +10,7 @@ import { Phone, Mail, Calendar, Plus, Clock, User } from "lucide-react"
 export default function EnquiriesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [enquiries, setEnquiries] = useState([])
+  const [enquiries, setEnquiries] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     name: "",
@@ -37,7 +37,8 @@ export default function EnquiriesPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

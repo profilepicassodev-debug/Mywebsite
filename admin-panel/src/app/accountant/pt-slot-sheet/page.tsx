@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi, ptSessionsApi, trainerApi } from "@/lib/services/api.service"
+import { accountantApi, ptSessionsApi, trainerApi, staffApi } from "@/lib/services/api.service"
 import { Calendar, Clock, User, Plus, CheckCircle } from "lucide-react"
 import { format, startOfWeek, endOfWeek, eachDayOfInterval } from "date-fns"
 
@@ -41,7 +41,7 @@ export default function PTSlotSheetPage() {
           dateFrom: format(weekStart, 'yyyy-MM-dd'),
           dateTo: format(weekEnd, 'yyyy-MM-dd')
         }),
-        staffApi.getAll()
+        staffApi.getAll({ role: 'trainer' })
       ])
       
       const slotsData = Array.isArray(slotsResponse?.data) ? slotsResponse.data : (Array.isArray(slotsResponse) ? slotsResponse : [])
@@ -66,7 +66,8 @@ export default function PTSlotSheetPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "accountant") {
+    const allowedRoles = ['accountant', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

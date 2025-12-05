@@ -1,5 +1,6 @@
 export type UserRole = 
   | 'super_admin'    // Full access
+  | 'superadmin'     // Full access (alias)
   | 'admin'          // Admin access
   | 'operations'     // Operations Manager
   | 'accountant'     // Accountant
@@ -13,6 +14,7 @@ export type UserRole =
   | 'maintenance'    // Maintenance
   | 'housekeeping'   // Housekeeping Supervisor
   | 'assistant_manager' // Assistant Manager
+  | 'studio_manager' // CrossFit/Spinning Studio Manager
   | 'hrm';           // Human Resource Management
 
 export interface User {
@@ -37,6 +39,12 @@ export type Permission =
   | 'staff:create' | 'staff:read' | 'staff:update' | 'staff:delete'
   // Financial
   | 'payment:create' | 'payment:read' | 'payment:update'
+  // Sales
+  | 'sale:manage'
+  // Targets
+  | 'target:manage'
+  // Plans
+  | 'plan:approve'
   // Reports
   | 'report:view'
   // Settings
@@ -45,6 +53,14 @@ export type Permission =
 // Role to permissions mapping
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   super_admin: [
+    'user:create', 'user:read', 'user:update', 'user:delete',
+    'member:create', 'member:read', 'member:update', 'member:delete',
+    'staff:create', 'staff:read', 'staff:update', 'staff:delete',
+    'payment:create', 'payment:read', 'payment:update',
+    'report:view',
+    'settings:manage'
+  ],
+  superadmin: [
     'user:create', 'user:read', 'user:update', 'user:delete',
     'member:create', 'member:read', 'member:update', 'member:delete',
     'staff:create', 'staff:read', 'staff:update', 'staff:delete',
@@ -113,6 +129,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   hrm: [
     'staff:create', 'staff:read', 'staff:update', 'staff:delete',
     'report:view'
+  ],
+  studio_manager: [
+    'member:read',
+    'staff:read',
+    'report:view'
   ]
 };
 
@@ -124,18 +145,40 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   permissions: Permission[];
 }>> = {
   super_admin: [
-    { title: 'Super Admin Dashboard', href: '/admin/superadmin-dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    // Main Dashboard
+    { title: 'Dashboard', href: '/admin/superadmin-dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    
+    // Core Management
     { title: 'Locations', href: '/admin/locations', icon: 'MapPin', permissions: ['settings:manage'] },
-    { title: 'Users', href: '/admin/users', icon: 'Users', permissions: ['user:read'] },
-    { title: 'Members', href: '/admin/members', icon: 'User', permissions: ['member:read'] },
+    { title: 'Members', href: '/admin/members', icon: 'Users', permissions: ['member:read'] },
     { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
-    { title: 'HRM', href: '/hrm/dashboard', icon: 'Briefcase', permissions: ['staff:read'] },
+    { title: 'Users', href: '/admin/users', icon: 'UserCog', permissions: ['user:read'] },
+    
+    // Enquiries & Registration
+    { title: 'Enquiries', href: '/admin/enquiries', icon: 'ClipboardList', permissions: ['member:read'] },
+    
+    // Financial
+    { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
+    
+    // Departments
+    { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
+    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
+    { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
+    { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
+    
+    // Operations
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
-    { title: 'Transportation', href: '/transportation/routes', icon: 'MapPin', permissions: ['staff:read'] },
-    { title: 'Payments', href: '/accounting/payments', icon: 'CreditCard', permissions: ['payment:read'] },
-    { title: 'Reports', href: '/admin/reports', icon: 'FileText', permissions: ['report:view'] },
-    { title: 'Audit Trail', href: '/admin/audit-trail', icon: 'FileText', permissions: ['settings:manage'] },
+    { title: 'Transportation', href: '/transportation/routes', icon: 'Car', permissions: ['staff:read'] },
+    { title: 'Maintenance', href: '/maintenance/dashboard', icon: 'Wrench', permissions: ['staff:read'] },
+    
+    // Reports & Analytics
+    { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
+    { title: 'Analytics', href: '/admin/analytics', icon: 'TrendingUp', permissions: ['report:view'] },
+    { title: 'Audit Trail', href: '/admin/audit-trail', icon: 'Shield', permissions: ['settings:manage'] },
+    
+    // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
   ],
   admin: [
@@ -274,5 +317,53 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Termination Letters', href: '/hrm/termination-letters', icon: 'XCircle', permissions: ['staff:read'] },
     { title: 'Notice to Staff', href: '/hrm/notice-to-staff', icon: 'Bell', permissions: ['staff:read'] },
     { title: 'Salary', href: '/hrm/salary', icon: 'DollarSign', permissions: ['staff:read'] },
+  ],
+  // Superadmin (lowercase alias) - same as super_admin
+  superadmin: [
+    // Main Dashboard
+    { title: 'Dashboard', href: '/admin/superadmin-dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    
+    // Core Management
+    { title: 'Locations', href: '/admin/locations', icon: 'MapPin', permissions: ['settings:manage'] },
+    { title: 'Members', href: '/admin/members', icon: 'Users', permissions: ['member:read'] },
+    { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
+    { title: 'Users', href: '/admin/users', icon: 'UserCog', permissions: ['user:read'] },
+    
+    // Enquiries & Registration
+    { title: 'Enquiries', href: '/admin/enquiries', icon: 'ClipboardList', permissions: ['member:read'] },
+    
+    // Financial
+    { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
+    
+    // Departments
+    { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
+    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
+    { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
+    { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
+    
+    // Operations
+    { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
+    { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
+    { title: 'Transportation', href: '/transportation/routes', icon: 'Car', permissions: ['staff:read'] },
+    { title: 'Maintenance', href: '/maintenance/dashboard', icon: 'Wrench', permissions: ['staff:read'] },
+    
+    // Reports & Analytics
+    { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
+    { title: 'Analytics', href: '/admin/analytics', icon: 'TrendingUp', permissions: ['report:view'] },
+    { title: 'Audit Trail', href: '/admin/audit-trail', icon: 'Shield', permissions: ['settings:manage'] },
+    
+    // Settings
+    { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
+  ],
+  // Studio Manager (CrossFit/Spinning)
+  studio_manager: [
+    { title: 'Dashboard', href: '/studio/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Classes', href: '/studio/classes', icon: 'Calendar', permissions: [] },
+    { title: 'Bookings', href: '/studio/bookings', icon: 'ClipboardCheck', permissions: [] },
+    { title: 'Instructors', href: '/studio/instructors', icon: 'Users', permissions: [] },
+    { title: 'Equipment', href: '/studio/equipment', icon: 'Dumbbell', permissions: [] },
+    { title: 'Checklists', href: '/studio/checklists', icon: 'ClipboardList', permissions: [] },
+    { title: 'Reports', href: '/studio/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
 };

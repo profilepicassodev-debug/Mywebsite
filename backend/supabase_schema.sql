@@ -1,0 +1,4579 @@
+-- =====================================================
+-- TheXL Gym - Supabase Database Schema
+-- Run this in Supabase SQL Editor to create all tables
+-- =====================================================
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- =====================================================
+-- CORE TABLES
+-- =====================================================
+
+-- Locations (Gym branches) - Must be created first as it's referenced by users and other tables
+CREATE TABLE IF NOT EXISTS locations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL UNIQUE,
+    address TEXT,
+    city VARCHAR(100),
+    state VARCHAR(100) DEFAULT 'Maharashtra',
+    country VARCHAR(100) DEFAULT 'India',
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Add indexes for location queries
+CREATE INDEX IF NOT EXISTS idx_locations_name ON locations(name);
+CREATE INDEX IF NOT EXISTS idx_locations_city ON locations(city);
+CREATE INDEX IF NOT EXISTS idx_locations_is_active ON locations(is_active);
+
+-- Add state and country columns to locations if not exists (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'locations' AND column_name = 'state') THEN
+        ALTER TABLE locations ADD COLUMN state VARCHAR(100) DEFAULT 'Maharashtra';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'locations' AND column_name = 'country') THEN
+        ALTER TABLE locations ADD COLUMN country VARCHAR(100) DEFAULT 'India';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'locations' AND column_name = 'updated_at') THEN
+        ALTER TABLE locations ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+    END IF;
+END $$;
+
+-- Users (Staff/Admin accounts)
+CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255), -- Used by auth system
+    password_hash VARCHAR(255), -- Legacy field, kept for compatibility
+    name VARCHAR(255),
+    role VARCHAR(50) DEFAULT 'staff',
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    permissions JSONB DEFAULT '[]',
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Add password column if not exists (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'password') THEN
+        ALTER TABLE users ADD COLUMN password VARCHAR(255);
+    END IF;
+    -- Copy password_hash to password if password is null
+    UPDATE users SET password = password_hash WHERE password IS NULL AND password_hash IS NOT NULL;
+END $$;
+
+-- Index for user lookups
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+CREATE INDEX IF NOT EXISTS idx_users_location ON users(location_id);
+CREATE INDEX IF NOT EXISTS idx_users_is_active ON users(is_active);
+CREATE INDEX IF NOT EXISTS idx_users_role_location ON users(role, location_id);
+
+-- Members
+CREATE TABLE IF NOT EXISTS members (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100),
+    email VARCHAR(255),
+    phone VARCHAR(50),
+    date_of_birth DATE,
+    gender VARCHAR(20),
+    address TEXT,
+    emergency_contact VARCHAR(100),
+    emergency_phone VARCHAR(50),
+    membership_plan VARCHAR(100),
+    membership_status VARCHAR(50) DEFAULT 'active',
+    start_date DATE,
+    end_date DATE,
+    payment_plan VARCHAR(50),
+    amount DECIMAL(10, 2),
+    last_payment_date DATE,
+    next_payment_date DATE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    trainer_id UUID,
+    profile_picture TEXT,
+    id_proof TEXT,
+    documents JSONB DEFAULT '{}',
+    tags TEXT[] DEFAULT '{}',
+    notes TEXT,
+    status VARCHAR(50) DEFAULT 'active',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- ATTENDANCE & BOOKINGS
+-- =====================================================
+
+-- Member Attendance
+CREATE TABLE IF NOT EXISTS attendance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    check_in TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    check_out TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Staff Attendance
+CREATE TABLE IF NOT EXISTS staff_attendance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    date DATE DEFAULT CURRENT_DATE,
+    check_in TIMESTAMP WITH TIME ZONE,
+    check_out TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(50) DEFAULT 'present',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Bookings
+CREATE TABLE IF NOT EXISTS bookings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    service_type VARCHAR(100),
+    trainer_id UUID,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    date DATE,
+    time_slot VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'pending',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- PAYMENTS & FINANCE
+-- =====================================================
+
+-- Payments
+CREATE TABLE IF NOT EXISTS payments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_method VARCHAR(50),
+    payment_plan VARCHAR(50),
+    payment_type VARCHAR(50), -- 'new_membership', 'renewal', 'pt', 'nutrition', 'merchandise', 'cafe'
+    payment_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    due_date TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(50) DEFAULT 'pending',
+    invoice_number VARCHAR(100),
+    transaction_id VARCHAR(100),
+    receipt_number VARCHAR(100),
+    description TEXT,
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id),
+    updated_by UUID REFERENCES users(id),
+    refunded_at TIMESTAMP WITH TIME ZONE,
+    refunded_by UUID REFERENCES users(id),
+    refund_reason TEXT,
+    refund_amount DECIMAL(10, 2),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Expenses
+CREATE TABLE IF NOT EXISTS expenses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category VARCHAR(100),
+    description TEXT,
+    amount DECIMAL(10, 2) NOT NULL,
+    vendor_id UUID,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    date DATE DEFAULT CURRENT_DATE,
+    receipt_url TEXT,
+    approved_by UUID REFERENCES users(id),
+    status VARCHAR(50) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cash Handovers
+CREATE TABLE IF NOT EXISTS cash_handovers (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    from_user_id UUID REFERENCES users(id),
+    to_user_id UUID REFERENCES users(id),
+    amount DECIMAL(10, 2) NOT NULL,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    notes TEXT,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Membership Rates
+CREATE TABLE IF NOT EXISTS membership_rates (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    plan_type VARCHAR(50),
+    duration_months INTEGER,
+    price DECIMAL(10, 2) NOT NULL,
+    features JSONB DEFAULT '[]',
+    is_active BOOLEAN DEFAULT true,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- PT & TRAINING
+-- =====================================================
+
+-- PT Sessions
+CREATE TABLE IF NOT EXISTS pt_sessions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    trainer_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    session_date DATE,
+    session_time VARCHAR(50),
+    duration_minutes INTEGER DEFAULT 60,
+    status VARCHAR(50) DEFAULT 'scheduled',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- PT Trials
+CREATE TABLE IF NOT EXISTS pt_trials (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    trainer_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    trial_date DATE,
+    status VARCHAR(50) DEFAULT 'pending',
+    feedback TEXT,
+    converted BOOLEAN DEFAULT false,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- PT Targets
+CREATE TABLE IF NOT EXISTS pt_targets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    month VARCHAR(20),
+    target_sessions INTEGER,
+    achieved_sessions INTEGER DEFAULT 0,
+    target_revenue DECIMAL(10, 2),
+    achieved_revenue DECIMAL(10, 2) DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Trainer Leave
+CREATE TABLE IF NOT EXISTS trainer_leave (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    start_date DATE,
+    end_date DATE,
+    leave_type VARCHAR(50),
+    reason TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    approved_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- CAFE & MERCHANDISE
+-- =====================================================
+
+-- Cafe Menu
+CREATE TABLE IF NOT EXISTS cafe_menu (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(100),
+    price DECIMAL(10, 2) NOT NULL,
+    description TEXT,
+    image_url TEXT,
+    is_available BOOLEAN DEFAULT true,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cafe Stock
+CREATE TABLE IF NOT EXISTS cafe_stock (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    item_name VARCHAR(255) NOT NULL,
+    category VARCHAR(100),
+    quantity INTEGER DEFAULT 0,
+    unit VARCHAR(50),
+    min_quantity INTEGER DEFAULT 10,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    last_updated TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Add category column to cafe_stock if not exists (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'cafe_stock' AND column_name = 'category') THEN
+        ALTER TABLE cafe_stock ADD COLUMN category VARCHAR(100);
+    END IF;
+END $$;
+
+-- Cafe Stock Checkouts
+CREATE TABLE IF NOT EXISTS cafe_stock_checkouts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    stock_id UUID REFERENCES cafe_stock(id),
+    quantity INTEGER NOT NULL,
+    checked_out_by UUID REFERENCES users(id),
+    reason TEXT,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cafe Orders
+CREATE TABLE IF NOT EXISTS cafe_orders (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    items JSONB NOT NULL,
+    total_amount DECIMAL(10, 2) NOT NULL,
+    payment_method VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'pending',
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cafe Staff Attendance
+CREATE TABLE IF NOT EXISTS cafe_staff_attendance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    date DATE DEFAULT CURRENT_DATE,
+    shift VARCHAR(50),
+    check_in TIMESTAMP WITH TIME ZONE,
+    check_out TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(50) DEFAULT 'present'
+);
+
+-- Cafe Asset Checklist
+CREATE TABLE IF NOT EXISTS cafe_asset_checklist (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    asset_name VARCHAR(255),
+    condition VARCHAR(50),
+    checked_by UUID REFERENCES users(id),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cafe Monthly Audits
+CREATE TABLE IF NOT EXISTS cafe_monthly_audits (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    month INTEGER,
+    year INTEGER,
+    total_sales DECIMAL(10, 2),
+    total_expenses DECIMAL(10, 2),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Merchandise
+CREATE TABLE IF NOT EXISTS merchandise (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(100),
+    price DECIMAL(10, 2) NOT NULL,
+    quantity INTEGER DEFAULT 0,
+    size VARCHAR(50),
+    color VARCHAR(50),
+    image_url TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Merchandise Sales
+CREATE TABLE IF NOT EXISTS merchandise_sales (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    merchandise_id UUID REFERENCES merchandise(id),
+    member_id UUID REFERENCES members(id),
+    quantity INTEGER NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_method VARCHAR(50),
+    sold_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- NUTRITION & SUPPLEMENTS
+-- =====================================================
+
+-- Nutritionist Profiles
+CREATE TABLE IF NOT EXISTS nutritionist_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    uid UUID REFERENCES users(id),
+    name VARCHAR(255),
+    specialization VARCHAR(255),
+    shift_timings JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Nutrition Plans
+CREATE TABLE IF NOT EXISTS nutrition_plans (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    nutritionist_id UUID REFERENCES users(id),
+    plan_details JSONB,
+    status VARCHAR(50) DEFAULT 'pending',
+    approved BOOLEAN DEFAULT false,
+    approved_by UUID REFERENCES users(id),
+    approved_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- BC Counselling
+CREATE TABLE IF NOT EXISTS bc_counselling (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    nutritionist_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    notes TEXT,
+    follow_up_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Nutrition Appointments
+CREATE TABLE IF NOT EXISTS nutrition_appointments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    nutritionist_id UUID REFERENCES users(id),
+    appointment_date DATE,
+    appointment_time VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'scheduled',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Nutrition Followups
+CREATE TABLE IF NOT EXISTS nutrition_followups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    nutritionist_id UUID REFERENCES users(id),
+    follow_up_date DATE,
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Base Meals
+CREATE TABLE IF NOT EXISTS base_meals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    meal_type VARCHAR(50),
+    calories INTEGER,
+    protein DECIMAL(5, 2),
+    carbs DECIMAL(5, 2),
+    fat DECIMAL(5, 2),
+    ingredients JSONB,
+    instructions TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Nutrition Result Sheets
+CREATE TABLE IF NOT EXISTS nutrition_result_sheets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    sheet_url TEXT,
+    notes TEXT,
+    uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Supplements Stock
+CREATE TABLE IF NOT EXISTS supplements (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    brand VARCHAR(100),
+    category VARCHAR(100),
+    quantity INTEGER DEFAULT 0,
+    price DECIMAL(10, 2),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    last_updated TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Supplement Sales
+CREATE TABLE IF NOT EXISTS supplement_sales (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    supplement_id UUID REFERENCES supplements(id),
+    member_id UUID REFERENCES members(id),
+    quantity INTEGER NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    sold_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Nutrition Member Assignments
+CREATE TABLE IF NOT EXISTS nutrition_member_assignments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    nutritionist_id UUID REFERENCES users(id),
+    assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- MASSAGE & WELLNESS
+-- =====================================================
+
+-- Massage Therapists
+CREATE TABLE IF NOT EXISTS massage_therapists (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    specialization VARCHAR(255),
+    phone VARCHAR(50),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Appointment Slots
+CREATE TABLE IF NOT EXISTS appointment_slots (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    therapist_id UUID REFERENCES massage_therapists(id),
+    date DATE,
+    time_slot VARCHAR(50),
+    is_available BOOLEAN DEFAULT true,
+    booked_by UUID REFERENCES members(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Massage Notifications
+CREATE TABLE IF NOT EXISTS massage_notifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    message TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Massage Feedback
+CREATE TABLE IF NOT EXISTS massage_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    therapist_id UUID REFERENCES massage_therapists(id),
+    rating INTEGER,
+    feedback TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Massage Stock Checklist
+CREATE TABLE IF NOT EXISTS massage_stock_checklist (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    item_name VARCHAR(255),
+    quantity INTEGER,
+    status VARCHAR(50),
+    checked_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Massage Stock Requisition
+CREATE TABLE IF NOT EXISTS massage_stock_requisition (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    item_name VARCHAR(255),
+    quantity INTEGER,
+    reason TEXT,
+    requested_by UUID REFERENCES users(id),
+    status VARCHAR(50) DEFAULT 'pending',
+    requested_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- HR & STAFF MANAGEMENT
+-- =====================================================
+
+-- Offer Letters
+CREATE TABLE IF NOT EXISTS offer_letters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_name VARCHAR(255),
+    position VARCHAR(100),
+    department VARCHAR(100),
+    salary DECIMAL(10, 2),
+    start_date DATE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    status VARCHAR(50) DEFAULT 'draft',
+    document_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Appointment Letters
+CREATE TABLE IF NOT EXISTS appointment_letters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID REFERENCES users(id),
+    position VARCHAR(100),
+    department VARCHAR(100),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    document_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Salary Records
+CREATE TABLE IF NOT EXISTS salary_records (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID REFERENCES users(id),
+    month VARCHAR(20),
+    year INTEGER,
+    basic_salary DECIMAL(10, 2),
+    allowances DECIMAL(10, 2),
+    deductions DECIMAL(10, 2),
+    net_salary DECIMAL(10, 2),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    status VARCHAR(50) DEFAULT 'pending',
+    paid_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Promotions
+CREATE TABLE IF NOT EXISTS promotions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID REFERENCES users(id),
+    from_position VARCHAR(100),
+    to_position VARCHAR(100),
+    from_salary DECIMAL(10, 2),
+    to_salary DECIMAL(10, 2),
+    effective_date DATE,
+    approved_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Warning Letters
+CREATE TABLE IF NOT EXISTS warning_letters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID REFERENCES users(id),
+    reason TEXT,
+    severity VARCHAR(50),
+    issued_by UUID REFERENCES users(id),
+    document_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Termination Letters
+CREATE TABLE IF NOT EXISTS termination_letters (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID REFERENCES users(id),
+    reason TEXT,
+    last_working_date DATE,
+    settlement_amount DECIMAL(10, 2),
+    issued_by UUID REFERENCES users(id),
+    document_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- EQUIPMENT & MAINTENANCE
+-- =====================================================
+
+-- Gym Stock/Equipment
+CREATE TABLE IF NOT EXISTS gym_stock (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(100),
+    quantity INTEGER DEFAULT 1,
+    condition VARCHAR(50),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    purchase_date DATE,
+    warranty_until DATE,
+    notes TEXT,
+    added_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Gym Checklists
+CREATE TABLE IF NOT EXISTS gym_checklists (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    checklist_type VARCHAR(100),
+    items JSONB,
+    completed_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    status VARCHAR(50) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Maintenance Requests
+CREATE TABLE IF NOT EXISTS maintenance_requests (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    equipment_id UUID REFERENCES gym_stock(id),
+    description TEXT,
+    priority VARCHAR(50) DEFAULT 'medium',
+    status VARCHAR(50) DEFAULT 'pending',
+    reported_by UUID REFERENCES users(id),
+    assigned_to UUID,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- ENQUIRIES & REFERRALS
+-- =====================================================
+
+-- Enquiries
+CREATE TABLE IF NOT EXISTS enquiries (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255),
+    phone VARCHAR(50),
+    source VARCHAR(100),
+    interest VARCHAR(255),
+    status VARCHAR(50) DEFAULT 'new',
+    assigned_to UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    notes TEXT,
+    follow_up_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Referrals
+CREATE TABLE IF NOT EXISTS referrals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    referrer_id UUID REFERENCES members(id),
+    referred_name VARCHAR(255),
+    referred_phone VARCHAR(50),
+    referred_email VARCHAR(255),
+    status VARCHAR(50) DEFAULT 'pending',
+    reward_given BOOLEAN DEFAULT false,
+    reward_amount DECIMAL(10, 2),
+    converted_member_id UUID REFERENCES members(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- NOTIFICATIONS
+-- =====================================================
+
+-- Notifications
+CREATE TABLE IF NOT EXISTS notifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID,
+    member_id UUID REFERENCES members(id),
+    title VARCHAR(255),
+    body TEXT,
+    type VARCHAR(50),
+    channel VARCHAR(50) DEFAULT 'push',
+    fcm_token TEXT,
+    push_token TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    provider VARCHAR(50),
+    provider_id VARCHAR(255),
+    error TEXT,
+    read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- TRANSPORTATION
+-- =====================================================
+
+-- Transportation
+CREATE TABLE IF NOT EXISTS transportation (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    vehicle_number VARCHAR(50),
+    driver_name VARCHAR(255),
+    driver_phone VARCHAR(50),
+    route TEXT,
+    capacity INTEGER,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Transportation Bookings
+CREATE TABLE IF NOT EXISTS transportation_bookings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    transportation_id UUID REFERENCES transportation(id),
+    pickup_address TEXT,
+    pickup_time VARCHAR(50),
+    date DATE,
+    status VARCHAR(50) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- VENDORS
+-- =====================================================
+
+-- Vendors
+CREATE TABLE IF NOT EXISTS vendors (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    contact_person VARCHAR(255),
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    address TEXT,
+    category VARCHAR(100),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Vendor Orders
+CREATE TABLE IF NOT EXISTS vendor_orders (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    vendor_id UUID REFERENCES vendors(id),
+    items JSONB,
+    total_amount DECIMAL(10, 2),
+    status VARCHAR(50) DEFAULT 'pending',
+    ordered_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    delivered_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- FREEZE MANAGEMENT
+-- =====================================================
+
+-- Membership Freezes
+CREATE TABLE IF NOT EXISTS freezes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    reason TEXT,
+    status VARCHAR(50) DEFAULT 'active',
+    approved_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- APPOINTMENTS (General)
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    staff_id UUID REFERENCES users(id),
+    appointment_type VARCHAR(100),
+    date DATE,
+    time VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'scheduled',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- ADDITIONAL TABLES (Back Office, Front Desk, etc.)
+-- =====================================================
+
+-- Daily Followups
+CREATE TABLE IF NOT EXISTS daily_followups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    staff_id UUID REFERENCES users(id),
+    followup_type VARCHAR(100),
+    notes TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    date DATE DEFAULT CURRENT_DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Followups (general)
+CREATE TABLE IF NOT EXISTS followups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    staff_id UUID REFERENCES users(id),
+    followup_type VARCHAR(100),
+    notes TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    next_followup_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Swimming Tasks
+CREATE TABLE IF NOT EXISTS swimming_tasks (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    task_type VARCHAR(100),
+    description TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    assigned_to UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    due_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Trainer Profiles
+CREATE TABLE IF NOT EXISTS trainer_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    uid UUID REFERENCES users(id),
+    name VARCHAR(255),
+    specialization VARCHAR(255),
+    certifications JSONB DEFAULT '[]',
+    experience_years INTEGER,
+    bio TEXT,
+    shift_timings JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Staff (generic staff table)
+CREATE TABLE IF NOT EXISTS staff (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id),
+    name VARCHAR(255),
+    role VARCHAR(100),
+    department VARCHAR(100),
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Counsellor Profiles
+CREATE TABLE IF NOT EXISTS counsellor_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    uid UUID REFERENCES users(id),
+    name VARCHAR(255),
+    specialization VARCHAR(255),
+    shift_timings JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enquiry Calls
+CREATE TABLE IF NOT EXISTS enquiry_calls (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    enquiry_id UUID REFERENCES enquiries(id),
+    staff_id UUID REFERENCES users(id),
+    call_type VARCHAR(50),
+    outcome VARCHAR(100),
+    notes TEXT,
+    duration_minutes INTEGER,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- New Member Checklist
+CREATE TABLE IF NOT EXISTS new_member_checklist (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    item_name VARCHAR(255),
+    is_completed BOOLEAN DEFAULT false,
+    completed_by UUID REFERENCES users(id),
+    completed_at TIMESTAMP WITH TIME ZONE,
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Bonus Calls
+CREATE TABLE IF NOT EXISTS bonus_calls (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    member_id UUID REFERENCES members(id),
+    call_type VARCHAR(100),
+    outcome VARCHAR(100),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- WhatsApp Greetings
+CREATE TABLE IF NOT EXISTS whatsapp_greetings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    greeting_type VARCHAR(100),
+    message TEXT,
+    sent_by UUID REFERENCES users(id),
+    status VARCHAR(50) DEFAULT 'sent',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Call Assignments
+CREATE TABLE IF NOT EXISTS call_assignments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    member_id UUID REFERENCES members(id),
+    enquiry_id UUID REFERENCES enquiries(id),
+    assignment_type VARCHAR(100),
+    status VARCHAR(50) DEFAULT 'pending',
+    due_date DATE,
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Audit Logs
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id),
+    action VARCHAR(255) NOT NULL,
+    entity_type VARCHAR(100),
+    entity_id UUID,
+    old_values JSONB,
+    new_values JSONB,
+    ip_address VARCHAR(50),
+    user_agent TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Maintenance Vendors
+CREATE TABLE IF NOT EXISTS maintenance_vendors (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    contact_person VARCHAR(255),
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    service_type VARCHAR(100),
+    address TEXT,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Maintenance Reports
+CREATE TABLE IF NOT EXISTS maintenance_reports (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    equipment_id UUID REFERENCES gym_stock(id),
+    vendor_id UUID REFERENCES maintenance_vendors(id),
+    description TEXT,
+    status VARCHAR(50) DEFAULT 'pending',
+    priority VARCHAR(50) DEFAULT 'medium',
+    reported_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    cost DECIMAL(10, 2),
+    completed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Maintenance Checklist
+CREATE TABLE IF NOT EXISTS maintenance_checklist (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    item_name VARCHAR(255),
+    category VARCHAR(100),
+    frequency VARCHAR(50),
+    last_checked DATE,
+    next_due DATE,
+    checked_by UUID REFERENCES users(id),
+    status VARCHAR(50) DEFAULT 'pending',
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Transportation Routes
+CREATE TABLE IF NOT EXISTS transportation_routes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    route_name VARCHAR(255),
+    pickup_address TEXT,
+    pickup_time VARCHAR(50),
+    drop_address TEXT,
+    drop_time VARCHAR(50),
+    vehicle_id UUID REFERENCES transportation(id),
+    status VARCHAR(50) DEFAULT 'active',
+    days_of_week TEXT[],
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- NEW TABLES FOR EXTENDED FEATURES
+-- =====================================================
+
+-- Service Calls (7-day and Monthly)
+CREATE TABLE IF NOT EXISTS service_calls (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    call_type VARCHAR(50), -- '7day' or 'monthly'
+    called_by UUID REFERENCES users(id),
+    called_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    notes TEXT,
+    feedback TEXT,
+    status VARCHAR(50) DEFAULT 'completed',
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Expiry Follow-ups
+CREATE TABLE IF NOT EXISTS expiry_followups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    followed_by UUID REFERENCES users(id),
+    followed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    response VARCHAR(100), -- 'will_renew', 'considering', 'not_renewing'
+    notes TEXT,
+    next_followup_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Membership Accessories (Free items for yearly members)
+CREATE TABLE IF NOT EXISTS membership_accessories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    accessory_type VARCHAR(100), -- 'tshirt', 'bag', 'bottle', etc.
+    size VARCHAR(20),
+    given_by UUID REFERENCES users(id),
+    given_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Referral Extensions (Buddy Referral 1-month extension)
+CREATE TABLE IF NOT EXISTS referral_extensions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    referral_id UUID REFERENCES referrals(id),
+    extension_days INTEGER DEFAULT 30,
+    processed_by UUID REFERENCES users(id),
+    processed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    old_expiry DATE,
+    new_expiry DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Staff Notices
+CREATE TABLE IF NOT EXISTS staff_notices (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    title VARCHAR(255) NOT NULL,
+    content TEXT,
+    notice_type VARCHAR(100),
+    department VARCHAR(100),
+    issued_by UUID REFERENCES users(id),
+    is_active BOOLEAN DEFAULT true,
+    effective_date DATE,
+    expiry_date DATE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Rules & Regulations
+CREATE TABLE IF NOT EXISTS rules_regulations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    department VARCHAR(100), -- 'fitness_floor', 'cafe', 'nutrition', 'all'
+    category VARCHAR(100),
+    penalty TEXT,
+    created_by UUID REFERENCES users(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Staff Onboarding
+CREATE TABLE IF NOT EXISTS staff_onboarding (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    employee_name VARCHAR(255),
+    department VARCHAR(100),
+    designation VARCHAR(100),
+    joining_date DATE,
+    offer_letter_sent BOOLEAN DEFAULT false,
+    appointment_letter_sent BOOLEAN DEFAULT false,
+    documents_submitted BOOLEAN DEFAULT false,
+    training_completed BOOLEAN DEFAULT false,
+    status VARCHAR(50) DEFAULT 'pending',
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Employment Terms
+CREATE TABLE IF NOT EXISTS employment_terms (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    staff_id UUID REFERENCES users(id),
+    base_salary DECIMAL(10, 2),
+    probation_period INTEGER, -- in months
+    notice_period INTEGER, -- in days
+    working_hours VARCHAR(100),
+    benefits JSONB DEFAULT '[]',
+    terms_accepted BOOLEAN DEFAULT false,
+    accepted_at TIMESTAMP WITH TIME ZONE,
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Renewal Targets
+CREATE TABLE IF NOT EXISTS renewal_targets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    target_month INTEGER,
+    target_year INTEGER,
+    target_count INTEGER,
+    achieved_count INTEGER DEFAULT 0,
+    target_amount DECIMAL(10, 2),
+    achieved_amount DECIMAL(10, 2) DEFAULT 0,
+    created_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Renewal Follow-up Calls
+CREATE TABLE IF NOT EXISTS renewal_followup_calls (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    trainer_id UUID REFERENCES users(id),
+    called_by UUID REFERENCES users(id),
+    called_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    response VARCHAR(100),
+    notes TEXT,
+    next_followup_date DATE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Disciplinary Actions
+CREATE TABLE IF NOT EXISTS disciplinary_actions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    action_type VARCHAR(100), -- 'verbal_warning', 'written_warning', 'suspension', etc.
+    reason TEXT,
+    issued_by UUID REFERENCES users(id),
+    issued_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    acknowledged BOOLEAN DEFAULT false,
+    acknowledged_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Wish Calls (Birthday/Anniversary from Nutrition)
+CREATE TABLE IF NOT EXISTS wish_calls (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id),
+    event_type VARCHAR(50), -- 'birthday' or 'anniversary'
+    called_by UUID REFERENCES users(id),
+    called_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    department VARCHAR(100),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Non-Member BC Sessions
+CREATE TABLE IF NOT EXISTS non_member_bc (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255),
+    phone VARCHAR(50),
+    email VARCHAR(255),
+    bc_data JSONB,
+    amount_paid DECIMAL(10, 2),
+    payment_status VARCHAR(50),
+    created_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Supplement Orders
+CREATE TABLE IF NOT EXISTS supplement_orders (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    items JSONB,
+    total_amount DECIMAL(10, 2),
+    ordered_by UUID REFERENCES users(id),
+    ordered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    status VARCHAR(50) DEFAULT 'pending',
+    approved_by UUID REFERENCES users(id),
+    approved_at TIMESTAMP WITH TIME ZONE,
+    received_at TIMESTAMP WITH TIME ZONE,
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- PT Notifications
+CREATE TABLE IF NOT EXISTS pt_notifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    member_id UUID REFERENCES members(id),
+    notification_type VARCHAR(100),
+    title VARCHAR(255),
+    message TEXT,
+    read BOOLEAN DEFAULT false,
+    read_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- PT Slots
+CREATE TABLE IF NOT EXISTS pt_slots (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trainer_id UUID REFERENCES users(id),
+    slot_date DATE,
+    start_time TIME,
+    end_time TIME,
+    is_available BOOLEAN DEFAULT true,
+    member_id UUID REFERENCES members(id),
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Cafe Stock Taking
+CREATE TABLE IF NOT EXISTS cafe_stock_taking (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    items JSONB,
+    taken_by UUID REFERENCES users(id),
+    taken_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    discrepancies JSONB,
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Add membership_expiry column to members if not exists
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'membership_expiry') THEN
+        ALTER TABLE members ADD COLUMN membership_expiry DATE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'birthday') THEN
+        ALTER TABLE members ADD COLUMN birthday DATE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'anniversary') THEN
+        ALTER TABLE members ADD COLUMN anniversary DATE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'last_attended') THEN
+        ALTER TABLE members ADD COLUMN last_attended TIMESTAMP WITH TIME ZONE;
+    END IF;
+END $$;
+
+-- Add transfer_history to enquiries if not exists
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'transfer_history') THEN
+        ALTER TABLE enquiries ADD COLUMN transfer_history JSONB DEFAULT '[]';
+    END IF;
+END $$;
+
+-- Add call_made and related columns to referrals
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'referrals' AND column_name = 'call_made') THEN
+        ALTER TABLE referrals ADD COLUMN call_made BOOLEAN DEFAULT false;
+        ALTER TABLE referrals ADD COLUMN called_at TIMESTAMP WITH TIME ZONE;
+        ALTER TABLE referrals ADD COLUMN called_by UUID;
+        ALTER TABLE referrals ADD COLUMN call_notes TEXT;
+        ALTER TABLE referrals ADD COLUMN transferred_from UUID;
+        ALTER TABLE referrals ADD COLUMN transferred_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+END $$;
+
+-- Add followup_type to nutrition_followups if not exists
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'nutrition_followups' AND column_name = 'followup_type') THEN
+        ALTER TABLE nutrition_followups ADD COLUMN followup_type VARCHAR(50);
+    END IF;
+END $$;
+
+-- Add extended membership form fields to members
+DO $$
+BEGIN
+    -- Full name
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'full_name') THEN
+        ALTER TABLE members ADD COLUMN full_name VARCHAR(255);
+    END IF;
+    
+    -- Membership ID (auto-generated)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'membership_id') THEN
+        ALTER TABLE members ADD COLUMN membership_id VARCHAR(50) UNIQUE;
+    END IF;
+    
+    -- Pin code
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'pin_code') THEN
+        ALTER TABLE members ADD COLUMN pin_code VARCHAR(20);
+    END IF;
+    
+    -- Occupation
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'occupation') THEN
+        ALTER TABLE members ADD COLUMN occupation VARCHAR(100);
+    END IF;
+    
+    -- Instagram ID
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'instagram_id') THEN
+        ALTER TABLE members ADD COLUMN instagram_id VARCHAR(100);
+    END IF;
+    
+    -- Marital Status
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'marital_status') THEN
+        ALTER TABLE members ADD COLUMN marital_status VARCHAR(20);
+    END IF;
+    
+    -- Emergency contact relation
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'emergency_contact_name') THEN
+        ALTER TABLE members ADD COLUMN emergency_contact_name VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'emergency_contact_relation') THEN
+        ALTER TABLE members ADD COLUMN emergency_contact_relation VARCHAR(50);
+    END IF;
+    
+    -- Physician details
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'physician_name') THEN
+        ALTER TABLE members ADD COLUMN physician_name VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'physician_phone') THEN
+        ALTER TABLE members ADD COLUMN physician_phone VARCHAR(50);
+    END IF;
+    
+    -- Package includes (JSONB)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'package_includes') THEN
+        ALTER TABLE members ADD COLUMN package_includes JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Interested in (JSONB)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'interested_in') THEN
+        ALTER TABLE members ADD COLUMN interested_in JSONB DEFAULT '{}';
+    END IF;
+    
+    -- References (JSONB array)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'references') THEN
+        ALTER TABLE members ADD COLUMN "references" JSONB DEFAULT '[]';
+    END IF;
+    
+    -- Terms and disclaimer acceptance
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'terms_accepted') THEN
+        ALTER TABLE members ADD COLUMN terms_accepted BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'disclaimer_accepted') THEN
+        ALTER TABLE members ADD COLUMN disclaimer_accepted BOOLEAN DEFAULT false;
+    END IF;
+    
+    -- Membership start/end
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'membership_start') THEN
+        ALTER TABLE members ADD COLUMN membership_start DATE;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'membership_end') THEN
+        ALTER TABLE members ADD COLUMN membership_end DATE;
+    END IF;
+    
+    -- Registered by (staff who registered the member)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'registered_by') THEN
+        ALTER TABLE members ADD COLUMN registered_by UUID;
+    END IF;
+    
+    -- Consent-Disclaimer acceptance
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'consent_accepted') THEN
+        ALTER TABLE members ADD COLUMN consent_accepted BOOLEAN DEFAULT false;
+    END IF;
+    
+    -- Declaration acceptance
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'declaration_accepted') THEN
+        ALTER TABLE members ADD COLUMN declaration_accepted BOOLEAN DEFAULT false;
+    END IF;
+    
+    -- Medical History (stored as JSONB for flexibility)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'medical_history') THEN
+        ALTER TABLE members ADD COLUMN medical_history JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Service-Specific Consents (stored as JSONB)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'service_consents') THEN
+        ALTER TABLE members ADD COLUMN service_consents JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Additional Details (Service Details, Fees, Course, Balance, Signatures)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'additional_details') THEN
+        ALTER TABLE members ADD COLUMN additional_details JSONB DEFAULT '{}';
+    END IF;
+END $$;
+
+-- Add payment columns to payments table if they don't exist
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'payment_type') THEN
+        ALTER TABLE payments ADD COLUMN payment_type VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'receipt_number') THEN
+        ALTER TABLE payments ADD COLUMN receipt_number VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'description') THEN
+        ALTER TABLE payments ADD COLUMN description TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'location_id') THEN
+        ALTER TABLE payments ADD COLUMN location_id UUID REFERENCES locations(id);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'created_by') THEN
+        ALTER TABLE payments ADD COLUMN created_by UUID REFERENCES users(id);
+    END IF;
+END $$;
+
+-- =====================================================
+-- MEMBERS TABLE - JSONB FIELD STRUCTURES
+-- =====================================================
+-- 
+-- medical_history JSONB structure:
+-- {
+--   "exercised_before": boolean,
+--   "purpose_of_joining": string,
+--   "par_q": {
+--     "heart_condition": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "chest_pain_activity": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "chest_pain_past_month": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "dizziness": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "bone_joint_problem": {"year1": boolean, "year2": boolean, "year3": boolean}
+--   },
+--   "health_history": {
+--     "heart_problems": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "blood_pressure": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "diabetes": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "chronic_illness": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "recent_surgery": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "pregnancy": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "thyroid": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "pcod": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "cholesterol": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "hernia": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "cancer": {"year1": boolean, "year2": boolean, "year3": boolean},
+--     "corona": {"year1": boolean, "year2": boolean, "year3": boolean}
+--   },
+--   "vaccination": {
+--     "first": boolean,
+--     "second": boolean,
+--     "booster": boolean
+--   },
+--   "habits": string,
+--   "other_medical_conditions": string
+-- }
+--
+-- service_consents JSONB structure:
+-- {
+--   "massage": {
+--     "accepted": boolean,
+--     "excluded_areas": string
+--   },
+--   "personal_training": {
+--     "accepted": boolean,
+--     "daily_training": boolean
+--   },
+--   "swimming": {
+--     "accepted": boolean,
+--     "skin_allergy": boolean
+--   },
+--   "nutricafe": {
+--     "accepted": boolean
+--   }
+-- }
+--
+-- additional_details JSONB structure:
+-- {
+--   "service_details": string,
+--   "fees": {
+--     "amount": string,
+--     "paid_date": string (ISO date)
+--   },
+--   "course": {
+--     "details": string,
+--     "receipt_number": string
+--   },
+--   "balance": {
+--     "amount": string,
+--     "date": string (ISO date)
+--   },
+--   "parent_guardian": {
+--     "name": string,
+--     "signature": string
+--   },
+--   "counselor": {
+--     "name": string,
+--     "signature": string
+--   },
+--   "front_desk_officer": {
+--     "name": string,
+--     "signature": string
+--   }
+-- }
+--
+
+-- Add extended enquiry form fields to enquiries table
+DO $$
+BEGIN
+    -- Personal Information
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'first_name') THEN
+        ALTER TABLE enquiries ADD COLUMN first_name VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'middle_name') THEN
+        ALTER TABLE enquiries ADD COLUMN middle_name VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'surname') THEN
+        ALTER TABLE enquiries ADD COLUMN surname VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'address') THEN
+        ALTER TABLE enquiries ADD COLUMN address TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'pin_code') THEN
+        ALTER TABLE enquiries ADD COLUMN pin_code VARCHAR(20);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'date_of_birth') THEN
+        ALTER TABLE enquiries ADD COLUMN date_of_birth DATE;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'occupation') THEN
+        ALTER TABLE enquiries ADD COLUMN occupation VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'gender') THEN
+        ALTER TABLE enquiries ADD COLUMN gender VARCHAR(20);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'marital_status') THEN
+        ALTER TABLE enquiries ADD COLUMN marital_status VARCHAR(20);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'height') THEN
+        ALTER TABLE enquiries ADD COLUMN height DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'weight') THEN
+        ALTER TABLE enquiries ADD COLUMN weight DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'bmi') THEN
+        ALTER TABLE enquiries ADD COLUMN bmi DECIMAL(5, 2);
+    END IF;
+    
+    -- Workout History
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'workout_frequency') THEN
+        ALTER TABLE enquiries ADD COLUMN workout_frequency VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'months_not_worked_out') THEN
+        ALTER TABLE enquiries ADD COLUMN months_not_worked_out INTEGER;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'current_member_status') THEN
+        ALTER TABLE enquiries ADD COLUMN current_member_status VARCHAR(20);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'current_club_name') THEN
+        ALTER TABLE enquiries ADD COLUMN current_club_name VARCHAR(200);
+    END IF;
+    
+    -- Fitness Goals
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'fitness_goals') THEN
+        ALTER TABLE enquiries ADD COLUMN fitness_goals JSONB DEFAULT '{}';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'other_fitness_goal') THEN
+        ALTER TABLE enquiries ADD COLUMN other_fitness_goal TEXT;
+    END IF;
+    
+    -- Enquiry Source Details
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'enquiry_source') THEN
+        ALTER TABLE enquiries ADD COLUMN enquiry_source JSONB DEFAULT '{}';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'telemarketing_details') THEN
+        ALTER TABLE enquiries ADD COLUMN telemarketing_details TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'referred_by_member') THEN
+        ALTER TABLE enquiries ADD COLUMN referred_by_member VARCHAR(200);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'referred_by_staff') THEN
+        ALTER TABLE enquiries ADD COLUMN referred_by_staff VARCHAR(200);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'other_source_details') THEN
+        ALTER TABLE enquiries ADD COLUMN other_source_details TEXT;
+    END IF;
+    
+    -- Medical Information
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'medications') THEN
+        ALTER TABLE enquiries ADD COLUMN medications TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'ailments') THEN
+        ALTER TABLE enquiries ADD COLUMN ailments TEXT;
+    END IF;
+    
+    -- PAR-Q and Medical History (JSONB for flexibility)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'par_q_responses') THEN
+        ALTER TABLE enquiries ADD COLUMN par_q_responses JSONB DEFAULT '{}';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'exercised_before') THEN
+        ALTER TABLE enquiries ADD COLUMN exercised_before BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'purpose_of_joining') THEN
+        ALTER TABLE enquiries ADD COLUMN purpose_of_joining TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'health_history') THEN
+        ALTER TABLE enquiries ADD COLUMN health_history JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Vaccination Details
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'vaccination_first') THEN
+        ALTER TABLE enquiries ADD COLUMN vaccination_first BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'vaccination_second') THEN
+        ALTER TABLE enquiries ADD COLUMN vaccination_second BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'vaccination_booster') THEN
+        ALTER TABLE enquiries ADD COLUMN vaccination_booster BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'habits') THEN
+        ALTER TABLE enquiries ADD COLUMN habits TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'other_medical_conditions') THEN
+        ALTER TABLE enquiries ADD COLUMN other_medical_conditions TEXT;
+    END IF;
+    
+    -- Services Interested
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'services_interested') THEN
+        ALTER TABLE enquiries ADD COLUMN services_interested TEXT[];
+    END IF;
+    
+    -- Consent and Meta
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'consent_given') THEN
+        ALTER TABLE enquiries ADD COLUMN consent_given BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'attendant_name') THEN
+        ALTER TABLE enquiries ADD COLUMN attendant_name VARCHAR(200);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'enquiry_type') THEN
+        ALTER TABLE enquiries ADD COLUMN enquiry_type VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'priority') THEN
+        ALTER TABLE enquiries ADD COLUMN priority VARCHAR(20) DEFAULT 'medium';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'created_by') THEN
+        ALTER TABLE enquiries ADD COLUMN created_by UUID;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'updated_at') THEN
+        ALTER TABLE enquiries ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+END $$;
+
+-- =====================================================
+-- INDEXES FOR PERFORMANCE
+-- =====================================================
+
+-- Member indexes
+CREATE INDEX IF NOT EXISTS idx_members_email ON members(email);
+CREATE INDEX IF NOT EXISTS idx_members_phone ON members(phone);
+CREATE INDEX IF NOT EXISTS idx_members_location ON members(location_id);
+CREATE INDEX IF NOT EXISTS idx_members_status ON members(status);
+CREATE INDEX IF NOT EXISTS idx_members_membership_id ON members(membership_id);
+CREATE INDEX IF NOT EXISTS idx_members_location_status ON members(location_id, status);
+CREATE INDEX IF NOT EXISTS idx_members_location_created ON members(location_id, created_at);
+
+-- Attendance indexes
+CREATE INDEX IF NOT EXISTS idx_attendance_member ON attendance(member_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(check_in);
+CREATE INDEX IF NOT EXISTS idx_attendance_location ON attendance(location_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_location_date ON attendance(location_id, check_in);
+
+-- Booking indexes
+CREATE INDEX IF NOT EXISTS idx_bookings_member ON bookings(member_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(date);
+CREATE INDEX IF NOT EXISTS idx_bookings_location ON bookings(location_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_location_date ON bookings(location_id, date);
+
+-- Payment indexes
+CREATE INDEX IF NOT EXISTS idx_payments_member ON payments(member_id);
+CREATE INDEX IF NOT EXISTS idx_payments_location ON payments(location_id);
+CREATE INDEX IF NOT EXISTS idx_payments_location_date ON payments(location_id, payment_date);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+
+-- Enquiry indexes
+CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
+CREATE INDEX IF NOT EXISTS idx_enquiries_location ON enquiries(location_id);
+CREATE INDEX IF NOT EXISTS idx_enquiries_location_status ON enquiries(location_id, status);
+
+-- Notification indexes
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_status ON notifications(status);
+
+-- Additional location-based indexes for other tables
+CREATE INDEX IF NOT EXISTS idx_staff_attendance_location ON staff_attendance(location_id);
+CREATE INDEX IF NOT EXISTS idx_staff_attendance_location_date ON staff_attendance(location_id, date);
+CREATE INDEX IF NOT EXISTS idx_expenses_location ON expenses(location_id);
+CREATE INDEX IF NOT EXISTS idx_cash_handovers_location ON cash_handovers(location_id);
+CREATE INDEX IF NOT EXISTS idx_membership_rates_location ON membership_rates(location_id);
+CREATE INDEX IF NOT EXISTS idx_pt_sessions_location ON pt_sessions(location_id);
+CREATE INDEX IF NOT EXISTS idx_pt_trials_location ON pt_trials(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_menu_location ON cafe_menu(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_orders_location ON cafe_orders(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_stock_location ON cafe_stock(location_id);
+CREATE INDEX IF NOT EXISTS idx_merchandise_location ON merchandise(location_id);
+CREATE INDEX IF NOT EXISTS idx_offer_letters_location ON offer_letters(location_id);
+CREATE INDEX IF NOT EXISTS idx_appointment_letters_location ON appointment_letters(location_id);
+CREATE INDEX IF NOT EXISTS idx_studio_instructors_location ON studio_instructors(location_id);
+CREATE INDEX IF NOT EXISTS idx_studio_classes_location ON studio_classes(location_id);
+CREATE INDEX IF NOT EXISTS idx_studio_class_bookings_location ON studio_class_bookings(location_id);
+
+-- =====================================================
+-- ROW LEVEL SECURITY (Optional - Enable as needed)
+-- =====================================================
+
+-- ALTER TABLE members ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+-- =====================================================
+-- STORAGE BUCKET (Run in Supabase Dashboard)
+-- =====================================================
+-- 1. Go to Storage in Supabase Dashboard
+-- 2. Create a new bucket called 'uploads'
+-- 3. Set it to public if you want public file access
+-- 4. Create folders: members/, documents/, receipts/
+
+COMMENT ON TABLE members IS 'Gym members and their subscription details';
+COMMENT ON TABLE users IS 'Staff and admin users of the system';
+COMMENT ON TABLE locations IS 'Gym branch locations';
+
+-- =====================================================
+-- CROSSFIT & SPINNING STUDIO TABLES
+-- =====================================================
+
+-- Studio Instructors (must be created before studio_classes due to foreign key)
+CREATE TABLE IF NOT EXISTS studio_instructors (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    specialization TEXT[] NOT NULL, -- crossfit, spinning, hiit
+    certification VARCHAR(200),
+    shift_start TIME,
+    shift_end TIME,
+    phone VARCHAR(20),
+    email VARCHAR(100),
+    status VARCHAR(20) DEFAULT 'active',
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_by UUID,
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Studio Classes (CrossFit, Spinning, HIIT, Functional)
+CREATE TABLE IF NOT EXISTS studio_classes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    class_name VARCHAR(100) NOT NULL,
+    class_type VARCHAR(50) NOT NULL, -- crossfit, spinning, hiit, functional
+    instructor_id UUID REFERENCES studio_instructors(id),
+    session_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    max_capacity INTEGER DEFAULT 20,
+    current_enrollment INTEGER DEFAULT 0,
+    difficulty_level VARCHAR(20) DEFAULT 'intermediate', -- beginner, intermediate, advanced
+    description TEXT,
+    equipment_needed TEXT[],
+    status VARCHAR(20) DEFAULT 'scheduled', -- scheduled, in_progress, completed, cancelled
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE,
+    updated_by UUID,
+    cancelled_at TIMESTAMP WITH TIME ZONE,
+    cancelled_by UUID
+);
+
+-- Studio Class Bookings
+CREATE TABLE IF NOT EXISTS studio_class_bookings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    class_session_id UUID REFERENCES studio_classes(id),
+    member_id UUID REFERENCES members(id),
+    status VARCHAR(20) DEFAULT 'confirmed', -- confirmed, cancelled, attended, no_show
+    notes TEXT,
+    booked_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    booked_by UUID,
+    attended_at TIMESTAMP WITH TIME ZONE,
+    marked_by UUID,
+    cancelled_at TIMESTAMP WITH TIME ZONE,
+    cancelled_by UUID,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL
+);
+
+-- Studio Equipment Maintenance
+CREATE TABLE IF NOT EXISTS studio_equipment_maintenance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    equipment_name VARCHAR(100) NOT NULL,
+    equipment_type VARCHAR(50) NOT NULL, -- bike, barbell, kettlebell, etc.
+    issue_description TEXT NOT NULL,
+    priority VARCHAR(20) DEFAULT 'medium', -- low, medium, high, critical
+    status VARCHAR(20) DEFAULT 'pending', -- pending, in_progress, completed
+    reported_by UUID,
+    reported_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    assigned_to UUID,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    resolution_notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE,
+    updated_by UUID
+);
+
+-- Studio Checklists
+CREATE TABLE IF NOT EXISTS studio_checklists (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    date DATE NOT NULL,
+    checklist_type VARCHAR(50) NOT NULL, -- opening, closing, equipment
+    items JSONB NOT NULL,
+    completed_by UUID,
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indexes for CrossFit/Studio tables
+CREATE INDEX IF NOT EXISTS idx_studio_classes_date ON studio_classes(session_date);
+CREATE INDEX IF NOT EXISTS idx_studio_classes_type ON studio_classes(class_type);
+CREATE INDEX IF NOT EXISTS idx_studio_classes_instructor ON studio_classes(instructor_id);
+CREATE INDEX IF NOT EXISTS idx_studio_bookings_class ON studio_class_bookings(class_session_id);
+CREATE INDEX IF NOT EXISTS idx_studio_bookings_member ON studio_class_bookings(member_id);
+CREATE INDEX IF NOT EXISTS idx_studio_maintenance_status ON studio_equipment_maintenance(status);
+
+-- =====================================================
+-- DISCLAIMERS AND TERMS
+-- =====================================================
+
+-- Table to store disclaimers and terms
+CREATE TABLE IF NOT EXISTS disclaimers (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    type VARCHAR(50) NOT NULL, -- 'consent_disclaimer', 'general_terms', 'massage_consent', 'pt_consent', 'swimming_consent', 'nutricafe_consent'
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    version INTEGER DEFAULT 1,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_disclaimers_type ON disclaimers(type);
+CREATE INDEX IF NOT EXISTS idx_disclaimers_active ON disclaimers(is_active);
+
+-- Insert full Consent-Disclaimer (20 points)
+INSERT INTO disclaimers (type, title, content, version, is_active, created_at, updated_at)
+VALUES 
+    (
+        'consent_disclaimer',
+        'the XL gym Consent - Disclaimer',
+        'A. I do hereby give my consent to participate in the physical fitness exercise/program/package conducted at the XL gym club/studios.
+
+1. Benefits of Exercise: Increased work capacity, improved cardiovascular efficiency, strength, flexibility, power, endurance, and body composition.
+
+2. Types of Activities: Aerobic activities (treadmill, walking, running, cycling, rowing, group aerobics, swimming), callisthenics, and weight lifting.
+
+3. General Health Benefits & Disclaimers: Benefits for heart, lungs, muscles, and joints, but such effects cannot be guaranteed.
+
+4. Health Risks and Precautions: Acknowledges that reactions of heart/lung/blood vessel systems to exercise are unpredictable, detailing risks like abnormal changes in blood pressure or heart attacks, and potential injuries from weight lifting or calisthenics if warm-up/procedures are not followed.
+
+5. Gym Liability Waiver (Injuries): States that the XL gym "shall not be liable for any damage arising from injuries sustained by me while and during the exercise program or thereafter."
+
+6. Voluntary Participation & Health Conditions: Recognizes voluntary use of the gym and states that the undersigned has no medical, physical, mental, or emotional health conditions that would hinder participation.
+
+7. Awareness of Risks & Medical Clearance: Warrants physical fitness, acknowledges risks, and emphasizes the member''s responsibility to obtain medical clearance.
+
+8. Equipment Use: States that it can be dangerous to use equipment without familiarity and requires obtaining competent instructions.
+
+9. Minor Member Clause & Indemnification: For members under 18, the parent/guardian assumes full responsibility for injury/loss and agrees to indemnify and hold harmless the XL gym and its personnel from negligence, claims, demands, and liabilities.
+
+10. Release and Assumption of Risk: Explicitly states the document serves as a release and assumption of risk for the member''s heirs, executors, and family members.
+
+11. Photo Consent: Grants permission for photos of progress to be taken and used by the XL gym for advertising.
+
+12. Medical Testing Disclaimer: Clarifies that gym testing and evaluation are not a replacement for medical tests or physician services.
+
+13. Member Responsibility for Health Care: States the member is "ultimately responsible for my health care" and agrees to comply with gym rules and regulations.
+
+14. Use of Facilities & Non-Member Access: Member acknowledges proper use of facilities. Granting access to non-members incurs full responsibility for claims and risks loss of membership.
+
+15. Valuables & Supplements: Members are responsible for their valuables, fees are non-refundable/non-transferable, and while supplements are recommended, their consumption is at the member''s own risk, requiring physician consultation.
+
+16. Clinical/Physical Contact: Mentions that clinical and/or physical contact for purposes like range of motion, stretching, and teaching technique may occur between the trainer, member, and other members.
+
+17. Medical Insurance Recommendation: Strongly recommends participants have medical insurance and submit doctor''s clearance.
+
+18. Food/Drinks/Smoking Rules: Restricts food/drink intake before/after exercise and prohibits smoking during workouts.
+
+19. Medical Conditions & Indemnity: Acknowledges that exercise can precipitate or aggravate medical conditions and indemnifies the XL gym against such occurrences.
+
+20. Slippery Surfaces & Indemnity: Understands and accepts risks from slippery surfaces (sweating, water, oil) and agrees to take precautions, indemnifying the gym for incidents arising from such events.',
+        1,
+        true,
+        NOW(),
+        NOW()
+    ),
+    (
+        'massage_consent',
+        'Section B: In case I am opting for Massage',
+        '1. Member understands that the massage therapist does not diagnose illness, prescribe medicine, or perform bone/joint manipulations.
+
+2. Massage is not a substitute for medical examination/diagnosis, and the member must see a physician for ailments.
+
+3. Member declares known medical conditions in the prescribed form and agrees to keep the therapist updated on their health.
+
+4. Member is informed about the use of various substances (oil, powder, ointments) during massage and potential side effects, absolving the gym/masseur of responsibility.
+
+5. Member is informed about potential slippery conditions or difficulties with equipment and agrees to exercise care, absolving the gym of responsibility for mishaps.
+
+6. Member may specify areas (a) and (b) that should be excluded from massage.',
+        1,
+        true,
+        NOW(),
+        NOW()
+    ),
+    (
+        'pt_consent',
+        'Section C: In case I am opting for Personal Training',
+        '1. Workout time will be finalized before personal training sessions start.
+
+2. Sessions are conducted strictly as per schedule; no extensions for missed sessions. If a member is absent for a scheduled session, they can be marked absent. Acknowledges that results may vary.
+
+3. Personal training is strictly on an alternate day basis, but daily training is optional with an additional fee. Member acknowledges potential physical contact during classes and consents to it, absolving the XL gym and instructors from injury/discomfort liability.',
+        1,
+        true,
+        NOW(),
+        NOW()
+    ),
+    (
+        'swimming_consent',
+        'Section D: In case I am opting for Swimming',
+        '1. Member will strictly follow gym rules and not violate rules during swimming.
+
+2. Member is aware of risks and precautions.
+
+3. Member will read and follow instructions on the swimming area/notice board.
+
+4. Member understands the need to wear proper swimming costumes.
+
+5. Member must declare if they are allergic to any chemicals used in the swimming pool (Skin allergy: Yes/No).
+
+6. Member indemnifies the gym against all claims, losses, and damages arising from negligence or recklessness.
+
+7. Member agrees to follow pre & post-treatment instructions, confirms the accuracy of their provided information, and assumes responsibility for their health/wellbeing/nutrition, absolving the gym from liability for adverse effects from the swimming program.',
+        1,
+        true,
+        NOW(),
+        NOW()
+    ),
+    (
+        'nutricafe_consent',
+        'Section E: In case I am opting for Nutricafe',
+        '1. Outlines the general terms and conditions for "Meals" (products).
+
+2. Advises members to read terms carefully before ordering to understand changes, problems, and other information.
+
+3. Describes the service as a premium meal delivery subscription using seasonal, sustainable, nutrient-rich, high-protein foods.
+
+4. Strongly suggests seeking medical advice before starting any nutritional program, stating their information is not medical advice. Disclaims responsibility for disregarding professional medical advice based on their publications or communications.
+
+5. States that if the member has medical conditions affecting dietary requirements (allergies, intolerances, illnesses), they must not use the services or seek medical advice beforehand.',
+        1,
+        true,
+        NOW(),
+        NOW()
+    )
+ON CONFLICT DO NOTHING;
+
+-- =====================================================
+-- TRIGGERS FOR UPDATED_AT
+-- =====================================================
+
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create triggers for tables with updated_at column
+DO $$
+DECLARE
+    table_name TEXT;
+    tables_with_updated_at TEXT[] := ARRAY[
+        'locations', 'users', 'members', 'payments', 'membership_rates',
+        'cafe_menu', 'merchandise', 'offer_letters', 'appointment_letters',
+        'studio_instructors', 'studio_classes', 'enquiries'
+    ];
+BEGIN
+    FOREACH table_name IN ARRAY tables_with_updated_at
+    LOOP
+        EXECUTE format('
+            DROP TRIGGER IF EXISTS update_%s_updated_at ON %I;
+            CREATE TRIGGER update_%s_updated_at
+                BEFORE UPDATE ON %I
+                FOR EACH ROW
+                EXECUTE FUNCTION update_updated_at_column();
+        ', table_name, table_name, table_name, table_name);
+    END LOOP;
+END $$;
+
+-- =====================================================
+-- SEED DATA - Default Locations and Superadmin
+-- =====================================================
+
+-- Insert default locations (Sangli and Kolhapur)
+INSERT INTO locations (id, name, address, city, state, country, phone, email, is_active, created_at, updated_at)
+VALUES 
+    ('a1b2c3d4-e5f6-7890-abcd-ef1234567890', 'Sangli', 'Main Street, Sangli', 'Sangli', 'Maharashtra', 'India', '+91-1234567890', 'sangli@thexlgym.com', true, NOW(), NOW()),
+    ('b2c3d4e5-f6a7-8901-bcde-f12345678901', 'Kolhapur', 'City Center, Kolhapur', 'Kolhapur', 'Maharashtra', 'India', '+91-1234567891', 'kolhapur@thexlgym.com', true, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    address = EXCLUDED.address,
+    city = EXCLUDED.city,
+    state = EXCLUDED.state,
+    country = EXCLUDED.country,
+    phone = EXCLUDED.phone,
+    email = EXCLUDED.email,
+    is_active = EXCLUDED.is_active,
+    updated_at = NOW();
+
+-- Insert superadmin user (password: TheXL@Gym2024!Secure - hashed with bcrypt)
+-- NOTE: You should change this password after first login!
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES (
+    'c3d4e5f6-a7b8-9012-cdef-123456789012',
+    'superadmin@thexlgym.com',
+    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS', -- TheXL@Gym2024!Secure
+    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+    'Super Admin',
+    'superadmin',
+    NULL,
+    '["all"]',
+    true,
+    NOW()
+)
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active;
+
+-- Insert test admin users for each location
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES 
+    (
+        'd4e5f6a7-b8c9-0123-defa-234567890123',
+        'admin.sangli@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS', -- admin123
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Sangli Admin',
+        'admin',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["all"]',
+        true,
+        NOW()
+    ),
+    (
+        'e5f6a7b8-c9d0-1234-efab-345678901234',
+        'admin.kolhapur@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS', -- admin123
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Kolhapur Admin',
+        'admin',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        '["all"]',
+        true,
+        NOW()
+    )
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active;
+
+-- Insert front desk users for each location
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES 
+    (
+        'f6a7b8c9-d0e1-2345-fabc-456789012345',
+        'frontdesk.sangli@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS', -- frontdesk123
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Sangli Front Desk',
+        'front_desk',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW()
+    ),
+    (
+        'a7b8c9d0-e1f2-3456-abcd-567890123456',
+        'frontdesk.kolhapur@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS', -- frontdesk123
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Kolhapur Front Desk',
+        'front_desk',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW()
+    )
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active;
+
+-- Insert additional role-based users for testing
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES 
+    -- Trainers
+    (
+        'b8c9d0e1-f2a3-4567-bcde-678901234567',
+        'trainer.sangli@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Sangli Trainer',
+        'trainer',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["pt_sessions", "members", "classes"]',
+        true,
+        NOW()
+    ),
+    -- PT Manager
+    (
+        'c9d0e1f2-a3b4-5678-cdef-789012345678',
+        'ptmanager@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'PT Manager',
+        'pt_manager',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["pt_sessions", "trainers", "leaves", "members"]',
+        true,
+        NOW()
+    ),
+    -- Floor Supervisor
+    (
+        'd0e1f2a3-b4c5-6789-defa-890123456789',
+        'floorsupervisor@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Floor Supervisor',
+        'floor_supervisor',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["floor", "trainers", "leaves", "members"]',
+        true,
+        NOW()
+    ),
+    -- Nutritionist
+    (
+        'e1f2a3b4-c5d6-7890-efab-901234567890',
+        'nutritionist@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Nutritionist',
+        'nutritionist',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["nutrition", "bc_counselling", "members"]',
+        true,
+        NOW()
+    ),
+    -- Accountant
+    (
+        'f2a3b4c5-d6e7-8901-fabc-012345678901',
+        'accountant@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Accountant',
+        'accountant',
+        NULL,
+        '["payments", "expenses", "reports", "salary"]',
+        true,
+        NOW()
+    ),
+    -- HRM
+    (
+        'a3b4c5d6-e7f8-9012-abcd-123456789012',
+        'hrm@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'HR Manager',
+        'hrm',
+        NULL,
+        '["staff", "leaves", "notices", "onboarding", "salary"]',
+        true,
+        NOW()
+    ),
+    -- Cafe Manager
+    (
+        'b4c5d6e7-f8a9-0123-bcde-234567890123',
+        'cafe@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Cafe Manager',
+        'cafe',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["cafe", "menu", "orders", "stock"]',
+        true,
+        NOW()
+    ),
+    -- CrossFit/Studio Manager (Muzaffer)
+    (
+        'c5d6e7f8-a9b0-1234-cdef-345678901234',
+        'studio@thexlgym.com',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.SbRKzKg7jQQbAS',
+        'Studio Manager (Muzaffer)',
+        'studio_manager',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        '["crossfit", "spinning", "classes", "instructors", "equipment"]',
+        true,
+        NOW()
+    )
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active;
+
+-- =====================================================
+-- COMPREHENSIVE SEED DATA FOR ALL TABLES
+-- =====================================================
+
+-- Sample Member with complete form data
+INSERT INTO members (
+    id, first_name, last_name, email, phone, date_of_birth, gender, 
+    address, emergency_contact, emergency_phone,
+    membership_plan, membership_status, start_date, end_date,
+    payment_plan, amount, last_payment_date, next_payment_date,
+    location_id, trainer_id, documents, tags, notes, status, created_at, updated_at
+)
+VALUES (
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891',
+    'Rajesh',
+    'Kumar',
+    'rajesh.kumar@example.com',
+    '+91-9876543210',
+    '1990-05-15',
+    'male',
+    '123 Main Street, Sangli',
+    'Priya Kumar',
+    '+91-9876543211',
+    'Premium 12 Month',
+    'active',
+    '2025-01-01',
+    '2025-12-31',
+    'one_time',
+    25000.00,
+    '2025-01-01',
+    NULL,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+    '{
+        "membership_id": "XL25001",
+        "pin_code": "416416",
+        "occupation": "Software Engineer",
+        "instagram_id": "@rajesh_kumar",
+        "marital_status": "married",
+        "anniversary": "2015-06-20",
+        "physician_name": "Dr. Anil Patil",
+        "physician_phone": "+91-9876543212",
+        "package_includes": {"gym_activity": true, "crossfit_spinning": true},
+        "interested_in": {"personal_training": true, "massage_steam": true},
+        "references": [{"name": "Amit Sharma", "contact": "+91-9876543213"}],
+        "medical_history": {"exercised_before": true, "purpose_of_joining": "Weight loss"},
+        "service_consents": {"massage": {"accepted": true}, "personal_training": {"accepted": true}},
+        "additional_details": {"service_details": "Premium membership with PT and Massage"}
+    }'::jsonb,
+    ARRAY['premium', 'pt_member'],
+    'Active member with premium membership',
+    'active',
+    NOW(),
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Enquiry
+INSERT INTO enquiries (
+    id, name, email, phone, source, interest, status, assigned_to, location_id, notes, follow_up_date, created_at
+)
+VALUES (
+    'b1b2c3d4-e5f6-7890-abcd-ef1234567892',
+    'Priya Anil Sharma',
+    'priya.sharma@example.com',
+    '+91-9876543220',
+    'referral',
+    'Weight loss and fitness',
+    'new',
+    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+    'Interested in weight loss program. Referred by member. Height: 165cm, Weight: 65kg, BMI: 23.9. Works out 1-3 days per week.',
+    '2025-12-10',
+    NOW()
+    'Rajesh Kumar',
+    'None',
+    'None',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    'new',
+    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    NOW(),
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Payment
+INSERT INTO payments (
+    id, member_id, amount, payment_type, payment_method, payment_date,
+    receipt_number, description, location_id, created_by, status
+)
+VALUES (
+    'c1b2c3d4-e5f6-7890-abcd-ef1234567893',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    25000.00,
+    'new_membership',
+    'cash',
+    '2025-01-01 10:00:00+00',
+    'REC-2025-001',
+    '12 Month Premium Membership',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    'completed'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample PT Session
+INSERT INTO pt_sessions (
+    id, member_id, trainer_id, location_id, session_date, session_time, duration_minutes, status,
+    notes, created_at
+)
+VALUES (
+    'd1b2c3d4-e5f6-7890-abcd-ef1234567894',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    '2025-12-10',
+    '18:00:00',
+    60,
+    'scheduled',
+    'Initial consultation and workout plan',
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample BC/Nutrition Appointment
+INSERT INTO nutrition_appointments (
+    id, member_id, nutritionist_id, appointment_date, appointment_time,
+    status, notes, created_at
+)
+VALUES (
+    'e1b2c3d4-e5f6-7890-abcd-ef1234567895',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+    '2025-12-12',
+    '14:00:00',
+    'scheduled',
+    'First BC appointment',
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Massage Appointment Slot
+INSERT INTO appointment_slots (
+    id, therapist_id, date, time_slot, is_available, booked_by, created_at
+)
+VALUES (
+    'f1b2c3d4-e5f6-7890-abcd-ef1234567896',
+    NULL, -- Will be assigned to a therapist
+    '2025-12-15',
+    '16:00:00',
+    false,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Member for Kolhapur
+INSERT INTO members (
+    id, first_name, last_name, email, phone, date_of_birth, gender, 
+    address, emergency_contact, emergency_phone,
+    membership_plan, membership_status, start_date, end_date,
+    payment_plan, amount, last_payment_date, next_payment_date,
+    location_id, documents, tags, notes, status, created_at, updated_at
+)
+VALUES (
+    'b1b2c3d4-e5f6-7890-abcd-ef1234567892',
+    'Amit',
+    'Patil',
+    'amit.patil@example.com',
+    '+91-9876543220',
+    '1988-03-20',
+    'male',
+    '789 MG Road, Kolhapur',
+    'Sunita Patil',
+    '+91-9876543221',
+    'Premium 12 Month',
+    'active',
+    '2025-01-15',
+    '2026-01-15',
+    'one_time',
+    25000.00,
+    '2025-01-15',
+    NULL,
+    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+    '{"membership_id": "XL25002", "pin_code": "416001", "occupation": "Business Owner"}'::jsonb,
+    ARRAY['premium'],
+    'Active member',
+    'active',
+    NOW(),
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Payment for Kolhapur Member
+INSERT INTO payments (
+    id, member_id, amount, payment_type, payment_method, payment_date,
+    receipt_number, description, location_id, created_by, status
+)
+VALUES (
+    'c2b2c3d4-e5f6-7890-abcd-ef1234567894',
+    'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Kolhapur member
+    25000.00,
+    'new_membership',
+    'card',
+    '2025-01-15 11:00:00+00',
+    'REC-2025-002',
+    '12 Month Premium Membership',
+    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+    'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Front desk user (Kolhapur)
+    'completed'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Attendance
+INSERT INTO attendance (
+    id, member_id, location_id, check_in, check_out, created_at
+)
+VALUES (
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member (Sangli)
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW() - INTERVAL '2 hours',
+    NOW() - INTERVAL '1 hour',
+    NOW() - INTERVAL '2 hours'
+),
+(
+    'a2b2c3d4-e5f6-7890-abcd-ef1234567891',
+    'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Kolhapur member
+    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+    NOW() - INTERVAL '3 hours',
+    NOW() - INTERVAL '2 hours',
+    NOW() - INTERVAL '3 hours'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Membership Rate
+INSERT INTO membership_rates (
+    id, name, plan_type, duration_months, price, features, is_active, location_id, updated_at
+)
+VALUES (
+    '1a1b2c3d-e5f6-7890-abcd-ef1234567897',
+    'Premium',
+    'premium',
+    12,
+    25000.00,
+    '["gym_access", "pt_sessions", "massage"]'::jsonb,
+    true,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '2a1b2c3d-e5f6-7890-abcd-ef1234567898',
+    'Basic',
+    'basic',
+    12,
+    15000.00,
+    '["gym_access", "group_classes"]'::jsonb,
+    true,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '3a1b2c3d-e5f6-7890-abcd-ef1234567899',
+    'Premium',
+    'premium',
+    12,
+    25000.00,
+    '["gym_access", "pt_sessions", "massage"]'::jsonb,
+    true,
+    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+    NOW()
+),
+(
+    '4a1b2c3d-e5f6-7890-abcd-ef12345678aa',
+    'Basic',
+    'basic',
+    12,
+    15000.00,
+    '["gym_access", "group_classes"]'::jsonb,
+    true,
+    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+    NOW()
+),
+(
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678ab',
+    'Pink Hour',
+    'pink_hour',
+    12,
+    18000.00,
+    '["gym_access", "group_classes"]'::jsonb,
+    true,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Service Call
+INSERT INTO service_calls (
+    id, member_id, call_type, called_by, called_at, notes, feedback, status, location_id, created_at
+)
+VALUES (
+    '4a1b2c3d-e5f6-7890-abcd-ef123456789a',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    '7day',
+    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    NOW(),
+    'First service call after 7 days',
+    'Member satisfied with services, no issues reported',
+    'completed',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Renewal Target
+INSERT INTO renewal_targets (
+    id, trainer_id, target_month, target_year, target_count, achieved_count, target_amount, achieved_amount, created_by, location_id, created_at
+)
+VALUES (
+    '5a1b2c3d-e5f6-7890-abcd-ef123456789b',
+    'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+    12,
+    2025,
+    50,
+    25,
+    500000.00,
+    250000.00,
+    'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Studio Instructor
+INSERT INTO studio_instructors (
+    id, name, specialization, status, location_id, created_at
+)
+VALUES (
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678af',
+    'Studio Instructor',
+    ARRAY['crossfit', 'spinning'],
+    'active',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Studio Class
+INSERT INTO studio_classes (
+    id, class_name, class_type, instructor_id, session_date, start_time, end_time, max_capacity,
+    status, location_id, created_at
+)
+VALUES (
+    '6a1b2c3d-e5f6-7890-abcd-ef123456789c',
+    'Morning CrossFit',
+    'crossfit',
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678af', -- Studio Instructor
+    '2025-12-10',
+    '07:00:00',
+    '08:00:00',
+    20,
+    'scheduled',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '7a1b2c3d-e5f6-7890-abcd-ef123456789d',
+    'Evening Spinning',
+    'spinning',
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678af', -- Studio Instructor
+    '2025-12-10',
+    '18:00:00',
+    '19:00:00',
+    15,
+    'scheduled',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Note: studio_class_sessions table doesn't exist - studio_classes table contains session data directly
+
+-- Sample Studio Class Booking
+INSERT INTO studio_class_bookings (
+    id, member_id, class_session_id, status, notes, booked_at, location_id
+)
+VALUES (
+    '9a1b2c3d-e5f6-7890-abcd-ef123456789f',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    '6a1b2c3d-e5f6-7890-abcd-ef123456789c', -- Morning CrossFit class (using class id directly)
+    'confirmed',
+    'Regular booking',
+    NOW(),
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890' -- Sangli location
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Staff Attendance
+INSERT INTO staff_attendance (
+    id, staff_id, check_in, check_out, location_id, created_at
+)
+VALUES (
+    '0a1b2c3d-e5f6-7890-abcd-ef12345678a0',
+    'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+    NOW() - INTERVAL '8 hours',
+    NOW() - INTERVAL '1 hour',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW() - INTERVAL '8 hours'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Note: Leave applications table not found in schema - skipping seed data
+
+-- Sample Expense
+INSERT INTO expenses (
+    id, category, amount, description, date, location_id,
+    approved_by, status, created_at
+)
+VALUES (
+    '2a1b2c3d-e5f6-7890-abcd-ef12345678a2',
+    'equipment',
+    5000.00,
+    'New dumbbells purchase',
+    '2025-12-01',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    'approved',
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Gym Stock Item
+INSERT INTO gym_stock (
+    id, name, category, quantity, condition, location_id, added_at
+)
+VALUES (
+    '3a1b2c3d-e5f6-7890-abcd-ef12345678a3',
+    'Protein Powder',
+    'supplements',
+    50,
+    'good',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '4a1b2c3d-e5f6-7890-abcd-ef12345678a4',
+    'Gym Towels',
+    'accessories',
+    100,
+    'good',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Supplement (must exist before supplement_sales)
+INSERT INTO supplements (
+    id, name, brand, category, quantity, price, location_id, last_updated
+)
+VALUES (
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678a4',
+    'Whey Protein 1kg',
+    'MuscleTech',
+    'protein',
+    10,
+    2500.00,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Supplement Sale
+INSERT INTO supplement_sales (
+    id, supplement_id, member_id, quantity, amount, sold_by, created_at
+)
+VALUES (
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678a5',
+    '5a1b2c3d-e5f6-7890-abcd-ef12345678a4', -- Supplement reference
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    2,
+    5000.00,
+    'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Cafe Menu Item
+INSERT INTO cafe_menu (
+    id, name, category, price, description, is_available, location_id, created_at
+)
+VALUES (
+    '6a1b2c3d-e5f6-7890-abcd-ef12345678a6',
+    'Protein Smoothie',
+    'beverages',
+    150.00,
+    'High protein smoothie with fruits',
+    true,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '7a1b2c3d-e5f6-7890-abcd-ef12345678a7',
+    'Grilled Chicken Salad',
+    'meals',
+    300.00,
+    'Healthy grilled chicken with fresh vegetables',
+    true,
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Cafe Order
+INSERT INTO cafe_orders (
+    id, member_id, items, total_amount, payment_method, status, location_id, created_at
+)
+VALUES (
+    '8a1b2c3d-e5f6-7890-abcd-ef12345678a8',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
+    '[{"item": "Protein Smoothie", "quantity": 1, "price": 150}, {"item": "Grilled Chicken Salad", "quantity": 1, "price": 300}]'::jsonb,
+    450.00,
+    'cash',
+    'completed',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Cafe Stock
+INSERT INTO cafe_stock (
+    id, item_name, category, quantity, unit, location_id, last_updated
+)
+VALUES (
+    '9a1b2c3d-e5f6-7890-abcd-ef12345678a9',
+    'Chicken Breast',
+    'protein',
+    20,
+    'kg',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '0a1b2c3d-e5f6-7890-abcd-ef12345678aa',
+    'Fresh Vegetables',
+    'vegetables',
+    50,
+    'kg',
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Note: massage_stock table doesn't exist - only massage_stock_checklist and massage_stock_requisition exist
+
+-- Sample Studio Equipment Maintenance
+INSERT INTO studio_equipment_maintenance (
+    id, equipment_name, equipment_type, issue_description, priority, status,
+    reported_by, location_id, reported_at
+)
+VALUES (
+    '3a1b2c3d-e5f6-7890-abcd-ef12345678ad',
+    'CrossFit Rack',
+    'rack',
+    'Regular maintenance check - all good',
+    'low',
+    'completed',
+    'c5d6e7f8-a9b0-1234-cdef-345678901234', -- Studio Manager
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+),
+(
+    '4a1b2c3d-e5f6-7890-abcd-ef12345678ae',
+    'Spinning Bike #1',
+    'bike',
+    'Regular maintenance check - all good',
+    'low',
+    'completed',
+    'c5d6e7f8-a9b0-1234-cdef-345678901234', -- Studio Manager
+    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+    NOW()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- =====================================================
+-- COMPREHENSIVE SAMPLE DATA FOR TESTING
+-- =====================================================
+
+-- Additional Members (Kolhapur location)
+INSERT INTO members (
+    id, first_name, last_name, email, phone, date_of_birth, gender,
+    address, emergency_contact, emergency_phone,
+    membership_plan, membership_status, start_date, end_date,
+    payment_plan, amount, last_payment_date, next_payment_date,
+    location_id, documents, tags, notes, status, created_at, updated_at
+)
+VALUES 
+    (
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892',
+        'Priya',
+        'Sharma',
+        'priya.sharma@example.com',
+        '+91-9876543220',
+        '1995-08-20',
+        'female',
+        '456 Park Avenue, Kolhapur',
+        'Emergency Contact',
+        '+91-9876543221',
+        'Premium 12 Month',
+        'active',
+        '2025-01-15',
+        '2026-01-15',
+        'one_time',
+        25000.00,
+        '2025-01-15',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
+        '{"membership_id": "XL25002", "pin_code": "416001"}'::jsonb,
+        ARRAY['premium'],
+        'Active member',
+        'active',
+        NOW(),
+        NOW()
+    ),
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef1234567893',
+        'Amit',
+        'Patel',
+        'amit.patel@example.com',
+        '+91-9876543230',
+        '1988-03-10',
+        'male',
+        '789 Business District, Sangli',
+        'Emergency Contact',
+        '+91-9876543231',
+        'Premium 12 Month',
+        'active',
+        '2025-02-01',
+        '2026-02-01',
+        'one_time',
+        25000.00,
+        '2025-02-01',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+        '{"membership_id": "XL25003", "pin_code": "416416"}'::jsonb,
+        ARRAY['premium'],
+        'Active member',
+        'active',
+        NOW(),
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Attendance Records
+INSERT INTO attendance (id, member_id, location_id, check_in, check_out)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456789a',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-05 07:00:00+00',
+        '2025-12-05 08:30:00+00'
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456789b',
+        'c1b2c3d4-e5f6-7890-abcd-ef1234567893', -- Amit Patel
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-05 18:00:00+00',
+        '2025-12-05 19:30:00+00'
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456789c',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        '2025-12-05 09:00:00+00',
+        '2025-12-05 10:30:00+00'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Staff Attendance
+INSERT INTO staff_attendance (id, staff_id, location_id, date, check_in, check_out, status)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567b01',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-05',
+        '2025-12-05 08:00:00+00',
+        '2025-12-05 20:00:00+00',
+        'present'
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456789e',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-05',
+        '2025-12-05 09:00:00+00',
+        '2025-12-05 18:00:00+00',
+        'present'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Bookings
+INSERT INTO bookings (id, member_id, service_type, trainer_id, location_id, date, time_slot, status)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456789f',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'personal_training',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-10',
+        '18:00',
+        'confirmed'
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a0',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        'massage',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        '2025-12-12',
+        '14:00',
+        'pending'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Membership Rates
+INSERT INTO membership_rates (id, name, plan_type, duration_months, price, features, is_active, location_id, updated_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567d01',
+        'Premium 12 Months',
+        'premium',
+        12,
+        25000.00,
+        '["gym_access", "pt_sessions", "massage", "nutrition"]'::jsonb,
+        true,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a2',
+        'Standard 6 Months',
+        'standard',
+        6,
+        15000.00,
+        '["gym_access", "group_classes"]'::jsonb,
+        true,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a3',
+        'Premium 12 Months',
+        'premium',
+        12,
+        25000.00,
+        '["gym_access", "pt_sessions", "massage", "nutrition"]'::jsonb,
+        true,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- PT Trials
+INSERT INTO pt_trials (id, member_id, trainer_id, location_id, trial_date, status, feedback)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a4',
+        'c1b2c3d4-e5f6-7890-abcd-ef1234567893', -- Amit Patel
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-08',
+        'completed',
+        'Great session, interested in signing up'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- PT Targets
+INSERT INTO pt_targets (id, trainer_id, month, target_sessions, achieved_sessions, target_revenue, achieved_revenue)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567f01',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        '2025-12',
+        50,
+        12,
+        50000.00,
+        12000.00
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Trainer Leave
+INSERT INTO trainer_leave (id, trainer_id, start_date, end_date, leave_type, reason, status)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a6',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        '2025-12-20',
+        '2025-12-22',
+        'personal',
+        'Family event',
+        'pending'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Additional Cafe Menu Items
+INSERT INTO cafe_menu (id, name, category, price, description, is_available, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a7',
+        'Green Salad',
+        'salads',
+        200.00,
+        'Fresh mixed greens with vegetables',
+        true,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f1',
+        'Whey Protein Shake',
+        'beverages',
+        180.00,
+        'High protein shake with fruits',
+        true,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678a9',
+        'Grilled Fish',
+        'meals',
+        350.00,
+        'Fresh grilled fish with vegetables',
+        true,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Merchandise
+INSERT INTO merchandise (id, name, category, price, quantity, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678aa',
+        'Gym T-Shirt',
+        'apparel',
+        599.00,
+        50,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ab',
+        'Water Bottle',
+        'accessories',
+        299.00,
+        100,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ac',
+        'Gym Bag',
+        'accessories',
+        899.00,
+        30,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Merchandise Sales
+INSERT INTO merchandise_sales (id, merchandise_id, member_id, quantity, amount, payment_method, sold_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ad',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678aa', -- Gym T-Shirt
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        2,
+        1198.00,
+        'cash',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Nutrition Plans
+INSERT INTO nutrition_plans (id, member_id, nutritionist_id, plan_details, status, created_at)
+VALUES 
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f2',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        '{"plan_type": "weight_loss", "start_date": "2025-12-01", "end_date": "2026-03-01", "daily_calories": 1800, "macros": {"protein": 140, "carbs": 180, "fats": 60}}'::jsonb,
+        'active',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Nutrition Followups
+INSERT INTO nutrition_followups (id, member_id, nutritionist_id, follow_up_date, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678af',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        '2025-12-15',
+        'Member is following the plan well, weight loss of 2kg in first week',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Nutrition Member Assignments
+INSERT INTO nutrition_member_assignments (id, member_id, nutritionist_id, assigned_at)
+VALUES 
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f3',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Massage Therapists
+INSERT INTO massage_therapists (id, name, specialization, phone, is_active, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b3',
+        'Sunita Desai',
+        'Deep Tissue, Swedish',
+        '+91-9876543240',
+        true,
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b4',
+        'Ravi Kulkarni',
+        'Sports Massage, Thai',
+        '+91-9876543250',
+        true,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Appointment Slots
+INSERT INTO appointment_slots (id, therapist_id, date, time_slot, is_available, booked_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b5',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b3',
+        '2025-12-12',
+        '14:00',
+        false,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b6',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b3',
+        '2025-12-12',
+        '15:00',
+        true,
+        NULL,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Massage Feedback
+INSERT INTO massage_feedback (id, member_id, therapist_id, rating, feedback, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b7',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b3',
+        5,
+        'Excellent service, very relaxing',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Referrals
+INSERT INTO referrals (id, referrer_id, referred_name, referred_phone, referred_email, status, reward_given, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b8',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'Suresh Mehta',
+        '+91-9876543260',
+        'suresh.mehta@example.com',
+        'converted',
+        false,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Gym Stock
+INSERT INTO gym_stock (id, name, category, quantity, condition, location_id, added_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b9',
+        'Dumbbells 10kg',
+        'equipment',
+        20,
+        'good',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ba',
+        'Yoga Mats',
+        'equipment',
+        50,
+        'good',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Maintenance Requests
+INSERT INTO maintenance_requests (id, equipment_id, description, priority, status, reported_by, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bb',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b9', -- Dumbbells reference
+        'Belt needs adjustment',
+        'medium',
+        'pending',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Studio Instructors
+INSERT INTO studio_instructors (id, name, specialization, phone, email, status, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bc',
+        'Vikram Singh',
+        ARRAY['crossfit', 'hiit'],
+        '+91-9876543270',
+        'vikram.singh@thexlgym.com',
+        'active',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bd',
+        'Anjali Deshmukh',
+        ARRAY['spinning', 'functional'],
+        '+91-9876543280',
+        'anjali.deshmukh@thexlgym.com',
+        'active',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Studio Classes
+INSERT INTO studio_classes (id, class_name, class_type, instructor_id, session_date, start_time, end_time, max_capacity, current_enrollment, status, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678be',
+        'Morning CrossFit',
+        'crossfit',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bc',
+        '2025-12-10',
+        '07:00:00',
+        '08:00:00',
+        20,
+        5,
+        'scheduled',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bf',
+        'Evening Spinning',
+        'spinning',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bd',
+        '2025-12-10',
+        '18:00:00',
+        '19:00:00',
+        15,
+        8,
+        'scheduled',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Studio Class Bookings
+INSERT INTO studio_class_bookings (id, class_session_id, member_id, status, location_id, booked_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c0',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678be',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'confirmed',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c1',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bf',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        'confirmed',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Additional Payments
+INSERT INTO payments (id, member_id, amount, payment_type, payment_method, payment_date, receipt_number, description, location_id, created_by, status)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c2',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        25000.00,
+        'new_membership',
+        'card',
+        '2025-01-15 11:00:00+00',
+        'REC-2025-002',
+        '12 Month Premium Membership',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Kolhapur Front Desk
+        'completed'
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c3',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        5000.00,
+        'pt',
+        'cash',
+        '2025-12-01 10:00:00+00',
+        'REC-2025-003',
+        'PT Package - 10 Sessions',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'completed'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Expenses
+INSERT INTO expenses (id, category, description, amount, location_id, date, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c4',
+        'equipment',
+        'New dumbbells purchase',
+        50000.00,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-11-15',
+        'approved',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cash Handovers
+INSERT INTO cash_handovers (id, from_user_id, to_user_id, amount, location_id, notes, timestamp)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c5',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk Morning
+        'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Front Desk Evening
+        5000.00,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'End of day cash handover',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cafe Stock Checkouts
+INSERT INTO cafe_stock_checkouts (id, stock_id, quantity, checked_out_by, reason, timestamp)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c6',
+        '9a1b2c3d-e5f6-7890-abcd-ef12345678a9', -- Chicken Breast stock
+        5,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'Used for daily menu',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cafe Staff Attendance
+INSERT INTO cafe_staff_attendance (id, staff_id, date, shift, check_in, check_out, status)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c7',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        '2025-12-05',
+        'morning',
+        '2025-12-05 08:00:00+00',
+        '2025-12-05 16:00:00+00',
+        'present'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cafe Asset Checklist
+INSERT INTO cafe_asset_checklist (id, asset_name, condition, checked_by, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c8',
+        'Coffee Machine',
+        'good',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'Regular maintenance done',
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678c9',
+        'Refrigerator',
+        'good',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'Working properly',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cafe Monthly Audits
+INSERT INTO cafe_monthly_audits (id, month, year, total_sales, total_expenses, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ca',
+        11,
+        2025,
+        150000.00,
+        80000.00,
+        'November 2025 audit - good performance',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Nutritionist Profiles
+INSERT INTO nutritionist_profiles (id, uid, name, specialization, shift_timings, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b1',
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist user
+        'Dr. Priya Desai',
+        'Weight Management, Sports Nutrition',
+        '{"morning": "09:00-13:00", "evening": "17:00-21:00"}'::jsonb,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- BC Counselling
+INSERT INTO bc_counselling (id, member_id, nutritionist_id, location_id, notes, follow_up_date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678cb',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'Initial body composition analysis and goal setting',
+        '2025-12-15',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Base Meals
+INSERT INTO base_meals (id, name, meal_type, calories, protein, carbs, fat, created_at)
+VALUES 
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f4',
+        'High Protein Breakfast',
+        'breakfast',
+        450,
+        35,
+        40,
+        15,
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678cd',
+        'Lean Lunch',
+        'lunch',
+        550,
+        40,
+        50,
+        20,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Nutrition Result Sheets
+INSERT INTO nutrition_result_sheets (id, member_id, sheet_url, notes, uploaded_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b2',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'https://storage.example.com/sheets/result_sheet_001.pdf',
+        'Initial body composition analysis completed',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Supplements (additional)
+INSERT INTO supplements (id, name, brand, category, quantity, price, location_id, last_updated)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ce',
+        'Whey Protein 2kg',
+        'MuscleTech',
+        'protein',
+        25,
+        3500.00,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678cf',
+        'Creatine Monohydrate',
+        'Optimum Nutrition',
+        'performance',
+        30,
+        1200.00,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Supplement Sales (additional)
+INSERT INTO supplement_sales (id, supplement_id, member_id, quantity, amount, sold_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d0',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ce',
+        'c1b2c3d4-e5f6-7890-abcd-ef1234567893', -- Amit Patel
+        1,
+        3500.00,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Massage Notifications
+INSERT INTO massage_notifications (id, member_id, message, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d1',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'Your massage appointment is confirmed for Dec 12, 2025 at 14:00',
+        'sent',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Massage Stock Checklist
+INSERT INTO massage_stock_checklist (id, item_name, quantity, status, checked_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d2',
+        'Massage Oil - Lavender',
+        10,
+        'in_stock',
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d3',
+        'Towels',
+        50,
+        'in_stock',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Massage Stock Requisition
+INSERT INTO massage_stock_requisition (id, item_name, quantity, reason, requested_by, status, requested_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d4',
+        'Massage Oil - Eucalyptus',
+        5,
+        'Running low on stock',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'pending',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Offer Letters
+INSERT INTO offer_letters (id, employee_name, position, department, salary, start_date, location_id, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d5',
+        'Rahul Verma',
+        'Personal Trainer',
+        'Training',
+        30000.00,
+        '2026-01-01',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'accepted',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Appointment Letters
+INSERT INTO appointment_letters (id, employee_id, position, department, location_id, document_url, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d6',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'Senior Personal Trainer',
+        'Training',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'https://storage.example.com/documents/appointment_001.pdf',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Salary Records
+INSERT INTO salary_records (id, employee_id, month, year, basic_salary, allowances, deductions, net_salary, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d7',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        11,
+        2025,
+        25000.00,
+        5000.00,
+        2000.00,
+        28000.00,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Promotions
+INSERT INTO promotions (id, employee_id, from_position, to_position, from_salary, to_salary, effective_date, approved_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d8',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'Personal Trainer',
+        'Senior Personal Trainer',
+        25000.00,
+        35000.00,
+        '2025-06-01',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Warning Letters
+INSERT INTO warning_letters (id, employee_id, reason, severity, issued_by, document_url, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d9',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'Late arrival on multiple occasions',
+        'low',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
+        'https://storage.example.com/documents/warning_001.pdf',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Termination Letters
+INSERT INTO termination_letters (id, employee_id, reason, last_working_date, settlement_amount, issued_by, document_url, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678da',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'Resignation',
+        '2025-10-01',
+        50000.00,
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
+        'https://storage.example.com/documents/termination_001.pdf',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Gym Checklists
+INSERT INTO gym_checklists (id, checklist_type, items, completed_by, location_id, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678db',
+        'opening',
+        '["Check all equipment", "Verify air conditioning", "Check water supply", "Verify security systems"]'::jsonb,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        'completed',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Notifications
+INSERT INTO notifications (id, user_id, title, message, type, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678dc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar member
+        'Membership Renewal Reminder',
+        'Your membership expires on Dec 31, 2025. Please renew to continue enjoying our services.',
+        'membership',
+        'unread',
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678dd',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'New PT Session Scheduled',
+        'You have a new PT session scheduled with Rajesh Kumar on Dec 10, 2025 at 18:00',
+        'pt_session',
+        'unread',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Transportation
+INSERT INTO transportation (id, vehicle_type, vehicle_number, driver_name, driver_phone, capacity, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678de',
+        'bus',
+        'MH-12-AB-1234',
+        'Rajesh Pawar',
+        '+91-9876543290',
+        25,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Transportation Bookings
+INSERT INTO transportation_bookings (id, member_id, transportation_id, pickup_address, pickup_time, date, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678df',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678de',
+        'Main Street, Sangli',
+        '07:00',
+        '2025-12-10',
+        'confirmed',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Vendors
+INSERT INTO vendors (id, vendor_name, contact_person, phone, email, address, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e0',
+        'Fitness Equipment Suppliers',
+        'Amit Shah',
+        '+91-9876543300',
+        'amit@fitnessequip.com',
+        'Mumbai, Maharashtra',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Vendor Orders
+INSERT INTO vendor_orders (id, vendor_id, items, total_amount, status, ordered_by, location_id, delivered_at, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e1',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e0',
+        '[{"item": "Dumbbells 10kg", "quantity": 20, "price": 50000}]'::jsonb,
+        50000.00,
+        'delivered',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-11-20',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Freezes
+INSERT INTO freezes (id, member_id, start_date, end_date, reason, status, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e2',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        '2025-12-20',
+        '2026-01-05',
+        'Holiday travel',
+        'approved',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Appointments
+INSERT INTO appointments (id, member_id, staff_id, appointment_type, date, time, status, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d6',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'nutrition_consultation',
+        '2025-12-12',
+        '14:00:00',
+        'scheduled',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Daily Followups
+INSERT INTO daily_followups (id, member_id, staff_id, followup_type, notes, status, location_id, date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e3',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'visit',
+        'Member visited gym today, had good workout session',
+        'completed',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-05',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Followups
+INSERT INTO followups (id, member_id, staff_id, followup_type, notes, status, next_followup_date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567803',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Kolhapur Front Desk
+        'membership_renewal',
+        'Called member regarding membership renewal, interested in renewing',
+        'completed',
+        '2025-12-20',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Swimming Tasks
+INSERT INTO swimming_tasks (id, member_id, task_type, description, status, assigned_to, location_id, due_date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e5',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'pool_maintenance',
+        'Clean and maintain swimming pool',
+        'pending',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '2025-12-06',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Trainer Profiles
+INSERT INTO trainer_profiles (id, uid, name, specialization, certifications, experience_years, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e6',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer user
+        'Vikram Singh',
+        'Strength Training, Bodybuilding',
+        '["ACE Certified", "NASM Certified"]'::jsonb,
+        5,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Staff
+INSERT INTO staff (id, name, position, department, phone, email, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e7',
+        'Sunil Kulkarni',
+        'Maintenance Staff',
+        'Maintenance',
+        '+91-9876543310',
+        'sunil.kulkarni@thexlgym.com',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Counsellor Profiles
+INSERT INTO counsellor_profiles (id, uid, name, specialization, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567807',
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        'Dr. Priya Desai',
+        'Weight Management, Lifestyle Counselling',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Enquiry Calls
+INSERT INTO enquiry_calls (id, enquiry_id, staff_id, call_type, outcome, notes, duration_minutes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678e9',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Enquiry ID
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        '2025-12-04',
+        10,
+        'Called to follow up on enquiry, member interested in visiting',
+        'completed',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- New Member Checklist
+INSERT INTO new_member_checklist (id, member_id, item_name, is_completed, completed_by, completed_at, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ea',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'ID verification',
+        true,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW(),
+        'All documents verified',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Bonus Calls
+INSERT INTO bonus_calls (id, staff_id, member_id, call_type, outcome, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678eb',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'birthday',
+        'completed',
+        'Called to wish member on birthday',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- WhatsApp Greetings
+INSERT INTO whatsapp_greetings (id, member_id, greeting_type, message, sent_by, status, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ec',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'birthday',
+        'Happy Birthday! Wishing you a healthy and fit year ahead!',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'sent',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Call Assignments
+INSERT INTO call_assignments (id, staff_id, member_id, enquiry_id, assignment_type, status, due_date, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ed',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Enquiry
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        '2025-12-04',
+        'completed',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Audit Logs
+INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ee',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        'Created new member: Rajesh Kumar',
+        'member',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891',
+        '{}'::jsonb,
+        '{"first_name": "Rajesh", "last_name": "Kumar"}'::jsonb,
+        '192.168.1.100',
+        'Mozilla/5.0',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Maintenance Vendors
+INSERT INTO maintenance_vendors (id, vendor_name, contact_person, phone, email, specialization, location_id, created_at)
+VALUES 
+    (
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f5',
+        'Equipment Repair Services',
+        'Suresh Patil',
+        '+91-9876543320',
+        'suresh@equiprepair.com',
+        'Gym Equipment Maintenance',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Maintenance Reports
+INSERT INTO maintenance_reports (id, equipment_id, vendor_id, description, status, priority, reported_by, location_id, cost, completed_at, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f0',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b9', -- Dumbbells
+        'c1b2c3d4-e5f6-7890-abcd-ef12345678f5',
+        'Treadmill belt adjusted and calibrated',
+        'completed',
+        'medium',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        2000.00,
+        '2025-12-06',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Maintenance Checklist
+INSERT INTO maintenance_checklist (id, item_name, category, frequency, last_checked, next_due, checked_by, status, notes, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f1',
+        'All Cardio Equipment',
+        'equipment',
+        'weekly',
+        '2025-12-01',
+        '2025-12-08',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'completed',
+        'All equipment checked and maintained',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Transportation Routes
+INSERT INTO transportation_routes (id, member_id, route_name, pickup_address, pickup_time, drop_address, drop_time, vehicle_id, status, days_of_week, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f2',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'Sangli City Route',
+        'Main Street, Sangli',
+        '07:00',
+        'TheXL Gym, Sangli',
+        '08:00',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678d5', -- Transportation vehicle
+        'active',
+        ARRAY['Monday', 'Wednesday', 'Friday'],
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Service Calls (additional)
+INSERT INTO service_calls (id, member_id, call_type, call_date, notes, status, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f3',
+        'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
+        'membership_inquiry',
+        '2025-12-03',
+        'Member called to inquire about membership renewal options',
+        'completed',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Expiry Followups
+INSERT INTO expiry_followups (id, member_id, followed_by, followed_at, response, notes, next_followup_date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f4',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW(),
+        'will_renew',
+        'Called member to remind about membership expiry, interested in renewal',
+        '2025-12-25',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Membership Accessories
+INSERT INTO membership_accessories (id, member_id, accessory_type, issued_date, return_date, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f5',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'locker_key',
+        '2025-01-01',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Referral Extensions
+INSERT INTO referral_extensions (id, member_id, referral_id, extension_days, processed_by, processed_at, old_expiry, new_expiry, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f6',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b8', -- Referral
+        30,
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        NOW(),
+        '2025-12-31',
+        '2026-01-30',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Staff Notices
+INSERT INTO staff_notices (id, title, content, notice_type, department, issued_by, is_active, effective_date, expiry_date, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f7',
+        'Holiday Schedule',
+        'Gym will be closed on Dec 25, 2025 for Christmas',
+        'holiday',
+        'all',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        true,
+        '2025-12-20',
+        '2025-12-30',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Rules Regulations
+INSERT INTO rules_regulations (id, title, description, department, category, penalty, created_by, is_active, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f8',
+        'Gym Etiquette',
+        'Members must wipe down equipment after use and maintain proper hygiene',
+        'fitness_floor',
+        'member_conduct',
+        'Warning on first offense, suspension on repeat',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        true,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Staff Onboarding
+INSERT INTO staff_onboarding (id, staff_id, employee_name, department, designation, joining_date, offer_letter_sent, appointment_letter_sent, documents_submitted, training_completed, status, created_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678f9',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        '2025-06-01',
+        '["Orientation", "Equipment training", "Safety briefing", "System access"]'::jsonb,
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Employment Terms
+INSERT INTO employment_terms (id, staff_id, base_salary, probation_period, notice_period, working_hours, benefits, terms_accepted, accepted_at, created_by, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678fa',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        30000.00,
+        3,
+        30,
+        '9:00 AM - 6:00 PM',
+        '["Health Insurance", "Gym Access", "Performance Bonus"]'::jsonb,
+        true,
+        NOW(),
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Renewal Targets (additional)
+INSERT INTO renewal_targets (id, trainer_id, target_month, target_year, target_count, achieved_count, target_amount, achieved_amount, created_by, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef123456781a',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        12,
+        2025,
+        50,
+        12,
+        500000.00,
+        120000.00,
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Sangli Admin
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Renewal Followup Calls
+INSERT INTO renewal_followup_calls (id, member_id, trainer_id, called_by, called_at, response, notes, next_followup_date, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678fc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW(),
+        'will_renew',
+        'Called member regarding membership renewal, very interested',
+        '2025-12-25',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Disciplinary Actions
+INSERT INTO disciplinary_actions (id, trainer_id, action_type, reason, issued_by, issued_at, acknowledged, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678fd',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'verbal_warning',
+        'Verbal warning for late arrival',
+        'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
+        NOW(),
+        false,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Wish Calls
+INSERT INTO wish_calls (id, member_id, event_type, called_by, called_at, department, notes, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678fe',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'birthday',
+        'e1f2a3b4-c5d6-7890-efab-901234567890', -- Nutritionist
+        NOW(),
+        'nutrition',
+        'Happy Birthday! Wishing you continued success in your fitness journey!',
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Non Member BC
+INSERT INTO non_member_bc (id, name, phone, email, bc_data, amount_paid, payment_status, created_by, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678ff',
+        'Rohit Mehta',
+        '+91-9876543330',
+        'rohit.mehta@example.com',
+        '{"weight": 75, "height": 175, "body_fat": 18, "muscle_mass": 60}'::jsonb,
+        500.00,
+        'paid',
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Supplement Orders
+INSERT INTO supplement_orders (id, items, total_amount, ordered_by, ordered_at, status, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567900',
+        '[{"supplement_id": "a1b2c3d4-e5f6-7890-abcd-ef12345678ce", "quantity": 10, "price": 3500}]'::jsonb,
+        35000.00,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        '2025-11-20',
+        'delivered',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- PT Notifications
+INSERT INTO pt_notifications (id, trainer_id, member_id, notification_type, title, message, read, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567901',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'session_reminder',
+        'PT Session Reminder',
+        'Reminder: Your PT session is scheduled for Dec 10, 2025 at 18:00',
+        false,
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- PT Slots
+INSERT INTO pt_slots (id, trainer_id, slot_date, start_time, end_time, is_available, member_id, notes, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567902',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        '2025-12-10',
+        '18:00:00',
+        '19:00:00',
+        false,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
+        'Regular PT session',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567903',
+        'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
+        '2025-12-10',
+        '19:00:00',
+        60,
+        true,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Cafe Stock Taking
+INSERT INTO cafe_stock_taking (id, items, taken_by, taken_at, discrepancies, notes, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567904',
+        '[{"item": "Chicken Breast", "expected": 20, "counted": 18}]'::jsonb,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        NOW(),
+        '{"Chicken Breast": -2}'::jsonb,
+        'Stock count discrepancy found',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Studio Checklists
+INSERT INTO studio_checklists (id, date, checklist_type, items, completed_by, location_id, created_at)
+VALUES 
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567905',
+        '2025-12-05',
+        'opening',
+        '["Check all equipment", "Verify sound system", "Check lighting", "Clean studio floor"]'::jsonb,
+        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- =====================================================
+-- GRANT PERMISSIONS
+-- =====================================================
+
+-- Grant all permissions to authenticated users on all tables
+-- (Supabase RLS policies should be used for fine-grained control)
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+
+-- Grant read access to anon users for public data
+GRANT SELECT ON locations TO anon;
+
+-- =====================================================
+-- HELPFUL QUERIES (Run separately as needed)
+-- =====================================================
+
+-- To view all locations:
+-- SELECT * FROM locations;
+
+-- To view all users:
+-- SELECT id, email, name, role, location_id, is_active FROM users;
+
+-- To check member counts by location:
+-- SELECT l.name, COUNT(m.id) as member_count 
+-- FROM locations l 
+-- LEFT JOIN members m ON l.id = m.location_id 
+-- GROUP BY l.id, l.name;
+
+-- =====================================================
+-- END OF SCHEMA
+-- =====================================================

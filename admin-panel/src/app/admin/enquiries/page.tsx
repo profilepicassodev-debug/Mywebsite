@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { enquiriesApi, staffApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { 
   Search, 
   Filter, 
@@ -246,17 +247,19 @@ export default function EnquiriesPage() {
   const [isBulkAction, setIsBulkAction] = useState(false)
 
   const { data: session, status } = useSession()
+  const { selectedLocation, isSuperAdmin } = useLocation()
 
   // Load data from API
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
 
     fetchEnquiries()
-  }, [session, status, router, selectedStatus, selectedType, selectedPriority])
+  }, [session, status, router, selectedStatus, selectedType, selectedPriority, selectedLocation])
 
   const fetchEnquiries = async () => {
     setIsLoading(true)
@@ -266,12 +269,18 @@ export default function EnquiriesPage() {
           status: selectedStatus !== 'all' ? selectedStatus : undefined,
           type: selectedType !== 'all' ? selectedType : undefined,
           search: searchTerm || undefined,
+          location_id: selectedLocation || undefined,
         }),
         staffApi.getAll()
       ])
 
-      const enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      let enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       const staffData = Array.isArray(staffResponse.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      
+      // Filter by location on client side if not filtered by API
+      if (selectedLocation && isSuperAdmin) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === selectedLocation);
+      }
 
       setEnquiries(enquiriesData.map((e: any) => ({
         id: e.id || e._id,
@@ -299,7 +308,12 @@ export default function EnquiriesPage() {
       })))
     } catch (error: any) {
       console.error('Error fetching enquiries:', error)
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view enquiries.');
+      } else {
       toast.error(error?.response?.data?.message || 'Failed to fetch enquiries')
+      }
       setEnquiries([])
     } finally {
       setIsLoading(false)
@@ -548,7 +562,8 @@ export default function EnquiriesPage() {
     return <div className="p-6">Loading...</div>
   }
   
-  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'front_desk']
+  if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
     return null
   }
 

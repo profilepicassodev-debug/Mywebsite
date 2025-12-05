@@ -13,6 +13,7 @@ export interface JWTPayload {
   email: string;
   role: string;
   permissions?: string[];
+  location_id?: string;
 }
 
 /**

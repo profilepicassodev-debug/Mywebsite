@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from fastapi import APIRouter, Depends
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc
 from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/accountant", tags=["accountant"])
@@ -181,3 +181,219 @@ async def get_all_leaves(status: str = None, user=Depends(get_current_user)):
     """Get all leave applications (for accountant to view)"""
     where = [("status", "==", status)] if status else None
     return list_docs("trainer_leave", limit=500, where=where)
+
+
+# ============================================
+# DEPARTMENT-WISE SALES REPORT
+# ============================================
+
+@router.get("/department_sales_report")
+async def get_department_sales_report(month: int = None, year: int = None, user=Depends(get_current_user)):
+    """
+    Get department-wise sales report:
+    - New Memberships
+    - Renewals
+    - Nutrition Sales (Supplements)
+    - Merchandising (T-shirts, Bags, Bottles)
+    - PT Sessions
+    - Cafe Sales
+    - Miscellaneous
+    """
+    from datetime import datetime
+    
+    # Default to current month if not specified
+    if not month:
+        month = datetime.utcnow().month
+    if not year:
+        year = datetime.utcnow().year
+    
+    target_month = f"{year}-{month:02d}"
+    location_filter = get_location_filter(user)
+    
+    # Fetch all relevant data
+    members = list_docs("members", limit=5000)
+    payments = list_docs("payments", limit=5000)
+    supplement_sales = list_docs("supplement_sales", limit=5000)
+    merchandise_sales = list_docs("merchandise_sales", limit=5000)
+    pt_sessions = list_docs("pt_sessions", limit=5000)
+    cafe_orders = list_docs("cafe_orders", limit=5000)
+    
+    # Filter by month
+    def filter_by_month(items, date_field="created_at"):
+        return [i for i in items if str(i.get(date_field, "")).startswith(target_month)]
+    
+    monthly_members = filter_by_month(members)
+    monthly_payments = filter_by_month(payments)
+    monthly_supplements = filter_by_month(supplement_sales, "sold_at")
+    monthly_merchandise = filter_by_month(merchandise_sales, "sold_at")
+    monthly_pt = filter_by_month(pt_sessions)
+    monthly_cafe = filter_by_month(cafe_orders)
+    
+    # Calculate totals
+    new_membership_revenue = sum(
+        p.get("amount", 0) for p in monthly_payments 
+        if p.get("payment_type") == "new_membership"
+    )
+    renewal_revenue = sum(
+        p.get("amount", 0) for p in monthly_payments 
+        if p.get("payment_type") == "renewal"
+    )
+    nutrition_revenue = sum(s.get("total_price", 0) for s in monthly_supplements)
+    merchandise_revenue = sum(s.get("total_amount", 0) for s in monthly_merchandise)
+    pt_revenue = sum(p.get("amount", 0) for p in monthly_pt if p.get("paid"))
+    cafe_revenue = sum(o.get("total_amount", 0) for o in monthly_cafe)
+    
+    # Miscellaneous - any payments not categorized above
+    categorized_types = {"new_membership", "renewal", "pt", "nutrition", "merchandise", "cafe"}
+    misc_revenue = sum(
+        p.get("amount", 0) for p in monthly_payments 
+        if p.get("payment_type") not in categorized_types
+    )
+    
+    total_revenue = (
+        new_membership_revenue + renewal_revenue + nutrition_revenue + 
+        merchandise_revenue + pt_revenue + cafe_revenue + misc_revenue
+    )
+    
+    return {
+        "month": month,
+        "year": year,
+        "departments": {
+            "new_memberships": {
+                "count": len([m for m in monthly_members if m.get("status") == "active"]),
+                "revenue": new_membership_revenue
+            },
+            "renewals": {
+                "count": len([p for p in monthly_payments if p.get("payment_type") == "renewal"]),
+                "revenue": renewal_revenue
+            },
+            "nutrition_supplements": {
+                "count": len(monthly_supplements),
+                "revenue": nutrition_revenue
+            },
+            "merchandising": {
+                "count": len(monthly_merchandise),
+                "revenue": merchandise_revenue,
+                "breakdown": {
+                    "tshirts": sum(1 for s in monthly_merchandise if "tshirt" in str(s.get("product_name", "")).lower()),
+                    "bags": sum(1 for s in monthly_merchandise if "bag" in str(s.get("product_name", "")).lower()),
+                    "bottles": sum(1 for s in monthly_merchandise if "bottle" in str(s.get("product_name", "")).lower()),
+                    "supplements": sum(1 for s in monthly_merchandise if "supplement" in str(s.get("product_name", "")).lower())
+                }
+            },
+            "pt_sessions": {
+                "count": len(monthly_pt),
+                "revenue": pt_revenue
+            },
+            "cafe": {
+                "orders": len(monthly_cafe),
+                "revenue": cafe_revenue
+            },
+            "miscellaneous": {
+                "revenue": misc_revenue
+            }
+        },
+        "total_revenue": total_revenue,
+        "generated_at": datetime.utcnow().isoformat()
+    }
+
+
+@router.get("/monthly_sales_sheet")
+async def get_monthly_sales_sheet(month: int = None, year: int = None, user=Depends(get_current_user)):
+    """Get monthly sales sheet with all transactions"""
+    from datetime import datetime
+    
+    if not month:
+        month = datetime.utcnow().month
+    if not year:
+        year = datetime.utcnow().year
+    
+    target_month = f"{year}-{month:02d}"
+    
+    payments = list_docs("payments", limit=10000)
+    monthly_payments = [p for p in payments if str(p.get("created_at", "")).startswith(target_month)]
+    
+    # Group by date
+    daily_sales = {}
+    for payment in monthly_payments:
+        date_str = str(payment.get("created_at", ""))[:10]
+        if date_str not in daily_sales:
+            daily_sales[date_str] = {
+                "date": date_str,
+                "transactions": [],
+                "total": 0
+            }
+        daily_sales[date_str]["transactions"].append(payment)
+        daily_sales[date_str]["total"] += payment.get("amount", 0)
+    
+    # Sort by date
+    sorted_sales = sorted(daily_sales.values(), key=lambda x: x["date"])
+    
+    return {
+        "month": month,
+        "year": year,
+        "daily_sales": sorted_sales,
+        "total_revenue": sum(d["total"] for d in sorted_sales),
+        "total_transactions": sum(len(d["transactions"]) for d in sorted_sales)
+    }
+
+
+# ============================================
+# SALARY SHEET
+# ============================================
+
+@router.get("/salary_sheet")
+async def get_salary_sheet(month: int = None, year: int = None, user=Depends(get_current_user)):
+    """Get salary sheet for all staff"""
+    from datetime import datetime
+    
+    if not month:
+        month = datetime.utcnow().month
+    if not year:
+        year = datetime.utcnow().year
+    
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    
+    staff = list_docs("staff", limit=500, where=where)
+    salary_records = list_docs("salary_records", limit=500)
+    attendance = list_docs("staff_attendance", limit=5000)
+    
+    target_month = f"{year}-{month:02d}"
+    monthly_attendance = [a for a in attendance if str(a.get("date", "")).startswith(target_month)]
+    
+    salary_sheet = []
+    for s in staff:
+        staff_id = s.get("id")
+        staff_attendance = [a for a in monthly_attendance if a.get("staff_id") == staff_id]
+        salary_record = next((r for r in salary_records if r.get("staff_id") == staff_id), {})
+        
+        present_days = sum(1 for a in staff_attendance if a.get("status") == "present")
+        late_days = sum(1 for a in staff_attendance if a.get("status") == "late")
+        absent_days = sum(1 for a in staff_attendance if a.get("status") == "absent")
+        
+        salary_sheet.append({
+            "staff_id": staff_id,
+            "name": s.get("name"),
+            "department": s.get("department"),
+            "role": s.get("role"),
+            "base_salary": salary_record.get("base_salary", 0),
+            "present_days": present_days,
+            "late_days": late_days,
+            "absent_days": absent_days,
+            "deductions": salary_record.get("deductions", 0),
+            "bonuses": salary_record.get("bonuses", 0),
+            "net_salary": (
+                salary_record.get("base_salary", 0) + 
+                salary_record.get("bonuses", 0) - 
+                salary_record.get("deductions", 0)
+            )
+        })
+    
+    return {
+        "month": month,
+        "year": year,
+        "staff_count": len(salary_sheet),
+        "total_payroll": sum(s["net_salary"] for s in salary_sheet),
+        "salary_sheet": salary_sheet
+    }

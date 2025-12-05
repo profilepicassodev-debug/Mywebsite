@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment files
+.env.local
+.env.development
+.env.test
+
+# Logs
+*.log
+
+# Database
+*.db
+*.sqlite
+
+# Scripts
+scripts/
+
+# Documentation
+*.md
+README.md
+
+# Git
+.git/
+.gitignore

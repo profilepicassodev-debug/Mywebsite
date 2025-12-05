@@ -1,15 +1,55 @@
 from __future__ import annotations
 
 import os
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import (
-    auth, members, bookings, attendance, referrals, freeze, reports, notifications, enquiries, users,
-    back_office, cafe, nutrition, accountant, hrm, pt_manager, trainer, maintenance,
-    front_desk_enhanced, transportation, vendors, merchandise, registration, floor_supervisor, locations
-)
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Import routers with error handling
+routers_to_load = [
+    ('auth', 'auth'),
+    ('members', 'members'),
+    ('bookings', 'bookings'),
+    ('attendance', 'attendance'),
+    ('referrals', 'referrals'),
+    ('freeze', 'freeze'),
+    ('reports', 'reports'),
+    ('notifications', 'notifications'),
+    ('enquiries', 'enquiries'),
+    ('users', 'users'),
+    ('back_office', 'back_office'),
+    ('cafe', 'cafe'),
+    ('nutrition', 'nutrition'),
+    ('accountant', 'accountant'),
+    ('hrm', 'hrm'),
+    ('pt_manager', 'pt_manager'),
+    ('trainer', 'trainer'),
+    ('maintenance', 'maintenance'),
+    ('front_desk_enhanced', 'front_desk_enhanced'),
+    ('transportation', 'transportation'),
+    ('vendors', 'vendors'),
+    ('merchandise', 'merchandise'),
+    ('registration', 'registration'),
+    ('floor_supervisor', 'floor_supervisor'),
+    ('locations', 'locations'),
+    ('payments', 'payments'),
+    ('crossfit_studio', 'crossfit_studio'),
+]
+
+loaded_routers = []
+for router_name, module_name in routers_to_load:
+    try:
+        router_module = __import__(f'app.routers.{module_name}', fromlist=[module_name])
+        loaded_routers.append((router_name, getattr(router_module, 'router')))
+        logger.info(f"✓ Loaded router: {router_name}")
+    except Exception as e:
+        logger.warning(f"✗ Failed to load router {router_name}: {e}")
 
 
 def create_app() -> FastAPI:
@@ -40,48 +80,93 @@ def create_app() -> FastAPI:
         {"name": "merchandise", "description": "Merchandise sales"},
         {"name": "registrations", "description": "Member registration and onboarding"},
         {"name": "locations", "description": "Gym location management"},
+        {"name": "crossfit_studio", "description": "CrossFit & Spinning Studio management"},
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
+    
+    # Handle CORS origins - support both string and list formats
+    origins = settings.allow_origins
+    if isinstance(origins, str):
+        if origins == "*":
+            allow_origins = ["*"]
+        else:
+            allow_origins = [o.strip() for o in origins.split(",") if o.strip()]
+    else:
+        allow_origins = origins if origins else ["*"]
+    
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[o.strip() for o in settings.allow_origins.split(",") if o],
+        allow_origins=allow_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"]
     )
 
+    @app.get("/")
+    async def root():
+        """Root endpoint."""
+        return {
+            "message": "Warp Vision Gym API",
+            "version": "1.0.0",
+            "docs": "/docs",
+            "health": "/health"
+        }
+
     @app.get("/health")
     async def health():
-        return {"status": "ok"}
+        """Health check endpoint that doesn't require database connection."""
+        try:
+            # Check if critical env vars are set (but don't connect to DB)
+            has_supabase = bool(settings.supabase_url and settings.supabase_anon_key)
+            return {
+                "status": "ok",
+                "supabase_configured": has_supabase,
+                "environment": settings.environment,
+                "loaded_routers": len(loaded_routers)
+            }
+        except Exception as e:
+            return {
+                "status": "error",
+                "message": str(e)
+            }
 
-    app.include_router(auth.router)
-    app.include_router(members.router)
-    app.include_router(bookings.router)
-    app.include_router(attendance.router)
-    app.include_router(referrals.router)
-    app.include_router(freeze.router)
-    app.include_router(reports.router)
-    app.include_router(notifications.router)
-    app.include_router(enquiries.router)
-    app.include_router(users.router)
-    app.include_router(back_office.router)
-    app.include_router(cafe.router)
-    app.include_router(nutrition.router)
-    app.include_router(accountant.router)
-    app.include_router(hrm.router)
-    app.include_router(pt_manager.router)
-    app.include_router(trainer.router)
-    app.include_router(floor_supervisor.router)
-    app.include_router(maintenance.router)
-    app.include_router(front_desk_enhanced.router)
-    app.include_router(transportation.router)
-    app.include_router(vendors.router)
-    app.include_router(merchandise.router)
-    app.include_router(registration.router)
-    app.include_router(locations.router)
+    @app.get("/favicon.ico")
+    async def favicon():
+        """Handle favicon requests to prevent 404 errors."""
+        from fastapi.responses import Response
+        return Response(status_code=204)  # No Content
+
+    # Include all successfully loaded routers
+    for router_name, router in loaded_routers:
+        try:
+            app.include_router(router)
+            logger.info(f"✓ Registered router: {router_name}")
+        except Exception as e:
+            logger.error(f"✗ Failed to register router {router_name}: {e}")
     return app
 
 
-app = create_app()
+# Create app with error handling
+try:
+    app = create_app()
+    logger.info("✓ FastAPI app created successfully")
+except Exception as e:
+    logger.error(f"✗ Failed to create app: {e}", exc_info=True)
+    # Create a minimal app that at least responds to health checks
+    app = FastAPI(title="Warp Vision Gym API (Error Mode)")
+    @app.get("/")
+    async def root_error():
+        return {"error": "App failed to initialize. Check logs."}
+    @app.get("/health")
+    async def health_error():
+        return {
+            "status": "error",
+            "message": f"App initialization failed: {str(e)}",
+            "error_type": type(e).__name__
+        }
+    @app.get("/favicon.ico")
+    async def favicon_error():
+        from fastapi.responses import Response
+        return Response(status_code=204)
 
 

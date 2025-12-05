@@ -37,7 +37,14 @@ export default function MerchandisingPage() {
       setSales(salesData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view merchandising data.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setItems([])
       setSales([])
     } finally {
@@ -47,7 +54,8 @@ export default function MerchandisingPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "accountant") {
+    const allowedRoles = ['accountant', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -70,7 +78,13 @@ export default function MerchandisingPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to create item")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to create items.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to create item")
+      }
     }
   }
 
@@ -86,7 +100,13 @@ export default function MerchandisingPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to record sale")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to record sales.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to record sale")
+      }
     }
   }
 

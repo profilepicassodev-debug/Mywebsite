@@ -10,7 +10,7 @@ import { User, Calendar, CheckCircle } from "lucide-react"
 export default function PendingMembersPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [pendingMembers, setPendingMembers] = useState([])
+  const [pendingMembers, setPendingMembers] = useState<any[]>([])
 
   const fetchPendingMembers = async () => {
     try {

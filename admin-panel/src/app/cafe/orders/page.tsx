@@ -73,8 +73,17 @@ export default function OrdersPage() {
         : mockData.filter(order => order.status === activeTab)
       
       setOrders(filteredData)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error:", error)
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view orders.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch orders")
+      }
+      setOrders([])
     } finally {
       setIsLoading(false)
     }
@@ -88,7 +97,13 @@ export default function OrdersPage() {
       ))
       toast.success("Order status updated")
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to update order status")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to update orders.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Order not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to update order status")
+      }
     }
   }
 
@@ -127,9 +142,10 @@ export default function OrdersPage() {
         status: 'pending',
       })
       
+      const responseData = response.data || response;
       const newOrderData: Order = {
-        id: response.id || response.data?.id || Math.floor(Math.random() * 1000),
-        orderNumber: response.order_number || response.orderNumber || `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+        id: responseData.id || Math.floor(Math.random() * 1000),
+        orderNumber: responseData.order_number || responseData.orderNumber || `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
         memberName: newOrder.memberName,
         items: newOrder.items,
         total: newOrder.items.reduce((sum, item) => sum + (item.quantity * item.price), 0),
@@ -433,7 +449,7 @@ export default function OrdersPage() {
               }`}
             >
               <div className="flex items-center justify-center gap-2">
-                <CheckCircle size={16} />
+                <CheckCircle width={16} height={16} />
                 <span>Completed</span>
                 <span className="ml-1 glass-badge">
                   {orders.filter(o => o.status === 'completed').length}

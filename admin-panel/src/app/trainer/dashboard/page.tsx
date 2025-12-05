@@ -19,7 +19,8 @@ export default function TrainerDashboard() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "trainer") {
+    const allowedRoles = ['trainer', 'admin', 'super_admin', 'superadmin', 'pt_manager', 'floor_supervisor']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

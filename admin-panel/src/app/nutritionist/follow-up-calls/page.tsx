@@ -38,7 +38,14 @@ export default function FollowUpCallsPage() {
       setMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view follow-up calls.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setFollowUps([])
       setMembers([])
     } finally {
@@ -112,7 +119,13 @@ export default function FollowUpCallsPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to create follow-up")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to create follow-up calls.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to create follow-up")
+      }
     }
   }
 
@@ -142,7 +155,13 @@ export default function FollowUpCallsPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to update follow-up")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to update follow-up calls.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Follow-up call not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to update follow-up")
+      }
     }
   }
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { frontDeskApi, attendanceApi } from "@/lib/services/api.service"
-import { Users, Phone, Calendar, CheckCircle } from "lucide-react"
+import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight } from "lucide-react"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -19,7 +19,9 @@ export default function FrontDeskDashboard() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+    // Allow front_desk, admin, superadmin, super_admin roles
+    const allowedRoles = ['front_desk', 'admin', 'superadmin', 'super_admin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -54,6 +56,51 @@ export default function FrontDeskDashboard() {
       <div className="mb-8">
         <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Front Desk Dashboard</h1>
         <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
+      </div>
+
+      {/* Primary Action Buttons - New Member & New Enquiry */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <button
+          onClick={() => router.push("/admin/members/new")}
+          className="action-card-premium group relative p-6"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-40"></div>
+          <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <UserPlus className="h-7 w-7 text-[#10B981]" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-lg font-black text-gray-900">New Member</h3>
+                <p className="text-sm text-gray-600 font-medium">Register a new gym member</p>
+              </div>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <ArrowRight className="h-5 w-5 text-white" />
+            </div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => router.push("/admin/enquiries/new")}
+          className="action-card-premium group relative p-6"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-40"></div>
+          <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <ClipboardList className="h-7 w-7 text-[#3B82F6]" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-lg font-black text-gray-900">New Enquiry</h3>
+                <p className="text-sm text-gray-600 font-medium">Record a new gym enquiry</p>
+              </div>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#2563EB] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+              <ArrowRight className="h-5 w-5 text-white" />
+            </div>
+          </div>
+        </button>
       </div>
       
       {/* Stats Grid */}
@@ -99,22 +146,31 @@ function StatCard({ title, value, icon: Icon, color }: any) {
 }
 
 function QuickActions({ router }: any) {
+  const actions = [
+    { label: "Manage Enquiries", href: "/front-desk/enquiries", icon: ClipboardList },
+    { label: "View All Members", href: "/admin/members", icon: Users },
+    { label: "Follow-up Calls", href: "/front-desk/follow-up", icon: Phone },
+    { label: "Service Calls", href: "/front-desk/service-calls", icon: Phone },
+    { label: "Membership Expiry", href: "/front-desk/membership-expiry", icon: Calendar },
+    { label: "Buddy Referrals", href: "/front-desk/buddy-referrals", icon: UserPlus },
+    { label: "Birthday Wishes", href: "/front-desk/birthday-wishes", icon: Calendar },
+    { label: "BC & Nutrition Appt", href: "/front-desk/bc-nutrition-appointment", icon: Calendar },
+  ]
+
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-      <div className="space-y-3">
-        <button onClick={() => router.push("/front-desk/enquiries")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Manage Enquiries</span>
-        </button>
-        <button onClick={() => router.push("/front-desk/registrations")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">New Registration</span>
-        </button>
-        <button onClick={() => router.push("/front-desk/follow-up")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Follow-up Calls</span>
-        </button>
-        <button onClick={() => router.push("/front-desk/counsellor")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Counsellor</span>
-        </button>
+      <div className="grid grid-cols-2 gap-3">
+        {actions.map((action) => (
+          <button 
+            key={action.href}
+            onClick={() => router.push(action.href)} 
+            className="action-card-premium text-left p-4 flex items-center gap-3 hover:scale-[1.02] transition-transform"
+          >
+            <action.icon className="h-5 w-5 text-[#87CEEB] flex-shrink-0" />
+            <span className="font-bold text-sm text-gray-900">{action.label}</span>
+          </button>
+        ))}
       </div>
     </div>
   )

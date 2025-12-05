@@ -289,7 +289,7 @@ export const authOptions: AuthOptions = {
     signIn: '/login',
     error: '/login',
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || 'fallback-secret-for-build-only-change-in-production',
   debug: process.env.NODE_ENV === 'development',
 };
 

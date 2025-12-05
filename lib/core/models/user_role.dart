@@ -14,6 +14,7 @@ enum UserRole {
   maintenance,
   housekeeping,
   assistantManager,
+  hrm,
 }
 
 extension UserRoleExtension on UserRole {
@@ -49,6 +50,8 @@ extension UserRoleExtension on UserRole {
         return 'Housekeeping Supervisor';
       case UserRole.assistantManager:
         return 'Assistant Manager';
+      case UserRole.hrm:
+        return 'HR Manager';
     }
   }
 
@@ -84,6 +87,8 @@ extension UserRoleExtension on UserRole {
         return 'Manage housekeeping operations and staff';
       case UserRole.assistantManager:
         return 'Assist in management tasks and operations';
+      case UserRole.hrm:
+        return 'Manage HR operations, staff onboarding, salary, and leaves';
     }
   }
 
@@ -234,6 +239,16 @@ extension UserRoleExtension on UserRole {
           'view_all_members',
           'view_staff',
           'view_payments',
+          'view_reports',
+        ];
+      case UserRole.hrm:
+        return [
+          'view_staff',
+          'manage_staff',
+          'manage_onboarding',
+          'manage_salary',
+          'manage_leaves',
+          'manage_notices',
           'view_reports',
         ];
     }

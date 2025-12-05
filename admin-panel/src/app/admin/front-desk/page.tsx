@@ -46,10 +46,10 @@ export default function FrontDeskDashboard() {
   const [showCheckOutModal, setShowCheckOutModal] = useState(false)
   const [selectedMember, setSelectedMember] = useState<any>(null)
   const [quickActions, setQuickActions] = useState([
-    { id: 1, name: 'Check In Member', icon: <CheckCircle2 className="h-6 w-6" />, action: 'check-in' },
-    { id: 2, name: 'Process Payment', icon: <CreditCard className="h-6 w-6" />, action: 'payment' },
-    { id: 3, name: 'New Membership', icon: <Users className="h-6 w-6" />, action: 'new-member' },
-    { id: 4, name: 'Class Booking', icon: <ClipboardList className="h-6 w-6" />, action: 'book-class' },
+    { id: 1, name: 'New Member', icon: <Users className="h-6 w-6" />, action: 'new-member' },
+    { id: 2, name: 'New Enquiry', icon: <ClipboardList className="h-6 w-6" />, action: 'new-enquiry' },
+    { id: 3, name: 'Check In Member', icon: <CheckCircle2 className="h-6 w-6" />, action: 'check-in' },
+    { id: 4, name: 'Process Payment', icon: <CreditCard className="h-6 w-6" />, action: 'payment' },
   ])
 
   const { data: session, status } = useSession()
@@ -57,7 +57,8 @@ export default function FrontDeskDashboard() {
   // Load data from API
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -128,7 +129,19 @@ export default function FrontDeskDashboard() {
       })))
     } catch (error: any) {
       console.error('Error fetching data:', error)
-      toast.error(error?.response?.data?.message || 'Failed to fetch data')
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view this data.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || 'Failed to fetch data')
+      }
+      // Set empty arrays on error to prevent UI crashes
+      setMembers([])
+      setClasses([])
+      setPayments([])
+      setNotifications([])
     } finally {
       setIsLoading(false)
     }
@@ -200,6 +213,9 @@ export default function FrontDeskDashboard() {
       case 'new-member':
         router.push('/admin/members/new')
         break
+      case 'new-enquiry':
+        router.push('/admin/enquiries/new')
+        break
       case 'book-class':
         router.push('/admin/classes')
         break
@@ -266,7 +282,8 @@ export default function FrontDeskDashboard() {
     return <div className="p-6">Loading...</div>
   }
   
-  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+  if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
     return null
   }
 

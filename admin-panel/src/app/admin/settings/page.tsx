@@ -25,7 +25,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -78,20 +79,20 @@ export default function SettingsPage() {
       <div className="space-y-6">
           <SettingsSection icon={<Building />} title="Gym Information">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField label="Gym Name" value={settings.gymName} onChange={(v) => setSettings({...settings, gymName: v})} />
-              <InputField label="Email" value={settings.email} onChange={(v) => setSettings({...settings, email: v})} />
-              <InputField label="Phone" value={settings.phone} onChange={(v) => setSettings({...settings, phone: v})} />
-              <InputField label="Currency" value={settings.currency} onChange={(v) => setSettings({...settings, currency: v})} />
+              <InputField label="Gym Name" value={settings.gymName} onChange={(v: string) => setSettings({...settings, gymName: v})} />
+              <InputField label="Email" value={settings.email} onChange={(v: string) => setSettings({...settings, email: v})} />
+              <InputField label="Phone" value={settings.phone} onChange={(v: string) => setSettings({...settings, phone: v})} />
+              <InputField label="Currency" value={settings.currency} onChange={(v: string) => setSettings({...settings, currency: v})} />
             </div>
-            <InputField label="Address" value={settings.address} onChange={(v) => setSettings({...settings, address: v})} />
+            <InputField label="Address" value={settings.address} onChange={(v: string) => setSettings({...settings, address: v})} />
           </SettingsSection>
 
           <SettingsSection icon={<Bell />} title="Notifications">
             <div className="space-y-4 relative">
-              <SwitchField label="Email Notifications" checked={settings.emailNotifications} onChange={(v) => setSettings({...settings, emailNotifications: v})} />
-              <SwitchField label="SMS Notifications" checked={settings.smsNotifications} onChange={(v) => setSettings({...settings, smsNotifications: v})} />
-              <SwitchField label="Membership Reminders" checked={settings.membershipReminders} onChange={(v) => setSettings({...settings, membershipReminders: v})} />
-              <SwitchField label="Birthday Wishes" checked={settings.birthdayWishes} onChange={(v) => setSettings({...settings, birthdayWishes: v})} />
+              <SwitchField label="Email Notifications" checked={settings.emailNotifications} onChange={(v: boolean) => setSettings({...settings, emailNotifications: v})} />
+              <SwitchField label="SMS Notifications" checked={settings.smsNotifications} onChange={(v: boolean) => setSettings({...settings, smsNotifications: v})} />
+              <SwitchField label="Membership Reminders" checked={settings.membershipReminders} onChange={(v: boolean) => setSettings({...settings, membershipReminders: v})} />
+              <SwitchField label="Birthday Wishes" checked={settings.birthdayWishes} onChange={(v: boolean) => setSettings({...settings, birthdayWishes: v})} />
             </div>
           </SettingsSection>
 

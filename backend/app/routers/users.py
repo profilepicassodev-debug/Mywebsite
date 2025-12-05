@@ -1,7 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.deps import require_roles, get_current_user, get_location_filter
-from app.services.firestore import list_docs, create_doc, get_doc, update_doc
+from app.services.supabase import list_docs, create_doc, get_doc, update_doc
 
 
 router = APIRouter(prefix="/users", tags=["users"])

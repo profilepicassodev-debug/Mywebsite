@@ -32,7 +32,8 @@ export default function CounsellorProfilePage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "front_desk") {
+    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push('/login');
       return;
     }

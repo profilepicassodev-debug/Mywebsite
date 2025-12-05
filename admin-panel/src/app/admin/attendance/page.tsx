@@ -69,7 +69,8 @@ export default function AttendancePage() {
   // Load data from API
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'trainer']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -310,7 +311,8 @@ export default function AttendancePage() {
     return <div className="p-6">Loading...</div>
   }
   
-  if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'front_desk', 'trainer']
+  if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
     return null
   }
 

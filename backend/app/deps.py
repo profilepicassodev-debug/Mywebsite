@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException, Header
 from typing import Optional
 from app.jwt_utils import verify_access_token
-from app.services.firestore import get_doc
+from app.services.supabase import get_doc
 
 
 async def get_current_user(authorization: Optional[str] = Header(None)):

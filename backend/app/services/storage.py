@@ -1,21 +1,26 @@
 """
-Google Cloud Storage utility functions for file uploads and management.
+Supabase Storage utility functions for file uploads and management.
 """
 import os
 from datetime import datetime
-from typing import Optional, Tuple, Dict, Any
+from typing import Optional, Dict, Any
 from fastapi import UploadFile, HTTPException, status
-from google.cloud import storage
+from app.services.supabase_client import get_client
+from app.config import settings
 
-# Initialize the GCS client
-client = storage.Client()
-BUCKET_NAME = os.getenv("GOOGLE_STORAGE_BUCKET", "thexlgym-63422.appspot.com")
+BUCKET_NAME = os.getenv("SUPABASE_STORAGE_BUCKET", "uploads")
+
 
 class StorageService:
-    """Service for handling file uploads to Google Cloud Storage."""
+    """Service for handling file uploads to Supabase Storage."""
     
     def __init__(self):
-        self.bucket = client.bucket(BUCKET_NAME)
+        self.bucket_name = BUCKET_NAME
+    
+    @property
+    def bucket(self):
+        """Get the storage bucket."""
+        return get_client().storage.from_(self.bucket_name)
     
     async def upload_file(
         self, 
@@ -25,7 +30,7 @@ class StorageService:
         public: bool = True
     ) -> Dict[str, Any]:
         """
-        Upload a file to Google Cloud Storage.
+        Upload a file to Supabase Storage.
         
         Args:
             file: The file to upload
@@ -44,32 +49,31 @@ class StorageService:
             file_extension = os.path.splitext(file.filename or 'file')[1]
             unique_filename = f"{os.path.splitext(destination_path)[0]}_{int(datetime.utcnow().timestamp())}{file_extension}"
             
-            # Create a new blob and upload the file
-            blob = self.bucket.blob(unique_filename)
-            
-            # Set content type if provided
-            if content_type:
-                blob.content_type = content_type
-            
-            # Upload the file
+            # Read file contents
             contents = await file.read()
-            blob.upload_from_string(
+            
+            # Upload to Supabase Storage
+            result = self.bucket.upload(
+                unique_filename,
                 contents,
-                content_type=content_type or file.content_type
+                file_options={
+                    "content-type": content_type or file.content_type or "application/octet-stream"
+                }
             )
             
-            # Make the file publicly accessible if needed
+            # Get public URL
+            public_url = None
             if public:
-                blob.make_public()
+                public_url = self.get_public_url(unique_filename)
             
             # Return file metadata
             return {
                 "filename": file.filename,
                 "content_type": content_type or file.content_type,
                 "size": len(contents),
-                "public_url": blob.public_url if public else None,
+                "public_url": public_url,
                 "storage_path": unique_filename,
-                "bucket": BUCKET_NAME,
+                "bucket": self.bucket_name,
                 "uploaded_at": datetime.utcnow().isoformat(),
                 "metadata": {
                     "original_filename": file.filename,
@@ -86,8 +90,7 @@ class StorageService:
     
     def get_public_url(self, file_path: str) -> str:
         """Get the public URL for a file in the storage bucket."""
-        blob = self.bucket.blob(file_path)
-        return blob.public_url
+        return f"{settings.supabase_url}/storage/v1/object/public/{self.bucket_name}/{file_path}"
     
     def delete_file(self, file_path: str) -> bool:
         """
@@ -96,12 +99,11 @@ class StorageService:
         Returns:
             bool: True if the file was deleted, False if it didn't exist
         """
-        blob = self.bucket.blob(file_path)
         try:
-            blob.delete()
+            self.bucket.remove([file_path])
             return True
         except Exception as e:
-            if e.code == 404:
+            if "not found" in str(e).lower():
                 return False
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -111,8 +113,7 @@ class StorageService:
     def generate_signed_url(
         self, 
         file_path: str, 
-        expiration: int = 3600,
-        method: str = 'GET'
+        expiration: int = 3600
     ) -> str:
         """
         Generate a signed URL for a file in the storage bucket.
@@ -120,24 +121,29 @@ class StorageService:
         Args:
             file_path: Path to the file in the bucket
             expiration: Expiration time in seconds (default: 1 hour)
-            method: HTTP method allowed (default: GET)
             
         Returns:
             str: A signed URL for the file
         """
         try:
-            blob = self.bucket.blob(file_path)
-            url = blob.generate_signed_url(
-                expiration=expiration,
-                method=method.upper(),
-                version='v4'
-            )
-            return url
+            result = self.bucket.create_signed_url(file_path, expiration)
+            return result.get("signedURL", "")
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to generate signed URL: {str(e)}"
             )
+    
+    def list_files(self, path: str = "") -> list:
+        """List files in a directory."""
+        try:
+            return self.bucket.list(path)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to list files: {str(e)}"
+            )
+
 
 # Create a singleton instance
 storage_service = StorageService()

@@ -1,8 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import ReferralCreate
-from app.services.firestore import create_doc, list_docs
+from app.services.supabase import create_doc, list_docs, update_doc
 from app.deps import get_current_user, require_roles, get_location_filter
-from app.services.firestore import update_doc
 
 
 router = APIRouter(prefix="/referrals", tags=["referrals"])

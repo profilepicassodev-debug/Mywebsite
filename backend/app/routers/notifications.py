@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from app.services.firestore import create_doc, list_docs
+from app.services.supabase import create_doc, list_docs
 from app.deps import get_current_user, get_location_filter
 from app.services.notifications import send_fcm, send_whatsapp_stub
 

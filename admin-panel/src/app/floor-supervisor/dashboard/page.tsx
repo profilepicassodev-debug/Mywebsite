@@ -19,7 +19,8 @@ export default function FloorSupervisorDashboard() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "floor_supervisor") {
+    const allowedRoles = ['floor_supervisor', 'admin', 'super_admin', 'superadmin', 'pt_manager']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

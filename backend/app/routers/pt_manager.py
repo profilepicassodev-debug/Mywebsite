@@ -1,7 +1,8 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends
-from app.services.firestore import create_doc, list_docs, update_doc
+from fastapi import APIRouter, Depends, HTTPException
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc
 from app.deps import get_current_user
+from app.utils.location_filter import get_location_filter
 
 router = APIRouter(prefix="/pt_manager", tags=["pt_manager"])
 
@@ -156,3 +157,80 @@ async def update_pt_session(session_id: str, payload: dict, user=Depends(get_cur
     """Update PT session"""
     update_doc("pt_sessions", session_id, payload)
     return {"ok": True}
+
+
+# ============================================
+# 2ND LEVEL LEAVE APPROVAL FOR PT MANAGER
+# ============================================
+
+@router.get("/leave_applications/pending")
+async def get_pending_leave_applications(user=Depends(get_current_user)):
+    """Get trainer leaves pending 2nd level (Manager) approval"""
+    filters = [("status", "eq", "pending_manager_approval")]
+    
+    # Apply location filter unless superadmin
+    location_filter = get_location_filter(user)
+    if location_filter:
+        filters.append(("location_id", "eq", location_filter))
+    
+    leaves = list_docs("trainer_leave", limit=500, where=filters)
+    return leaves
+
+
+@router.get("/leave_applications/all")
+async def get_all_leave_applications(status: str = None, user=Depends(get_current_user)):
+    """Get all trainer leave applications"""
+    filters = []
+    
+    if status:
+        filters.append(("status", "eq", status))
+    
+    # Apply location filter unless superadmin
+    location_filter = get_location_filter(user)
+    if location_filter:
+        filters.append(("location_id", "eq", location_filter))
+    
+    leaves = list_docs("trainer_leave", limit=500, where=filters if filters else None)
+    return leaves
+
+
+@router.patch("/leave_applications/{leave_id}/approve")
+async def manager_approve_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
+    """Second level approval by PT Manager"""
+    leave = get_doc("trainer_leave", leave_id)
+    if not leave:
+        raise HTTPException(status_code=404, detail="Leave application not found")
+    
+    if leave.get("status") != "pending_manager_approval":
+        raise HTTPException(status_code=400, detail="Leave must be approved by Floor Supervisor first")
+    
+    approved = payload.get("approved", True)
+    update_data = {
+        "status": "approved" if approved else "rejected_by_manager",
+        "manager_approved": approved,
+        "manager_id": user.get("uid"),
+        "manager_approved_at": datetime.utcnow().isoformat(),
+        "manager_remarks": payload.get("remarks", "")
+    }
+    update_doc("trainer_leave", leave_id, update_data)
+    
+    status_msg = "approved" if approved else "rejected"
+    return {"ok": True, "message": f"Leave {status_msg} by Manager"}
+
+
+@router.patch("/leave_applications/{leave_id}/reject")
+async def manager_reject_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
+    """Reject leave application by PT Manager"""
+    leave = get_doc("trainer_leave", leave_id)
+    if not leave:
+        raise HTTPException(status_code=404, detail="Leave application not found")
+    
+    update_data = {
+        "status": "rejected_by_manager",
+        "manager_approved": False,
+        "manager_id": user.get("uid"),
+        "manager_rejected_at": datetime.utcnow().isoformat(),
+        "manager_rejection_reason": payload.get("reason", "")
+    }
+    update_doc("trainer_leave", leave_id, update_data)
+    return {"ok": True, "message": "Leave rejected by Manager"}

@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { locationsApi } from "@/lib/services/api.service"
 import { Building2, Plus, Edit, Trash2, MapPin } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,7 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
+import { CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 
 interface Location {
   id: string;
@@ -61,7 +60,7 @@ export default function LocationsPage() {
       return
     }
     
-    if (session?.user?.role !== "super_admin" && session?.user?.role !== "admin") {
+    if (!['admin', 'super_admin', 'superadmin'].includes(session?.user?.role || '')) {
       router.push("/admin/dashboard")
       return
     }
@@ -156,16 +155,16 @@ export default function LocationsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-6 animate-fade-in-up">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Locations</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Locations</h1>
+          <p className="text-base text-gray-600 font-semibold">
             Manage gym locations across your organization
           </p>
         </div>
-        {(session?.user?.role === "super_admin" || session?.user?.role === "admin") && (
-          <Button onClick={handleCreate}>
+        {['admin', 'super_admin', 'superadmin'].includes(session?.user?.role || '') && (
+          <Button onClick={handleCreate} className="btn-glass-primary font-bold">
             <Plus className="mr-2 h-4 w-4" />
             Add Location
           </Button>
@@ -174,7 +173,7 @@ export default function LocationsPage() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {locations.map((location) => (
-          <Card key={location.id} className="hover:shadow-lg transition-shadow">
+          <div key={location.id} className="glass-card-strong rounded-2xl p-6 hover:scale-[1.02] transition-all duration-300">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
@@ -182,7 +181,7 @@ export default function LocationsPage() {
                   {location.name}
                 </CardTitle>
                 <div className="flex gap-2">
-                  {(session?.user?.role === "super_admin" || 
+                  {(['super_admin', 'superadmin'].includes(session?.user?.role || '') || 
                     (session?.user?.role === "admin" && session?.user?.location_id === location.id)) && (
                     <>
                       <Button
@@ -192,7 +191,7 @@ export default function LocationsPage() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      {session?.user?.role === "super_admin" && (
+                      {['super_admin', 'superadmin'].includes(session?.user?.role || '') && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -236,23 +235,25 @@ export default function LocationsPage() {
                 </div>
               </div>
             </CardContent>
-          </Card>
+          </div>
         ))}
       </div>
 
       {locations.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">No locations found</p>
-            {(session?.user?.role === "super_admin" || session?.user?.role === "admin") && (
-              <Button onClick={handleCreate} className="mt-4">
+        <div className="glass-card-strong rounded-2xl p-12">
+          <div className="flex flex-col items-center justify-center">
+            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg mb-4">
+              <Building2 className="h-8 w-8 text-white" />
+            </div>
+            <p className="text-gray-600 font-semibold mb-2">No locations found</p>
+            {['admin', 'super_admin', 'superadmin'].includes(session?.user?.role || '') && (
+              <Button onClick={handleCreate} className="btn-glass-primary mt-4">
                 <Plus className="mr-2 h-4 w-4" />
                 Create First Location
               </Button>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

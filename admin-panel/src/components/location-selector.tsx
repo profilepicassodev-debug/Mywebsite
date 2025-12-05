@@ -1,8 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useSession } from "next-auth/react"
-import { locationsApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import {
   Select,
   SelectContent,
@@ -10,76 +8,51 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { MapPin } from "lucide-react"
+import { MapPin, Globe } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 export function LocationSelector() {
-  const { data: session } = useSession()
+  const { selectedLocation, setSelectedLocation, locations, isLoading, isSuperAdmin } = useLocation()
   const router = useRouter()
-  const [locations, setLocations] = useState<any[]>([])
-  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (session?.user?.role === "super_admin") {
-      fetchLocations()
-    }
-  }, [session])
-
-  useEffect(() => {
-    // Load selected location from localStorage
-    const saved = localStorage.getItem("selectedLocationId")
-    if (saved) {
-      setSelectedLocationId(saved)
-    }
-  }, [])
-
-  const fetchLocations = async () => {
-    try {
-      const response = await locationsApi.getAll()
-      const data = Array.isArray(response?.data) 
-        ? response.data 
-        : (Array.isArray(response) ? response : [])
-      setLocations(data)
-    } catch (error) {
-      console.error("Error fetching locations:", error)
-    }
-  }
-
-  const handleLocationChange = (locationId: string) => {
-    setSelectedLocationId(locationId)
-    localStorage.setItem("selectedLocationId", locationId)
-    // Optionally reload the page or update context
-    router.refresh()
-  }
 
   // Only show for superadmin
-  if (session?.user?.role !== "super_admin") {
+  if (!isSuperAdmin) {
     return null
   }
 
+  const handleLocationChange = (value: string) => {
+    if (value === "all") {
+      setSelectedLocation(null)
+    } else {
+      setSelectedLocation(value)
+    }
+    router.refresh()
+  }
+
+  const currentLocationName = selectedLocation 
+    ? locations.find(l => l.id === selectedLocation)?.name || 'All Locations'
+    : 'All Locations'
+
   return (
-    <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-200/50">
-      <MapPin className="h-4 w-4 text-gray-500" />
+    <div className="flex items-center gap-2 px-4 py-2 border-b border-gray-200/50 glass-card-subtle rounded-lg">
+      {selectedLocation ? (
+        <MapPin className="h-4 w-4 text-[#5FB8E8]" />
+      ) : (
+        <Globe className="h-4 w-4 text-[#5FB8E8]" />
+      )}
       <Select
-        value={selectedLocationId || "all"}
-        onValueChange={(value) => {
-          if (value === "all") {
-            localStorage.removeItem("selectedLocationId")
-            setSelectedLocationId(null)
-            router.refresh()
-          } else {
-            handleLocationChange(value)
-          }
-        }}
+        value={selectedLocation || "all"}
+        onValueChange={handleLocationChange}
+        disabled={isLoading}
       >
-        <SelectTrigger className="w-[200px]">
-          <SelectValue placeholder="Select Location" />
+        <SelectTrigger className="w-[200px] border-2 border-gray-200 bg-white/50 backdrop-blur-sm">
+          <SelectValue placeholder={isLoading ? "Loading..." : "Select Location"} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All Locations</SelectItem>
           {locations.map((location) => (
             <SelectItem key={location.id} value={location.id}>
-              {location.name}
+              {location.name} {location.city && `(${location.city})`}
             </SelectItem>
           ))}
         </SelectContent>

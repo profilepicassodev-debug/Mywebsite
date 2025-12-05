@@ -10,7 +10,7 @@ from datetime import datetime
 
 from app.deps import get_current_user
 from app.jwt_utils import generate_token_pair, verify_refresh_token, verify_access_token
-from app.services.firestore import get_doc, create_doc, update_doc, list_docs
+from app.services.supabase import get_doc, create_doc, update_doc, list_docs
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 security = HTTPBearer()

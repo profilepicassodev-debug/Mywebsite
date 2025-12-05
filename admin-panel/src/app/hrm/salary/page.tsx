@@ -27,7 +27,8 @@ export default function SalaryPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "admin" && session?.user?.role !== "super_admin")) {
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'hrm', 'accountant']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
@@ -82,7 +83,7 @@ export default function SalaryPage() {
   }
 
   const calculateNet = (base: number, allowances: number, deductions: number) => {
-    return parseFloat(base || 0) + parseFloat(allowances || 0) - parseFloat(deductions || 0)
+    return (base || 0) + (allowances || 0) - (deductions || 0)
   }
 
   return (

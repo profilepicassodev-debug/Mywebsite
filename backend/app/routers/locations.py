@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import LocationCreate, Location, LocationUpdate
-from app.services.firestore import create_doc, get_doc, list_docs, update_doc, delete_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user, require_roles
 from datetime import datetime
 
@@ -31,11 +31,11 @@ async def get_location(location_id: str, user=Depends(get_current_user)):
 @router.get("", response_model=list[Location] | list[dict])
 async def list_locations(user=Depends(get_current_user)):
     """List all locations. Superadmin sees all, others see only their assigned location."""
-    user_role = user.get("role")
+    user_role = user.get("role", "").lower()
     user_location_id = user.get("location_id")
     
-    # Superadmin can see all locations
-    if user_role == "superadmin":
+    # Superadmin and admin can see all locations
+    if user_role in ["superadmin", "super_admin", "admin"]:
         return list_docs("locations", limit=500)
     
     # Other users see only their assigned location

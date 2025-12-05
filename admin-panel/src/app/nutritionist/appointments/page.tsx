@@ -71,7 +71,14 @@ export default function AppointmentsPage() {
       setAppointments(filteredData)
     } catch (error: any) {
       console.error("Error fetching appointments:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch appointments")
+      // Handle 403 errors gracefully
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view appointments.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Resource not found. Please check your permissions.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch appointments")
+      }
       setAppointments([])
     } finally {
       setIsLoading(false)

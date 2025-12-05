@@ -1,319 +1,271 @@
-# TheXL Gym - Fitness Center Management App
+# TheXL Gym Management System
 
-<div align="center">
-  <img src="assets/images/thexl_gym_logo.png" alt="TheXL Gym Logo" width="200" height="200">
-  
-  **Fitness is Life** 🏋️‍♂️
-  
-  [![Flutter](https://img.shields.io/badge/Flutter-3.0+-blue.svg)](https://flutter.dev/)
-  [![Dart](https://img.shields.io/badge/Dart-3.0+-blue.svg)](https://dart.dev/)
-  [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-</div>
+A comprehensive gym management solution with Flutter mobile app, Next.js admin panel, and FastAPI backend.
 
-## 📱 Overview
+## 🏗️ Architecture
 
-TheXL Gym is a comprehensive fitness center management application built with Flutter. It provides a complete solution for gym operations, member management, and fitness tracking with modern UI/UX and robust features.
-
-## ✨ Features
-
-### 🎯 **Multi-Role System**
-- **Admin**: Full access to all features and business analytics
-- **Trainer**: Member workouts, progress tracking, and scheduling
-- **Nutritionist**: Diet plan management and member nutrition data
-- **Member**: Personal dashboard, progress tracking, and bookings
-- **Café Staff**: Meal management and member diet tracking
-
-### 🎬 **Rich Media Experience**
-- Video-based splash screen with animations
-- Video playback in media gallery
-- Interactive collage cards with video support
-- Professional animations and transitions
-
-### 📊 **Business Intelligence**
-- Comprehensive admin reports (Membership, Enquiry, Accounts)
-- Interactive charts and analytics
-- Revenue tracking and membership growth
-- Export functionality for reports
-
-### 🔗 **Third-Party Integrations**
-- **WhatsApp Integration**: Automated messages and notifications
-- **SPIVI Machine**: Deep linking for cycling sessions
-- **Local Notifications**: Scheduled reminders and alerts
-- **Video Player**: Media playback support
-
-### 🏋️‍♂️ **Fitness Features**
-- Individual landing pages for Gym, Nutri Café, Massage Space
-- Workout tracking and progress monitoring
-- Diet plan management with follow-ups
-- Membership freezing and referral system
-- Attendance tracking and follow-up automation
-
-### 🎨 **Modern UI/UX**
-- Global quality design standards
-- Consistent TheXL Gym branding
-- Responsive design with ScreenUtil
-- Smooth animations and micro-interactions
-- Professional color schemes and typography
-
-## 🏗️ **Architecture**
-
-### **Tech Stack**
-- **Framework**: Flutter 3.0+
-- **Language**: Dart 3.0+
-- **State Management**: GetX + Provider
-- **UI Components**: Material Design 3
-- **Charts**: FL Chart
-- **Animations**: Flutter Animate
-- **Storage**: Shared Preferences
-- **Notifications**: Flutter Local Notifications
-
-### **Project Structure**
 ```
-lib/
-├── core/
-│   ├── constants/          # App constants
-│   ├── models/            # Data models
-│   ├── providers/         # State management
-│   ├── routing/           # Navigation
-│   ├── services/          # Business logic
-│   ├── theme/             # App theming
-│   └── widgets/           # Reusable widgets
-├── features/
-│   ├── auth/              # Authentication
-│   ├── dashboard/         # Dashboard pages
-│   ├── members/           # Member management
-│   ├── diet/              # Diet planning
-│   ├── booking/           # Session booking
-│   ├── progress/          # Progress tracking
-│   ├── settings/          # App settings
-│   └── ...               # Other features
-└── main.dart             # App entry point
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Flutter App   │     │   Admin Panel   │     │    Backend      │
+│   (Mobile/Web)  │────▶│    (Next.js)    │────▶│   (FastAPI)     │
+└─────────────────┘     └─────────────────┘     └────────┬────────┘
+                                                         │
+                                                         ▼
+                                                ┌─────────────────┐
+                                                │    Supabase     │
+                                                │  (PostgreSQL +  │
+                                                │    Storage)     │
+                                                └─────────────────┘
 ```
 
-## 🚀 **Getting Started**
+## 📁 Project Structure
 
-### **Prerequisites**
-- Flutter SDK 3.0 or higher
-- Dart SDK 3.0 or higher
-- Android Studio / VS Code
-- Git
+```
+thexl_gym_app/
+├── admin-panel/          # Next.js admin dashboard
+│   ├── src/
+│   │   ├── app/          # Next.js app router pages
+│   │   ├── components/   # Reusable UI components
+│   │   ├── lib/          # Utilities and helpers
+│   │   └── services/     # API service layer
+│   └── package.json
+│
+├── backend/              # FastAPI REST API
+│   ├── app/
+│   │   ├── routers/      # API endpoints
+│   │   ├── services/     # Business logic
+│   │   └── models/       # Pydantic schemas
+│   ├── scripts/          # Database seed scripts
+│   ├── setup.py          # Initial setup script
+│   └── requirements.txt
+│
+├── lib/                  # Flutter app source
+│   ├── core/             # Core utilities, themes, widgets
+│   └── features/         # Feature modules
+│       ├── auth/
+│       ├── dashboard/
+│       ├── members/
+│       ├── booking/
+│       └── ...
+│
+├── android/              # Android platform files
+├── ios/                  # iOS platform files
+├── web/                  # Web platform files
+└── assets/               # Images, fonts, etc.
+```
 
-### **Installation**
+## 🚀 Quick Start
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/FluxxPG/TheXL-Gym.git
-   cd TheXL-Gym
-   ```
+### Prerequisites
 
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
+- **Flutter** 3.x+
+- **Node.js** 18+
+- **Python** 3.11+
+- **Supabase** account (free tier works)
 
-3. **Run the app**
-   ```bash
-   flutter run
-   ```
+### 1. Clone & Setup
 
-### **Build for Production**
-
-**Android APK**
 ```bash
+git clone <repository-url>
+cd thexl_gym_app
+```
+
+### 2. Setup Supabase
+
+1. Create a project at [supabase.com](https://supabase.com)
+2. Go to SQL Editor and run `backend/supabase_schema.sql`
+3. Create a storage bucket named `uploads` (set to public)
+4. Copy your project URL and anon key from Settings → API
+
+### 3. Backend Setup
+
+```bash
+cd backend
+
+# Create virtual environment
+python -m venv venv
+venv\Scripts\activate  # Windows
+# source venv/bin/activate  # Mac/Linux
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Create .env file
+cp .env.example .env
+# Edit .env with your Supabase credentials:
+# SUPABASE_URL=https://your-project.supabase.co
+# SUPABASE_ANON_KEY=your-anon-key
+# ALLOW_ORIGINS=http://localhost:3000
+
+# Run initial setup (creates locations + superadmin)
+python setup.py
+
+# Start development server
+uvicorn app.main:app --reload --port 8080
+```
+
+### 4. Admin Panel Setup
+
+```bash
+cd admin-panel
+
+# Install dependencies
+npm install
+
+# Create .env.local file
+cp .env.example .env.local
+# Edit with:
+# NEXT_PUBLIC_API_URL=http://localhost:8080
+# NEXTAUTH_SECRET=your-random-secret
+# NEXTAUTH_URL=http://localhost:3000
+
+# Start development server
+npm run dev
+```
+
+### 5. Flutter App Setup
+
+```bash
+# From project root
+flutter pub get
+flutter run
+```
+
+## 🔐 Default Credentials
+
+After running `python setup.py`:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Superadmin | superadmin@thexlgym.com | superadmin123 |
+
+## 🌐 Deployment
+
+### Backend (Vercel)
+
+```bash
+cd backend
+npx vercel
+
+# Set environment variables in Vercel dashboard:
+# - SUPABASE_URL
+# - SUPABASE_ANON_KEY
+# - ALLOW_ORIGINS (your admin panel URL)
+```
+
+### Admin Panel (Vercel)
+
+```bash
+cd admin-panel
+npx vercel
+
+# Set environment variables in Vercel dashboard:
+# - NEXT_PUBLIC_API_URL (your backend URL)
+# - NEXTAUTH_SECRET
+# - NEXTAUTH_URL
+```
+
+### Flutter App
+
+```bash
+# Android APK
 flutter build apk --release
-```
 
-**Android App Bundle**
-```bash
-flutter build appbundle --release
-```
-
-**iOS**
-```bash
+# iOS (requires Mac)
 flutter build ios --release
+
+# Web
+flutter build web --release
 ```
 
-## 📱 **Screenshots**
+## 📱 Features
 
-<div align="center">
-  <img src="assets/screenshots/splash.png" alt="Splash Screen" width="200">
-  <img src="assets/screenshots/dashboard.png" alt="Dashboard" width="200">
-  <img src="assets/screenshots/member_dashboard.png" alt="Member Dashboard" width="200">
-  <img src="assets/screenshots/reports.png" alt="Reports" width="200">
-</div>
+### Mobile App (Flutter)
+- Member registration & management
+- Attendance tracking with QR codes
+- Booking system (PT, classes, massage)
+- Diet plans & nutrition tracking
+- Push notifications
+- Multi-location support
 
-## 🔧 **Configuration**
+### Admin Panel (Next.js)
+- Dashboard with analytics
+- Member management
+- Staff management
+- Financial reports
+- Enquiry tracking
+- Cafe & merchandise management
 
-### **Environment Setup**
-1. Update `android/app/build.gradle.kts` with your app configuration
-2. Configure `ios/Runner/Info.plist` for iOS settings
-3. Add your app icons to `assets/images/`
-
-### **API Configuration**
-- Update API endpoints in `lib/core/constants/api_constants.dart`
-- Configure authentication tokens
-- Set up push notification certificates
-
-### **Third-Party Services**
-- **WhatsApp**: Configure WhatsApp Business API
-- **SPIVI**: Update SPIVI app package names
-- **Notifications**: Configure Firebase for push notifications
-
-## 🧪 **Testing**
-
-Run tests with:
-```bash
-# Unit tests
-flutter test
-
-# Integration tests
-flutter test integration_test/
-
-# Coverage report
-flutter test --coverage
-```
-
-## 📦 **Dependencies**
-
-### **Core Dependencies**
-- `flutter`: SDK
-- `get`: State management
-- `provider`: Additional state management
-- `flutter_screenutil`: Responsive design
-
-### **UI & Animations**
-- `flutter_animate`: Animations
-- `lottie`: Lottie animations
-- `shimmer`: Loading effects
-- `google_fonts`: Typography
-
-### **Services**
-- `flutter_local_notifications`: Local notifications
-- `url_launcher`: External app launching
-- `shared_preferences`: Local storage
-- `video_player`: Video playback
-
-### **Charts & Data**
-- `fl_chart`: Data visualization
-- `csv`: CSV export functionality
-
-## 🎯 **Key Features Implementation**
-
-### **Role-Based Access Control**
-```dart
-enum UserRole {
-  admin, trainer, nutritionist, member, caffe
-}
-
-extension UserRoleExtension on UserRole {
-  bool hasPermission(String permission) {
-    // Permission logic based on role
-  }
-}
-```
-
-### **WhatsApp Integration**
-```dart
-await WhatsAppService.sendWelcomeMessage(
-  memberName: 'John Doe',
-  phoneNumber: '+919876543210',
-  membershipType: 'Premium',
-);
-```
-
-### **SPIVI Integration**
-```dart
-await SPIVIService.launchCyclingSession(
-  memberId: 'member_123',
-  memberName: 'Jane Smith',
-  workoutPlan: 'Endurance Training',
-);
-```
-
-### **Notification System**
-```dart
-await NotificationService.scheduleDietFollowUpReminder(
-  memberName: 'Mike Johnson',
-);
-```
-
-## 📊 **Business Reports**
-
-The app includes comprehensive business reporting:
-
-- **Membership Reports**: New signups, renewals, cancellations
-- **Enquiry Reports**: Lead sources, conversion rates
-- **Accounts Reports**: Revenue breakdown, payment methods
-- **Analytics**: Interactive charts and trends
-
-## 🔐 **Security**
-
+### Backend API (FastAPI)
+- JWT authentication
 - Role-based access control
-- Secure authentication
-- Data encryption for sensitive information
-- API key management
-- Secure storage for user data
+- Multi-location isolation
+- RESTful API endpoints
+- Supabase integration
 
-## 🚀 **Deployment**
+## 🔧 API Endpoints
 
-### **Codemagic CI/CD**
-The app is configured for automatic deployment via Codemagic:
+Base URL: `http://localhost:8080` (dev) or your Vercel URL
 
-1. **Android Build**: Automated APK/AAB generation
-2. **iOS Build**: Automated IPA generation
-3. **Testing**: Automated test execution
-4. **Distribution**: Automatic app store uploads
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/login` | User login |
+| POST | `/auth/refresh` | Refresh token |
+| GET | `/members` | List members |
+| POST | `/members` | Create member |
+| GET | `/bookings` | List bookings |
+| POST | `/registrations` | Register new member |
+| GET | `/reports/dashboard` | Dashboard stats |
 
-### **Build Configuration**
-- Optimized Gradle settings
-- Memory allocation tuning
-- Core library desugaring
-- ProGuard/R8 optimization
+Full API docs available at `/docs` (Swagger UI)
 
-## 📈 **Performance**
+## 🗄️ Database Schema
 
-- **Optimized Build**: Reduced APK size and build time
-- **Memory Management**: Efficient state management
-- **Caching**: Smart data caching strategies
-- **Lazy Loading**: On-demand resource loading
-- **Image Optimization**: Compressed assets
+Key tables in Supabase:
 
-## 🤝 **Contributing**
+- `users` - Staff and admin accounts
+- `members` - Gym members
+- `locations` - Gym branches
+- `attendance` - Check-in/out records
+- `bookings` - Service bookings
+- `payments` - Payment records
+- `enquiries` - Sales leads
+- `notifications` - Push notifications
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+See `backend/supabase_schema.sql` for complete schema.
 
-## 📄 **License**
+## 🔒 Environment Variables
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+### Backend (.env)
+```env
+SUPABASE_URL=https://xxx.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # Optional
+ALLOW_ORIGINS=http://localhost:3000,https://your-app.vercel.app
+ENVIRONMENT=development
+```
 
-## 👥 **Team**
+### Admin Panel (.env.local)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXTAUTH_SECRET=your-secret-key
+NEXTAUTH_URL=http://localhost:3000
+```
 
-- **Development**: TheXL Gym Development Team
-- **Design**: UI/UX Design Team
-- **Testing**: Quality Assurance Team
+## 🏢 Multi-Location Support
 
-## 📞 **Support**
+The system supports multiple gym locations:
 
-For support and inquiries:
-- **Email**: support@thexlgym.com
-- **Website**: [www.thexlgym.com](https://www.thexlgym.com)
-- **Documentation**: [docs.thexlgym.com](https://docs.thexlgym.com)
+1. **Superadmin** - Access to all locations
+2. **Location Staff** - Access only to assigned location
+3. **Data Isolation** - Members, bookings, etc. are filtered by location
 
-## 🎉 **Acknowledgments**
+## 📞 Support
 
-- Flutter team for the amazing framework
-- All contributors and testers
-- TheXL Gym management for the vision
-- Fitness community for inspiration
+For issues or questions:
+- Create a GitHub issue
+- Email: support@thexlgym.com
 
----
+## 📄 License
 
-<div align="center">
-  <strong>Built with ❤️ for the fitness community</strong>
-
-  **TheXL Gym - Where Fitness Meets Technology** 🏋️‍♂️💪
-</div>
+Proprietary - All rights reserved.

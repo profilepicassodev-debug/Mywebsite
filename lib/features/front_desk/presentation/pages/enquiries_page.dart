@@ -82,9 +82,7 @@ class _EnquiriesPageState extends State<EnquiriesPage> {
         actions: [
           IconButton(
             icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () {
-        // TODO: Show add enquiry form
-      },
+            onPressed: () => Get.toNamed('/front-desk-official-enquiry'),
           ),
         ],
       ),

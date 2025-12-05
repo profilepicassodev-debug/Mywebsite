@@ -1,4 +1,4 @@
-""
+"""
 Service layer for member registration and onboarding.
 """
 from datetime import datetime, timedelta
@@ -6,12 +6,12 @@ from typing import Dict, Any, Optional, List
 import uuid
 
 from fastapi import HTTPException, status
-from google.cloud.firestore_v1 import FieldFilter
 
-from app.services.firestore import db
+from app.services.supabase import db
 from app.services.storage import storage_service
 from app.models.registration_schemas import MemberRegistration, RegistrationResponse
 from app.models.schemas import MemberCreate
+from app.config import settings
 
 class RegistrationService:
     """Service for handling member registration and onboarding."""
@@ -55,13 +55,12 @@ class RegistrationService:
             file_urls = {}
             
             if profile_picture:
-                # In a real app, you would save the file to storage
-                # For now, we'll just store a placeholder
-                file_urls["profile_picture"] = f"https://storage.googleapis.com/{storage_service.bucket.name}/members/{member_id}/profile.jpg"
+                # Store placeholder URL - actual upload would use storage_service
+                file_urls["profile_picture"] = f"{settings.supabase_url}/storage/v1/object/public/uploads/members/{member_id}/profile.jpg"
             
             if id_proof:
-                # In a real app, you would save the file to storage
-                file_urls["id_proof"] = f"https://storage.googleapis.com/{storage_service.bucket.name}/members/{member_id}/id_proof.jpg"
+                # Store placeholder URL - actual upload would use storage_service
+                file_urls["id_proof"] = f"{settings.supabase_url}/storage/v1/object/public/uploads/members/{member_id}/id_proof.jpg"
             
             # Prepare member data for Firestore
             member_data = registration.model_dump()

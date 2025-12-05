@@ -4,7 +4,6 @@ from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 import uuid
 import os
-from google.cloud import storage
 
 from app.models.registration_schemas import (
     MemberRegistration, 
@@ -16,55 +15,24 @@ from app.models.registration_schemas import (
     WorkoutExperience
 )
 from app.deps import get_current_user, get_location_filter
-from app.services.firestore import create_doc, get_doc, update_doc, db
+from app.services.supabase import create_doc, get_doc, update_doc, db
+from app.services.storage import storage_service
+from app.config import settings
 
 router = APIRouter(prefix="/registrations", tags=["registrations"])
 
-# Initialize Google Cloud Storage client (lazy initialization)
-_storage_client = None
-BUCKET_NAME = os.getenv("GOOGLE_STORAGE_BUCKET", "thexl-gym-app.appspot.com")
-
-def get_storage_client():
-    """Get or create Storage client."""
-    global _storage_client
-    if _storage_client is None:
-        if os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("FIRESTORE_EMULATOR_HOST"):
-            _storage_client = storage.Client()
-        else:
-            # For development without credentials
-            try:
-                _storage_client = storage.Client()
-            except Exception:
-                pass
-    return _storage_client
 
 async def upload_file_to_storage(file: UploadFile, destination_path: str) -> str:
-    """Upload a file to Google Cloud Storage"""
+    """Upload a file to Supabase Storage"""
     try:
-        client = get_storage_client()
-        if client is None:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Storage client not initialized. Set GOOGLE_APPLICATION_CREDENTIALS environment variable."
-            )
-        bucket = client.bucket(BUCKET_NAME)
-        blob = bucket.blob(destination_path)
-        
-        # Upload the file
-        contents = await file.read()
-        blob.upload_from_string(
-            contents,
-            content_type=file.content_type
-        )
-        
-        # Make the blob publicly viewable (optional)
-        blob.make_public()
-        return blob.public_url
+        result = await storage_service.upload_file(file, destination_path)
+        return result.get("public_url", "")
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Could not upload file: {str(e)}"
         )
+
 
 @router.post("", response_model=RegistrationResponse)
 async def register_member(
@@ -93,7 +61,7 @@ async def register_member(
             file_path = f"members/{member_id}/id_proof{file_extension}"
             file_urls["id_proof"] = await upload_file_to_storage(id_proof, file_path)
         
-        # Prepare member data for Firestore
+        # Prepare member data
         member_data = registration.model_dump()
         
         # Set location_id from user context if not provided
@@ -115,9 +83,8 @@ async def register_member(
             "documents": file_urls
         })
         
-        # Save to Firestore
-        doc_ref = db.collection("members").document(member_id)
-        doc_ref.set(member_data)
+        # Save to database
+        create_doc("members", member_data, doc_id=member_id)
         
         # Create a payment record
         payment_data = {
@@ -130,10 +97,7 @@ async def register_member(
             "invoice_number": f"INV-{datetime.utcnow().strftime('%Y%m%d')}-{member_id[:8].upper()}",
             "created_at": datetime.utcnow().isoformat()
         }
-        db.collection("payments").add(payment_data)
-        
-        # Send welcome email (in production, you would use a background task)
-        # await send_welcome_email(registration.email, registration.first_name)
+        create_doc("payments", payment_data)
         
         # Prepare response
         return {
@@ -157,6 +121,7 @@ async def register_member(
             detail=f"Error during registration: {str(e)}"
         )
 
+
 def calculate_next_payment_date(start_date: date, payment_plan: PaymentPlan) -> str:
     """Calculate the next payment date based on the payment plan"""
     if payment_plan == PaymentPlan.MONTHLY:
@@ -169,6 +134,7 @@ def calculate_next_payment_date(start_date: date, payment_plan: PaymentPlan) -> 
         next_date = start_date.replace(month=start_date.month + 1)
     
     return next_date.isoformat()
+
 
 @router.get("/plans", response_model=List[Dict[str, Any]])
 async def get_membership_plans():
@@ -237,18 +203,18 @@ async def get_membership_plans():
     
     return plans
 
+
 @router.get("/check-email")
 async def check_email_availability(email: str):
     """Check if an email is already registered"""
-    # In a real app, you would check your database
-    # This is a simplified example
-    return {"available": True}
+    from app.services.supabase import list_docs
+    existing = list_docs("members", limit=1, where=[("email", "==", email)])
+    return {"available": len(existing) == 0}
+
 
 @router.get("/check-phone")
 async def check_phone_availability(phone: str):
     """Check if a phone number is already registered"""
-    # In a real app, you would check your database
-    # This is a simplified example
-    return {"available": True}
-
-# Add more endpoints as needed for the registration flow
+    from app.services.supabase import list_docs
+    existing = list_docs("members", limit=1, where=[("phone", "==", phone)])
+    return {"available": len(existing) == 0}

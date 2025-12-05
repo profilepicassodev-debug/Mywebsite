@@ -12,6 +12,8 @@ class UserModel {
   final bool isActive;
   final String membershipType;
   final DateTime joinDate;
+  final String? locationId;
+  final String? locationName;
   final Map<String, dynamic>? additionalData;
 
   const UserModel({
@@ -26,8 +28,13 @@ class UserModel {
     this.isActive = true,
     this.membershipType = 'basic',
     required this.joinDate,
+    this.locationId,
+    this.locationName,
     this.additionalData,
   });
+  
+  /// Check if user is superadmin with access to all locations
+  bool get isSuperAdmin => role == UserRole.superadmin;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -45,6 +52,8 @@ class UserModel {
       isActive: json['isActive'] ?? true,
       membershipType: json['membershipType'] ?? 'basic',
       joinDate: DateTime.parse(json['joinDate'] ?? DateTime.now().toIso8601String()),
+      locationId: json['locationId'] ?? json['location_id'],
+      locationName: json['locationName'] ?? json['location_name'],
       additionalData: json['additionalData'],
     );
   }
@@ -62,6 +71,8 @@ class UserModel {
       'isActive': isActive,
       'membershipType': membershipType,
       'joinDate': joinDate.toIso8601String(),
+      'locationId': locationId,
+      'locationName': locationName,
       'additionalData': additionalData,
     };
   }
@@ -78,6 +89,8 @@ class UserModel {
     bool? isActive,
     String? membershipType,
     DateTime? joinDate,
+    String? locationId,
+    String? locationName,
     Map<String, dynamic>? additionalData,
   }) {
     return UserModel(
@@ -92,6 +105,8 @@ class UserModel {
       isActive: isActive ?? this.isActive,
       membershipType: membershipType ?? this.membershipType,
       joinDate: joinDate ?? this.joinDate,
+      locationId: locationId ?? this.locationId,
+      locationName: locationName ?? this.locationName,
       additionalData: additionalData ?? this.additionalData,
     );
   }
@@ -102,17 +117,19 @@ class UserModel {
 
   bool canAccessMember(String memberId) {
     switch (role) {
+      case UserRole.superadmin:
+        return true; // Superadmin can access all members across all locations
       case UserRole.admin:
-        return true; // Admin can access all members
+        return true; // Admin can access all members in their location
       case UserRole.trainer:
       case UserRole.nutritionist:
         // In a real app, you'd check if this member is assigned to this trainer/nutritionist
-        // For now, we'll allow access to all members
+        // For now, we'll allow access to all members in their location
         return true;
       case UserRole.member:
         return id == memberId; // Members can only access their own data
       case UserRole.frontDesk:
-        return true; // Front desk can access all members
+        return true; // Front desk can access all members in their location
       case UserRole.caffe:
         return true; // Café staff can access member data for diet management
       case UserRole.ptManager:
@@ -123,12 +140,14 @@ class UserModel {
       case UserRole.maintenance:
       case UserRole.housekeeping:
       case UserRole.assistantManager:
+      case UserRole.hrm:
         return true;
     }
   }
 
   bool canEditDietPlan(String planId) {
     switch (role) {
+      case UserRole.superadmin:
       case UserRole.admin:
       case UserRole.nutritionist:
         return true;
@@ -146,12 +165,14 @@ class UserModel {
       case UserRole.maintenance:
       case UserRole.housekeeping:
       case UserRole.assistantManager:
+      case UserRole.hrm:
         return false;
     }
   }
 
   bool canViewStatistics() {
     switch (role) {
+      case UserRole.superadmin:
       case UserRole.admin:
       case UserRole.trainer:
       case UserRole.nutritionist:
@@ -170,6 +191,7 @@ class UserModel {
       case UserRole.maintenance:
       case UserRole.housekeeping:
       case UserRole.assistantManager:
+      case UserRole.hrm:
         return true;
     }
   }
