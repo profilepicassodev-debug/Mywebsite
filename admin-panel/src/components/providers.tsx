@@ -17,7 +17,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }))
 
   return (
-    <SessionProvider>
+    <SessionProvider 
+      refetchInterval={0} // Disable automatic refetching - tokens last 24 hours, refresh handled by API interceptors
+      refetchOnWindowFocus={true} // Refetch on window focus to keep session fresh when switching tabs
+      refetchWhenOffline={false} // Don't refetch when coming back online
+      basePath="/api/auth" // Ensure correct base path for NextAuth
+    >
       <QueryClientProvider client={queryClient}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <LocationProvider>

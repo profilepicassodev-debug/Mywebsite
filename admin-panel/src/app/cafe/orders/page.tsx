@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -38,15 +38,34 @@ export default function OrdersPage() {
     memberName: '',
     items: [{ id: 1, name: '', quantity: 1, price: 0 }]
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+      router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
     fetchOrders()
-  }, [session, status, router, activeTab])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, activeTab]) // Only depend on status and activeTab
 
   const fetchOrders = async () => {
     try {

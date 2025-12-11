@@ -24,7 +24,8 @@ export default function FollowUpPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    // Follow-up system is for back office employees
+    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return

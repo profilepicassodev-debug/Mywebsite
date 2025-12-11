@@ -128,9 +128,17 @@ def list_docs(
         query = query.order(order_by, desc=order_desc)
     
     query = query.limit(limit)
-    result = query.execute()
     
-    return result.data if result.data else []
+    try:
+        result = query.execute()
+        return result.data if result.data else []
+    except Exception as e:
+        # Log the error for debugging
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Supabase query error in list_docs: {str(e)}", exc_info=True)
+        # Re-raise to let caller handle it
+        raise
 
 
 def update_doc(collection: str, doc_id: str, data: Dict[str, Any]) -> None:

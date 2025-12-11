@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -16,16 +16,39 @@ export default function CafeDashboard() {
     lowStock: 0,
     todayRevenue: 0
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    // Only run once when component mounts or when status changes from loading to authenticated
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
+    
+    // If we've already checked, don't check again unless status changed
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
+    
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+      router.push("/login")
+      }
+      return
+    }
+    
+    // Only fetch stats once when authenticated
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
     fetchStats()
-  }, [session, status, router])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]) // Only depend on status, not session or router
 
   const fetchStats = async () => {
     try {

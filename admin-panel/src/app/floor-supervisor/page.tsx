@@ -10,12 +10,17 @@ export default function FloorSupervisorPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "floor_supervisor") {
+    const allowedRoles = ['operations', 'floor_supervisor', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
-    // Redirect to dashboard
-    router.push("/floor-supervisor/dashboard")
+    // Redirect to operations dashboard (floor supervisor merged into operations)
+    if (session?.user?.role === 'operations') {
+      router.push("/operations")
+    } else {
+      router.push("/floor-supervisor/dashboard")
+    }
   }, [session, status, router])
 
   return <div className="p-6">Redirecting...</div>

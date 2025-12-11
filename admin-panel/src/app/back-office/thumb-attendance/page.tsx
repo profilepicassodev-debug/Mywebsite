@@ -26,10 +26,11 @@ export default function ThumbAttendancePage() {
       const attendanceData = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
       const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Filter by selected date if needed
+      // Filter by selected date - attendance now uses check_in from eSSL
       const filtered = attendanceData.filter((record: any) => {
-        if (!record.ts && !record.timestamp) return false
-        const recordDate = format(new Date(record.ts || record.timestamp), "yyyy-MM-dd")
+        const checkIn = record.check_in || record.checkIn || record.ts || record.timestamp
+        if (!checkIn) return false
+        const recordDate = format(new Date(checkIn), "yyyy-MM-dd")
         return recordDate === selectedDate
       })
       
@@ -59,8 +60,9 @@ export default function ThumbAttendancePage() {
     return member ? `${member.first_name || member.firstName} ${member.last_name || member.lastName}` : memberId
   }
 
-  const totalCheckIns = attendance.filter((r: any) => r.type === 'checkin' || r.type === 'in').length
-  const totalCheckOuts = attendance.filter((r: any) => r.type === 'checkout' || r.type === 'out').length
+  // Count check-ins and check-outs from eSSL attendance
+  const totalCheckIns = attendance.filter((r: any) => r.check_in && !r.check_out).length + attendance.filter((r: any) => r.type === 'checkin' || r.type === 'in').length
+  const totalCheckOuts = attendance.filter((r: any) => r.check_out).length + attendance.filter((r: any) => r.type === 'checkout' || r.type === 'out').length
 
   return (
     <div className="glass-container-premium p-8">
@@ -154,17 +156,25 @@ export default function ThumbAttendancePage() {
                         {record.member_id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`glass-badge ${
-                          record.type === "checkin" || record.type === "in" 
-                            ? 'bg-green-500/20 text-green-400 border-green-500/30' 
-                            : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
-                        }`}>
-                          {record.type === "checkin" || record.type === "in" ? "Check-in" : "Check-out"}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={`glass-badge ${
+                            (record.check_in && !record.check_out) || record.type === "checkin" || record.type === "in"
+                              ? 'bg-green-500/20 text-green-400 border-green-500/30' 
+                              : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+                          }`}>
+                            {(record.check_in && !record.check_out) || record.type === "checkin" || record.type === "in" ? "Check-in" : "Check-out"}
+                          </span>
+                          {record.essl_transactions && record.essl_transactions.length > 0 && (
+                            <span className="text-xs px-2 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg font-bold">
+                              eSSL
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-white/70 font-semibold">
-                        {record.ts && format(new Date(record.ts), "MMM dd, yyyy HH:mm")}
-                        {record.timestamp && format(new Date(record.timestamp), "MMM dd, yyyy HH:mm")}
+                        {record.check_in && format(new Date(record.check_in), "MMM dd, yyyy HH:mm")}
+                        {!record.check_in && record.ts && format(new Date(record.ts), "MMM dd, yyyy HH:mm")}
+                        {!record.check_in && !record.ts && record.timestamp && format(new Date(record.timestamp), "MMM dd, yyyy HH:mm")}
                       </td>
                     </tr>
                   ))}

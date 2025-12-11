@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { frontDeskApi } from "@/lib/services/api.service"
+import { frontDeskApi, staffApi } from "@/lib/services/api.service"
 import { Phone, Plus, User, Clock } from "lucide-react"
 import { format } from 'date-fns'
 
@@ -12,18 +12,19 @@ export default function CallAssignmentPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [enquiries, setEnquiries] = useState<any[]>([])
-  const [counsellors, setCounsellors] = useState<any[]>([])
+  const [frontDeskEmployees, setFrontDeskEmployees] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedEnquiry, setSelectedEnquiry] = useState<string | null>(null)
   const [assignmentData, setAssignmentData] = useState({
-    counsellor_id: "",
+    front_desk_employee_id: "",
     preferred_time: "",
     notes: ""
   })
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    // Only operations manager, admin, and superadmin can assign calls
+    const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
@@ -34,19 +35,22 @@ export default function CallAssignmentPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
-      const [enquiriesResponse, counsellorsResponse] = await Promise.all([
+      // Fetch enquiries and front desk employees
+      const [enquiriesResponse, staffResponse] = await Promise.all([
         frontDeskApi.getEnquiries(),
-        frontDeskApi.getCounsellors()
+        staffApi.getAll({ role: 'front_desk', status: 'active' })
       ])
       const enquiriesData = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      const counsellorsData = Array.isArray(counsellorsResponse?.data) ? counsellorsResponse.data : (Array.isArray(counsellorsResponse) ? counsellorsResponse : [])
-      setEnquiries(enquiriesData.filter((e: any) => !e.assigned_counselor_id))
-      setCounsellors(counsellorsData)
+      const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      
+      // Filter enquiries that haven't been assigned to a front desk employee
+      setEnquiries(enquiriesData.filter((e: any) => !e.assigned_to_front_desk_id && !e.assigned_counselor_id))
+      setFrontDeskEmployees(staffData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch data")
       setEnquiries([])
-      setCounsellors([])
+      setFrontDeskEmployees([])
     } finally {
       setLoading(false)
     }
@@ -54,18 +58,25 @@ export default function CallAssignmentPage() {
 
   const handleAssign = async (enquiryId: string) => {
     try {
+      if (!assignmentData.front_desk_employee_id) {
+        toast.error("Please select a front desk employee")
+        return
+      }
+      
       await frontDeskApi.updateEnquiry(enquiryId, {
-        assigned_counselor_id: assignmentData.counsellor_id,
+        assigned_to_front_desk_id: assignmentData.front_desk_employee_id,
         preferred_time: assignmentData.preferred_time,
-        assignment_notes: assignmentData.notes
+        assignment_notes: assignmentData.notes,
+        assigned_by: session?.user?.id || session?.user?.userId,
+        assigned_at: new Date().toISOString()
       })
       setSelectedEnquiry(null)
-      setAssignmentData({ counsellor_id: "", preferred_time: "", notes: "" })
+      setAssignmentData({ front_desk_employee_id: "", preferred_time: "", notes: "" })
       fetchData()
-      alert("Call assigned successfully")
-    } catch (error) {
+      toast.success("Call assigned successfully")
+    } catch (error: any) {
       console.error("Error:", error)
-      alert("Failed to assign call")
+      toast.error(error?.response?.data?.message || "Failed to assign call")
     }
   }
 
@@ -75,7 +86,7 @@ export default function CallAssignmentPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Call Assignment</h1>
         <p className="text-base text-gray-600 font-semibold">
-          Assign enquiry calls to counsellors with preferred time
+          Assign enquiry calls to front desk employees with preferred time
         </p>
       </div>
 
@@ -99,7 +110,7 @@ export default function CallAssignmentPage() {
                   <p className="text-sm text-gray-600 font-semibold mt-1">{enquiry.phone}</p>
                   <p className="text-sm text-gray-600 font-semibold">{enquiry.source || "N/A"}</p>
                 </div>
-                {!enquiry.assigned_counselor_id && (
+                {!enquiry.assigned_to_front_desk_id && !enquiry.assigned_counselor_id && (
                   <button
                     onClick={() => setSelectedEnquiry(enquiry.id)}
                     className="btn-glass-primary font-bold"
@@ -111,18 +122,21 @@ export default function CallAssignmentPage() {
 
               {selectedEnquiry === enquiry.id && (
                 <div className="mt-4 p-4 glass-card-premium rounded-xl">
-                  <h4 className="font-black text-gray-900 mb-4">Assign to Counsellor</h4>
+                  <h4 className="font-black text-gray-900 mb-4">Assign to Front Desk Employee</h4>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-bold text-gray-900 mb-2">Select Counsellor</label>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">Select Front Desk Employee *</label>
                       <select
-                        value={assignmentData.counsellor_id}
-                        onChange={(e) => setAssignmentData({...assignmentData, counsellor_id: e.target.value})}
+                        value={assignmentData.front_desk_employee_id}
+                        onChange={(e) => setAssignmentData({...assignmentData, front_desk_employee_id: e.target.value})}
                         className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                        required
                       >
-                        <option value="">Select Counsellor</option>
-                        {counsellors.map((c) => (
-                          <option key={c.uid} value={c.uid}>{c.name || c.uid}</option>
+                        <option value="">Select Front Desk Employee</option>
+                        {frontDeskEmployees.map((emp) => (
+                          <option key={emp.id || emp._id} value={emp.id || emp._id}>
+                            {emp.name || emp.first_name} {emp.last_name || ''} ({emp.email || emp.phone || 'N/A'})
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -148,14 +162,14 @@ export default function CallAssignmentPage() {
                       <button
                         onClick={() => handleAssign(enquiry.id)}
                         className="btn-glass-success font-bold"
-                        disabled={!assignmentData.counsellor_id}
+                        disabled={!assignmentData.front_desk_employee_id}
                       >
                         Assign
                       </button>
                       <button
                         onClick={() => {
                           setSelectedEnquiry(null)
-                          setAssignmentData({ counsellor_id: "", preferred_time: "", notes: "" })
+                          setAssignmentData({ front_desk_employee_id: "", preferred_time: "", notes: "" })
                         }}
                         className="btn-glass-premium text-gray-700 font-bold px-6"
                       >

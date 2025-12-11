@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -18,16 +18,35 @@ export default function AssistantManagerDashboard() {
     reportsGenerated: 0
   })
   const [loading, setLoading] = useState(true)
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['assistant_manager', 'admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['assistant_manager', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+      router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
     fetchStats()
-  }, [session, status, router])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]) // Only depend on status
 
   const fetchStats = async () => {
     try {

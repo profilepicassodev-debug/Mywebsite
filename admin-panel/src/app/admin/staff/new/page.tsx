@@ -113,7 +113,7 @@ export default function NewStaffPage() {
                 <option value="front_desk">Front Desk</option>
                 <option value="accountant">Accountant</option>
                 <option value="pt_manager">PT Manager</option>
-                <option value="floor_supervisor">Floor Supervisor</option>
+                {/* Floor Supervisor merged into Operations */}
                 <option value="maintenance">Maintenance</option>
                 <option value="cafe">Cafe</option>
                 <option value="housekeeping">Housekeeping</option>

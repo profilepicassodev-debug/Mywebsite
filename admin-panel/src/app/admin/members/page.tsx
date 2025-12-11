@@ -250,13 +250,13 @@ export default function MembersPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => router.push(`/admin/members/${member.id}`)}
+                        <Link
+                          href={`/admin/members/${member.id}`}
                           className="p-2 rounded-lg hover:bg-[#87CEEB]/10 transition-colors"
                           title="View Details"
                         >
                           <MoreHorizontal className="h-4 w-4 text-gray-600" />
-                        </button>
+                        </Link>
                       </div>
                     </TableCell>
                   </TableRow>

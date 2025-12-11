@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { locationsApi, membersApi, usersApi, attendanceApi, frontDeskApi } from "@/lib/services/api.service"
+import { locationsApi, membersApi, usersApi, attendanceApi, frontDeskApi, dashboardApi } from "@/lib/services/api.service"
 import { 
   Users, 
   MapPin, 
@@ -77,27 +77,66 @@ export default function SuperAdminDashboard() {
     ? 'All Locations' 
     : locations.find(l => l.id === selectedLocation)?.name || 'All Locations'
 
+  const redirectingRef = useRef<string | null>(null)
+  const hasCheckedRef = useRef(false)
+  
   useEffect(() => {
-    if (status === "loading") return
+    // Only run once when component mounts or when status changes from loading to authenticated
+    if (status === "loading") {
+      hasCheckedRef.current = false
+      return
+    }
+    
+    // If we've already checked, don't check again unless status changed
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
     
     if (status === "unauthenticated") {
-      router.push("/login")
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
       return
     }
     
-    if (session?.user?.role !== "super_admin" && session?.user?.role !== "superadmin") {
-      router.push("/admin/dashboard")
-      return
-    }
-    
-    if (!isFetchingRef.current) {
-      fetchData()
+    // Only check role redirect once per user session
+    if (status === "authenticated" && session?.user?.id && session?.user?.role) {
+      const userId = session.user.id
+      const userRole = session.user.role
+      
+      // If we've already processed redirect for this user session, skip
+      if (redirectingRef.current === userId) {
+        // User already redirected, just fetch data if superadmin
+        if ((userRole === "super_admin" || userRole === "superadmin") && !isFetchingRef.current) {
+          fetchData()
+        }
+        hasCheckedRef.current = true
+        return
+      }
+      
+      // Mark that we're processing redirect for this user
+      redirectingRef.current = userId
+      hasCheckedRef.current = true
+      
+      if (userRole !== "super_admin" && userRole !== "superadmin") {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+        if (currentPath !== "/admin/dashboard") {
+          window.location.replace("/admin/dashboard")
+        }
+        return
+      }
+      
+      // If superadmin role, fetch data
+      if ((userRole === "super_admin" || userRole === "superadmin") && !isFetchingRef.current) {
+        fetchData()
+      }
     }
 
     return () => {
       isFetchingRef.current = false
     }
-  }, [session, status, router])
+  }, [status]) // Only depend on status, not session properties
 
   const fetchData = async () => {
     if (isFetchingRef.current) return
@@ -115,9 +154,9 @@ export default function SuperAdminDashboard() {
       setLocations(locationsData)
 
       // Fetch all data
-      const [membersRes, attendanceRes, usersRes, enquiriesRes] = await Promise.allSettled([
+      const [membersRes, dashboardStatsRes, usersRes, enquiriesRes] = await Promise.allSettled([
         membersApi.getAll(),
-        attendanceApi.getAll({ date: new Date().toISOString().split('T')[0] }),
+        dashboardApi.getStats(), // Use eSSL-based dashboard stats
         usersApi.getAll(),
         frontDeskApi.getEnquiries()
       ])
@@ -125,9 +164,9 @@ export default function SuperAdminDashboard() {
       const allMembers = membersRes.status === 'fulfilled'
         ? (Array.isArray(membersRes.value?.data) ? membersRes.value.data : (Array.isArray(membersRes.value) ? membersRes.value : []))
         : []
-      const allAttendance = attendanceRes.status === 'fulfilled'
-        ? (Array.isArray(attendanceRes.value?.data) ? attendanceRes.value.data : (Array.isArray(attendanceRes.value) ? attendanceRes.value : []))
-        : []
+      const dashboardStats = dashboardStatsRes.status === 'fulfilled'
+        ? (dashboardStatsRes.value?.data || dashboardStatsRes.value || {})
+        : {}
       const allUsers = usersRes.status === 'fulfilled'
         ? (Array.isArray(usersRes.value?.data) ? usersRes.value.data : (Array.isArray(usersRes.value) ? usersRes.value : []))
         : []
@@ -138,7 +177,8 @@ export default function SuperAdminDashboard() {
       // Calculate stats for each location
       const stats: LocationStats[] = locationsData.map((location: any) => {
         const locationMembers = allMembers.filter((m: any) => m.location_id === location.id)
-        const locationAttendance = allAttendance.filter((a: any) => a.location_id === location.id)
+        // For location-specific attendance, we'll use the overall stats for now
+        // In production, you'd want to filter by location in the backend
         const locationUsers = allUsers.filter((u: any) => u.location_id === location.id)
         const locationEnquiries = allEnquiries.filter((e: any) => e.location_id === location.id)
 
@@ -147,7 +187,7 @@ export default function SuperAdminDashboard() {
           locationName: location.name,
           totalMembers: locationMembers.length,
           activeMembers: locationMembers.filter((m: any) => m.status === "active").length,
-          todayAttendance: locationAttendance.length,
+          todayAttendance: Math.floor((dashboardStats.today_member_checkins || 0) / locationsData.length), // Approximate per location
           monthlyRevenue: locationMembers.reduce((sum: number, m: any) => 
             sum + (m.monthlyPayment || m.monthly_payment || 0), 0),
           totalStaff: locationUsers.filter((u: any) => u.role !== "member").length,
@@ -169,11 +209,11 @@ export default function SuperAdminDashboard() {
         totalLocations: locationsData.length,
         totalMembers: stats.reduce((sum, s) => sum + s.totalMembers, 0),
         totalActiveMembers: stats.reduce((sum, s) => sum + s.activeMembers, 0),
-        totalTodayAttendance: stats.reduce((sum, s) => sum + s.todayAttendance, 0),
+        totalTodayAttendance: dashboardStats.today_member_checkins || 0, // From eSSL
         totalMonthlyRevenue: stats.reduce((sum, s) => sum + s.monthlyRevenue, 0),
         totalStaff: stats.reduce((sum, s) => sum + s.totalStaff, 0),
         newEnquiries: stats.reduce((sum, s) => sum + s.newEnquiries, 0),
-        pendingFollowups: stats.reduce((sum, s) => sum + s.pendingFollowups, 0),
+        pendingFollowups: dashboardStats.pending_followups || stats.reduce((sum, s) => sum + s.pendingFollowups, 0),
         expiringMemberships: stats.reduce((sum, s) => sum + s.expiringMemberships, 0),
       })
     } catch (error: any) {
@@ -351,7 +391,7 @@ export default function SuperAdminDashboard() {
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance (eSSL)</p>
               <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
                 <Activity className="h-6 w-6 text-[#10B981]" />
               </div>

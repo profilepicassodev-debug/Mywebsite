@@ -86,6 +86,7 @@ export default function AttendancePage() {
         membersApi.getAll()
       ])
 
+      // Attendance data now includes eSSL transaction details
       const attendanceData = Array.isArray(attendanceResponse.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
       const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
 
@@ -100,6 +101,7 @@ export default function AttendancePage() {
         markedBy: a.marked_by || a.markedBy || session?.user?.email,
         createdAt: a.created_at ? new Date(a.created_at) : new Date(),
         updatedAt: a.updated_at ? new Date(a.updated_at) : new Date(),
+        essl_transactions: a.essl_transactions || [], // Include eSSL transaction data
       })))
 
       setMembers(membersData.map((m: any) => ({
@@ -495,13 +497,22 @@ export default function AttendancePage() {
                       </div>
                       <div className="flex items-center space-x-2">
                         {attendance ? (
-                          <div className="flex items-center">
+                          <div className="flex items-center gap-2">
                             {getStatusBadge(attendance.status)}
                             {attendance.checkIn && (
                               <div className="ml-2 flex items-center text-sm text-gray-500">
                                 <Clock4 className="h-4 w-4 mr-1" />
                                 {formatTime(attendance.checkIn)}
                                 {attendance.checkOut && ` - ${formatTime(attendance.checkOut)}`}
+                              </div>
+                            )}
+                            {/* Show eSSL indicator if available */}
+                            {attendance.essl_transactions && attendance.essl_transactions.length > 0 && (
+                              <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 rounded-lg border border-blue-200">
+                                <svg className="h-3 w-3 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                <span className="text-xs font-bold text-blue-700">eSSL</span>
                               </div>
                             )}
                           </div>

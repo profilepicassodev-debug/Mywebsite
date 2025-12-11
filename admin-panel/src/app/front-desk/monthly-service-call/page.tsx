@@ -4,8 +4,8 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { frontDeskApi, membersApi } from "@/lib/services/api.service"
-import { Phone, Calendar, CheckCircle } from "lucide-react"
+import { frontDeskApi, membersApi, staffApi } from "@/lib/services/api.service"
+import { Phone, Calendar, CheckCircle, User } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function MonthlyServiceCallPage() {
@@ -13,19 +13,22 @@ export default function MonthlyServiceCallPage() {
   const { data: session, status } = useSession()
   const [calls, setCalls] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
+  const [frontDeskEmployees, setFrontDeskEmployees] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     member_id: "",
+    assigned_to_front_desk_id: "",
     call_date: new Date().toISOString().split('T')[0],
     call_time: "",
     notes: "",
-    status: "completed"
+    status: "scheduled" // Default to scheduled so operations manager can assign
   })
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    // Only operations manager, admin, and superadmin can manage monthly service calls
+    const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
@@ -36,19 +39,23 @@ export default function MonthlyServiceCallPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
-      const [callsResponse, membersResponse] = await Promise.all([
+      const [callsResponse, membersResponse, staffResponse] = await Promise.all([
         frontDeskApi.getMonthlyServiceCalls(),
-        membersApi.getAll()
+        membersApi.getAll(),
+        staffApi.getAll({ role: 'front_desk', status: 'active' })
       ])
       const callsData = Array.isArray(callsResponse?.data) ? callsResponse.data : (Array.isArray(callsResponse) ? callsResponse : [])
       const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
       setCalls(callsData)
       setMembers(membersData)
+      setFrontDeskEmployees(staffData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch data")
       setCalls([])
       setMembers([])
+      setFrontDeskEmployees([])
     } finally {
       setLoading(false)
     }
@@ -57,23 +64,40 @@ export default function MonthlyServiceCallPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      if (!formData.assigned_to_front_desk_id) {
+        toast.error("Please select a front desk employee to assign this call to")
+        return
+      }
+      
       await frontDeskApi.createMonthlyServiceCall({
         ...formData,
-        call_type: "monthly_service"
+        call_type: "monthly_service",
+        assigned_by: session?.user?.id || session?.user?.userId,
+        assigned_at: new Date().toISOString()
       })
       setShowForm(false)
-      setFormData({ member_id: "", call_date: new Date().toISOString().split('T')[0], call_time: "", notes: "", status: "completed" })
+      setFormData({ 
+        member_id: "", 
+        assigned_to_front_desk_id: "",
+        call_date: new Date().toISOString().split('T')[0], 
+        call_time: "", 
+        notes: "", 
+        status: "scheduled" 
+      })
       fetchData()
-      toast.success("Monthly service call recorded successfully")
+      toast.success("Monthly service call assigned successfully")
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to record service call")
+      toast.error(error?.response?.data?.message || "Failed to assign service call")
     }
   }
 
   const getMemberName = (memberId: string) => {
-    const member = members.find(m => m.id === memberId)
-    return member?.name || memberId
+    const member = members.find(m => (m.id || m._id) === memberId)
+    if (member) {
+      return `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || member.name || memberId
+    }
+    return memberId
   }
 
   return (
@@ -83,7 +107,7 @@ export default function MonthlyServiceCallPage() {
         <div>
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Monthly Service Calls</h1>
           <p className="text-base text-gray-600 font-semibold">
-            Record and manage monthly service calls to members
+            Assign and manage monthly service calls to front desk employees
           </p>
         </div>
         <button
@@ -98,11 +122,11 @@ export default function MonthlyServiceCallPage() {
       {/* Record Service Call Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-black text-gray-900 mb-4">Record Monthly Service Call</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Assign Monthly Service Call</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Member</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
@@ -111,12 +135,30 @@ export default function MonthlyServiceCallPage() {
                 >
                   <option value="">Select Member</option>
                   {members.map((member) => (
-                    <option key={member.id} value={member.id}>{member.name}</option>
+                    <option key={member.id || member._id} value={member.id || member._id}>
+                      {member.first_name || member.firstName} {member.last_name || member.lastName} {member.name ? `(${member.name})` : ''}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Assign to Front Desk Employee *</label>
+                <select
+                  value={formData.assigned_to_front_desk_id}
+                  onChange={(e) => setFormData({...formData, assigned_to_front_desk_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  required
+                >
+                  <option value="">Select Front Desk Employee</option>
+                  {frontDeskEmployees.map((emp) => (
+                    <option key={emp.id || emp._id} value={emp.id || emp._id}>
+                      {emp.name || emp.first_name} {emp.last_name || ''} ({emp.email || emp.phone || 'N/A'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
                   type="date"
                   required
@@ -126,7 +168,7 @@ export default function MonthlyServiceCallPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Time</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Time *</label>
                 <input
                   type="time"
                   required
@@ -142,9 +184,9 @@ export default function MonthlyServiceCallPage() {
                   onChange={(e) => setFormData({...formData, status: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
+                  <option value="scheduled">Scheduled</option>
                   <option value="completed">Completed</option>
                   <option value="missed">Missed</option>
-                  <option value="scheduled">Scheduled</option>
                 </select>
               </div>
             </div>
@@ -161,8 +203,9 @@ export default function MonthlyServiceCallPage() {
               <button
                 type="submit"
                 className="btn-glass-primary font-bold"
+                disabled={!formData.member_id || !formData.assigned_to_front_desk_id}
               >
-                Record Call
+                Assign Call
               </button>
               <button
                 type="button"
@@ -187,6 +230,7 @@ export default function MonthlyServiceCallPage() {
             <thead className="bg-white/30 border-b-2 border-white/50">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Assigned To</th>
                 <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Call Date</th>
                 <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Call Time</th>
                 <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
@@ -196,28 +240,34 @@ export default function MonthlyServiceCallPage() {
             <tbody className="divide-y-2 divide-white/50">
               {calls.filter(c => c.call_type === "monthly_service").length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No service calls found</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-600 font-semibold">No service calls found</td>
                 </tr>
               ) : (
-                calls.filter(c => c.call_type === "monthly_service").map((call) => (
-                  <tr key={call.id} className="hover:bg-white/20 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{getMemberName(call.member_id)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                      {call.call_date && format(new Date(call.call_date), "MMM dd, yyyy")}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{call.call_time || "N/A"}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                        call.status === "completed" ? "bg-green-100 text-green-800 border-green-200" :
-                        call.status === "missed" ? "bg-red-100 text-red-800 border-red-200" :
-                        "bg-yellow-100 text-yellow-800 border-yellow-200"
-                      }`}>
-                        {call.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{call.notes || "N/A"}</td>
-                  </tr>
-                ))
+                calls.filter(c => c.call_type === "monthly_service").map((call) => {
+                  const assignedEmployee = frontDeskEmployees.find(emp => (emp.id || emp._id) === (call.assigned_to_front_desk_id || call.assigned_to))
+                  return (
+                    <tr key={call.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{getMemberName(call.member_id)}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        {assignedEmployee ? `${assignedEmployee.name || assignedEmployee.first_name} ${assignedEmployee.last_name || ''}` : 'Not Assigned'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        {call.call_date && format(new Date(call.call_date), "MMM dd, yyyy")}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{call.call_time || "N/A"}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                          call.status === "completed" ? "bg-green-100 text-green-800 border-green-200" :
+                          call.status === "missed" ? "bg-red-100 text-red-800 border-red-200" :
+                          "bg-yellow-100 text-yellow-800 border-yellow-200"
+                        }`}>
+                          {call.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-semibold text-gray-900">{call.notes || "N/A"}</td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>

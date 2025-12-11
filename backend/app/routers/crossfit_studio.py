@@ -374,7 +374,7 @@ async def create_studio_checklist(payload: StudioChecklist, user=Depends(get_cur
     """Create studio checklist"""
     data = payload.model_dump()
     data["created_at"] = datetime.utcnow().isoformat()
-    data["completed_by"] = user.get("uid")
+    data["completed_by"] = user.get("userId") or user.get("id")
     data["location_id"] = user.get("location_id")
     
     checklist_id = create_doc("studio_checklists", data)

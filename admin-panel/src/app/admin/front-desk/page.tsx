@@ -135,7 +135,7 @@ export default function FrontDeskDashboard() {
       } else if (error?.response?.status === 404) {
         toast.error('Resource not found. Please check your permissions.');
       } else {
-        toast.error(error?.response?.data?.message || 'Failed to fetch data')
+      toast.error(error?.response?.data?.message || 'Failed to fetch data')
       }
       // Set empty arrays on error to prevent UI crashes
       setMembers([])

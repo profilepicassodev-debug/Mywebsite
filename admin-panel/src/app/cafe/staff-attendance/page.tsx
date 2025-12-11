@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -22,15 +22,39 @@ export default function CafeStaffAttendancePage() {
     shift_end: "",
     status: "present"
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef("")
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchAttendance()
-  }, [session, status, router, selectedDate])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      // Re-fetch when date changes
+      if (hasFetchedRef.current !== selectedDate) {
+        hasFetchedRef.current = selectedDate
+        fetchAttendance()
+      }
+      return
+    }
+    
+    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated") {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = selectedDate
+      fetchAttendance()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, selectedDate]) // Depend on status and selectedDate
 
   const fetchAttendance = async () => {
     try {

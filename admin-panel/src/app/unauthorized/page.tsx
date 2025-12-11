@@ -23,7 +23,7 @@ export default function UnauthorizedPage() {
           accountant: '/accountant/dashboard',
           front_desk: '/front-desk/dashboard',
           back_office: '/back-office',
-          floor_supervisor: '/floor-supervisor/dashboard',
+          floor_supervisor: '/operations', // Merged into operations
           pt_manager: '/pt-manager/dashboard',
           trainer: '/trainer/dashboard',
           nutritionist: '/nutritionist/dashboard',

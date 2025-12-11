@@ -58,31 +58,69 @@ async def login(login_data: LoginRequest):
     """
     Login with email and password. Returns JWT tokens.
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
     try:
-        # Find user by email in Firestore
-        users = list_docs("users", limit=1000, where=[("email", "==", login_data.email)])
+        logger.info(f"Login attempt for email: {login_data.email}")
+        
+        # Find user by email in Supabase (case-insensitive search)
+        try:
+            # Use case-insensitive search with ilike
+            users = list_docs("users", limit=1000, where=[("email", "ilike", login_data.email)])
+            
+            # If no match with ilike, try exact match as fallback
+            if not users:
+                users = list_docs("users", limit=1000, where=[("email", "==", login_data.email)])
+            
+            logger.info(f"Found {len(users)} user(s) with email: {login_data.email}")
+        except RuntimeError as runtime_error:
+            # Supabase client initialization error
+            logger.error(f"Supabase client error: {str(runtime_error)}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Database connection error. Please try again.")
+        except Exception as db_error:
+            logger.error(f"Database error during user lookup: {str(db_error)}", exc_info=True)
+            # For other database errors, return generic message to avoid exposing internals
+            raise HTTPException(status_code=401, detail="Invalid email or password")
         
         if not users:
+            logger.warning(f"No user found with email: {login_data.email}")
+            # Log available emails for debugging (first 5 only, truncated)
+            try:
+                sample_users = list_docs("users", limit=5)
+                sample_emails = [u.get("email", "N/A")[:30] for u in sample_users]
+                logger.info(f"Sample emails in database (first 5): {sample_emails}")
+            except Exception as e:
+                logger.error(f"Could not fetch sample users: {str(e)}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
         user = users[0]
+        logger.info(f"User found: id={user.get('id')}, role={user.get('role')}, email={user.get('email')}")
         
         # Verify password
         stored_password_hash = user.get("password")
         if not stored_password_hash:
+            logger.warning(f"User {login_data.email} (id: {user.get('id')}) has no password set")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
         # Check if password is hashed (starts with $2b$ for bcrypt)
         if stored_password_hash.startswith("$2b$"):
-            is_valid = bcrypt.checkpw(
-                login_data.password.encode('utf-8'),
-                stored_password_hash.encode('utf-8')
-            )
+            try:
+                is_valid = bcrypt.checkpw(
+                    login_data.password.encode('utf-8'),
+                    stored_password_hash.encode('utf-8')
+                )
+                logger.info(f"Password verification (bcrypt): {is_valid}")
+            except Exception as bcrypt_error:
+                logger.error(f"Bcrypt verification error: {str(bcrypt_error)}")
+                is_valid = False
         else:
             # Legacy plain text password (for migration)
             is_valid = stored_password_hash == login_data.password
+            logger.info(f"Password verification (plain text): {is_valid}")
         
         if not is_valid:
+            logger.warning(f"Invalid password for user: {login_data.email}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
         # Check if MPIN is set up

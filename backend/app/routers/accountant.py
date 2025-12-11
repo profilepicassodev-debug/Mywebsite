@@ -177,10 +177,85 @@ async def get_accountant_reports(report_type: str = None, user=Depends(get_curre
     return {"message": "Specify report_type: revenue, expenses"}
 
 @router.get("/leaves")
-async def get_all_leaves(status: str = None, user=Depends(get_current_user)):
-    """Get all leave applications (for accountant to view)"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("trainer_leave", limit=500, where=where)
+async def get_approved_leaves(
+    status: str = "approved",
+    trainer_id: str = None,
+    start_date: str = None,
+    end_date: str = None,
+    user=Depends(get_current_user)
+):
+    """Get approved leave applications (visible to Accountant after Operations Manager approval)"""
+    where = [("status", "==", status)]  # Default to approved leaves
+    
+    if trainer_id:
+        where.append(("trainer_id", "==", trainer_id))
+    
+    if start_date:
+        where.append(("start_date", ">=", start_date))
+    
+    if end_date:
+        where.append(("end_date", "<=", end_date))
+    
+    leaves = list_docs("trainer_leave", limit=500, where=where)
+    
+    # Get trainer details for each leave
+    from app.services.supabase import get_doc
+    result = []
+    for leave in leaves:
+        trainer_info = {}
+        if leave.get("trainer_id"):
+            trainer = get_doc("staff", leave.get("trainer_id"))
+            if trainer:
+                trainer_info = {
+                    "name": f"{trainer.get('first_name', '')} {trainer.get('last_name', '')}".strip(),
+                    "email": trainer.get("email", ""),
+                    "employee_id": trainer.get("employee_id", "")
+                }
+        
+        result.append({
+            **leave,
+            "trainer": trainer_info
+        })
+    
+    return result
+
+
+@router.get("/leaves/stats")
+async def get_leave_stats(user=Depends(get_current_user)):
+    """Get leave statistics for Accountant dashboard"""
+    from datetime import datetime, timedelta
+    
+    all_leaves = list_docs("trainer_leave", limit=5000)
+    
+    today = datetime.utcnow().date()
+    this_month_start = today.replace(day=1)
+    next_month_start = (this_month_start + timedelta(days=32)).replace(day=1)
+    
+    # Filter leaves
+    approved_leaves = [l for l in all_leaves if l.get("status") == "approved"]
+    
+    # Current month approved leaves
+    current_month_leaves = [
+        l for l in approved_leaves
+        if l.get("start_date") and this_month_start <= datetime.fromisoformat(str(l.get("start_date"))[:10]).date() < next_month_start
+    ]
+    
+    # Upcoming leaves (next 30 days)
+    upcoming_leaves = [
+        l for l in approved_leaves
+        if l.get("start_date") and today <= datetime.fromisoformat(str(l.get("start_date"))[:10]).date() <= (today + timedelta(days=30))
+    ]
+    
+    return {
+        "total_approved": len(approved_leaves),
+        "current_month": len(current_month_leaves),
+        "upcoming_30_days": len(upcoming_leaves),
+        "recent_approvals": sorted(
+            [l for l in approved_leaves if l.get("operations_manager_approved_at")],
+            key=lambda x: x.get("operations_manager_approved_at", ""),
+            reverse=True
+        )[:10]
+    }
 
 
 # ============================================

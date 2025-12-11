@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { nutritionistApi } from "@/lib/services/api.service"
-import { Users, Calendar, FileText, Package } from "lucide-react"
+import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
+import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
 
 export default function NutritionistDashboard() {
   const router = useRouter()
@@ -14,29 +14,51 @@ export default function NutritionistDashboard() {
     pendingMembers: 0,
     todayAppointments: 0,
     pendingApprovals: 0,
-    lowStock: 0
+    lowStock: 0,
+    todayInBodyMeasurements: 0
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+      router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
     fetchStats()
-  }, [session, status, router])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]) // Only depend on status
 
   const fetchStats = async () => {
     try {
-      const [pendingResponse, appointmentsResponse, supplementsResponse] = await Promise.all([
+      const [pendingResponse, appointmentsResponse, supplementsResponse, inbodyStatsResponse] = await Promise.all([
         nutritionistApi.getPendingMembers(),
         nutritionistApi.getAppointments(),
-        nutritionistApi.getSupplementStock()
+        nutritionistApi.getSupplementStock(),
+        inbodyApi.getStats()
       ])
       const pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
       const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
       const supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
+      const inbodyStats = inbodyStatsResponse?.data || inbodyStatsResponse || {}
       const plans: any[] = [] // TODO: Add API method for nutrition plans
       
       const today = new Date().toISOString().split('T')[0]
@@ -44,7 +66,8 @@ export default function NutritionistDashboard() {
         pendingMembers: pending.length,
         todayAppointments: appointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
         pendingApprovals: plans.filter((p: any) => !p.approved).length,
-        lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length
+        lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
+        todayInBodyMeasurements: inbodyStats.today_measurements || 0
       })
     } catch (error: any) {
       console.error("Error:", error)
@@ -61,9 +84,10 @@ export default function NutritionistDashboard() {
       </div>
       
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         <StatCard title="Pending Members" value={stats.pendingMembers} icon={Users} color="blue" />
         <StatCard title="Today's Appointments" value={stats.todayAppointments} icon={Calendar} color="green" />
+        <StatCard title="Today's InBody BC" value={stats.todayInBodyMeasurements} icon={Activity} color="purple" />
         <StatCard title="Pending Approvals" value={stats.pendingApprovals} icon={FileText} color="orange" />
         <StatCard title="Low Stock Items" value={stats.lowStock} icon={Package} color="red" />
       </div>
@@ -107,6 +131,9 @@ function QuickActions({ router }: any) {
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
+        <button onClick={() => router.push("/admin/inbody")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">InBody BC Measurements</span>
+        </button>
         <button onClick={() => router.push("/nutritionist/pending-members")} className="action-card-premium w-full text-left">
           <span className="font-bold text-sm text-gray-900">Pending Members</span>
         </button>

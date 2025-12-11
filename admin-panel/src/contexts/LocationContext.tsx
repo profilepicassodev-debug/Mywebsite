@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef, ReactNode } from 'react'
 import { useSession } from 'next-auth/react'
 import { locationsApi } from '@/lib/services/api.service'
 
@@ -22,16 +22,21 @@ interface LocationContextType {
 const LocationContext = createContext<LocationContextType | undefined>(undefined)
 
 export function LocationProvider({ children }: { children: ReactNode }) {
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const [selectedLocation, setSelectedLocationState] = useState<string | null>(null)
   const [locations, setLocations] = useState<Location[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const hasFetchedRef = React.useRef(false)
   
-  const isSuperAdmin = session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin'
+  // Only check role once when session is loaded, not on every session update
+  const isSuperAdmin = React.useMemo(() => {
+    if (status !== 'authenticated') return false
+    return session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin'
+  }, [status, session?.user?.role])
 
-  // Load selected location from localStorage on mount
+  // Load selected location from localStorage on mount (only once)
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (isSuperAdmin && !hasFetchedRef.current) {
       const saved = localStorage.getItem('selectedLocationId')
       if (saved && saved !== 'all') {
         setSelectedLocationState(saved)
@@ -41,11 +46,12 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     }
   }, [isSuperAdmin])
 
-  // Fetch locations for super admin
+  // Fetch locations for super admin (only once)
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (isSuperAdmin && !hasFetchedRef.current) {
+      hasFetchedRef.current = true
       fetchLocations()
-    } else {
+    } else if (!isSuperAdmin) {
       setIsLoading(false)
     }
   }, [isSuperAdmin])

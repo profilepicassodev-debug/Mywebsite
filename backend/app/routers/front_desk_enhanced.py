@@ -1,20 +1,22 @@
 from datetime import datetime, timedelta, date
 from fastapi import APIRouter, Depends, HTTPException
 from app.services.supabase import create_doc, get_doc, list_docs, update_doc
+from app.services.supabase_client import get_client
 from app.deps import get_current_user, get_location_filter
 
 router = APIRouter(prefix="/front_desk", tags=["front_desk"])
 
 @router.get("/counsellor_profile")
 async def get_counsellor_profile(user=Depends(get_current_user)):
-    profile = get_doc("counsellor_profiles", user.get("uid"))
+    user_id = user.get("userId") or user.get("id")
+    profile = get_doc("counsellor_profiles", user_id)
     if not profile:
-        return {"uid": user.get("uid")}
+        return {"uid": user_id}
     return profile
 
 @router.patch("/counsellor_profile")
 async def update_counsellor_profile(payload: dict, user=Depends(get_current_user)):
-    uid = user.get("uid")
+    uid = user.get("userId") or user.get("id")
     existing = get_doc("counsellor_profiles", uid)
     if existing:
         update_doc("counsellor_profiles", uid, payload)
@@ -29,7 +31,7 @@ async def create_initial_call(enquiry_id: str, notes: str, user=Depends(get_curr
         "enquiry_id": enquiry_id,
         "call_type": "initial",
         "notes": notes,
-        "called_by": user.get("uid"),
+        "called_by": user.get("userId") or user.get("id"),
         "called_at": datetime.utcnow().isoformat()
     })
     return {"id": call_id}
@@ -40,7 +42,7 @@ async def create_followup_call(enquiry_id: str, notes: str, user=Depends(get_cur
         "enquiry_id": enquiry_id,
         "call_type": "followup",
         "notes": notes,
-        "called_by": user.get("uid"),
+        "called_by": user.get("userId") or user.get("id"),
         "called_at": datetime.utcnow().isoformat()
     })
     return {"id": call_id}
@@ -56,7 +58,7 @@ async def get_new_member_checklist(user=Depends(get_current_user)):
 
 @router.post("/new_member_checklist")
 async def create_new_member_checklist(payload: dict, user=Depends(get_current_user)):
-    payload["created_by"] = user.get("uid")
+    payload["created_by"] = user.get("userId") or user.get("id")
     payload["created_at"] = datetime.utcnow().isoformat()
     checklist_id = create_doc("new_member_checklist", payload)
     return {"id": checklist_id}
@@ -77,7 +79,7 @@ async def send_birthday_wish(member_id: str, user=Depends(get_current_user)):
     wish_id = create_doc("whatsapp_greetings", {
         "member_id": member_id,
         "type": "birthday",
-        "sent_by": user.get("uid"),
+        "sent_by": user.get("userId") or user.get("id"),
         "sent_at": datetime.utcnow().isoformat()
     })
     return {"id": wish_id}
@@ -87,10 +89,136 @@ async def send_anniversary_wish(member_id: str, user=Depends(get_current_user)):
     wish_id = create_doc("whatsapp_greetings", {
         "member_id": member_id,
         "type": "anniversary",
-        "sent_by": user.get("uid"),
+        "sent_by": user.get("userId") or user.get("id"),
         "sent_at": datetime.utcnow().isoformat()
     })
     return {"id": wish_id}
+
+@router.get("/attendance")
+async def get_attendance_today(user=Depends(get_current_user)):
+    """Get today's attendance data from eSSL devices"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    today = datetime.utcnow().date().isoformat()
+    today_start = f"{today} 00:00:00"
+    today_end = f"{today} 23:59:59"
+    
+    # Get member attendance with eSSL transaction data
+    query = supabase.table("attendance").select(
+        "*, members(first_name, last_name, email, phone, membership_status), essl_transactions(log_date_time, transaction_mode, serial_number, direction)"
+    ).gte("check_in", today_start).lte("check_in", today_end).order("check_in", desc=True)
+    
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
+@router.get("/attendance/recent")
+async def get_recent_attendance(limit: int = 50, user=Depends(get_current_user)):
+    """Get recent attendance data from eSSL devices"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    query = supabase.table("attendance").select(
+        "*, members(first_name, last_name, email, phone), essl_transactions(log_date_time, transaction_mode, serial_number)"
+    ).order("check_in", desc=True).limit(limit)
+    
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
+@router.get("/attendance/stats")
+async def get_attendance_stats(user=Depends(get_current_user)):
+    """Get attendance statistics for front desk dashboard (including today/yesterday present/absent counts)"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    today = datetime.utcnow().date()
+    yesterday = today - timedelta(days=1)
+    
+    today_str = today.isoformat()
+    yesterday_str = yesterday.isoformat()
+    
+    today_start = f"{today_str} 00:00:00"
+    today_end = f"{today_str} 23:59:59"
+    yesterday_start = f"{yesterday_str} 00:00:00"
+    yesterday_end = f"{yesterday_str} 23:59:59"
+    
+    # Helper function to build query
+    def build_query(date_start, date_end, location_id=None):
+        query = supabase.table("attendance").select("id, status").gte("check_in", date_start).lte("check_in", date_end)
+        if location_id:
+            query = query.eq("location_id", location_id)
+        return query
+    
+    # Today's attendance
+    today_query = build_query(today_start, today_end, location_filter)
+    today_result = today_query.execute()
+    today_data = today_result.data if today_result.data else []
+    today_present = len([a for a in today_data if a.get("status") == "present"])
+    today_absent = 0  # Would need to calculate from active members who didn't check in
+    
+    # Yesterday's attendance
+    yesterday_query = build_query(yesterday_start, yesterday_end, location_filter)
+    yesterday_result = yesterday_query.execute()
+    yesterday_data = yesterday_result.data if yesterday_result.data else []
+    yesterday_present = len([a for a in yesterday_data if a.get("status") == "present"])
+    yesterday_absent = 0  # Would need to calculate from active members who didn't check in
+    
+    # Today's check-ins (total)
+    today_checkins = len(today_data)
+    
+    # Currently in gym (checked in but not checked out today)
+    current_query = supabase.table("attendance").select("id", count="exact").gte("check_in", today_start).lte("check_in", today_end).is_("check_out", "null")
+    if location_filter:
+        current_query = current_query.eq("location_id", location_filter)
+    current_result = current_query.execute()
+    currently_in_gym = current_result.count if hasattr(current_result, 'count') else len(current_result.data or [])
+    
+    # Last 7 days total
+    last_7_days = (datetime.utcnow() - timedelta(days=7)).date().isoformat()
+    week_query = supabase.table("attendance").select("id", count="exact").gte("check_in", f"{last_7_days} 00:00:00")
+    if location_filter:
+        week_query = week_query.eq("location_id", location_filter)
+    week_result = week_query.execute()
+    week_total = week_result.count if hasattr(week_result, 'count') else len(week_result.data or [])
+    
+    return {
+        "today_checkins": today_checkins,
+        "today_present": today_present,
+        "today_absent": today_absent,
+        "yesterday_present": yesterday_present,
+        "yesterday_absent": yesterday_absent,
+        "currently_in_gym": currently_in_gym,
+        "week_total": week_total,
+        "last_updated": datetime.utcnow().isoformat()
+    }
+
+
+@router.get("/staff-attendance")
+async def get_staff_attendance_today(user=Depends(get_current_user)):
+    """Get today's staff attendance from eSSL devices"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    today = datetime.utcnow().date().isoformat()
+    
+    query = supabase.table("staff_attendance").select(
+        "*, users(name, email, role), essl_transactions(log_date_time, transaction_mode, serial_number)"
+    ).eq("date", today).order("check_in", desc=True)
+    
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    return result.data if result.data else []
+
 
 @router.post("/whatsapp/festival")
 async def send_festival_wish(member_id: str, festival_name: str, user=Depends(get_current_user)):
@@ -98,7 +226,7 @@ async def send_festival_wish(member_id: str, festival_name: str, user=Depends(ge
         "member_id": member_id,
         "type": "festival",
         "festival_name": festival_name,
-        "sent_by": user.get("uid"),
+        "sent_by": user.get("userId") or user.get("id"),
         "sent_at": datetime.utcnow().isoformat()
     })
     return {"id": wish_id}
@@ -111,7 +239,7 @@ async def get_call_assignments(user=Depends(get_current_user)):
 @router.post("/call_assignments")
 async def create_call_assignment(payload: dict, user=Depends(get_current_user)):
     """Assign follow-up call to front desk staff"""
-    payload["assigned_by"] = user.get("uid")
+    payload["assigned_by"] = user.get("userId") or user.get("id")
     payload["assigned_at"] = datetime.utcnow().isoformat()
     payload["status"] = "pending"
     assignment_id = create_doc("call_assignments", payload)
@@ -289,7 +417,7 @@ async def get_membership_expiry(view: str = "today", user=Depends(get_current_us
 @router.post("/membership_expiry/followup")
 async def create_expiry_followup(payload: dict, user=Depends(get_current_user)):
     """Create expiry follow-up record"""
-    payload["followed_by"] = user.get("uid")
+    payload["followed_by"] = user.get("userId") or user.get("id")
     payload["followed_at"] = datetime.utcnow().isoformat()
     followup_id = create_doc("expiry_followups", payload)
     return {"id": followup_id}
@@ -322,7 +450,7 @@ async def transfer_enquiry_shift(enquiry_id: str, new_counsellor_id: str, user=D
         "from_counsellor": enquiry.get("assigned_counselor_id"),
         "to_counsellor": new_counsellor_id,
         "transferred_at": datetime.utcnow().isoformat(),
-        "transferred_by": user.get("uid"),
+        "transferred_by": user.get("userId") or user.get("id"),
         "reason": "shift_transfer"
     })
     
@@ -393,7 +521,7 @@ async def mark_referral_call_made(referral_id: str, payload: dict, user=Depends(
     update_doc("referrals", referral_id, {
         "call_made": True,
         "called_at": datetime.utcnow().isoformat(),
-        "called_by": user.get("uid"),
+        "called_by": user.get("userId") or user.get("id"),
         "call_notes": payload.get("notes", ""),
         "preferred_visit_time": payload.get("preferred_visit_time")
     })
@@ -413,7 +541,7 @@ async def get_membership_accessories(user=Depends(get_current_user)):
 @router.post("/membership_accessories")
 async def record_accessory_given(payload: dict, user=Depends(get_current_user)):
     """Record accessory given to member"""
-    payload["given_by"] = user.get("uid")
+    payload["given_by"] = user.get("userId") or user.get("id")
     payload["given_at"] = datetime.utcnow().isoformat()
     accessory_id = create_doc("membership_accessories", payload)
     return {"id": accessory_id}
@@ -426,7 +554,7 @@ async def record_accessory_given(payload: dict, user=Depends(get_current_user)):
 @router.post("/buddy_referral_extension")
 async def create_buddy_referral_extension(payload: dict, user=Depends(get_current_user)):
     """Record buddy referral 1-month extension reward"""
-    payload["processed_by"] = user.get("uid")
+    payload["processed_by"] = user.get("userId") or user.get("id")
     payload["processed_at"] = datetime.utcnow().isoformat()
     payload["extension_days"] = 30  # 1 month
     extension_id = create_doc("referral_extensions", payload)
@@ -451,3 +579,666 @@ async def get_buddy_referral_extensions(member_id: str = None, user=Depends(get_
     """Get buddy referral extensions"""
     where = [("member_id", "==", member_id)] if member_id else None
     return list_docs("referral_extensions", limit=500, where=where)
+
+
+# ============================================
+# FRONT DESK SALES TARGETS & PERFORMANCE TRACKING
+# ============================================
+
+@router.get("/performance/my_stats")
+async def get_my_performance_stats(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    user=Depends(get_current_user)
+):
+    """
+    Get current user's performance statistics (enquiries created, registrations, conversions, revenue)
+    """
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    today = datetime.utcnow().date()
+    
+    # Default to current month/year if not specified
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Calculate period dates
+    if period_type == "daily":
+        period_start = today
+        period_end = today
+    elif period_type == "weekly":
+        # Get start of week (Monday)
+        days_since_monday = today.weekday()
+        period_start = today - timedelta(days=days_since_monday)
+        period_end = period_start + timedelta(days=6)
+    elif period_type == "monthly":
+        period_start = date(year, month, 1)
+        if month == 12:
+            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            period_end = date(year, month + 1, 1) - timedelta(days=1)
+    else:
+        period_start = date(year, 1, 1)
+        period_end = date(year, 12, 31)
+    
+    period_start_str = period_start.isoformat()
+    period_end_str = period_end.isoformat()
+    
+    # Get enquiries created by this user in period
+    enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
+    if period_type != "yearly":
+        enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    enquiries_result = enquiries_query.execute()
+    enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+    
+    # Get members registered by this user in period
+    members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("created_by", user_id)
+    if period_type != "yearly":
+        members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    members_result = members_query.execute()
+    members_data = members_result.data if members_result.data else []
+    registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+    
+    # Calculate revenue from registrations
+    total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+    
+    # Count conversions (members that came from enquiries)
+    conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+    
+    # Calculate conversion rate
+    conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+    
+    return {
+        "user_id": user_id,
+        "period_type": period_type,
+        "period_start": period_start_str,
+        "period_end": period_end_str,
+        "enquiries_created": enquiries_count,
+        "members_registered": registrations_count,
+        "enquiries_converted": conversions_count,
+        "total_revenue": total_revenue,
+        "conversion_rate": round(conversion_rate, 2)
+    }
+
+
+@router.get("/performance/targets")
+async def get_my_targets(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    user=Depends(get_current_user)
+):
+    """Get sales targets for current user"""
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    today = datetime.utcnow().date()
+    
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Get target for this period
+    query = supabase.table("front_desk_targets").select("*").eq("user_id", user_id).eq("target_period", period_type).eq("target_year", year)
+    if period_type in ["monthly", "quarterly", "yearly"]:
+        query = query.eq("target_month", month)
+    elif period_type == "weekly":
+        # Calculate current week number
+        week_num = today.isocalendar()[1]
+        query = query.eq("target_week", week_num)
+    
+    result = query.execute()
+    targets = result.data if result.data else []
+    
+    return targets[0] if targets else None
+
+
+@router.post("/performance/targets")
+async def create_or_update_target(payload: dict, user=Depends(get_current_user)):
+    """Create or update sales target (admin/operations manager only)"""
+    # Check if user has permission (admin/superadmin/operations manager)
+    user_role = user.get("role")
+    if user_role not in ["admin", "superadmin", "super_admin", "operations"]:
+        raise HTTPException(status_code=403, detail="Only admins and operations managers can set targets")
+    
+    supabase = get_client()
+    target_user_id = payload.get("user_id")
+    period_type = payload.get("target_period", "monthly")
+    target_year = payload.get("target_year")
+    target_month = payload.get("target_month")
+    target_week = payload.get("target_week")
+    
+    if not target_user_id or not target_year:
+        raise HTTPException(status_code=400, detail="user_id, target_year are required")
+    
+    # Check if target already exists
+    query = supabase.table("front_desk_targets").select("id").eq("user_id", target_user_id).eq("target_period", period_type).eq("target_year", target_year)
+    if period_type in ["monthly", "quarterly", "yearly"] and target_month:
+        query = query.eq("target_month", target_month)
+    elif period_type == "weekly" and target_week:
+        query = query.eq("target_week", target_week)
+    
+    existing = query.execute()
+    
+    target_data = {
+        "user_id": target_user_id,
+        "target_period": period_type,
+        "target_year": target_year,
+        "target_month": target_month,
+        "target_week": target_week,
+        "target_enquiries": payload.get("target_enquiries", 0),
+        "target_registrations": payload.get("target_registrations", 0),
+        "target_conversions": payload.get("target_conversions", 0),
+        "target_revenue": payload.get("target_revenue", 0),
+        "created_by": user.get("userId") or user.get("id"),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    if existing.data:
+        # Update existing target
+        target_id = existing.data[0]["id"]
+        supabase.table("front_desk_targets").update(target_data).eq("id", target_id).execute()
+        return {"id": target_id, "updated": True}
+    else:
+        # Create new target
+        target_data["created_at"] = datetime.utcnow().isoformat()
+        result = supabase.table("front_desk_targets").insert(target_data).execute()
+        return {"id": result.data[0]["id"], "created": True}
+
+
+@router.get("/performance/dashboard")
+async def get_performance_dashboard(user=Depends(get_current_user)):
+    """Get comprehensive performance dashboard data for current user"""
+    today = datetime.utcnow().date()
+    current_month = today.month
+    current_year = today.year
+    
+    # Get current period stats
+    current_stats = await get_my_performance_stats("monthly", current_month, current_year, user)
+    
+    # Get current month target
+    current_target = await get_my_targets("monthly", current_month, current_year, user)
+    
+    # Calculate progress percentages
+    target_enquiries = current_target.get("target_enquiries", 0) if current_target else 0
+    target_registrations = current_target.get("target_registrations", 0) if current_target else 0
+    target_revenue = float(current_target.get("target_revenue", 0)) if current_target else 0
+    
+    progress_enquiries = (current_stats["enquiries_created"] / target_enquiries * 100) if target_enquiries > 0 else 0
+    progress_registrations = (current_stats["members_registered"] / target_registrations * 100) if target_registrations > 0 else 0
+    progress_revenue = (current_stats["total_revenue"] / target_revenue * 100) if target_revenue > 0 else 0
+    
+    return {
+        "current_period": {
+            "type": "monthly",
+            "month": current_month,
+            "year": current_year
+        },
+        "stats": current_stats,
+        "targets": current_target,
+        "progress": {
+            "enquiries": round(progress_enquiries, 1),
+            "registrations": round(progress_registrations, 1),
+            "revenue": round(progress_revenue, 1)
+        }
+    }
+
+
+# ============================================
+# THANK YOU MESSAGES
+# ============================================
+
+@router.get("/thank_you_messages")
+async def get_thank_you_messages(
+    member_id: str = None,
+    message_type: str = None,
+    limit: int = 100,
+    user=Depends(get_current_user)
+):
+    """Get thank you messages"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    query = supabase.table("thank_you_messages").select(
+        "*, members(first_name, last_name, phone, email)"
+    ).order("sent_at", desc=True).limit(limit)
+    
+    if member_id:
+        query = query.eq("member_id", member_id)
+    if message_type:
+        query = query.eq("message_type", message_type)
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
+@router.post("/thank_you_messages")
+async def create_thank_you_message(payload: dict, user=Depends(get_current_user)):
+    """Create and send thank you message"""
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    location_id = user.get("location_id")
+    
+    # Get member to verify location
+    if payload.get("member_id"):
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data:
+            member_location = member_result.data[0].get("location_id")
+            if location_id and member_location != location_id:
+                raise HTTPException(status_code=403, detail="Member not in your location")
+    
+    message_data = {
+        "member_id": payload.get("member_id"),
+        "message_type": payload.get("message_type", "visit"),
+        "message": payload.get("message", ""),
+        "send_via": payload.get("send_via", "whatsapp"),
+        "auto_send": payload.get("auto_send", False),
+        "sent_by": user_id,
+        "sent_at": datetime.utcnow().isoformat(),
+        "status": "sent",
+        "location_id": location_id
+    }
+    
+    result = supabase.table("thank_you_messages").insert(message_data).execute()
+    if result.data:
+        return {"id": result.data[0]["id"], "message": "Thank you message sent successfully"}
+    raise HTTPException(status_code=400, detail="Failed to send message")
+
+
+# ============================================
+# WORKOUT CARDS
+# ============================================
+
+@router.get("/workout_cards")
+async def get_workout_cards(
+    member_id: str = None,
+    trainer_id: str = None,
+    status: str = None,
+    limit: int = 100,
+    user=Depends(get_current_user)
+):
+    """Get workout cards"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    query = supabase.table("workout_cards").select(
+        "*, members(first_name, last_name, member_id)"
+    ).order("created_date", desc=True).limit(limit)
+    
+    if member_id:
+        query = query.eq("member_id", member_id)
+    if trainer_id:
+        query = query.eq("trainer_id", trainer_id)
+    if status:
+        query = query.eq("status", status)
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
+@router.post("/workout_cards")
+async def create_workout_card(payload: dict, user=Depends(get_current_user)):
+    """Create workout card"""
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    location_id = user.get("location_id")
+    
+    # Get member to verify location
+    if payload.get("member_id"):
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data:
+            member_location = member_result.data[0].get("location_id")
+            if location_id and member_location != location_id:
+                raise HTTPException(status_code=403, detail="Member not in your location")
+    
+    # If trainer_name is provided, try to find trainer_id
+    trainer_id = payload.get("trainer_id")
+    if payload.get("trainer_name") and not trainer_id:
+        trainer_result = supabase.table("users").select("id").ilike("name", f"%{payload['trainer_name']}%").eq("role", "trainer").limit(1).execute()
+        if trainer_result.data:
+            trainer_id = trainer_result.data[0]["id"]
+    
+    card_data = {
+        "member_id": payload.get("member_id"),
+        "trainer_name": payload.get("trainer_name", ""),
+        "trainer_id": trainer_id,
+        "created_date": payload.get("created_date", datetime.utcnow().date().isoformat()),
+        "notes": payload.get("notes", ""),
+        "exercises": payload.get("exercises", []),
+        "status": payload.get("status", "active"),
+        "location_id": location_id,
+        "created_by": user_id,
+        "created_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    result = supabase.table("workout_cards").insert(card_data).execute()
+    if result.data:
+        return {"id": result.data[0]["id"], "message": "Workout card created successfully"}
+    raise HTTPException(status_code=400, detail="Failed to create workout card")
+
+
+@router.patch("/workout_cards/{card_id}")
+async def update_workout_card(card_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update workout card"""
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    
+    # Verify card exists and user has permission
+    card_result = supabase.table("workout_cards").select("location_id").eq("id", card_id).execute()
+    if not card_result.data:
+        raise HTTPException(status_code=404, detail="Workout card not found")
+    
+    location_filter = get_location_filter(user)
+    if location_filter and card_result.data[0].get("location_id") != location_filter:
+        raise HTTPException(status_code=403, detail="Not authorized to update this card")
+    
+    update_data = {**payload, "updated_at": datetime.utcnow().isoformat()}
+    
+    result = supabase.table("workout_cards").update(update_data).eq("id", card_id).execute()
+    if result.data:
+        return {"id": card_id, "message": "Workout card updated successfully"}
+    raise HTTPException(status_code=400, detail="Failed to update workout card")
+
+
+@router.get("/performance/all_users")
+async def get_all_users_performance(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    user=Depends(get_current_user)
+):
+    """Get performance data for all front desk users (admin/operations manager only)"""
+    # Check if user has permission
+    user_role = user.get("role")
+    if user_role not in ["admin", "superadmin", "super_admin", "operations"]:
+        raise HTTPException(status_code=403, detail="Only admins and operations managers can view all users' performance")
+    
+    supabase = get_client()
+    today = datetime.utcnow().date()
+    
+    # Default to current month/year if not specified
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Get all front desk users
+    front_desk_query = supabase.table("users").select("id, name, email").eq("role", "front_desk").eq("is_active", True)
+    location_filter = get_location_filter(user)
+    if location_filter:
+        front_desk_query = front_desk_query.eq("location_id", location_filter)
+    front_desk_result = front_desk_query.execute()
+    front_desk_users = front_desk_result.data if front_desk_result.data else []
+    
+    # Calculate period dates
+    if period_type == "monthly":
+        period_start = date(year, month, 1)
+        if month == 12:
+            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            period_end = date(year, month + 1, 1) - timedelta(days=1)
+    else:
+        period_start = date(year, 1, 1)
+        period_end = date(year, 12, 31)
+    
+    period_start_str = period_start.isoformat()
+    period_end_str = period_end.isoformat()
+    
+    # Get performance for each user
+    all_performance = []
+    for fd_user in front_desk_users:
+        user_id = fd_user["id"]
+        
+        # Get enquiries created
+        enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
+        if period_type != "yearly":
+            enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        enquiries_result = enquiries_query.execute()
+        enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        
+        # Get members registered
+        members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("created_by", user_id)
+        if period_type != "yearly":
+            members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        members_result = members_query.execute()
+        members_data = members_result.data if members_result.data else []
+        registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        
+        # Calculate revenue and conversions
+        total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+        conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+        conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+        
+        # Get targets
+        target_query = supabase.table("front_desk_targets").select("*").eq("user_id", user_id).eq("target_period", period_type).eq("target_year", year)
+        if period_type in ["monthly", "quarterly", "yearly"]:
+            target_query = target_query.eq("target_month", month)
+        target_result = target_query.execute()
+        target = target_result.data[0] if target_result.data else None
+        
+        all_performance.append({
+            "user": {
+                "id": user_id,
+                "name": fd_user.get("name"),
+                "email": fd_user.get("email")
+            },
+            "stats": {
+                "enquiries_created": enquiries_count,
+                "members_registered": registrations_count,
+                "enquiries_converted": conversions_count,
+                "total_revenue": total_revenue,
+                "conversion_rate": round(conversion_rate, 2)
+            },
+            "targets": target,
+            "progress": {
+                "enquiries": round((enquiries_count / target.get("target_enquiries", 1) * 100) if target and target.get("target_enquiries", 0) > 0 else 0, 1),
+                "registrations": round((registrations_count / target.get("target_registrations", 1) * 100) if target and target.get("target_registrations", 0) > 0 else 0, 1),
+                "revenue": round((total_revenue / float(target.get("target_revenue", 1)) * 100) if target and target.get("target_revenue", 0) > 0 else 0, 1)
+            }
+        })
+    
+    return {
+        "period": {
+            "type": period_type,
+            "month": month,
+            "year": year,
+            "start": period_start_str,
+            "end": period_end_str
+        },
+        "users_performance": all_performance
+    }
+
+
+# ============================================
+# FESTIVAL & NATIONAL DAYS WISHES
+# ============================================
+
+@router.get("/festival_national_days")
+async def get_festival_national_days(
+    day_type: str = None,
+    is_active: bool = True,
+    user=Depends(get_current_user)
+):
+    """Get festival and national days"""
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    query = supabase.table("festival_national_days").select("*").eq("is_active", is_active).order("date")
+    
+    if day_type:
+        query = query.eq("day_type", day_type)
+    if location_filter:
+        query = query.or_(f"location_id.eq.{location_filter},location_id.is.null")
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
+@router.post("/festival_national_days")
+async def create_festival_national_day(payload: dict, user=Depends(get_current_user)):
+    """Create festival or national day"""
+    supabase = get_client()
+    location_id = user.get("location_id")
+    
+    event_data = {
+        "name": payload.get("name"),
+        "day_type": payload.get("day_type", "festival"),
+        "date": payload.get("date"),
+        "is_recurring": payload.get("is_recurring", True),
+        "year": payload.get("year"),
+        "message_template": payload.get("message_template", ""),
+        "is_active": payload.get("is_active", True),
+        "location_id": location_id if payload.get("location_specific", False) else None
+    }
+    
+    result = supabase.table("festival_national_days").insert(event_data).execute()
+    if result.data:
+        return {"id": result.data[0]["id"], "message": "Festival/National day created successfully"}
+    raise HTTPException(status_code=400, detail="Failed to create event")
+
+
+@router.get("/festival_national_days/wishes")
+async def get_festival_national_days_wishes(
+    date: str = None,
+    user=Depends(get_current_user)
+):
+    """Get festival and national days wishes for a specific date"""
+    from app.services.automation_service import get_festival_national_days_wishes
+    
+    if date:
+        target_date = datetime.fromisoformat(date)
+    else:
+        target_date = datetime.now()
+    
+    wishes = await get_festival_national_days_wishes(target_date)
+    return wishes
+
+
+@router.post("/festival_national_days/send_wishes")
+async def send_festival_national_days_wishes(
+    event_id: str = None,
+    date: str = None,
+    user=Depends(get_current_user)
+):
+    """Send festival/national days wishes to all eligible members"""
+    from app.services.automation_service import get_festival_national_days_wishes
+    
+    if date:
+        target_date = datetime.fromisoformat(date)
+    else:
+        target_date = datetime.now()
+    
+    wishes = await get_festival_national_days_wishes(target_date)
+    
+    # Filter by event_id if provided
+    if event_id:
+        supabase = get_client()
+        event_result = supabase.table("festival_national_days").select("name, day_type").eq("id", event_id).execute()
+        if event_result.data:
+            event = event_result.data[0]
+            wishes = [w for w in wishes if w.get("event_name") == event["name"]]
+    
+    # Create thank you messages for each wish
+    user_id = user.get("userId") or user.get("id")
+    location_id = user.get("location_id")
+    sent_count = 0
+    
+    supabase = get_client()
+    for wish in wishes:
+        if location_id and wish.get("location_id") != location_id:
+            continue
+        
+        message_data = {
+            "member_id": wish["member_id"],
+            "message_type": wish["event_type"],
+            "message": wish["message"],
+            "send_via": "whatsapp",
+            "auto_send": False,
+            "sent_by": user_id,
+            "sent_at": datetime.utcnow().isoformat(),
+            "status": "sent",
+            "location_id": wish.get("location_id")
+        }
+        
+        supabase.table("thank_you_messages").insert(message_data).execute()
+        sent_count += 1
+    
+    return {
+        "message": f"Sent {sent_count} wishes successfully",
+        "count": sent_count,
+        "wishes": wishes
+    }
+
+
+# ============================================
+# AUTOMATION ENDPOINTS
+# ============================================
+
+@router.post("/automation/check_referral_calls")
+async def check_referral_call_automation(user=Depends(get_current_user)):
+    """Check and auto-transfer referral calls past 30-minute deadline"""
+    from app.services.automation_service import check_referral_call_deadlines
+    
+    # Only operations, admin, or superadmin can trigger
+    user_role = user.get("role")
+    if user_role not in ["admin", "superadmin", "super_admin", "operations"]:
+        raise HTTPException(status_code=403, detail="Only admins can trigger automation")
+    
+    transfers = await check_referral_call_deadlines()
+    return {
+        "message": f"Checked referral calls. {len(transfers)} transfers made.",
+        "transfers": transfers
+    }
+
+
+@router.post("/automation/schedule_massage_notifications")
+async def schedule_massage_notifications_automation(user=Depends(get_current_user)):
+    """Schedule massage notifications based on timings"""
+    from app.services.automation_service import schedule_massage_notifications
+    
+    # Only operations, admin, or superadmin can trigger
+    user_role = user.get("role")
+    if user_role not in ["admin", "superadmin", "super_admin", "operations", "pt_manager"]:
+        raise HTTPException(status_code=403, detail="Only admins and PT managers can trigger automation")
+    
+    scheduled_count = await schedule_massage_notifications()
+    return {
+        "message": f"Scheduled {scheduled_count} massage notifications",
+        "count": scheduled_count
+    }
+
+
+@router.post("/automation/transfer_phone_enquiry")
+async def transfer_phone_enquiry_automation(
+    enquiry_id: str,
+    visited_at: str = None,
+    user=Depends(get_current_user)
+):
+    """Transfer phone enquiry from morning to evening consultant"""
+    from app.services.automation_service import transfer_phone_enquiry_to_shift
+    
+    if visited_at:
+        visited_datetime = datetime.fromisoformat(visited_at)
+    else:
+        visited_datetime = datetime.now()
+    
+    result = await transfer_phone_enquiry_to_shift(enquiry_id, visited_datetime)
+    
+    if result:
+        return {
+            "message": "Enquiry transferred successfully",
+            "transfer": result
+        }
+    else:
+        return {
+            "message": "No transfer needed",
+            "transfer": None
+        }

@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import StringIO
 import csv
 from fastapi import APIRouter, Depends
 from app.models.schemas import ReportFilter
 from app.services.supabase import list_docs
+from app.services.supabase_client import get_client
 from app.deps import get_current_user, get_location_filter
 from fastapi.responses import StreamingResponse
 
@@ -26,12 +27,61 @@ async def membership_report(filters: ReportFilter, user=Depends(get_current_user
 
 @router.post("/attendance")
 async def attendance_report(filters: ReportFilter, user=Depends(get_current_user)):
-    # Apply location filter (unless superadmin)
+    """Get attendance report using eSSL data"""
+    supabase = get_client()
     location_filter = get_location_filter(user)
-    where = [("location_id", "==", location_filter)] if location_filter else None
-    logs = list_docs("attendance", limit=10000, where=where)
-    checkins = [l for l in logs if l.get("type") == "checkin"]
-    return {"summary": {"checkins": len(checkins)}, "generated_at": datetime.utcnow().isoformat()}
+    
+    date_from = filters.dateFrom if hasattr(filters, 'dateFrom') and filters.dateFrom else (datetime.utcnow() - timedelta(days=30)).date().isoformat()
+    date_to = filters.dateTo if hasattr(filters, 'dateTo') and filters.dateTo else datetime.utcnow().date().isoformat()
+    
+    # Get attendance records with eSSL data
+    query = supabase.table("attendance").select("id, check_in, essl_transactions(log_date_time, transaction_mode)").gte("check_in", f"{date_from} 00:00:00").lte("check_in", f"{date_to} 23:59:59")
+    
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    attendance_records = result.data if result.data else []
+    
+    # Calculate stats
+    total_checkins = len(attendance_records)
+    
+    # Calculate average daily attendance
+    days = (datetime.fromisoformat(date_to) - datetime.fromisoformat(date_from)).days + 1
+    average_daily = total_checkins / days if days > 0 else 0
+    
+    # Calculate peak hours (simplified - count by hour)
+    hour_counts = {}
+    for record in attendance_records:
+        if record.get("check_in"):
+            hour = datetime.fromisoformat(record["check_in"].replace("Z", "+00:00")).hour
+            hour_counts[hour] = hour_counts.get(hour, 0) + 1
+    
+    peak_hours = sorted(hour_counts.items(), key=lambda x: x[1], reverse=True)[:3]
+    peak_hours_list = [{"hour": h, "count": c} for h, c in peak_hours]
+    
+    # Member attendance summary
+    member_attendance = {}
+    for record in attendance_records:
+        member_id = record.get("member_id")
+        if member_id:
+            if member_id not in member_attendance:
+                member_attendance[member_id] = 0
+            member_attendance[member_id] += 1
+    
+    member_attendance_list = [{"member_id": mid, "checkins": count} for mid, count in member_attendance.items()]
+    
+    return {
+        "totalCheckIns": total_checkins,
+        "total_check_ins": total_checkins,
+        "averageDailyAttendance": round(average_daily, 1),
+        "average_daily_attendance": round(average_daily, 1),
+        "peakHours": peak_hours_list,
+        "peak_hours": peak_hours_list,
+        "memberAttendance": member_attendance_list,
+        "member_attendance": member_attendance_list,
+        "generated_at": datetime.utcnow().isoformat()
+    }
 
 
 @router.get("/export/memberships.csv")

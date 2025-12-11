@@ -25,11 +25,13 @@ async def update_trainer_profile(payload: dict, user=Depends(get_current_user)):
 
 @router.get("/leave_applications")
 async def get_leave_applications(user=Depends(get_current_user)):
-    return list_docs("trainer_leave", limit=500, where=[("trainer_id", "==", user.get("uid"))])
+    user_id = user.get("userId") or user.get("id")
+    return list_docs("trainer_leave", limit=500, where=[("trainer_id", "==", user_id)])
 
 @router.post("/leave_applications")
 async def create_leave_application(payload: dict, user=Depends(get_current_user)):
-    payload["trainer_id"] = user.get("uid")
+    user_id = user.get("userId") or user.get("id")
+    payload["trainer_id"] = user_id
     payload["status"] = "pending"
     payload["created_at"] = datetime.utcnow().isoformat()
     leave_id = create_doc("trainer_leave", payload)
@@ -37,21 +39,44 @@ async def create_leave_application(payload: dict, user=Depends(get_current_user)
 
 @router.patch("/leave_applications/{leave_id}/approve")
 async def approve_leave(leave_id: str, payload: dict, user=Depends(get_current_user)):
-    """First level approval by Floor Supervisor"""
+    """First level approval by Operations Manager (formerly Floor Supervisor)"""
+    user_role = user.get("role")
+    if user_role not in ["operations", "floor_supervisor", "admin", "superadmin", "super_admin"]:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Only operations managers can approve leaves")
+    
     leave = get_doc("trainer_leave", leave_id)
     if not leave:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Leave application not found")
     
+    user_id = user.get("userId") or user.get("id")
+    
+    # Check if rejecting
+    if payload.get("approved") == False or payload.get("rejection_reason"):
+        update_data = {
+            "status": "rejected",
+            "operations_manager_approved": False,
+            "operations_manager_id": user_id,
+            "operations_manager_approved_at": datetime.utcnow().isoformat(),
+            "operations_manager_remarks": payload.get("remarks", "") or payload.get("rejection_reason", ""),
+            "rejection_reason": payload.get("rejection_reason", "")
+        }
+        update_doc("trainer_leave", leave_id, update_data)
+        return {"ok": True, "message": "Leave application rejected by Operations Manager"}
+    
+    # Approve leave - once approved by Operations Manager, it's final and visible to HRM/Accountant
     update_data = {
-        "status": "pending_manager_approval",
-        "floor_supervisor_approved": True,
-        "floor_supervisor_id": user.get("uid"),
-        "floor_supervisor_approved_at": datetime.utcnow().isoformat(),
-        "floor_supervisor_remarks": payload.get("remarks", "")
+        "status": "approved",
+        "operations_manager_approved": True,
+        "operations_manager_id": user_id,
+        "operations_manager_approved_at": datetime.utcnow().isoformat(),
+        "operations_manager_remarks": payload.get("remarks", ""),
+        "approved_by": user_id,
+        "approved_at": datetime.utcnow().isoformat()
     }
     update_doc("trainer_leave", leave_id, update_data)
-    return {"ok": True, "message": "Leave approved by Floor Supervisor. Pending Manager approval."}
+    return {"ok": True, "message": "Leave approved by Operations Manager. Now visible to HRM and Accountant."}
 
 
 @router.patch("/leave_applications/{leave_id}/manager_approve")
@@ -70,7 +95,7 @@ async def manager_approve_leave(leave_id: str, payload: dict, user=Depends(get_c
     update_data = {
         "status": "approved" if approved else "rejected_by_manager",
         "manager_approved": approved,
-        "manager_id": user.get("uid"),
+        "manager_id": user.get("userId") or user.get("id"),
         "manager_approved_at": datetime.utcnow().isoformat(),
         "manager_remarks": payload.get("remarks", "")
     }
@@ -88,9 +113,10 @@ async def reject_leave(leave_id: str, payload: dict, user=Depends(get_current_us
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Leave application not found")
     
+    user_id = user.get("userId") or user.get("id")
     update_data = {
         "status": "rejected",
-        "rejected_by": user.get("uid"),
+        "rejected_by": user_id,
         "rejected_at": datetime.utcnow().isoformat(),
         "rejection_reason": payload.get("reason", "")
     }

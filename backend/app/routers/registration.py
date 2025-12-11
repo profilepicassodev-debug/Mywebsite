@@ -72,6 +72,7 @@ async def register_member(
             elif user.get("role") != "superadmin":
                 raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
         
+        # Track which front desk user registered this member
         member_data.update({
             "id": member_id,
             "created_at": datetime.utcnow().isoformat(),
@@ -80,8 +81,14 @@ async def register_member(
             "membership_status": "active",
             "last_payment_date": datetime.utcnow().isoformat(),
             "next_payment_date": calculate_next_payment_date(registration.start_date, registration.payment_plan),
-            "documents": file_urls
+            "documents": file_urls,
+            "created_by": user.get("uid"),  # Track front desk user who registered
+            "registration_source": registration.source if hasattr(registration, 'source') else "walk-in"
         })
+        
+        # If this member came from an enquiry, link it
+        if hasattr(registration, 'enquiry_id') and registration.enquiry_id:
+            member_data["enquiry_id"] = registration.enquiry_id
         
         # Save to database
         create_doc("members", member_data, doc_id=member_id)
@@ -98,6 +105,32 @@ async def register_member(
             "created_at": datetime.utcnow().isoformat()
         }
         create_doc("payments", payment_data)
+        
+        # If member came from a referral, create referral call tracking
+        if hasattr(registration, 'referral_id') and registration.referral_id:
+            from app.services.supabase_client import get_client
+            supabase = get_client()
+            
+            # Get referral details
+            referral_result = supabase.table("referrals").select("*, referred_by(*)").eq("id", registration.referral_id).execute()
+            if referral_result.data:
+                referral = referral_result.data[0]
+                assigned_to = referral.get("assigned_to") or user.get("userId") or user.get("id")
+                
+                # Create referral call tracking
+                admission_time = datetime.utcnow()
+                call_deadline = admission_time + timedelta(minutes=30)
+                
+                tracking_data = {
+                    "referral_id": registration.referral_id,
+                    "member_id": member_id,
+                    "assigned_to": assigned_to,
+                    "admission_time": admission_time.isoformat(),
+                    "call_deadline": call_deadline.isoformat(),
+                    "status": "pending"
+                }
+                
+                supabase.table("referral_call_tracking").insert(tracking_data).execute()
         
         # Prepare response
         return {

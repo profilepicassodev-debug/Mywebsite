@@ -1,142 +1,7 @@
 import { AuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { generateTokenPair, verifyAccessToken } from './jwt';
-import bcrypt from 'bcryptjs';
 
-// This would typically come from your database
-// For now, we'll use a simple in-memory store or you can connect to your backend
-interface User {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-  role: string;
-  permissions: string[];
-  location_id?: string;
-}
-
-// Mock user database - Replace this with actual database calls
-// Password for all users: TheXL@Gym2024!Secure
-const users: User[] = [
-  {
-    id: '0',
-    email: 'superadmin@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma', // bcrypt hash of 'TheXL@Gym2024!Secure'
-    name: 'Super Admin',
-    role: 'superadmin',
-    permissions: ['manage_locations', 'manage_staff', 'manage_members', 'manage_classes', 'manage_payments', 'view_reports', 'manage_inventory', 'view_all_locations'],
-    location_id: undefined // Superadmin has access to all locations
-  },
-  {
-    id: '1',
-    email: 'admin@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma', // bcrypt hash of 'TheXL@Gym2024!Secure'
-    name: 'Admin User',
-    role: 'admin',
-    permissions: ['manage_staff', 'manage_members', 'manage_classes', 'manage_payments', 'view_reports', 'manage_inventory'],
-    location_id: 'location_1' // Example location ID
-  },
-  {
-    id: '2',
-    email: 'accountant@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Accountant',
-    role: 'accountant',
-    permissions: ['payment:read', 'payment:write', 'report:view']
-  },
-  {
-    id: '3',
-    email: 'frontdesk@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Front Desk Staff',
-    role: 'front_desk',
-    permissions: ['member:read', 'member:write', 'booking:read', 'booking:write']
-  },
-  {
-    id: '4',
-    email: 'backoffice@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Back Office Staff',
-    role: 'back_office',
-    permissions: ['member:read', 'attendance:read', 'attendance:write']
-  },
-  {
-    id: '5',
-    email: 'operations@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Operations Manager',
-    role: 'operations',
-    permissions: ['staff:read', 'member:read', 'report:view']
-  },
-  {
-    id: '6',
-    email: 'trainer@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Trainer',
-    role: 'trainer',
-    permissions: ['member:read', 'workout:read', 'workout:write']
-  },
-  {
-    id: '7',
-    email: 'nutritionist@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Nutritionist',
-    role: 'nutritionist',
-    permissions: ['member:read', 'nutrition:read', 'nutrition:write']
-  },
-  {
-    id: '8',
-    email: 'ptmanager@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'PT Manager',
-    role: 'pt_manager',
-    permissions: ['pt:read', 'pt:write', 'trainer:read', 'trainer:write']
-  },
-  {
-    id: '9',
-    email: 'floorsupervisor@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Floor Supervisor',
-    role: 'floor_supervisor',
-    permissions: ['trainer:read', 'leave:approve']
-  },
-  {
-    id: '10',
-    email: 'cafe@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Cafe Staff',
-    role: 'cafe',
-    permissions: ['cafe:read', 'cafe:write', 'menu:read', 'menu:write']
-  },
-  {
-    id: '11',
-    email: 'maintenance@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'Maintenance Staff',
-    role: 'maintenance',
-    permissions: ['maintenance:read', 'maintenance:write', 'vendor:read']
-  },
-  {
-    id: '12',
-    email: 'hrm@thexlgym.com',
-    password: '$2b$10$LrgsalcB1tJc9GIbsN7L.eDpOz4tepWP48nUJb8Zjj515JcVvq7Ma',
-    name: 'HR Manager',
-    role: 'hrm',
-    permissions: ['staff:read', 'staff:write', 'salary:read', 'salary:write']
-  }
-];
-
-// Helper function to find user by email
-async function getUserByEmail(email: string): Promise<User | null> {
-  // TODO: Replace with actual database query
-  // Example: const user = await db.user.findUnique({ where: { email } });
-  return users.find(u => u.email === email) || null;
-}
-
-// Helper function to verify password
-async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
-  return await bcrypt.compare(password, hashedPassword);
-}
+// Authentication now uses backend API - no local user database needed
 
 declare module 'next-auth' {
   interface Session {
@@ -172,6 +37,7 @@ declare module 'next-auth/jwt' {
     location_id?: string;
     accessToken: string;
     refreshToken: string;
+    accessTokenExpiry?: number;
   }
 }
 
@@ -191,94 +57,265 @@ export const authOptions: AuthOptions = {
           throw new Error('Email and password are required');
         }
 
-        // Find user by email
-        const user = await getUserByEmail(credentials.email);
-        console.log('🔐 [AUTH] User found:', user ? 'Yes' : 'No');
-        
-        if (!user) {
-          console.error('❌ [AUTH] User not found');
-          throw new Error('Invalid email or password');
+        try {
+          // Call backend login endpoint to get tokens
+          // This ensures tokens are generated by the backend and will work with backend verification
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://xlgym-backend.vercel.app";
+          const loginUrl = `${API_URL}/auth/login`;
+          
+          console.log('🔐 [AUTH] Calling backend login:', {
+            url: loginUrl,
+            apiUrl: API_URL,
+            envVar: process.env.NEXT_PUBLIC_API_URL,
+            email: credentials.email,
+            hasPassword: !!credentials.password
+          });
+          
+          const requestBody = {
+            email: credentials.email,
+            password: credentials.password,
+            device_name: 'web-admin-panel'
+          };
+          
+          const response = await fetch(loginUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestBody),
+          });
+
+          console.log('🔐 [AUTH] Backend response:', {
+            status: response.status,
+            statusText: response.statusText,
+            ok: response.ok,
+            url: response.url
+          });
+
+          if (!response.ok) {
+            let errorData;
+            let responseText = '';
+            try {
+              // Clone the response to read it multiple times
+              const clonedResponse = response.clone();
+              errorData = await response.json();
+              responseText = await clonedResponse.text().catch(() => 'Could not read response text');
+            } catch (e) {
+              // If JSON parsing fails, try to get text
+              try {
+                responseText = await response.text();
+                errorData = { detail: `HTTP ${response.status}: ${response.statusText}`, raw: responseText };
+              } catch (textError) {
+                errorData = { detail: `HTTP ${response.status}: ${response.statusText}` };
+              }
+            }
+            console.error('❌ [AUTH] Backend login failed:', {
+              status: response.status,
+              statusText: response.statusText,
+              errorData,
+              responseText: responseText.substring(0, 200), // Limit log size
+              url: loginUrl
+            });
+            throw new Error(errorData.detail || `Login failed: ${response.status} ${response.statusText}`);
+          }
+
+          const data = await response.json();
+          console.log('✅ [AUTH] Backend login successful for:', credentials.email, {
+            userId: data.user?.id,
+            role: data.user?.role,
+            hasTokens: !!(data.access_token && data.refresh_token)
+          });
+
+          // Return user data with tokens from backend
+          return {
+            id: data.user?.id || data.user_id,
+            email: data.user?.email || credentials.email,
+            name: data.user?.name || '',
+            role: data.user?.role || 'member',
+            permissions: data.user?.permissions || [],
+            location_id: data.user?.location_id,
+            accessToken: data.access_token,
+            refreshToken: data.refresh_token
+          } as any;
+        } catch (error: any) {
+          console.error('❌ [AUTH] Login error:', {
+            message: error.message,
+            name: error.name,
+            stack: error.stack,
+            cause: error.cause
+          });
+          
+          // If it's a network error, provide a more helpful message
+          if (error.message?.includes('fetch') || error.message?.includes('network') || error.name === 'TypeError') {
+            throw new Error(`Cannot connect to backend API. Please check if the backend is running at ${API_URL}`);
+          }
+          
+          // If backend is unavailable, throw the error
+          throw new Error(error.message || 'Login failed. Please try again.');
         }
-
-        // Verify password
-        const isValidPassword = await verifyPassword(credentials.password, user.password);
-        console.log('🔐 [AUTH] Password valid:', isValidPassword);
-        
-        if (!isValidPassword) {
-          console.error('❌ [AUTH] Invalid password');
-          throw new Error('Invalid email or password');
-        }
-
-        // Generate JWT tokens
-        const { accessToken, refreshToken } = await generateTokenPair({
-          userId: user.id,
-          email: user.email,
-          role: user.role,
-          permissions: user.permissions,
-          location_id: user.location_id
-        });
-
-        console.log('✅ [AUTH] Login successful for:', user.email);
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          permissions: user.permissions,
-          location_id: user.location_id,
-          accessToken,
-          refreshToken
-        } as any;
       },
     }),
   ],
   session: {
     strategy: 'jwt',
     maxAge: 7 * 24 * 60 * 60, // 7 days
+    updateAge: 24 * 60 * 60, // Update session age every 24 hours (not on every request)
+  },
+  jwt: {
+    // Set max age for JWT token to match session maxAge
+    maxAge: 7 * 24 * 60 * 60, // 7 days
   },
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
       // Initial sign in
       if (user) {
-        token.id = user.id;
-        token.email = user.email;
-        token.name = user.name;
-        token.role = user.role;
-        token.permissions = user.permissions;
+        // CRITICAL: Set all required fields - these MUST be truthy strings
+        // Empty strings will cause NextAuth to invalidate the session
+        token.id = user.id || '';
+        token.email = user.email || '';
+        token.name = user.name || '';
+        token.role = user.role || '';
+        token.permissions = user.permissions || [];
         token.location_id = (user as any).location_id;
-        token.accessToken = (user as any).accessToken;
-        token.refreshToken = (user as any).refreshToken;
+        token.accessToken = (user as any).accessToken || '';
+        token.refreshToken = (user as any).refreshToken || '';
+        token.accessTokenExpiry = Date.now() + (24 * 60 * 60 * 1000); // 24 hours from now
         
-        // Debug log to verify user data is correct
-        console.log('🔐 [JWT] Token created for:', {
-          email: user.email,
-          name: user.name,
-          role: user.role
-        });
+        // Validate that critical fields are set
+        if (!token.id || !token.email || !token.role) {
+          console.error('❌ [JWT] CRITICAL: Token created with missing fields:', {
+            hasId: !!token.id,
+            hasEmail: !!token.email,
+            hasRole: !!token.role,
+            userId: user.id,
+            userEmail: user.email,
+            userRole: user.role
+          });
+        }
+        
+        // Debug log to verify user data is correct (only in development)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('✅ [JWT] Token created successfully:', {
+            email: token.email,
+            name: token.name,
+            role: token.role,
+            hasAccessToken: !!token.accessToken,
+            hasRefreshToken: !!token.refreshToken
+          });
+        }
+        
+        // Return immediately after setting user data
+        return token;
       }
       
+      // If token is being refreshed/updated, preserve existing data
+      if (trigger === 'update' && token) {
+        // Keep existing token data when updating
+        // Ensure critical fields are still present
+        if (!token.id || !token.email || !token.role) {
+          if (process.env.NODE_ENV === 'development') {
+            console.error('❌ [JWT] Token missing fields on update - preserving what we have');
+          }
+          // Don't return null - preserve token as-is
+        }
+        return token;
+      }
+      
+      // Handle refetch (when window regains focus or session is checked)
+      // CRITICAL: Always return the token, never null
+      // If token is missing fields, preserve what we have
+      
+      // For all other cases (token exists but no user object)
+      // This happens when NextAuth checks the existing token on subsequent requests
+      // CRITICAL: Token MUST have id, email, and role or session will be invalid
+      if (!token) {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('❌ [JWT] No token object - this should never happen');
+        }
+        // Return empty structure - session callback will handle it
+        return {} as any;
+      }
+      
+      // CRITICAL: Never return null - always return token even if fields are missing
+      // Returning null causes NextAuth to immediately invalidate the session
+      // This is especially important when refetching on window focus (tab switch)
+      if (!token.id || !token.email || !token.role) {
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('⚠️ [JWT] Token missing CRITICAL fields on refetch (preserving token):', {
+            hasId: !!token.id,
+            hasEmail: !!token.email,
+            hasRole: !!token.role,
+            trigger: trigger
+          });
+        }
+        // Preserve token as-is - don't override with empty values
+        // Session callback will check and return original session if needed
+      }
+      
+      // Ensure optional fields have defaults (but don't override critical fields)
+      if (!token.name && token.name !== undefined) token.name = token.name || '';
+      if (!token.permissions) token.permissions = token.permissions || [];
+      if (!token.accessToken && token.accessToken !== undefined) token.accessToken = token.accessToken || '';
+      if (!token.refreshToken && token.refreshToken !== undefined) token.refreshToken = token.refreshToken || '';
+      
+      // Always return token - never return null
+      // This ensures session persists when switching tabs
       return token;
     },
     async session({ session, token }) {
-      if (token) {
-        // Ensure all user data is properly set from token
-        session.user = {
-          id: token.id as string,
-          email: (token.email as string) || '',
-          name: (token.name as string) || '',
-          role: (token.role as string) || '',
-          permissions: (token.permissions as string[]) || [],
-          location_id: (token.location_id as string) || undefined
-        };
-        session.accessToken = token.accessToken as string;
-        session.refreshToken = token.refreshToken as string;
-        
-        // Debug log to verify email is correct
-        console.log('🔐 [SESSION] Session created for:', {
+      // CRITICAL: NextAuth will mark session as unauthenticated if session.user.email is falsy
+      // We MUST ensure token has valid data before setting session.user
+      if (!token) {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('❌ [SESSION] No token provided - session will be invalid');
+        }
+        // Don't modify session - let NextAuth handle it
+        // Returning session without valid user.email will cause unauthenticated status
+        return session;
+      }
+      
+      // Check if token has required fields - if not, don't override session.user
+      // Overriding with empty values will cause NextAuth to mark as unauthenticated
+      const hasValidToken = token.id && token.email && token.role;
+      
+      if (!hasValidToken) {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('❌ [SESSION] Token missing critical fields - preserving original session:', {
+            hasId: !!token.id,
+            hasEmail: !!token.email,
+            hasRole: !!token.role,
+            tokenKeys: Object.keys(token)
+          });
+        }
+        // Don't override session.user if token is invalid
+        // Return session as-is - NextAuth will check session.user.email
+        return session;
+      }
+      
+      // Token is valid - set all user data from token
+      // CRITICAL: All fields must be truthy strings, not empty strings
+      session.user = {
+        id: token.id as string,
+        email: token.email as string,
+        name: (token.name as string) || session.user?.name || 'User',
+        role: token.role as string,
+        permissions: (Array.isArray(token.permissions) ? token.permissions : []) as string[],
+        location_id: (token.location_id as string) || undefined
+      };
+      
+      // Set tokens (ensure they're strings, never undefined)
+      session.accessToken = (token.accessToken as string) || '';
+      session.refreshToken = (token.refreshToken as string) || '';
+      
+      // Debug log to verify session is correct (only in development)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('✅ [SESSION] Valid session created:', {
           email: session.user.email,
           name: session.user.name,
-          role: session.user.role
+          role: session.user.role,
+          hasAccessToken: !!session.accessToken,
+          hasRefreshToken: !!session.refreshToken,
+          sessionUserEmail: session.user.email
         });
       }
       

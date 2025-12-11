@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import logging
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -37,9 +37,16 @@ routers_to_load = [
     ('merchandise', 'merchandise'),
     ('registration', 'registration'),
     ('floor_supervisor', 'floor_supervisor'),
+    ('operations', 'operations'),
     ('locations', 'locations'),
     ('payments', 'payments'),
     ('crossfit_studio', 'crossfit_studio'),
+    ('essl_webhook', 'essl_webhook'),
+    ('essl_management', 'essl_management'),
+    ('dashboard_stats', 'dashboard_stats'),
+    ('inbody_webhook', 'inbody_webhook'),
+    ('inbody_management', 'inbody_management'),
+    ('inbody_reports', 'inbody_reports'),
 ]
 
 loaded_routers = []
@@ -72,7 +79,7 @@ def create_app() -> FastAPI:
         {"name": "hrm", "description": "Human resource management"},
         {"name": "pt_manager", "description": "PT and massage management"},
         {"name": "trainer", "description": "Trainer operations"},
-        {"name": "floor_supervisor", "description": "Floor supervisor operations"},
+        {"name": "floor_supervisor", "description": "Floor supervisor operations (deprecated - merged into operations)"},
         {"name": "maintenance", "description": "Maintenance department"},
         {"name": "front_desk", "description": "Front desk operations"},
         {"name": "transportation", "description": "Transportation management"},
@@ -81,6 +88,7 @@ def create_app() -> FastAPI:
         {"name": "registrations", "description": "Member registration and onboarding"},
         {"name": "locations", "description": "Gym location management"},
         {"name": "crossfit_studio", "description": "CrossFit & Spinning Studio management"},
+        {"name": "inbody", "description": "InBody BC machine integration"},
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
     
@@ -91,8 +99,13 @@ def create_app() -> FastAPI:
             allow_origins = ["*"]
         else:
             allow_origins = [o.strip() for o in origins.split(",") if o.strip()]
+            # Always add localhost for development
+            if "http://localhost:3000" not in allow_origins:
+                allow_origins.append("http://localhost:3000")
     else:
         allow_origins = origins if origins else ["*"]
+        if isinstance(allow_origins, list) and "http://localhost:3000" not in allow_origins:
+            allow_origins.append("http://localhost:3000")
     
     app.add_middleware(
         CORSMiddleware,
@@ -109,7 +122,11 @@ def create_app() -> FastAPI:
             "message": "Warp Vision Gym API",
             "version": "1.0.0",
             "docs": "/docs",
-            "health": "/health"
+            "health": "/health",
+            "webhooks": {
+                "essl": "/webhook/essl/punch",
+                "inbody": "/webhook/inbody/setinbodydata"
+            }
         }
 
     @app.get("/health")
@@ -135,6 +152,15 @@ def create_app() -> FastAPI:
         """Handle favicon requests to prevent 404 errors."""
         from fastapi.responses import Response
         return Response(status_code=204)  # No Content
+    
+    # InBody webhook endpoint (also available at root level for compatibility)
+    @app.post("/setinbodydata")
+    async def setinbodydata_root(request: Request):
+        """InBody webhook endpoint (root level for compatibility with device config at https://thexlgymapi.agsapplications.com/setinbodydata)"""
+        from app.routers.inbody_webhook import receive_inbody_data
+        account = request.headers.get("Account")
+        api_key = request.headers.get("API-KEY")
+        return await receive_inbody_data(request, account=account, api_key=api_key)
 
     # Include all successfully loaded routers
     for router_name, router in loaded_routers:

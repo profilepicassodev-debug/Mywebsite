@@ -23,7 +23,7 @@ export default function RolesPermissionsPage() {
 
   const roles: UserRole[] = [
     'super_admin', 'admin', 'operations', 'accountant', 'front_desk',
-    'back_office', 'floor_supervisor', 'pt_manager', 'trainer', 'nutritionist',
+    'back_office', 'pt_manager', 'trainer', 'nutritionist', // floor_supervisor merged into operations
     'cafe', 'maintenance', 'housekeeping', 'assistant_manager'
   ]
 

@@ -51,7 +51,8 @@ export default function LeaveApprovalsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "floor_supervisor") {
+    const allowedRoles = ['operations', 'floor_supervisor', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }

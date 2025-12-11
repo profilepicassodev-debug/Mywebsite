@@ -20,15 +20,52 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>
 
+// Helper function to redirect user based on email
+function redirectUser(email: string, router: any) {
+  const emailLower = email.toLowerCase()
+  let redirectPath = "/admin/dashboard"
+  
+  if (emailLower.includes('superadmin')) {
+    redirectPath = "/admin/superadmin-dashboard"
+  } else if (emailLower.includes('accountant')) {
+    redirectPath = "/accountant/dashboard"
+  } else if (emailLower.includes('frontdesk') || emailLower.includes('front_desk')) {
+    redirectPath = "/front-desk/dashboard"
+  } else if (emailLower.includes('backoffice') || emailLower.includes('back_office')) {
+    redirectPath = "/back-office/thumb-attendance"
+  } else if (emailLower.includes('operations')) {
+    redirectPath = "/operations"
+  } else if (emailLower.includes('trainer')) {
+    redirectPath = "/trainer/dashboard"
+  } else if (emailLower.includes('nutritionist')) {
+    redirectPath = "/nutritionist/dashboard"
+  } else if (emailLower.includes('ptmanager') || emailLower.includes('pt_manager')) {
+    redirectPath = "/pt-manager/dashboard"
+  } else if (emailLower.includes('floorsupervisor') || emailLower.includes('floor_supervisor')) {
+    redirectPath = "/operations" // Merged into operations
+  } else if (emailLower.includes('cafe')) {
+    redirectPath = "/cafe/dashboard"
+  } else if (emailLower.includes('maintenance')) {
+    redirectPath = "/maintenance/dashboard"
+  } else if (emailLower.includes('hrm')) {
+    redirectPath = "/hrm/dashboard"
+  }
+  
+  // Use router.push to preserve session (Next.js handles session persistence)
+  // This matches the working production behavior
+  router.push(redirectPath)
+}
+
 export default function LoginPage() {
   const router = useRouter()
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   
-  // Redirect if already logged in
+  // Only redirect if already logged in when component mounts (not on every session update)
   useEffect(() => {
-    if (session?.user) {
+    // Only check once when component mounts and session is already authenticated
+    if (status === "authenticated" && session?.user?.role && typeof window !== 'undefined') {
       const role = session.user.role
       let redirectPath = "/admin/dashboard"
       
@@ -62,7 +99,7 @@ export default function LoginPage() {
           redirectPath = "/pt-manager/dashboard"
           break
         case 'floor_supervisor':
-          redirectPath = "/floor-supervisor/dashboard"
+          redirectPath = "/operations" // Merged into operations
           break
         case 'cafe':
           redirectPath = "/cafe/dashboard"
@@ -75,9 +112,13 @@ export default function LoginPage() {
           break
       }
       
-      router.push(redirectPath)
+      // Only redirect if not already on the target path
+      if (window.location.pathname !== redirectPath) {
+        window.location.replace(redirectPath)
     }
-  }, [session, router])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Only run once on mount - don't depend on session/status
 
   const {
     register,
@@ -114,45 +155,12 @@ export default function LoginPage() {
         console.log('✅ Login successful!')
         toast.success("Login successful!")
         
-        // Refresh session and redirect based on role
-        router.refresh()
-        
-        // Get role from the email (since we know which email maps to which role)
-        const email = data.email.toLowerCase()
-        let redirectPath = "/admin/dashboard"
-        
-        if (email.includes('superadmin')) {
-          redirectPath = "/admin/superadmin-dashboard"
-        } else if (email.includes('accountant')) {
-          redirectPath = "/accountant/dashboard"
-        } else if (email.includes('frontdesk') || email.includes('front_desk')) {
-          redirectPath = "/front-desk/dashboard"
-        } else if (email.includes('backoffice') || email.includes('back_office')) {
-          redirectPath = "/back-office/thumb-attendance"
-        } else if (email.includes('operations')) {
-          redirectPath = "/operations"
-        } else if (email.includes('trainer')) {
-          redirectPath = "/trainer/dashboard"
-        } else if (email.includes('nutritionist')) {
-          redirectPath = "/nutritionist/dashboard"
-        } else if (email.includes('ptmanager') || email.includes('pt_manager')) {
-          redirectPath = "/pt-manager/dashboard"
-        } else if (email.includes('floorsupervisor') || email.includes('floor_supervisor')) {
-          redirectPath = "/floor-supervisor/dashboard"
-        } else if (email.includes('cafe')) {
-          redirectPath = "/cafe/dashboard"
-        } else if (email.includes('maintenance')) {
-          redirectPath = "/maintenance/dashboard"
-        } else if (email.includes('hrm')) {
-          redirectPath = "/hrm/dashboard"
-        } else {
-          redirectPath = "/admin/dashboard"
-        }
-        
-        // Small delay to ensure session is updated
+        // Wait for session to be fully created and saved
+        // NextAuth needs time to persist the JWT token in cookies
         setTimeout(() => {
-          router.push(redirectPath)
-        }, 300)
+          // Redirect based on email - using router.push (matches production)
+          redirectUser(data.email, router)
+        }, 1000) // Small delay to ensure session cookie is set
       }
     } catch (error: any) {
       console.error("❌ Login exception:", error)
@@ -270,7 +278,7 @@ export default function LoginPage() {
                   <p><span className="font-semibold">Trainer:</span> trainer@thexlgym.com</p>
                   <p><span className="font-semibold">Nutritionist:</span> nutritionist@thexlgym.com</p>
                   <p><span className="font-semibold">PT Manager:</span> ptmanager@thexlgym.com</p>
-                  <p><span className="font-semibold">Floor Supervisor:</span> floorsupervisor@thexlgym.com</p>
+                  {/* Floor Supervisor merged into Operations Manager */}
                   <p><span className="font-semibold">Cafe:</span> cafe@thexlgym.com</p>
                   <p><span className="font-semibold">Maintenance:</span> maintenance@thexlgym.com</p>
                   <p><span className="font-semibold">HRM:</span> hrm@thexlgym.com</p>

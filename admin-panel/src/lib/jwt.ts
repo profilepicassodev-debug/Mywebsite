@@ -17,13 +17,13 @@ export interface JWTPayload {
 }
 
 /**
- * Generate an access token (short-lived, 15 minutes)
+ * Generate an access token (24 hours - longer to prevent frequent timeouts)
  */
 export async function generateAccessToken(payload: JWTPayload): Promise<string> {
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('15m')
+    .setExpirationTime('24h') // Increased from 15m to 24h to prevent frequent timeouts
     .setIssuer('thexl-gym-admin')
     .setAudience('thexl-gym-users')
     .sign(JWT_SECRET);

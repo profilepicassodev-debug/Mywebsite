@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -25,15 +25,41 @@ export default function MonthlyAuditPage() {
     notes: "",
     audited_by: ""
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef<string>("")
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchAudits()
-  }, [session, status, router, selectedMonth, selectedYear])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      // Re-fetch when month/year changes
+      const key = `${selectedMonth}-${selectedYear}`
+      if (hasFetchedRef.current !== key) {
+        hasFetchedRef.current = key
+        fetchAudits()
+      }
+      return
+    }
+    
+    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated") {
+      hasCheckedRef.current = true
+      const key = `${selectedMonth}-${selectedYear}`
+      hasFetchedRef.current = key
+      fetchAudits()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, selectedMonth, selectedYear]) // Depend on status and filters
 
   const fetchAudits = async () => {
     try {

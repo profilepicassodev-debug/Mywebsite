@@ -4,28 +4,35 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi } from "@/lib/services/api.service"
-import { Gift, Calendar, Phone, MessageCircle, Send } from "lucide-react"
-import { format, isToday, isTomorrow, addDays } from "date-fns"
+import { membersApi, backOfficeApi } from "@/lib/services/api.service"
+import { Gift, Calendar, Phone, MessageCircle, Send, CheckCircle, RefreshCw } from "lucide-react"
+import { format, isToday, addDays, differenceInDays } from "date-fns"
 
 export default function BirthdayWishesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [members, setMembers] = useState<any[]>([])
+  const [wishes, setWishes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState<'today' | 'tomorrow' | 'this-week' | 'this-month' | 'anniversaries'>('today')
-  const [wishType, setWishType] = useState<'birthday' | 'anniversary' | 'festival'>('birthday')
+  const [filter, setFilter] = useState<'today' | 'upcoming' | 'this-month'>('today')
+  const [wishType, setWishType] = useState<'birthday' | 'anniversary' | 'all'>('all')
 
-  const fetchMembers = async () => {
+  const fetchData = async () => {
     try {
       setLoading(true)
-      const response = await membersApi.getAll()
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const [membersResponse, wishesResponse] = await Promise.all([
+        membersApi.getAll(),
+        backOfficeApi.getBirthdayWishes().catch(() => [])
+      ])
+      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
       setMembers(membersData)
+      setWishes(wishesData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch members")
+      toast.error(error?.response?.data?.message || "Failed to fetch data")
       setMembers([])
+      setWishes([])
     } finally {
       setLoading(false)
     }
@@ -38,94 +45,130 @@ export default function BirthdayWishesPage() {
       router.push("/login")
       return
     }
-    fetchMembers()
+    fetchData()
   }, [session, status, router])
 
-  const getMembersToWish = () => {
+  const getMembersWithBirthdays = () => {
     const today = new Date()
-    const tomorrow = addDays(today, 1)
-
     return members.filter((member: any) => {
-      if (wishType === 'birthday') {
-        const birthday = member.date_of_birth || member.dob
-        if (!birthday) return false
-        const bday = new Date(birthday)
-        bday.setFullYear(today.getFullYear())
-
-        if (filter === 'today') return isToday(bday)
-        if (filter === 'tomorrow') return isTomorrow(bday)
-        if (filter === 'this-week') {
-          const weekEnd = addDays(today, 7)
-          return bday >= today && bday <= weekEnd
-        }
-        if (filter === 'this-month') {
-          return bday.getMonth() === today.getMonth()
-        }
-      } else if (wishType === 'anniversary') {
-        const anniversary = member.join_date || member.anniversary_date
-        if (!anniversary) return false
-        const anniv = new Date(anniversary)
-        anniv.setFullYear(today.getFullYear())
-
-        if (filter === 'today') return isToday(anniv)
-        if (filter === 'tomorrow') return isTomorrow(anniv)
-        if (filter === 'this-week') {
-          const weekEnd = addDays(today, 7)
-          return anniv >= today && anniv <= weekEnd
-        }
-        if (filter === 'this-month') {
-          return anniv.getMonth() === today.getMonth()
-        }
+      const birthday = member.date_of_birth || member.dob || member.birthday
+      if (!birthday) return false
+      const bday = new Date(birthday)
+      bday.setFullYear(today.getFullYear())
+      
+      if (filter === 'today') {
+        return isToday(bday)
+      } else if (filter === 'upcoming') {
+        const daysDiff = differenceInDays(bday, today)
+        return daysDiff > 0 && daysDiff <= 7
+      } else if (filter === 'this-month') {
+        return bday.getMonth() === today.getMonth() && bday >= today
       }
       return false
+    }).sort((a: any, b: any) => {
+      const aBday = new Date(a.date_of_birth || a.dob || a.birthday)
+      const bBday = new Date(b.date_of_birth || b.dob || b.birthday)
+      aBday.setFullYear(new Date().getFullYear())
+      bBday.setFullYear(new Date().getFullYear())
+      return aBday.getTime() - bBday.getTime()
     })
   }
 
-  const handleSendWish = async (member: any, method: 'whatsapp' | 'call') => {
+  const getMembersWithAnniversaries = () => {
+    const today = new Date()
+    return members.filter((member: any) => {
+      const anniversary = member.join_date || member.anniversary_date || member.anniversary
+      if (!anniversary) return false
+      const anniv = new Date(anniversary)
+      anniv.setFullYear(today.getFullYear())
+      
+      if (filter === 'today') {
+        return isToday(anniv)
+      } else if (filter === 'upcoming') {
+        const daysDiff = differenceInDays(anniv, today)
+        return daysDiff > 0 && daysDiff <= 7
+      } else if (filter === 'this-month') {
+        return anniv.getMonth() === today.getMonth() && anniv >= today
+      }
+      return false
+    }).sort((a: any, b: any) => {
+      const aAnniv = new Date(a.join_date || a.anniversary_date || a.anniversary)
+      const bAnniv = new Date(b.join_date || b.anniversary_date || b.anniversary)
+      aAnniv.setFullYear(new Date().getFullYear())
+      bAnniv.setFullYear(new Date().getFullYear())
+      return aAnniv.getTime() - bAnniv.getTime()
+    })
+  }
+
+  const handleSendWish = async (member: any, type: 'birthday' | 'anniversary') => {
     try {
-      const wishData = {
-        member_id: member.id || member._id,
-        wish_type: wishType,
-        method,
-        sent_by: session?.user?.email,
-        sent_at: new Date().toISOString()
+      let message = ""
+      if (type === 'birthday') {
+        message = `🎉 Happy Birthday ${member.first_name || member.firstName}! 🎂 Wishing you a year full of health, happiness, and amazing fitness achievements! 💪`
+      } else if (type === 'anniversary') {
+        message = `🎊 Happy Anniversary ${member.first_name || member.firstName}! Thank you for being part of The XL Gym family! Here's to another year of fitness success! 💪`
       }
 
-      // Update member's wishes history
-      const wishesHistory = member.wishes_history || []
-      wishesHistory.push(wishData)
-
-      await membersApi.update(member.id || member._id, {
-        wishes_history: wishesHistory,
-        last_wish_sent: new Date().toISOString()
-      })
-
-      if (method === 'whatsapp') {
-        const message = wishType === 'birthday' 
-          ? `Happy Birthday ${member.first_name || member.firstName}! 🎉🎂`
-          : `Happy Anniversary ${member.first_name || member.firstName}! 🎉`
-        window.open(`https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`, '_blank')
-      } else {
-        window.open(`tel:${member.phone}`)
+      // Open WhatsApp
+      if (member.phone) {
+        const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`
+        window.open(whatsappUrl, '_blank')
       }
 
-      toast.success(`Wish sent via ${method === 'whatsapp' ? 'WhatsApp' : 'Call'}`)
-      fetchMembers()
+      // Record wish
+      try {
+        await backOfficeApi.sendBirthdayWish({
+          member_id: member.id || member._id,
+          wish_type: type,
+          message,
+          sent_via: 'whatsapp',
+          sent_by: session?.user?.email
+        })
+      } catch (error) {
+        // If API fails, still allow sending via WhatsApp
+        console.warn("Failed to record wish in database:", error)
+      }
+
+      toast.success(`${type === 'birthday' ? 'Birthday' : 'Anniversary'} wish sent successfully`)
+      fetchData()
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to send wish")
     }
   }
 
-  const membersToWish = getMembersToWish()
+  const handleCall = (phone: string) => {
+    window.open(`tel:${phone}`)
+  }
+
+  const hasWishBeenSent = (memberId: string, type: 'birthday' | 'anniversary') => {
+    const today = new Date()
+    return wishes.some((w: any) => 
+      (w.member_id || w.memberId) === memberId && 
+      w.wish_type === type &&
+      isToday(new Date(w.sent_at || w.created_at))
+    )
+  }
+
+  const birthdayMembers = getMembersWithBirthdays()
+  const anniversaryMembers = getMembersWithAnniversaries()
 
   return (
     <div className="glass-container-premium p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Birthday & Anniversary Wishes</h1>
-        <p className="text-base text-white/70 mt-2">
-          Send wishes to members on their special days
-        </p>
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Birthday & Anniversary Wishes</h1>
+          <p className="text-base text-white/70 mt-2">
+            Send wishes to members on their special days
+          </p>
+        </div>
+        <button
+          onClick={fetchData}
+          className="btn-glass-secondary font-bold flex items-center"
+        >
+          <RefreshCw size={18} className="mr-2" />
+          Refresh
+        </button>
       </div>
 
       {/* Filter Tabs */}
@@ -133,9 +176,9 @@ export default function BirthdayWishesPage() {
         <div className="border-b-2 border-white/50">
           <nav className="flex -mb-px">
             {[
-              { id: 'birthday', label: 'Birthdays' },
-              { id: 'anniversary', label: 'Anniversaries' },
-              { id: 'festival', label: 'Festivals' },
+              { id: 'birthday', label: 'Birthdays', count: birthdayMembers.length },
+              { id: 'anniversary', label: 'Anniversaries', count: anniversaryMembers.length },
+              { id: 'all', label: 'All', count: birthdayMembers.length + anniversaryMembers.length },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -147,6 +190,9 @@ export default function BirthdayWishesPage() {
                 }`}
               >
                 {tab.label}
+                {tab.count > 0 && (
+                  <span className="ml-2 glass-badge">{tab.count}</span>
+                )}
               </button>
             ))}
           </nav>
@@ -156,8 +202,7 @@ export default function BirthdayWishesPage() {
           <div className="flex gap-2">
             {[
               { id: 'today', label: 'Today' },
-              { id: 'tomorrow', label: 'Tomorrow' },
-              { id: 'this-week', label: 'This Week' },
+              { id: 'upcoming', label: 'Upcoming (7 days)' },
               { id: 'this-month', label: 'This Month' },
             ].map((f) => (
               <button
@@ -174,82 +219,194 @@ export default function BirthdayWishesPage() {
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="p-6">
-          {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
-            </div>
-          ) : membersToWish.length === 0 ? (
-            <div className="text-center py-12">
-              <Gift className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No {wishType}s</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
-                No {wishType}s found for the selected period
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {membersToWish.map((member: any) => {
-                const birthday = member.date_of_birth || member.dob
-                const anniversary = member.join_date || member.anniversary_date
-                const date = wishType === 'birthday' ? birthday : anniversary
-                const lastWish = member.wishes_history?.slice(-1)[0]
-
-                return (
-                  <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
-                            <Gift size={24} className="text-[#F59E0B]" />
+      {/* Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Birthday Wishes */}
+        {(wishType === 'birthday' || wishType === 'all') && (
+          <div className="glass-card-premium overflow-hidden">
+            <div className="p-6">
+              <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <Gift className="text-pink-400" />
+                Birthdays
+                <span className="glass-badge ml-2">{birthdayMembers.length}</span>
+              </h2>
+              {loading ? (
+                <div className="flex justify-center items-center h-64">
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+                </div>
+              ) : birthdayMembers.length === 0 ? (
+                <div className="text-center py-12">
+                  <Gift className="mx-auto h-12 w-12 text-white/40" />
+                  <h3 className="mt-2 text-sm font-bold text-white">No birthdays</h3>
+                  <p className="mt-1 text-sm font-semibold text-white/70">
+                    No birthdays {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'this month'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[600px] overflow-y-auto">
+                  {birthdayMembers.map((member: any) => {
+                    const birthday = new Date(member.date_of_birth || member.dob || member.birthday)
+                    birthday.setFullYear(new Date().getFullYear())
+                    const daysUntil = differenceInDays(birthday, new Date())
+                    const sent = hasWishBeenSent(member.id || member._id, 'birthday')
+                    
+                    return (
+                      <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EC489930 0%, #EC489920 100%)', border: '1px solid #EC489930' }}>
+                                <Gift size={20} className="text-[#EC4899]" />
+                              </div>
+                              <div>
+                                <h3 className="font-bold text-white">
+                                  {member.first_name || member.firstName} {member.last_name || member.lastName}
+                                </h3>
+                                <p className="text-xs text-white/70 font-semibold">
+                                  {format(birthday, 'MMM dd, yyyy')}
+                                  {daysUntil === 0 ? ' (Today!)' : daysUntil > 0 ? ` (in ${daysUntil} days)` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            {member.phone && (
+                              <div className="flex items-center gap-2 mt-2 text-xs text-white/70 font-semibold">
+                                <Phone size={12} />
+                                {member.phone}
+                              </div>
+                            )}
+                            {sent && (
+                              <div className="mt-2 flex items-center gap-2 text-green-400 text-xs font-semibold">
+                                <CheckCircle size={14} />
+                                Wish sent today
+                              </div>
+                            )}
                           </div>
-                          <div>
-                            <h3 className="font-bold text-lg text-white">
-                              {member.first_name || member.firstName} {member.last_name || member.lastName}
-                            </h3>
-                            <p className="text-sm text-white/70 font-semibold">
-                              {wishType === 'birthday' ? 'Birthday' : 'Anniversary'}: {format(new Date(date), 'MMM dd, yyyy')}
-                            </p>
+                          <div className="ml-4 flex-shrink-0 flex gap-2">
+                            {member.phone && (
+                              <>
+                                {!sent && (
+                                  <button
+                                    onClick={() => handleSendWish(member, 'birthday')}
+                                    className="btn-glass-success text-xs font-bold px-3 py-2"
+                                    title="Send WhatsApp"
+                                  >
+                                    <MessageCircle size={14} />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleCall(member.phone)}
+                                  className="btn-glass-primary text-xs font-bold px-3 py-2"
+                                  title="Call"
+                                >
+                                  <Phone size={14} />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-4 mt-3 text-sm">
-                          <span className="flex items-center gap-1 text-white/70 font-semibold">
-                            <Phone size={14} />
-                            {member.phone}
-                          </span>
-                          {lastWish && (
-                            <span className="text-white/70 font-semibold">
-                              Last wish: {format(new Date(lastWish.sent_at), 'MMM dd, yyyy')}
-                            </span>
-                          )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Anniversary Wishes */}
+        {(wishType === 'anniversary' || wishType === 'all') && (
+          <div className="glass-card-premium overflow-hidden">
+            <div className="p-6">
+              <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <Calendar className="text-blue-400" />
+                Anniversaries
+                <span className="glass-badge ml-2">{anniversaryMembers.length}</span>
+              </h2>
+              {loading ? (
+                <div className="flex justify-center items-center h-64">
+                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+                </div>
+              ) : anniversaryMembers.length === 0 ? (
+                <div className="text-center py-12">
+                  <Calendar className="mx-auto h-12 w-12 text-white/40" />
+                  <h3 className="mt-2 text-sm font-bold text-white">No anniversaries</h3>
+                  <p className="mt-1 text-sm font-semibold text-white/70">
+                    No anniversaries {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'this month'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[600px] overflow-y-auto">
+                  {anniversaryMembers.map((member: any) => {
+                    const anniversary = new Date(member.join_date || member.anniversary_date || member.anniversary)
+                    anniversary.setFullYear(new Date().getFullYear())
+                    const daysUntil = differenceInDays(anniversary, new Date())
+                    const sent = hasWishBeenSent(member.id || member._id, 'anniversary')
+                    
+                    return (
+                      <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                                <Calendar size={20} className="text-[#3B82F6]" />
+                              </div>
+                              <div>
+                                <h3 className="font-bold text-white">
+                                  {member.first_name || member.firstName} {member.last_name || member.lastName}
+                                </h3>
+                                <p className="text-xs text-white/70 font-semibold">
+                                  {format(anniversary, 'MMM dd, yyyy')}
+                                  {daysUntil === 0 ? ' (Today!)' : daysUntil > 0 ? ` (in ${daysUntil} days)` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            {member.phone && (
+                              <div className="flex items-center gap-2 mt-2 text-xs text-white/70 font-semibold">
+                                <Phone size={12} />
+                                {member.phone}
+                              </div>
+                            )}
+                            {sent && (
+                              <div className="mt-2 flex items-center gap-2 text-green-400 text-xs font-semibold">
+                                <CheckCircle size={14} />
+                                Wish sent today
+                              </div>
+                            )}
+                          </div>
+                          <div className="ml-4 flex-shrink-0 flex gap-2">
+                            {member.phone && (
+                              <>
+                                {!sent && (
+                                  <button
+                                    onClick={() => handleSendWish(member, 'anniversary')}
+                                    className="btn-glass-success text-xs font-bold px-3 py-2"
+                                    title="Send WhatsApp"
+                                  >
+                                    <MessageCircle size={14} />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleCall(member.phone)}
+                                  className="btn-glass-primary text-xs font-bold px-3 py-2"
+                                  title="Call"
+                                >
+                                  <Phone size={14} />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      <div className="ml-4 flex-shrink-0 flex gap-2">
-                        <button
-                          onClick={() => handleSendWish(member, 'whatsapp')}
-                          className="btn-glass-success text-xs font-bold px-4 py-2"
-                        >
-                          <MessageCircle size={14} className="mr-1" />
-                          WhatsApp
-                        </button>
-                        <button
-                          onClick={() => handleSendWish(member, 'call')}
-                          className="btn-glass-primary text-xs font-bold px-4 py-2"
-                        >
-                          <Phone size={14} className="mr-1" />
-                          Call
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
+                    )
+                  })}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   )
 }
-

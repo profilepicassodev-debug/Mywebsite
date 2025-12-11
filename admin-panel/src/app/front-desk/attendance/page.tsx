@@ -1,0 +1,181 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { frontDeskApi } from "@/lib/services/api.service"
+import { CheckCircle, Clock, User, Calendar, Fingerprint } from "lucide-react"
+
+export default function FrontDeskAttendancePage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const [attendance, setAttendance] = useState<any[]>([])
+  const [stats, setStats] = useState({
+    todayCheckins: 0,
+    currentlyInGym: 0,
+    weekTotal: 0
+  })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['front_desk', 'admin', 'superadmin', 'super_admin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+    fetchAttendance()
+    fetchStats()
+  }, [session, status, router])
+
+  const fetchAttendance = async () => {
+    try {
+      setLoading(true)
+      const response = await frontDeskApi.getAttendance()
+      const data = response?.data || response || []
+      setAttendance(Array.isArray(data) ? data : [])
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch attendance")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const fetchStats = async () => {
+    try {
+      const response = await frontDeskApi.getAttendanceStats()
+      const data = response?.data || response || {}
+      setStats({
+        todayCheckins: data.today_checkins || 0,
+        currentlyInGym: data.currently_in_gym || 0,
+        weekTotal: data.week_total || 0
+      })
+    } catch (error: any) {
+      console.error("Error fetching stats:", error)
+    }
+  }
+
+  const formatTime = (timestamp: string) => {
+    if (!timestamp) return "N/A"
+    return new Date(timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Attendance (eSSL Biometric)</h1>
+        <p className="text-base text-gray-600 font-semibold">Real-time attendance from biometric devices</p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Check-ins</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <CheckCircle className="h-6 w-6" style={{ color: '#3B82F6' }} />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.todayCheckins}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Currently in Gym</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <User className="h-6 w-6" style={{ color: '#10B981' }} />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.currentlyInGym}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">This Week Total</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <Calendar className="h-6 w-6" style={{ color: '#8B5CF6' }} />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.weekTotal}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Attendance List */}
+      <div className="glass-card-premium p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xl font-black text-gray-900">Today's Attendance</h2>
+          <button
+            onClick={fetchAttendance}
+            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all"
+          >
+            Refresh
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#87CEEB]"></div>
+            <p className="mt-4 text-gray-600 font-semibold">Loading attendance...</p>
+          </div>
+        ) : attendance.length === 0 ? (
+          <div className="text-center py-12">
+            <Fingerprint className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-600 font-semibold">No attendance records for today</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {attendance.map((record: any) => (
+              <div key={record.id} className="glass-card-subtle p-4 flex items-center justify-between">
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+                    <User className="h-6 w-6 text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-black text-gray-900 truncate">
+                      {record.members?.first_name} {record.members?.last_name}
+                    </h3>
+                    <p className="text-sm text-gray-600 font-semibold truncate">
+                      {record.members?.email || record.members?.phone || 'N/A'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-6">
+                  <div className="text-right">
+                    <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
+                      <Clock className="h-4 w-4 text-[#87CEEB]" />
+                      Check-in: {formatTime(record.check_in)}
+                    </div>
+                    {record.check_out && (
+                      <div className="flex items-center gap-2 text-sm font-bold text-gray-600 mt-1">
+                        <Clock className="h-4 w-4 text-gray-400" />
+                        Check-out: {formatTime(record.check_out)}
+                      </div>
+                    )}
+                  </div>
+                  {record.essl_transactions && (
+                    <div className="flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-[#87CEEB]20 to-[#5FB8E8]20 rounded-lg border border-[#87CEEB]30">
+                      <Fingerprint className="h-4 w-4 text-[#87CEEB]" />
+                      <span className="text-xs font-bold text-gray-700">eSSL</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

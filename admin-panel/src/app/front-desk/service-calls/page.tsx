@@ -51,7 +51,8 @@ export default function ServiceCallsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
+    // Service calls are for back office employees
+    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi, attendanceApi, frontDeskApi } from "@/lib/services/api.service"
+import { membersApi, attendanceApi, frontDeskApi, dashboardApi } from "@/lib/services/api.service"
 import { 
   Users, 
   Calendar, 
@@ -42,36 +42,74 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const isFetchingRef = useRef(false)
 
+  const redirectingRef = useRef<string | null>(null)
+  const hasCheckedRef = useRef(false)
+  
   useEffect(() => {
-    if (status === "loading") return
+    // Only run once when component mounts or when status changes from loading to authenticated
+    if (status === "loading") {
+      hasCheckedRef.current = false
+      return
+    }
+    
+    // If we've already checked, don't check again unless status changed
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
     
     if (status === "unauthenticated") {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
       router.push("/login")
+      }
       return
     }
+    
+    // Only check redirects once per user session
+    if (status === "authenticated" && session?.user?.id && session?.user?.role) {
+      const userId = session.user.id
+      const userRole = session.user.role
+      
+      // If we've already processed redirect for this user session, skip
+      if (redirectingRef.current === userId) {
+        // User already redirected, just fetch stats if admin
+        if (userRole === "admin" && !isFetchingRef.current) {
+          fetchStats()
+        }
+        hasCheckedRef.current = true
+        return
+      }
+      
+      // Mark that we're processing redirect for this user
+      redirectingRef.current = userId
+      hasCheckedRef.current = true
     
     const allowedRoles = ['admin', 'super_admin', 'superadmin']
-    if (!allowedRoles.includes(session?.user?.role || '')) {
+      if (!allowedRoles.includes(userRole)) {
       router.push("/login")
       return
     }
     
-    // Redirect superadmin to superadmin dashboard
-    if (session?.user?.role === "super_admin" || session?.user?.role === "superadmin") {
-      router.push("/admin/superadmin-dashboard")
+      // Redirect superadmin to superadmin dashboard (only once)
+      if (userRole === "super_admin" || userRole === "superadmin") {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+        if (currentPath !== "/admin/superadmin-dashboard") {
+          window.location.replace("/admin/superadmin-dashboard")
+        }
       return
     }
     
-    // Fetch stats when component mounts or when navigating back
-    if (!isFetchingRef.current) {
+      // If admin role, fetch stats
+      if (userRole === "admin" && !isFetchingRef.current) {
     fetchStats()
+      }
     }
     
     // Cleanup function to reset fetching flag if component unmounts
     return () => {
       isFetchingRef.current = false
     }
-  }, [session?.user?.role, status])
+  }, [status]) // Only depend on status, not session properties
 
   const fetchStats = async () => {
     if (isFetchingRef.current) return // Prevent concurrent fetches
@@ -233,7 +271,7 @@ export default function AdminDashboard() {
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance (eSSL)</p>
               <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
                 <Calendar className="h-6 w-6 text-[#3B82F6]" />
               </div>

@@ -20,11 +20,11 @@ export default withAuth(
       superadmin: allPaths,
       super_admin: allPaths,
       admin: ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/transportation', '/nutritionist', '/cafe', '/maintenance'],
-      operations: ['/operations', '/maintenance', '/vendors'],
+      operations: ['/operations', '/floor-supervisor', '/trainer', '/maintenance', '/vendors'], // Operations includes floor supervisor functions
       accountant: ['/accounting', '/accountant'],
       front_desk: ['/front-desk', '/admin/members', '/admin/enquiries', '/admin/payments'],
       back_office: ['/back-office'],
-      floor_supervisor: ['/floor-supervisor', '/trainer'],
+      floor_supervisor: ['/operations', '/floor-supervisor', '/trainer'], // Redirect to operations
       pt_manager: ['/pt-manager', '/trainer'],
       trainer: ['/trainer'],
       nutritionist: ['/nutritionist', '/admin/members'],

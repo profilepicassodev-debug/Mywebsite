@@ -10,7 +10,8 @@ export default async function FloorSupervisorLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'floor_supervisor') {
+  const allowedRoles = ['operations', 'floor_supervisor', 'admin', 'super_admin', 'superadmin']
+  if (!session || !allowedRoles.includes(session.user?.role || '')) {
     redirect('/unauthorized');
   }
 

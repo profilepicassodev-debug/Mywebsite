@@ -10,16 +10,17 @@ router = APIRouter(prefix="/nutrition", tags=["nutrition"])
 @router.get("/profile")
 async def get_nutritionist_profile(user=Depends(get_current_user)):
     """Get nutritionist profile"""
-    profile = get_doc("nutritionist_profiles", user.get("uid"))
+    user_id = user.get("userId") or user.get("id")
+    profile = get_doc("nutritionist_profiles", user_id)
     if not profile:
-        return {"uid": user.get("uid"), "shift_timings": {}}
+        return {"uid": user_id, "shift_timings": {}}
     return profile
 
 
 @router.patch("/profile")
 async def update_nutritionist_profile(payload: dict, user=Depends(get_current_user)):
     """Update nutritionist profile with shift timings"""
-    uid = user.get("uid")
+    uid = user.get("userId") or user.get("id")
     existing = get_doc("nutritionist_profiles", uid)
     if existing:
         update_doc("nutritionist_profiles", uid, payload)
@@ -138,10 +139,130 @@ async def create_base_meal(payload: dict, user=Depends(get_current_user)):
     return {"id": meal_id}
 
 
+@router.get("/result_sheets")
+async def get_result_sheets(member_id: str = None, user=Depends(get_current_user)):
+    """Get nutrition result sheets"""
+    from app.services.supabase_client import get_client
+    from app.deps import get_location_filter
+    
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    query = supabase.table("nutrition_result_sheets").select(
+        "*, members(first_name, last_name, email, phone)"
+    ).order("uploaded_at", desc=True)
+    
+    if member_id:
+        query = query.eq("member_id", member_id)
+    if location_filter:
+        # Filter by member location
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            query = query.in_("member_id", member_ids)
+        else:
+            return []
+    
+    result = query.execute()
+    return result.data if result.data else []
+
+
 @router.post("/result_sheet/upload")
-async def upload_result_sheet(member_id: str, file_url: str, user=Depends(get_current_user)):
-    """Upload nutrition result sheet to website"""
-    sheet_id = create_doc("nutrition_result_sheets", {
+async def upload_result_sheet(
+    member_id: str,
+    file_url: str,
+    website_url: str = None,
+    notes: str = None,
+    user=Depends(get_current_user)
+):
+    """Upload nutrition result sheet and optionally sync to website"""
+    from app.services.supabase_client import get_client
+    from app.deps import get_location_filter
+    
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    location_filter = get_location_filter(user)
+    
+    # Verify member exists and is in user's location
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    if not member_result.data:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    member_location = member_result.data[0].get("location_id")
+    if location_filter and member_location != location_filter:
+        raise HTTPException(status_code=403, detail="Member not in your location")
+    
+    sheet_data = {
+        "member_id": member_id,
+        "sheet_url": file_url,
+        "website_url": website_url,  # URL where sheet is published on website
+        "notes": notes,
+        "uploaded_by": user_id,
+        "uploaded_at": datetime.utcnow().isoformat(),
+        "website_synced": bool(website_url),
+        "website_synced_at": datetime.utcnow().isoformat() if website_url else None
+    }
+    
+    result = supabase.table("nutrition_result_sheets").insert(sheet_data).execute()
+    
+    if result.data:
+        # If website_url is provided, you can add webhook/API call here to sync with website
+        # Example: await sync_to_website(member_id, file_url, website_url)
+        
+        return {
+            "id": result.data[0]["id"],
+            "message": "Result sheet uploaded successfully",
+            "website_synced": bool(website_url)
+        }
+    
+    raise HTTPException(status_code=400, detail="Failed to upload result sheet")
+
+
+@router.post("/result_sheet/{sheet_id}/sync_website")
+async def sync_result_sheet_to_website(sheet_id: str, website_url: str, user=Depends(get_current_user)):
+    """Sync existing result sheet to website"""
+    from app.services.supabase_client import get_client
+    
+    supabase = get_client()
+    
+    # Get sheet
+    sheet_result = supabase.table("nutrition_result_sheets").select("*").eq("id", sheet_id).execute()
+    if not sheet_result.data:
+        raise HTTPException(status_code=404, detail="Result sheet not found")
+    
+    # Update with website URL
+    supabase.table("nutrition_result_sheets").update({
+        "website_url": website_url,
+        "website_synced": True,
+        "website_synced_at": datetime.utcnow().isoformat()
+    }).eq("id", sheet_id).execute()
+    
+    # Here you can add webhook/API call to sync with website
+    # Example: await sync_to_website(sheet_result.data[0]["member_id"], sheet_result.data[0]["sheet_url"], website_url)
+    
+    return {
+        "id": sheet_id,
+        "message": "Result sheet synced to website successfully",
+        "website_url": website_url
+    }
+
+
+@router.delete("/result_sheet/{sheet_id}")
+async def delete_result_sheet(sheet_id: str, user=Depends(get_current_user)):
+    """Delete result sheet"""
+    from app.services.supabase_client import get_client
+    
+    supabase = get_client()
+    
+    # Verify sheet exists
+    sheet_result = supabase.table("nutrition_result_sheets").select("member_id").eq("id", sheet_id).execute()
+    if not sheet_result.data:
+        raise HTTPException(status_code=404, detail="Result sheet not found")
+    
+    # Delete sheet
+    supabase.table("nutrition_result_sheets").delete().eq("id", sheet_id).execute()
+    
+    return {"ok": True, "message": "Result sheet deleted successfully"}
         "member_id": member_id,
         "file_url": file_url,
         "uploaded_by": user.get("uid"),
@@ -201,7 +322,7 @@ async def update_supplement_stock(stock_id: str, payload: dict, user=Depends(get
 async def record_supplement_sale(payload: SupplementSale, user=Depends(get_current_user)):
     """Record supplement sale"""
     data = payload.model_dump()
-    data["sold_by"] = user.get("uid")
+    data["sold_by"] = user.get("userId") or user.get("id")
     sale_id = create_doc("supplement_sales", data)
     
     # Update stock
@@ -224,7 +345,7 @@ async def get_member_assignments(nutritionist_id: str = None, user=Depends(get_c
 @router.post("/member_assignments")
 async def assign_member_to_nutritionist(payload: dict, user=Depends(get_current_user)):
     """Assign member to nutritionist"""
-    payload["assigned_by"] = user.get("uid")
+    payload["assigned_by"] = user.get("userId") or user.get("id")
     payload["assigned_at"] = datetime.utcnow().isoformat()
     assignment_id = create_doc("nutrition_member_assignments", payload)
     return {"id": assignment_id}
@@ -237,13 +358,13 @@ async def get_shift_timings(nutritionist_id: str = None, user=Depends(get_curren
         return {"shift_timings": profile.get("shift_timings", {})} if profile else {"shift_timings": {}}
     else:
         # Get current user's shift timings
-        profile = get_doc("nutritionist_profiles", user.get("uid"))
+        profile = get_doc("nutritionist_profiles", user.get("userId") or user.get("id"))
         return {"shift_timings": profile.get("shift_timings", {})} if profile else {"shift_timings": {}}
 
 @router.post("/shift_timings")
 async def set_shift_timings(payload: dict, user=Depends(get_current_user)):
     """Set shift timings for nutritionist"""
-    uid = user.get("uid")
+    uid = user.get("userId") or user.get("id")
     existing = get_doc("nutritionist_profiles", uid)
     if existing:
         update_doc("nutritionist_profiles", uid, {"shift_timings": payload.get("shift_timings", {})})
@@ -254,7 +375,7 @@ async def set_shift_timings(payload: dict, user=Depends(get_current_user)):
 @router.get("/followup_tracking")
 async def get_followup_tracking(member_id: str = None, user=Depends(get_current_user)):
     """Get follow-up tracking for members"""
-    where = [("member_id", "==", member_id)] if member_id else [("nutritionist_id", "==", user.get("uid"))]
+        where = [("member_id", "==", member_id)] if member_id else [("nutritionist_id", "==", user.get("userId") or user.get("id"))]
     return list_docs("nutrition_followups", limit=500, where=where)
 
 

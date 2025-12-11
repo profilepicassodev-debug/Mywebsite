@@ -26,7 +26,8 @@ export function LocationSelector() {
     } else {
       setSelectedLocation(value)
     }
-    router.refresh()
+    // Don't refresh - let the LocationContext handle updates
+    // router.refresh() causes infinite refresh loops
   }
 
   const currentLocationName = selectedLocation 
