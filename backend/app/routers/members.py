@@ -76,10 +76,49 @@ async def get_member(member_id: str, user=Depends(get_current_user)):
 
 
 @router.get("", response_model=list[Member] | list[dict])
-async def list_members(user=Depends(get_current_user)):
+async def list_members(
+    search: str = None,
+    status: str = None,
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get all members with optional filters"""
+    from app.services.supabase_client import get_client
+    
+    supabase = get_client()
     location_filter = get_location_filter(user)
-    where = [("location_id", "==", location_filter)] if location_filter else None
-    return list_docs("members", limit=500, where=where)
+    
+    # Use explicit location_id if provided (for super admins), otherwise use user's location
+    final_location = location_id if location_id else location_filter
+    
+    # Build query
+    query = supabase.table("members").select("*").order("created_at", desc=True).limit(500)
+    
+    # Apply location filter
+    if final_location:
+        query = query.eq("location_id", final_location)
+    
+    # Apply status filter
+    if status:
+        query = query.eq("status", status)
+    
+    result = query.execute()
+    members = result.data if result.data else []
+    
+    # Apply search filter (client-side for name, email, phone)
+    if search:
+        search_lower = search.lower()
+        members = [
+            m for m in members
+            if (
+                (m.get("first_name", "") or "").lower().find(search_lower) >= 0 or
+                (m.get("last_name", "") or "").lower().find(search_lower) >= 0 or
+                (m.get("email", "") or "").lower().find(search_lower) >= 0 or
+                (m.get("phone", "") or "").find(search) >= 0
+            )
+        ]
+    
+    return members
 
 
 @router.get("/count")
@@ -109,12 +148,30 @@ async def get_members_count(
 
 @router.patch("/{member_id}")
 async def update_member(member_id: str, payload: dict, user=Depends(get_current_user)):
+    # Check location access (unless superadmin)
+    doc = get_doc("members", member_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    location_filter = get_location_filter(user)
+    if location_filter and doc.get("location_id") != location_filter:
+        raise HTTPException(status_code=403, detail="Access denied to this member")
+    
     update_doc("members", member_id, payload)
     return {"ok": True}
 
 
 @router.delete("/{member_id}")
 async def delete_member(member_id: str, user=Depends(get_current_user)):
+    # Check location access (unless superadmin)
+    doc = get_doc("members", member_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    location_filter = get_location_filter(user)
+    if location_filter and doc.get("location_id") != location_filter:
+        raise HTTPException(status_code=403, detail="Access denied to this member")
+    
     delete_doc("members", member_id)
     return {"ok": True}
 

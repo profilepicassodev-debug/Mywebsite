@@ -111,13 +111,18 @@ export default function PaymentsPage() {
   const fetchData = async () => {
     setIsLoading(true)
     try {
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
       console.log('🔍 [PAYMENTS] Fetching payments with filters:', { 
         statusFilter, 
         dateRange, 
-        selectedLocation 
+        locationId,
+        isSuperAdmin
       })
       
-      // Build params without location_id first to avoid 403 if API doesn't support it
+      // Build params
       const paymentsParams: any = {
           status: statusFilter !== "all" ? statusFilter : undefined,
           dateFrom: dateRange.start,
@@ -130,11 +135,11 @@ export default function PaymentsPage() {
           dateTo: dateRange.end,
       };
       
-      // Only add location_id if we have a selected location
-      if (selectedLocation) {
-        paymentsParams.location_id = selectedLocation;
-        membersParams.location_id = selectedLocation;
-        statsParams.location_id = selectedLocation;
+      // Add location_id if we have one (for both superadmin and location admin)
+      if (locationId) {
+        paymentsParams.location_id = locationId;
+        membersParams.location_id = locationId;
+        statsParams.location_id = locationId;
       }
       
       // Fetch payments and members in parallel
@@ -163,7 +168,7 @@ export default function PaymentsPage() {
       } else {
         console.error('❌ [PAYMENTS] Error fetching payments:', paymentsResponse.reason);
         // If 403, try without location_id
-        if (paymentsResponse.reason?.response?.status === 403 && selectedLocation) {
+        if (paymentsResponse.reason?.response?.status === 403 && locationId) {
           try {
             const retryResponse = await paymentsApi.getAll({
               status: statusFilter !== "all" ? statusFilter : undefined,
@@ -183,7 +188,7 @@ export default function PaymentsPage() {
           : (Array.isArray(membersResponse.value) ? membersResponse.value : []);
       } else {
         console.error('Error fetching members:', membersResponse.reason);
-        if (membersResponse.reason?.response?.status === 403 && selectedLocation) {
+        if (membersResponse.reason?.response?.status === 403 && locationId) {
           try {
             const retryResponse = await membersApi.getAll({});
             membersData = Array.isArray(retryResponse.data) ? retryResponse.data : (Array.isArray(retryResponse) ? retryResponse : []);
@@ -197,7 +202,7 @@ export default function PaymentsPage() {
         statsData = statsResponse.value.data || statsResponse.value;
       } else {
         console.error('Error fetching stats:', statsResponse.reason);
-        if (statsResponse.reason?.response?.status === 403 && selectedLocation) {
+        if (statsResponse.reason?.response?.status === 403 && locationId) {
           try {
             const retryResponse = await paymentsApi.getStats({
               dateFrom: dateRange.start,
@@ -211,9 +216,13 @@ export default function PaymentsPage() {
       }
       
       // Filter by location on client side as fallback
-      if (selectedLocation && isSuperAdmin) {
-        paymentsData = paymentsData.filter((p: any) => p.location_id === selectedLocation);
-        membersData = membersData.filter((m: any) => m.location_id === selectedLocation);
+      // For location admins, always filter by their location_id from session
+      if (!isSuperAdmin && userLocationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId);
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
+      } else if (isSuperAdmin && locationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === locationId);
+        membersData = membersData.filter((m: any) => m.location_id === locationId);
       }
       
       setPayments(paymentsData.map((p: any) => ({
@@ -335,7 +344,7 @@ export default function PaymentsPage() {
           invoice_number: data.invoiceNumber,
           receipt_number: data.receiptNumber,
           notes: data.notes,
-          location_id: selectedLocation || undefined,
+          location_id: locationId || undefined,
         }
         
         const response = await paymentsApi.create(paymentData)
