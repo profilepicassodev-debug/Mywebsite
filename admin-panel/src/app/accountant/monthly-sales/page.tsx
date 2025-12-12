@@ -26,7 +26,11 @@ export default function MonthlySalesPage() {
   const fetchSales = async () => {
     try {
       setLoading(true)
-      const response = await operationsApi.getMonthlySales({ month: selectedMonth, year: selectedYear })
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await operationsApi.getMonthlySales({ month: selectedMonth, year: selectedYear, ...locationParams })
       const salesData = response?.data || response
       if (salesData) {
         setSales({

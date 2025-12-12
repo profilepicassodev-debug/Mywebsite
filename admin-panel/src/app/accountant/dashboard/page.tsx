@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi } from "@/lib/services/api.service"
+import { accountantApi, paymentsApi } from "@/lib/services/api.service"
 import { DollarSign, FileText, Package, TrendingUp } from "lucide-react"
 
 export default function AccountantDashboard() {
@@ -48,18 +48,45 @@ export default function AccountantDashboard() {
 
   const fetchStats = async () => {
     try {
-      const [expensesResponse, cashbookResponse] = await Promise.all([
-        accountantApi.getExpenses(),
-        accountantApi.getCashHandover()
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const [expensesResponse, cashbookResponse, paymentsResponse] = await Promise.all([
+        accountantApi.getExpenses(locationParams).catch(() => ({ data: [] })),
+        accountantApi.getCashHandover(locationParams).catch(() => ({ data: [] })),
+        // Get payments for revenue calculation
+        paymentsApi.getAll({ 
+          ...locationParams,
+          status: 'completed',
+          dateFrom: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
+          dateTo: new Date().toISOString().split('T')[0]
+        }).catch(() => ({ data: [] }))
       ])
+      
       const expensesData = Array.isArray(expensesResponse?.data) ? expensesResponse.data : (Array.isArray(expensesResponse) ? expensesResponse : [])
       const cashbookData = Array.isArray(cashbookResponse?.data) ? cashbookResponse.data : (Array.isArray(cashbookResponse) ? cashbookResponse : [])
+      const paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      
+      // Filter by location on client side as fallback
+      let filteredExpenses = expensesData
+      let filteredCashbook = cashbookData
+      let filteredPayments = paymentsData
+      
+      if (userLocationId) {
+        filteredExpenses = expensesData.filter((e: any) => e.location_id === userLocationId)
+        filteredCashbook = cashbookData.filter((c: any) => c.location_id === userLocationId)
+        filteredPayments = paymentsData.filter((p: any) => p.location_id === userLocationId)
+      }
+      
+      const monthlyRevenue = filteredPayments.reduce((sum: number, p: any) => sum + (parseFloat(p.amount) || 0), 0)
+      const pendingPayments = paymentsData.filter((p: any) => p.status === 'pending' || p.status === 'pending_payment').length
       
       setStats({
-        monthlyRevenue: 250000, // TODO: Get from payments API
-        monthlyExpenses: expensesData.reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
-        pendingPayments: 5, // TODO: Get from payments API
-        cashBalance: cashbookData.reduce((sum: number, c: any) => sum + (c.amount || 0), 0)
+        monthlyRevenue,
+        monthlyExpenses: filteredExpenses.reduce((sum: number, e: any) => sum + (parseFloat(e.amount) || 0), 0),
+        pendingPayments,
+        cashBalance: filteredCashbook.reduce((sum: number, c: any) => sum + (parseFloat(c.amount) || 0), 0)
       })
     } catch (error: any) {
       console.error("Error:", error)
@@ -71,7 +98,14 @@ export default function AccountantDashboard() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Accountant Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Accountant Dashboard</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">Financial overview and quick actions</p>
       </div>
       

@@ -23,11 +23,16 @@ export default function DepartmentSalesReportPage() {
   const fetchReport = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const startDate = new Date(dateRange.start)
       const response = await operationsApi.getDepartmentSalesReport({
         month: startDate.getMonth() + 1, // getMonth() returns 0-11
         year: startDate.getFullYear(),
-        department: selectedDepartment !== 'all' ? selectedDepartment : undefined
+        department: selectedDepartment !== 'all' ? selectedDepartment : undefined,
+        ...locationParams
       })
       const data = response?.data || response || {}
       setReportData(data)
@@ -98,8 +103,15 @@ export default function DepartmentSalesReportPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Department-wise Sales Report</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Department-wise Sales Report</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             View sales breakdown by department
           </p>
         </div>

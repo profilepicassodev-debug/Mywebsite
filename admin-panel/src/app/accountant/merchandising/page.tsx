@@ -27,12 +27,23 @@ export default function MerchandisingPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [itemsResponse, salesResponse] = await Promise.all([
-        operationsApi.getMerchandiseItems(),
-        operationsApi.getMerchandiseSales()
+        operationsApi.getMerchandiseItems(locationParams),
+        operationsApi.getMerchandiseSales(locationParams)
       ])
-      const itemsData = Array.isArray(itemsResponse?.data) ? itemsResponse.data : (Array.isArray(itemsResponse) ? itemsResponse : [])
-      const salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
+      let itemsData = Array.isArray(itemsResponse?.data) ? itemsResponse.data : (Array.isArray(itemsResponse) ? itemsResponse : [])
+      let salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        itemsData = itemsData.filter((i: any) => i.location_id === userLocationId)
+        salesData = salesData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       setItems(itemsData)
       setSales(salesData)
     } catch (error: any) {
@@ -124,8 +135,15 @@ export default function MerchandisingPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Merchandising</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Merchandising</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Manage T-shirts, Bags, Water Bottles, and Supplements
         </p>
       </div>

@@ -67,7 +67,9 @@ export default function FrontDeskDashboard() {
   ])
 
   const { data: session, status } = useSession()
-  const { selectedLocation, isSuperAdmin } = useLocation()
+  const locationCtx = useLocation()
+  const selectedLocation = locationCtx.selectedLocation
+  const isUserSuperAdmin = locationCtx.isSuperAdmin
 
   // Load data from API
   useEffect(() => {
