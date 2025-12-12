@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { cafeApi } from "@/lib/services/api.service"
+import { cafeApi, membersApi } from "@/lib/services/api.service"
 import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee } from "lucide-react"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
@@ -35,9 +35,13 @@ export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState<OrderStatus | 'all'>('pending')
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [newOrder, setNewOrder] = useState({
+    member_id: '',
     memberName: '',
     items: [{ id: 1, name: '', quantity: 1, price: 0 }]
   })
+  const [members, setMembers] = useState<any[]>([])
+  const [memberSearchTerm, setMemberSearchTerm] = useState('')
+  const [showMemberDropdown, setShowMemberDropdown] = useState(false)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -51,7 +55,8 @@ export default function OrdersPage() {
       return
     }
     
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
       router.push("/login")
@@ -62,7 +67,8 @@ export default function OrdersPage() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-    fetchOrders()
+      fetchOrders()
+      fetchMembers()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, activeTab]) // Only depend on status and activeTab
@@ -151,13 +157,84 @@ export default function OrdersPage() {
     })
   }
 
+  const fetchMembers = async () => {
+    try {
+      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 50 })
+      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setMembers(membersData.map((m: any) => ({
+        id: m.id || m._id,
+        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim() || m.name || 'Unknown',
+        phone: m.phone || m.phone_number || '',
+      })))
+    } catch (error: any) {
+      console.error("Error fetching members:", error)
+      // Don't show error toast for member search, just log it
+    }
+  }
+
+  useEffect(() => {
+    if (memberSearchTerm.length > 0) {
+      const debounceTimer = setTimeout(() => {
+        fetchMembers()
+      }, 300)
+      return () => clearTimeout(debounceTimer)
+    } else {
+      setMembers([])
+    }
+  }, [memberSearchTerm])
+
+  // Close member dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('.relative')) {
+        setShowMemberDropdown(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleMemberSelect = (member: any) => {
+    setNewOrder({
+      ...newOrder,
+      member_id: member.id,
+      memberName: member.name
+    })
+    setMemberSearchTerm(member.name)
+    setShowMemberDropdown(false)
+  }
+
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Validate member_id
+    if (!newOrder.member_id) {
+      toast.error("Please select a member")
+      return
+    }
+
+    // Validate items
+    const validItems = newOrder.items.filter(item => item.name && item.price > 0 && item.quantity > 0)
+    if (validItems.length === 0) {
+      toast.error("Please add at least one valid item")
+      return
+    }
+
     try {
+      const totalAmount = validItems.reduce((sum, item) => sum + (item.quantity * item.price), 0)
+      
+      // Format items for backend
+      const formattedItems = validItems.map(item => ({
+        name: item.name,
+        quantity: item.quantity,
+        price: item.price
+      }))
+
       const response = await cafeApi.createOrder({
-        memberName: newOrder.memberName,
-        items: newOrder.items,
-        total: newOrder.items.reduce((sum, item) => sum + (item.quantity * item.price), 0),
+        member_id: newOrder.member_id,
+        items: formattedItems,
+        total_amount: totalAmount,
         status: 'pending',
       })
       
@@ -166,8 +243,8 @@ export default function OrdersPage() {
         id: responseData.id || Math.floor(Math.random() * 1000),
         orderNumber: responseData.order_number || responseData.orderNumber || `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
         memberName: newOrder.memberName,
-        items: newOrder.items,
-        total: newOrder.items.reduce((sum, item) => sum + (item.quantity * item.price), 0),
+        items: validItems,
+        total: totalAmount,
         status: 'pending',
         orderTime: new Date().toISOString(),
       }
@@ -175,12 +252,17 @@ export default function OrdersPage() {
       setOrders([newOrderData, ...orders])
       setShowNewOrder(false)
       setNewOrder({
+        member_id: '',
         memberName: '',
         items: [{ id: 1, name: '', quantity: 1, price: 0 }]
       })
+      setMemberSearchTerm('')
       toast.success("Order created successfully")
+      fetchOrders() // Refresh orders list
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to create order")
+      console.error("Error creating order:", error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || "Failed to create order"
+      toast.error(errorMessage)
     }
   }
 
@@ -273,16 +355,49 @@ export default function OrdersPage() {
               </div>
               
               <form onSubmit={handleCreateOrder} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-bold text-gray-900 mb-2">Member Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={newOrder.memberName}
-                    onChange={(e) => setNewOrder({...newOrder, memberName: e.target.value})}
-                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                    placeholder="Enter member name"
-                  />
+                <div className="relative">
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Member</label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={memberSearchTerm}
+                      onChange={(e) => {
+                        setMemberSearchTerm(e.target.value)
+                        setShowMemberDropdown(true)
+                        if (!e.target.value) {
+                          setNewOrder({...newOrder, member_id: '', memberName: ''})
+                        }
+                      }}
+                      onFocus={() => {
+                        if (memberSearchTerm) {
+                          fetchMembers()
+                          setShowMemberDropdown(true)
+                        }
+                      }}
+                      className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                      placeholder="Search member by name or phone..."
+                    />
+                    {showMemberDropdown && members.length > 0 && (
+                      <div className="absolute z-50 w-full mt-1 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border-2 border-white/60 max-h-60 overflow-y-auto">
+                        {members.map((member) => (
+                          <div
+                            key={member.id}
+                            onClick={() => handleMemberSelect(member)}
+                            className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
+                          >
+                            <p className="font-bold text-gray-900">{member.name}</p>
+                            {member.phone && (
+                              <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {newOrder.member_id && (
+                    <p className="text-xs text-gray-600 font-semibold mt-1">Selected: {newOrder.memberName}</p>
+                  )}
                 </div>
                 
                 <div className="glass-card-premium rounded-xl overflow-hidden">

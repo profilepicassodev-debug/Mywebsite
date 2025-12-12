@@ -15,10 +15,17 @@ async def enqueue_notification(payload: dict, user=Depends(get_current_user)):
 
 
 @router.get("")
-async def list_notifications(status: str | None = None, user=Depends(get_current_user)):
+async def list_notifications(
+    status: str | None = None, 
+    read: bool | None = None,
+    user=Depends(get_current_user)
+):
+    """List notifications with optional filters for status and read status."""
     where = []
     if status:
         where.append(("status", "==", status))
+    if read is not None:
+        where.append(("read", "==", read))
     # Apply location filter (unless superadmin)
     location_filter = get_location_filter(user)
     if location_filter:

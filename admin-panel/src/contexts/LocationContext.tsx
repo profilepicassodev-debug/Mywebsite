@@ -34,7 +34,16 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     return session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin'
   }, [status, session?.user?.role])
 
-  // Load selected location from localStorage on mount (only once)
+  // For location admins, automatically set their location_id
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user?.role === 'admin' && session?.user?.location_id) {
+      // Admin users are locked to their location
+      setSelectedLocationState(session.user.location_id)
+      localStorage.setItem('selectedLocationId', session.user.location_id)
+    }
+  }, [status, session?.user?.role, session?.user?.location_id])
+
+  // Load selected location from localStorage on mount (only once) - for super admin only
   useEffect(() => {
     if (isSuperAdmin && !hasFetchedRef.current) {
       const saved = localStorage.getItem('selectedLocationId')

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { toast } from 'sonner';
@@ -237,12 +237,16 @@ const initialFormData: MemberFormData = {
 
 export default function NewMemberPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session } = useSession();
   const [formData, setFormData] = useState<MemberFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  
+  // Get return URL from query params or default to members page
+  const returnUrl = searchParams?.get('return') || '/admin/members';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -435,7 +439,7 @@ export default function NewMemberPage() {
 
       await membersApi.create(payload);
       toast.success('Member registered successfully!');
-    router.push('/admin/members');
+      router.push(returnUrl);
     } catch (error: any) {
       console.error('Error registering member:', error);
       toast.error(error?.response?.data?.message || 'Failed to register member');
@@ -468,7 +472,7 @@ export default function NewMemberPage() {
             </button>
             <button
               type="button"
-              onClick={() => router.push('/admin/members')}
+              onClick={() => router.push(returnUrl)}
               className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
             >
               <X className="w-4 h-4" />

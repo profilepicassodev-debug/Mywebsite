@@ -32,9 +32,22 @@ export default function NewPaymentPage() {
 
   const fetchMembers = async () => {
     try {
-      const response = await membersApi.getAll()
+      // Get location_id from session for location admins
+      const locationId = session?.user?.location_id || null
+      const params: any = {}
+      if (locationId) {
+        params.location_id = locationId
+      }
+      
+      const response = await membersApi.getAll(params)
       const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-      setMembers(membersData)
+      
+      // Filter by location on client side if needed
+      const filteredMembers = locationId 
+        ? membersData.filter((m: any) => m.location_id === locationId)
+        : membersData
+      
+      setMembers(filteredMembers)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch members")
@@ -44,12 +57,27 @@ export default function NewPaymentPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await paymentsApi.create(formData)
+      // Prepare payment data with proper formatting
+      const paymentData = {
+        member_id: formData.member_id,
+        amount: parseFloat(formData.amount), // Ensure amount is a number
+        payment_method: formData.payment_method,
+        payment_type: "membership", // Default payment type
+        payment_date: formData.payment_date ? `${formData.payment_date}T00:00:00Z` : new Date().toISOString(),
+        description: formData.description || "",
+        status: formData.status || "completed",
+        // location_id will be set automatically by backend from user context
+      }
+      
+      console.log("📝 [PAYMENT] Submitting payment data:", paymentData)
+      const response = await paymentsApi.create(paymentData)
+      console.log("✅ [PAYMENT] Payment created successfully:", response)
       toast.success("Payment recorded successfully")
       router.push("/admin/payments")
     } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to record payment")
+      console.error("❌ [PAYMENT] Error creating payment:", error)
+      console.error("❌ [PAYMENT] Error response:", error?.response?.data)
+      toast.error(error?.response?.data?.message || error?.response?.data?.detail || "Failed to record payment")
     }
   }
 
@@ -74,11 +102,17 @@ export default function NewPaymentPage() {
               className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
             >
               <option value="">Select Member</option>
-              {members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name || member.full_name} - {member.email}
-                </option>
-              ))}
+              {members.map((member) => {
+                const memberId = member.id || member._id
+                const firstName = member.firstName || member.first_name || ""
+                const lastName = member.lastName || member.last_name || ""
+                const fullName = `${firstName} ${lastName}`.trim() || member.name || member.full_name || "Unknown"
+                return (
+                  <option key={memberId} value={memberId}>
+                    {fullName} - {member.email || "No email"}
+                  </option>
+                )
+              })}
             </select>
           </div>
 

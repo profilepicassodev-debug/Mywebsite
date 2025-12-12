@@ -11,7 +11,6 @@ import { Icons } from '@/components/icons';
 import { signOut } from 'next-auth/react';
 import { LogoText } from '@/components/logo';
 import { LogOut, X, Menu as MenuIcon } from 'lucide-react';
-import { LocationSelector } from '@/components/location-selector';
 import { LocationBadge } from '@/components/location-badge';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -119,9 +118,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="flex h-20 items-center px-6 border-b border-gray-200/50">
             <LogoText size="md" variant="default" />
           </div>
-          
-          {/* Location Selector (for superadmin) */}
-          <LocationSelector />
           
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1">

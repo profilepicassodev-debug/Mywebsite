@@ -10,7 +10,14 @@ export default async function CafeLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'cafe') {
+  if (!session) {
+    redirect('/login');
+  }
+
+  const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin'];
+  const userRole = session.user?.role?.toLowerCase() || '';
+  
+  if (!allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

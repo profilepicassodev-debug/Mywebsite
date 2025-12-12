@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { Mail, Save, Plus, Trash2 } from "lucide-react"
+import { Mail, Save, Plus, Trash2, X } from "lucide-react"
 
 export default function EmailTemplatesPage() {
   const router = useRouter()
@@ -18,16 +18,37 @@ export default function EmailTemplatesPage() {
     body: "",
     type: "welcome"
   })
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchTemplates()
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchTemplates()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   const fetchTemplates = async () => {
     try {
@@ -40,7 +61,9 @@ export default function EmailTemplatesPage() {
       ])
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch templates")
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || "Failed to fetch templates")
+      }
     } finally {
       setLoading(false)
     }
@@ -60,19 +83,25 @@ export default function EmailTemplatesPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Email Templates</h1>
-          <p className="text-base text-gray-600 font-semibold">
-            Manage email templates for automated communications
-          </p>
+          <p className="text-base text-gray-600 font-semibold">Manage email templates for automated communications</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="btn-glass-primary font-bold flex items-center"
+          className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
         >
           <Plus className="h-4 w-4 mr-2" />
           <span>New Template</span>
@@ -80,8 +109,19 @@ export default function EmailTemplatesPage() {
       </div>
 
       {showForm && (
-        <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-black text-gray-900 mb-4">Create Email Template</h2>
+        <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 mb-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-black text-gray-900">Create Email Template</h2>
+            <button
+              onClick={() => {
+                setShowForm(false)
+                setFormData({ name: "", subject: "", body: "", type: "welcome" })
+              }}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              <X size={20} />
+            </button>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Template Name</label>
@@ -90,7 +130,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
                 placeholder="Welcome Email"
               />
             </div>
@@ -101,7 +141,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.type}
                 onChange={(e) => setFormData({...formData, type: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12 appearance-none"
               >
                 <option value="welcome">Welcome</option>
                 <option value="payment_reminder">Payment Reminder</option>
@@ -117,7 +157,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.subject}
                 onChange={(e) => setFormData({...formData, subject: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
                 placeholder="Email subject"
               />
             </div>
@@ -128,7 +168,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.body}
                 onChange={(e) => setFormData({...formData, body: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
                 rows={8}
                 placeholder="Email body content"
               />
@@ -137,15 +177,18 @@ export default function EmailTemplatesPage() {
             <div className="flex space-x-4 pt-4">
               <button
                 type="submit"
-                className="btn-glass-primary font-bold flex items-center"
+                className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
               >
                 <Save className="h-4 w-4 mr-2" />
                 <span>Save Template</span>
               </button>
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="btn-glass-premium text-gray-700 font-bold px-6"
+                onClick={() => {
+                  setShowForm(false)
+                  setFormData({ name: "", subject: "", body: "", type: "welcome" })
+                }}
+                className="btn-glass-premium text-gray-700 font-bold px-6 py-3 h-12"
               >
                 Cancel
               </button>
@@ -154,34 +197,27 @@ export default function EmailTemplatesPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {templates.map((template) => (
-            <div key={template.id} className="glass-card-premium p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
-                    <Mail className="h-5 w-5 text-[#87CEEB]" />
-                  </div>
-                  <h3 className="text-lg font-black text-gray-900">{template.name}</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {templates.map((template) => (
+          <div key={template.id} className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <Mail className="h-5 w-5 text-[#87CEEB]" />
                 </div>
-                <button className="text-red-600 hover:text-red-700 p-2 rounded-xl hover:bg-red-50 transition-colors">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <h3 className="text-lg font-black text-gray-900">{template.name}</h3>
               </div>
-              <p className="text-sm text-gray-600 font-semibold mb-3">{template.subject}</p>
-              <span className="inline-block px-3 py-1.5 text-xs font-bold bg-[#87CEEB]/20 text-[#87CEEB] border-2 border-[#87CEEB]/30 rounded-xl">
-                {template.type}
-              </span>
+              <button className="text-red-600 hover:text-red-700 p-2 rounded-xl hover:bg-red-50 transition-colors">
+                <Trash2 className="h-4 w-4" />
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+            <p className="text-sm text-gray-600 font-semibold mb-3">{template.subject}</p>
+            <span className="inline-block px-3 py-1.5 text-xs font-bold bg-[#87CEEB]/20 text-[#87CEEB] border-2 border-[#87CEEB]/30 rounded-xl">
+              {template.type}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
-

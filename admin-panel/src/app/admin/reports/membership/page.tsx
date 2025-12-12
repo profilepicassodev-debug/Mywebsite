@@ -157,7 +157,7 @@ export default function MembershipReportsPage() {
                   <DollarSign className="h-6 w-6 text-[#F59E0B]" />
                 </div>
               </div>
-              <div className="stat-number mb-3">${reports.membershipRevenue.toLocaleString()}</div>
+              <div className="stat-number mb-3">₹{reports.membershipRevenue.toLocaleString()}</div>
             </div>
           </div>
         </div>

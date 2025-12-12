@@ -11,7 +11,9 @@ async def list_payments(
     status: str = None,
     dateFrom: str = None,
     dateTo: str = None,
+    memberId: str = None,
     member_id: str = None,
+    location_id: str = None,
     user=Depends(get_current_user)
 ):
     """Get all payments with optional filters"""
@@ -20,10 +22,14 @@ async def list_payments(
     
     if status:
         where.append(("status", "==", status))
-    if member_id:
-        where.append(("member_id", "==", member_id))
-    if location_filter:
-        where.append(("location_id", "==", location_filter))
+    # Support both memberId and member_id for compatibility
+    member_filter = memberId or member_id
+    if member_filter:
+        where.append(("member_id", "==", member_filter))
+    # Use explicit location_id if provided, otherwise use user's location
+    location_to_filter = location_id or location_filter
+    if location_to_filter:
+        where.append(("location_id", "==", location_to_filter))
     
     payments = list_docs("payments", limit=2000, where=where or None)
     
@@ -101,13 +107,31 @@ async def create_payment(payload: dict, user=Depends(get_current_user)):
     """Create a new payment"""
     # Set location from user context if not provided
     if not payload.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
+        user_role = (user.get("role") or "").lower()
+        location_id = user.get("location_id")
+        # Superadmin can set any location, others use their location
+        if user_role not in ("superadmin", "super_admin") and location_id:
             payload["location_id"] = location_id
+        elif user_role in ("superadmin", "super_admin") and not payload.get("location_id"):
+            # Superadmin should provide location_id explicitly if needed
+            pass
     
-    payload["created_by"] = user.get("uid")
+    # Ensure required fields
+    if not payload.get("member_id"):
+        raise HTTPException(status_code=400, detail="member_id is required")
+    if not payload.get("amount"):
+        raise HTTPException(status_code=400, detail="amount is required")
+    
+    # Convert amount to float if it's a string
+    if isinstance(payload.get("amount"), str):
+        try:
+            payload["amount"] = float(payload["amount"])
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid amount format")
+    
+    payload["created_by"] = user.get("uid") or user.get("id") or user.get("userId")
     payload["created_at"] = datetime.utcnow().isoformat()
-    payload["status"] = payload.get("status", "pending")
+    payload["status"] = payload.get("status", "completed")
     
     # Generate invoice number if not provided
     if not payload.get("invoice_number"):

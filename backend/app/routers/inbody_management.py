@@ -63,7 +63,7 @@ async def get_measurements(
     location_filter = get_location_filter(user)
     
     query = supabase.table("inbody_measurements").select(
-        "*, members(first_name, last_name, email, phone), inbody_devices(device_name, device_model)"
+        "*, members(first_name, last_name, email, phone, location_id), inbody_devices(device_name, device_model), inbody_reports(*)"
     ).order("measurement_date", desc=True).limit(limit)
     
     if member_id:

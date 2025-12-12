@@ -48,17 +48,65 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
 
 
 @router.get("")
-async def list_enquiries(status: str | None = None, counselor_id: str | None = None, limit: int = 500, user=Depends(get_current_user)):
-    where = []
-    if status:
-        where.append(("status", "==", status))
-    if counselor_id:
-        where.append(("assigned_counselor_id", "==", counselor_id))
-    # Apply location filter (unless superadmin)
-    location_filter = get_location_filter(user)
-    if location_filter:
-        where.append(("location_id", "==", location_filter))
-    return list_docs("enquiries", limit=limit, where=where or None)
+async def list_enquiries(
+    status: str | None = None, 
+    counselor_id: str | None = None,
+    type: str | None = None,  # enquiry_type filter
+    search: str | None = None,  # Search by name, email, phone
+    location_id: str | None = None,  # Location filter
+    limit: int = 500, 
+    user=Depends(get_current_user)
+):
+    """List enquiries with filters. Superadmin sees all, others see only their location."""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        where = []
+        
+        # Filter by status
+        if status:
+            where.append(("status", "==", status))
+        
+        # Filter by counselor
+        if counselor_id:
+            where.append(("assigned_counselor_id", "==", counselor_id))
+        
+        # Filter by enquiry type
+        if type:
+            where.append(("enquiry_type", "==", type))
+        
+        # Apply location filter (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter:
+            where.append(("location_id", "==", location_filter))
+        elif location_id:
+            # Allow explicit location_id for superadmin
+            where.append(("location_id", "==", location_id))
+        
+        # Get enquiries
+        enquiries = list_docs("enquiries", limit=limit, where=where if where else None)
+        
+        # Ensure enquiries is a list
+        if not isinstance(enquiries, list):
+            enquiries = []
+        
+        # Apply search filter (client-side filtering for text search)
+        if search:
+            search_lower = search.lower()
+            enquiries = [
+                e for e in enquiries
+                if search_lower in (e.get("name") or "").lower()
+                or search_lower in (e.get("email") or "").lower()
+                or search_lower in (e.get("phone") or "").lower()
+                or search_lower in (e.get("interest") or "").lower()
+            ]
+        
+        logger.info(f"Returning {len(enquiries)} enquiries")
+        return enquiries
+    except Exception as e:
+        logger.error(f"Error fetching enquiries: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch enquiries: {str(e)}")
 
 
 @router.patch("/{enquiry_id}")

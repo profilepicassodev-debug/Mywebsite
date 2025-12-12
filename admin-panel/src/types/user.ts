@@ -10,7 +10,6 @@ export type UserRole =
   | 'trainer'         // Trainer
   | 'nutritionist'    // Nutritionist
   | 'cafe'           // Cafe Staff
-  | 'maintenance'    // Maintenance
   | 'housekeeping'   // Housekeeping Supervisor
   | 'assistant_manager' // Assistant Manager
   | 'studio_manager' // CrossFit/Spinning Studio Manager
@@ -111,9 +110,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'member:read',
     'report:view'
   ],
-  maintenance: [
-    'report:view'
-  ],
   housekeeping: [
     'report:view'
   ],
@@ -148,7 +144,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Core Management
     { title: 'Locations', href: '/admin/locations', icon: 'MapPin', permissions: ['settings:manage'] },
     { title: 'Members', href: '/admin/members', icon: 'Users', permissions: ['member:read'] },
-    { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
     { title: 'Users', href: '/admin/users', icon: 'UserCog', permissions: ['user:read'] },
     
     // Enquiries & Registration
@@ -167,27 +162,51 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Operations
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
-    { title: 'Transportation', href: '/transportation/routes', icon: 'Car', permissions: ['staff:read'] },
-    { title: 'Maintenance', href: '/maintenance/dashboard', icon: 'Wrench', permissions: ['staff:read'] },
     
     // Reports & Analytics
     { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
     { title: 'Analytics', href: '/admin/analytics', icon: 'TrendingUp', permissions: ['report:view'] },
-    { title: 'Audit Trail', href: '/admin/audit-trail', icon: 'Shield', permissions: ['settings:manage'] },
     
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
   ],
   admin: [
-    { title: 'Dashboard', href: '/admin', icon: 'LayoutDashboard', permissions: ['user:read'] },
-    { title: 'Members', href: '/admin/members', icon: 'User', permissions: ['member:read'] },
-    { title: 'InBody BC', href: '/admin/inbody', icon: 'Activity', permissions: ['member:read'] },
-    { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
-    { title: 'Payments', href: '/accounting/payments', icon: 'CreditCard', permissions: ['payment:read'] },
-    { title: 'Reports', href: '/admin/reports', icon: 'FileText', permissions: ['report:view'] },
+    // Main Dashboard - Location-specific
+    { title: 'Dashboard', href: '/admin/dashboard', icon: 'LayoutDashboard', permissions: ['user:read'] },
+    
+    // Core Management
+    { title: 'Members', href: '/admin/members', icon: 'Users', permissions: ['member:read'] },
+    { title: 'Users', href: '/admin/users', icon: 'UserCog', permissions: ['user:read'] },
+    
+    // Enquiries & Registration
+    { title: 'Enquiries', href: '/admin/enquiries', icon: 'ClipboardList', permissions: ['member:read'] },
+    
+    // Financial
+    { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
+    
+    // Departments
+    { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
+    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
+    { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
+    { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
+    
+    // Operations
+    { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
+    { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
+    
+    // Reports & Analytics
+    { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
+    { title: 'Analytics', href: '/admin/analytics', icon: 'TrendingUp', permissions: ['report:view'] },
+    
+    // Settings
+    { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
   ],
   operations: [
     { title: 'Dashboard', href: '/operations', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
+    { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['sale:manage'] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
     { title: 'Staff', href: '/operations/staff', icon: 'Briefcase', permissions: ['staff:read'] },
     { title: 'Call Assignment', href: '/front-desk/call-assignment', icon: 'Phone', permissions: ['member:read'] },
     { title: 'Monthly Service Call', href: '/front-desk/monthly-service-call', icon: 'Phone', permissions: ['member:read'] },
@@ -219,6 +238,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   ],
   front_desk: [
     { title: 'Dashboard', href: '/front-desk/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
     { title: 'Attendance (eSSL)', href: '/front-desk/attendance', icon: 'Fingerprint', permissions: ['member:read'] },
     { title: 'Enquiries', href: '/front-desk/enquiries', icon: 'FileText', permissions: ['member:read'] },
     { title: 'Registrations', href: '/front-desk/registrations', icon: 'UserPlus', permissions: ['member:create'] },
@@ -245,6 +265,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   ],
   pt_manager: [
     { title: 'Dashboard', href: '/pt-manager/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
     { title: 'InBody BC', href: '/admin/inbody', icon: 'Activity', permissions: ['member:read'] },
     { title: 'PT Sessions', href: '/pt-manager/sessions', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['report:view'] },
@@ -292,12 +313,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Monthly Audit', href: '/cafe/monthly-audit', icon: 'FileText', permissions: [] },
     { title: 'Member Nutrition Plans', href: '/cafe/member-nutrition-plans', icon: 'Utensils', permissions: ['member:read'] },
   ],
-  maintenance: [
-    { title: 'Dashboard', href: '/maintenance/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Vendors', href: '/maintenance/vendors', icon: 'Truck', permissions: [] },
-    { title: 'Checklist', href: '/maintenance/checklist', icon: 'ClipboardCheck', permissions: [] },
-    { title: 'Reports', href: '/maintenance/reports', icon: 'FileText', permissions: ['report:view'] },
-  ],
   housekeeping: [
     { title: 'Dashboard', href: '/housekeeping/dashboard', icon: 'LayoutDashboard', permissions: [] },
     { title: 'Reports', href: '/housekeeping/reports', icon: 'FileText', permissions: ['report:view'] },
@@ -327,7 +342,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Core Management
     { title: 'Locations', href: '/admin/locations', icon: 'MapPin', permissions: ['settings:manage'] },
     { title: 'Members', href: '/admin/members', icon: 'Users', permissions: ['member:read'] },
-    { title: 'Staff', href: '/admin/staff', icon: 'Briefcase', permissions: ['staff:read'] },
     { title: 'Users', href: '/admin/users', icon: 'UserCog', permissions: ['user:read'] },
     
     // Enquiries & Registration
@@ -346,13 +360,10 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Operations
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
-    { title: 'Transportation', href: '/transportation/routes', icon: 'Car', permissions: ['staff:read'] },
-    { title: 'Maintenance', href: '/maintenance/dashboard', icon: 'Wrench', permissions: ['staff:read'] },
     
     // Reports & Analytics
     { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
     { title: 'Analytics', href: '/admin/analytics', icon: 'TrendingUp', permissions: ['report:view'] },
-    { title: 'Audit Trail', href: '/admin/audit-trail', icon: 'Shield', permissions: ['settings:manage'] },
     
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },

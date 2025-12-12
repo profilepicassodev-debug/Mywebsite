@@ -32,7 +32,8 @@ export default function CafeStockPage() {
       return
     }
     
-    if (status === "unauthenticated" || session?.user?.role !== "cafe") {
+    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
         router.push("/login")

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -17,16 +17,35 @@ export default function IntegrationsPage() {
     { id: 'biometric', name: 'Biometric System', enabled: false, description: 'Thumb attendance system integration' },
     { id: 'analytics', name: 'Analytics', enabled: false, description: 'Google Analytics integration' }
   ])
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    // TODO: Fetch integration status from API
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      // TODO: Fetch integration status from API
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   const toggleIntegration = async (id: string) => {
     try {
@@ -41,31 +60,29 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Integrations</h1>
-        <p className="text-base text-gray-600 font-semibold">
-          Manage third-party integrations and services
-        </p>
+        <p className="text-base text-gray-600 font-semibold">Manage third-party integrations and services</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {integrations.map((integration) => (
-          <div key={integration.id} className="glass-card-premium p-6">
+          <div key={integration.id} className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
-                  <Plug2 className="h-6 w-6 text-[#87CEEB]" />
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <Plug2 className="h-5 w-5 text-[#87CEEB]" />
                 </div>
                 <h3 className="text-lg font-black text-gray-900">{integration.name}</h3>
               </div>
               <button
                 onClick={() => toggleIntegration(integration.id)}
-                className={`p-2 rounded-xl transition-all ${
+                className={`p-2 rounded-xl transition-all border-2 ${
                   integration.enabled
-                    ? "bg-green-100 text-green-600 border-2 border-green-200"
-                    : "bg-gray-100 text-gray-400 border-2 border-gray-200"
+                    ? "bg-green-100 text-green-600 border-green-200"
+                    : "bg-gray-100 text-gray-400 border-gray-200"
                 }`}
               >
                 {integration.enabled ? (
@@ -76,7 +93,7 @@ export default function IntegrationsPage() {
               </button>
             </div>
             <p className="text-sm text-gray-600 font-semibold mb-4">{integration.description}</p>
-            <button className="btn-glass-premium w-full text-gray-700 font-bold flex items-center justify-center">
+            <button className="btn-glass-premium w-full text-gray-700 font-bold flex items-center justify-center px-4 py-2.5 h-12">
               <Settings className="h-4 w-4 mr-2" />
               <span>Configure</span>
             </button>
@@ -86,4 +103,3 @@ export default function IntegrationsPage() {
     </div>
   )
 }
-

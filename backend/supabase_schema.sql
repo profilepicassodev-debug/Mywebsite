@@ -85,6 +85,18 @@ BEGIN
                    WHERE table_name = 'users' AND column_name = 'device_name') THEN
         ALTER TABLE users ADD COLUMN device_name VARCHAR(255);
     END IF;
+    
+    -- Add phone column if not exists (for staff contact info)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'phone') THEN
+        ALTER TABLE users ADD COLUMN phone VARCHAR(50);
+    END IF;
+    
+    -- Add department column if not exists (for staff organization)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'department') THEN
+        ALTER TABLE users ADD COLUMN department VARCHAR(100);
+    END IF;
 END $$;
 
 -- Index for user lookups
@@ -586,6 +598,7 @@ CREATE TABLE IF NOT EXISTS merchandise (
     size VARCHAR(50),
     color VARCHAR(50),
     image_url TEXT,
+    description TEXT,
     location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -599,6 +612,7 @@ CREATE TABLE IF NOT EXISTS merchandise_sales (
     amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(50),
     sold_by UUID REFERENCES users(id),
+    sold_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -3391,7 +3405,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Sample Studio Class
 INSERT INTO studio_classes (
     id, class_name, class_type, instructor_id, session_date, start_time, end_time, max_capacity,
-    status, location_id, created_at
+    status, difficulty_level, description, equipment_needed, location_id, created_at
 )
 VALUES (
     '6a1b2c3d-e5f6-7890-abcd-ef123456789c',
@@ -3403,6 +3417,9 @@ VALUES (
     '08:00:00',
     20,
     'scheduled',
+    'intermediate',
+    'High-intensity CrossFit workout focusing on strength and conditioning.',
+    ARRAY['Barbell', 'Kettlebell', 'Jump Rope', 'Pull-up Bar'],
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
     NOW()
 ),
@@ -3416,6 +3433,9 @@ VALUES (
     '19:00:00',
     15,
     'scheduled',
+    'beginner',
+    'Low-impact cardio spinning class suitable for all fitness levels.',
+    ARRAY['Spin Bike', 'Water Bottle', 'Towel'],
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
     NOW()
 )
@@ -4115,7 +4135,7 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Studio Classes
-INSERT INTO studio_classes (id, class_name, class_type, instructor_id, session_date, start_time, end_time, max_capacity, current_enrollment, status, location_id, created_at)
+INSERT INTO studio_classes (id, class_name, class_type, instructor_id, session_date, start_time, end_time, max_capacity, current_enrollment, status, difficulty_level, description, equipment_needed, location_id, created_at)
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678be',
@@ -4128,6 +4148,9 @@ VALUES
         20,
         5,
         'scheduled',
+        'intermediate',
+        'High-intensity CrossFit workout focusing on strength and conditioning. Perfect for intermediate level participants.',
+        ARRAY['Barbell', 'Kettlebell', 'Jump Rope', 'Pull-up Bar'],
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         NOW()
     ),
@@ -4142,6 +4165,43 @@ VALUES
         15,
         8,
         'scheduled',
+        'beginner',
+        'Low-impact cardio spinning class suitable for all fitness levels. Great for beginners!',
+        ARRAY['Spin Bike', 'Water Bottle', 'Towel'],
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b0',
+        'Morning Yoga',
+        'yoga',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bc',
+        '2025-12-11',
+        '06:30:00',
+        '07:30:00',
+        25,
+        12,
+        'scheduled',
+        'beginner',
+        'Gentle morning yoga session to start your day with peace and flexibility.',
+        ARRAY['Yoga Mat', 'Yoga Block', 'Yoga Strap'],
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        NOW()
+    ),
+    (
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678b1',
+        'HIIT Power',
+        'hiit',
+        'a1b2c3d4-e5f6-7890-abcd-ef12345678bd',
+        '2025-12-11',
+        '19:00:00',
+        '20:00:00',
+        20,
+        15,
+        'scheduled',
+        'advanced',
+        'High-intensity interval training for advanced participants. Maximum effort required!',
+        ARRAY['Dumbbells', 'Resistance Bands', 'Battle Rope', 'Medicine Ball'],
         'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
         NOW()
     )
@@ -5581,6 +5641,28 @@ CREATE INDEX IF NOT EXISTS idx_massage_notification_schedules_date ON massage_no
 CREATE INDEX IF NOT EXISTS idx_massage_notification_schedules_status ON massage_notification_schedules(status);
 
 -- =====================================================
+-- SYSTEM SETTINGS
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    key VARCHAR(255) UNIQUE NOT NULL,
+    value JSONB NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_system_settings_key ON system_settings(key);
+
+-- Insert default settings
+INSERT INTO system_settings (key, value, description) VALUES
+    ('general', '{"gym_name": "TheXL Gym", "email": "info@thexlgym.com", "phone": "+91 1234567890", "address": "123 Fitness Street, City", "currency": "INR", "timezone": "Asia/Kolkata", "tax_rate": "", "working_hours_start": "06:00", "working_hours_end": "22:00"}'::jsonb, 'General gym settings'),
+    ('notifications', '{"email_enabled": true, "sms_enabled": false, "membership_reminders": true, "birthday_wishes": true}'::jsonb, 'Notification settings'),
+    ('features', '{"essl_integration": true, "inbody_integration": true, "cafe_management": true, "nutrition_management": true}'::jsonb, 'Feature flags')
+ON CONFLICT (key) DO NOTHING;
+
+-- =====================================================
 -- GRANT PERMISSIONS
 -- =====================================================
 
@@ -5607,6 +5689,777 @@ GRANT SELECT ON locations TO anon;
 -- FROM locations l 
 -- LEFT JOIN members m ON l.id = m.location_id 
 -- GROUP BY l.id, l.name;
+
+-- =====================================================
+-- SALES PERFORMANCE SAMPLE DATA
+-- =====================================================
+
+-- Additional Front Desk Users for Top Performers
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES 
+    (
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'frontdesk1.sangli@thexlgym.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Rahul Desai',
+        'front_desk',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW() - INTERVAL '2 months'
+    ),
+    (
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'frontdesk2.sangli@thexlgym.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Sneha Patil',
+        'front_desk',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW() - INTERVAL '3 months'
+    ),
+    (
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'frontdesk1.kolhapur@thexlgym.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Vikram Jadhav',
+        'front_desk',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW() - INTERVAL '2 months'
+    ),
+    (
+        'fd004567-8901-23de-f234-456789abcdef',
+        'frontdesk2.kolhapur@thexlgym.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Anjali Kulkarni',
+        'front_desk',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
+        '["enquiries", "registrations", "members"]',
+        true,
+        NOW() - INTERVAL '4 months'
+    )
+ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active;
+
+-- Sample Enquiries for Current Month (December 2025) - Created by different front desk users
+INSERT INTO enquiries (
+    id, name, email, phone, source, interest, status, assigned_to, created_by, location_id, notes, follow_up_date, created_at
+)
+VALUES 
+    -- Sangli Location - Created by Rahul Desai (Top Performer)
+    (
+        'e0e01234-5678-90ab-cdef-123456789abc',
+        'Arjun Singh',
+        'arjun.singh@example.com',
+        '+91-9876544001',
+        'walk_in',
+        'Muscle building and strength training',
+        'converted',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Interested in premium membership with PT',
+        '2025-12-15',
+        '2025-12-01 10:30:00'
+    ),
+    (
+        'e0e02345-6789-01bc-def2-23456789abcd',
+        'Meera Joshi',
+        'meera.joshi@example.com',
+        '+91-9876544002',
+        'online',
+        'Weight loss and cardio',
+        'converted',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Looking for 6-month membership',
+        '2025-12-18',
+        '2025-12-02 14:20:00'
+    ),
+    (
+        'e0e03456-7890-12cd-ef23-3456789abcde',
+        'Karan Malhotra',
+        'karan.malhotra@example.com',
+        '+91-9876544003',
+        'referral',
+        'General fitness',
+        'converted',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Referred by existing member',
+        '2025-12-20',
+        '2025-12-03 11:15:00'
+    ),
+    (
+        'e0e04567-8901-23de-f234-456789abcdef',
+        'Priya Reddy',
+        'priya.reddy@example.com',
+        '+91-9876544004',
+        'walk_in',
+        'Yoga and flexibility',
+        'new',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Interested in classes',
+        '2025-12-22',
+        '2025-12-05 09:45:00'
+    ),
+    (
+        'e0e05678-9012-34ef-f345-56789abcdef0',
+        'Rohit Sharma',
+        'rohit.sharma@example.com',
+        '+91-9876544005',
+        'online',
+        'Body transformation',
+        'converted',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Premium membership with nutrition',
+        '2025-12-25',
+        '2025-12-07 16:30:00'
+    ),
+    -- Sangli Location - Created by Sneha Patil
+    (
+        'e0e06789-0123-45f0-f456-6789abcdef01',
+        'Anita Deshmukh',
+        'anita.deshmukh@example.com',
+        '+91-9876544006',
+        'walk_in',
+        'Weight loss',
+        'converted',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Standard membership',
+        '2025-12-28',
+        '2025-12-08 13:20:00'
+    ),
+    (
+        'e0e07890-1234-5601-f567-789abcdef012',
+        'Suresh Iyer',
+        'suresh.iyer@example.com',
+        '+91-9876544007',
+        'referral',
+        'Muscle building',
+        'converted',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Premium membership',
+        '2025-12-30',
+        '2025-12-10 10:00:00'
+    ),
+    (
+        'e0e08901-2345-6712-f678-89abcdef0123',
+        'Deepika Nair',
+        'deepika.nair@example.com',
+        '+91-9876544008',
+        'online',
+        'Cardio and fitness',
+        'new',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'Pending follow-up',
+        '2025-12-31',
+        '2025-12-12 15:45:00'
+    ),
+    -- Kolhapur Location - Created by Vikram Jadhav
+    (
+        'e0e09012-3456-7823-f789-9abcdef01234',
+        'Rajesh Pawar',
+        'rajesh.pawar@example.com',
+        '+91-9876544009',
+        'walk_in',
+        'Strength training',
+        'converted',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Premium membership',
+        '2026-01-02',
+        '2025-12-01 11:00:00'
+    ),
+    (
+        'e0e10123-4567-8934-f890-abcdef012345',
+        'Sunita Kulkarni',
+        'sunita.kulkarni@example.com',
+        '+91-9876544010',
+        'referral',
+        'Weight loss',
+        'converted',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Standard membership',
+        '2026-01-05',
+        '2025-12-03 14:30:00'
+    ),
+    (
+        'e0e11234-5678-9045-f901-bcdef0123456',
+        'Manoj Gaikwad',
+        'manoj.gaikwad@example.com',
+        '+91-9876544011',
+        'online',
+        'Body transformation',
+        'converted',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Premium with PT',
+        '2026-01-08',
+        '2025-12-05 09:15:00'
+    ),
+    (
+        'e0e12345-6789-0156-f012-cdef01234567',
+        'Kavita More',
+        'kavita.more@example.com',
+        '+91-9876544012',
+        'walk_in',
+        'Yoga and wellness',
+        'new',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Pending',
+        '2026-01-10',
+        '2025-12-07 16:00:00'
+    ),
+    -- Kolhapur Location - Created by Anjali Kulkarni
+    (
+        'e0e13456-7890-1267-f123-def012345678',
+        'Amit Chavan',
+        'amit.chavan@example.com',
+        '+91-9876544013',
+        'referral',
+        'Muscle building',
+        'converted',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Premium membership',
+        '2026-01-12',
+        '2025-12-09 10:30:00'
+    ),
+    (
+        'e0e14567-8901-2378-f234-ef0123456789',
+        'Neha Patil',
+        'neha.patil@example.com',
+        '+91-9876544014',
+        'online',
+        'Cardio fitness',
+        'converted',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'Standard membership',
+        '2026-01-15',
+        '2025-12-11 13:45:00'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Members (Converted from Enquiries) - December 2025
+INSERT INTO members (
+    id, first_name, last_name, email, phone, date_of_birth, gender,
+    address, emergency_contact, emergency_phone,
+    membership_plan, membership_status, start_date, end_date,
+    payment_plan, amount, last_payment_date, next_payment_date,
+    location_id, created_by, enquiry_id, documents, tags, notes, status, created_at, updated_at
+)
+VALUES 
+    -- Converted by Rahul Desai (Top Performer - Sangli)
+    (
+        'a0a01234-5678-90ab-cdef-123456789abc',
+        'Arjun',
+        'Singh',
+        'arjun.singh@example.com',
+        '+91-9876544001',
+        '1992-08-15',
+        'male',
+        '123 Main Street, Sangli',
+        'Emergency Contact',
+        '+91-9876544001',
+        'Premium 12 Month',
+        'active',
+        '2025-12-02',
+        '2026-12-02',
+        'one_time',
+        30000.00,
+        '2025-12-02',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'e0e01234-5678-90ab-cdef-123456789abc',
+        '{"membership_id": "XL30001"}'::jsonb,
+        ARRAY['premium', 'pt_member'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-02 11:00:00',
+        '2025-12-02 11:00:00'
+    ),
+    (
+        'a0a02345-6789-01bc-def2-23456789abcd',
+        'Meera',
+        'Joshi',
+        'meera.joshi@example.com',
+        '+91-9876544002',
+        '1995-03-22',
+        'female',
+        '456 Park Avenue, Sangli',
+        'Emergency Contact',
+        '+91-9876544002',
+        'Standard 6 Month',
+        'active',
+        '2025-12-03',
+        '2026-06-03',
+        'one_time',
+        15000.00,
+        '2025-12-03',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'e0e02345-6789-01bc-def2-23456789abcd',
+        '{"membership_id": "XL30002"}'::jsonb,
+        ARRAY['standard'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-03 15:00:00',
+        '2025-12-03 15:00:00'
+    ),
+    (
+        'a0a03456-7890-12cd-ef23-3456789abcde',
+        'Karan',
+        'Malhotra',
+        'karan.malhotra@example.com',
+        '+91-9876544003',
+        '1989-11-10',
+        'male',
+        '789 Business District, Sangli',
+        'Emergency Contact',
+        '+91-9876544003',
+        'Premium 12 Month',
+        'active',
+        '2025-12-04',
+        '2026-12-04',
+        'one_time',
+        30000.00,
+        '2025-12-04',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'e0e03456-7890-12cd-ef23-3456789abcde',
+        '{"membership_id": "XL30003"}'::jsonb,
+        ARRAY['premium'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-04 12:00:00',
+        '2025-12-04 12:00:00'
+    ),
+    (
+        'a0a05678-9012-34ef-f345-56789abcdef0',
+        'Rohit',
+        'Sharma',
+        'rohit.sharma@example.com',
+        '+91-9876544005',
+        '1991-07-25',
+        'male',
+        '321 Fitness Road, Sangli',
+        'Emergency Contact',
+        '+91-9876544005',
+        'Premium 12 Month',
+        'active',
+        '2025-12-08',
+        '2026-12-08',
+        'one_time',
+        35000.00,
+        '2025-12-08',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'e0e05678-9012-34ef-f345-56789abcdef0',
+        '{"membership_id": "XL30005"}'::jsonb,
+        ARRAY['premium', 'nutrition'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-08 17:00:00',
+        '2025-12-08 17:00:00'
+    ),
+    -- Converted by Sneha Patil (Sangli)
+    (
+        'a0a06789-0123-45f0-f456-6789abcdef01',
+        'Anita',
+        'Deshmukh',
+        'anita.deshmukh@example.com',
+        '+91-9876544006',
+        '1993-04-18',
+        'female',
+        '654 Wellness Street, Sangli',
+        'Emergency Contact',
+        '+91-9876544006',
+        'Standard 6 Month',
+        'active',
+        '2025-12-09',
+        '2026-06-09',
+        'one_time',
+        15000.00,
+        '2025-12-09',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'e0e06789-0123-45f0-f456-6789abcdef01',
+        '{"membership_id": "XL30006"}'::jsonb,
+        ARRAY['standard'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-09 14:00:00',
+        '2025-12-09 14:00:00'
+    ),
+    (
+        'a0a07890-1234-5601-f567-789abcdef012',
+        'Suresh',
+        'Iyer',
+        'suresh.iyer@example.com',
+        '+91-9876544007',
+        '1987-09-30',
+        'male',
+        '987 Health Avenue, Sangli',
+        'Emergency Contact',
+        '+91-9876544007',
+        'Premium 12 Month',
+        'active',
+        '2025-12-11',
+        '2026-12-11',
+        'one_time',
+        30000.00,
+        '2025-12-11',
+        NULL,
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'e0e07890-1234-5601-f567-789abcdef012',
+        '{"membership_id": "XL30007"}'::jsonb,
+        ARRAY['premium'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-11 11:00:00',
+        '2025-12-11 11:00:00'
+    ),
+    -- Converted by Vikram Jadhav (Kolhapur)
+    (
+        'a0a09012-3456-7823-f789-9abcdef01234',
+        'Rajesh',
+        'Pawar',
+        'rajesh.pawar@example.com',
+        '+91-9876544009',
+        '1990-06-12',
+        'male',
+        '111 Strength Road, Kolhapur',
+        'Emergency Contact',
+        '+91-9876544009',
+        'Premium 12 Month',
+        'active',
+        '2025-12-02',
+        '2026-12-02',
+        'one_time',
+        30000.00,
+        '2025-12-02',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'e0e09012-3456-7823-f789-9abcdef01234',
+        '{"membership_id": "XL30009"}'::jsonb,
+        ARRAY['premium'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-02 12:00:00',
+        '2025-12-02 12:00:00'
+    ),
+    (
+        'a0a10123-4567-8934-f890-abcdef012345',
+        'Sunita',
+        'Kulkarni',
+        'sunita.kulkarni@example.com',
+        '+91-9876544010',
+        '1994-02-28',
+        'female',
+        '222 Fitness Lane, Kolhapur',
+        'Emergency Contact',
+        '+91-9876544010',
+        'Standard 6 Month',
+        'active',
+        '2025-12-04',
+        '2026-06-04',
+        'one_time',
+        15000.00,
+        '2025-12-04',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'e0e10123-4567-8934-f890-abcdef012345',
+        '{"membership_id": "XL30010"}'::jsonb,
+        ARRAY['standard'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-04 15:00:00',
+        '2025-12-04 15:00:00'
+    ),
+    (
+        'a0a11234-5678-9045-f901-bcdef0123456',
+        'Manoj',
+        'Gaikwad',
+        'manoj.gaikwad@example.com',
+        '+91-9876544011',
+        '1988-12-05',
+        'male',
+        '333 Power Street, Kolhapur',
+        'Emergency Contact',
+        '+91-9876544011',
+        'Premium 12 Month',
+        'active',
+        '2025-12-06',
+        '2026-12-06',
+        'one_time',
+        35000.00,
+        '2025-12-06',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'e0e11234-5678-9045-f901-bcdef0123456',
+        '{"membership_id": "XL30011"}'::jsonb,
+        ARRAY['premium', 'pt_member'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-06 10:00:00',
+        '2025-12-06 10:00:00'
+    ),
+    -- Converted by Anjali Kulkarni (Kolhapur)
+    (
+        'a0a13456-7890-1267-f123-def012345678',
+        'Amit',
+        'Chavan',
+        'amit.chavan@example.com',
+        '+91-9876544013',
+        '1992-10-20',
+        'male',
+        '444 Muscle Avenue, Kolhapur',
+        'Emergency Contact',
+        '+91-9876544013',
+        'Premium 12 Month',
+        'active',
+        '2025-12-10',
+        '2026-12-10',
+        'one_time',
+        30000.00,
+        '2025-12-10',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'e0e13456-7890-1267-f123-def012345678',
+        '{"membership_id": "XL30013"}'::jsonb,
+        ARRAY['premium'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-10 11:30:00',
+        '2025-12-10 11:30:00'
+    ),
+    (
+        'a0a14567-8901-2378-f234-ef0123456789',
+        'Neha',
+        'Patil',
+        'neha.patil@example.com',
+        '+91-9876544014',
+        '1996-01-15',
+        'female',
+        '555 Cardio Road, Kolhapur',
+        'Emergency Contact',
+        '+91-9876544014',
+        'Standard 6 Month',
+        'active',
+        '2025-12-12',
+        '2026-06-12',
+        'one_time',
+        15000.00,
+        '2025-12-12',
+        NULL,
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'e0e14567-8901-2378-f234-ef0123456789',
+        '{"membership_id": "XL30014"}'::jsonb,
+        ARRAY['standard'],
+        'Converted from enquiry',
+        'active',
+        '2025-12-12 14:30:00',
+        '2025-12-12 14:30:00'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Sample Payments for Converted Members (December 2025)
+INSERT INTO payments (
+    id, member_id, amount, payment_type, payment_method, payment_date,
+    receipt_number, description, location_id, created_by, status
+)
+VALUES 
+    (
+        'b0b01234-5678-90ab-cdef-123456789abc',
+        'a0a01234-5678-90ab-cdef-123456789abc',
+        30000.00,
+        'membership',
+        'cash',
+        '2025-12-02',
+        'RCP-2025-12001',
+        'Premium 12 Month Membership',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'completed'
+    ),
+    (
+        'b0b02345-6789-01bc-def2-23456789abcd',
+        'a0a02345-6789-01bc-def2-23456789abcd',
+        15000.00,
+        'membership',
+        'card',
+        '2025-12-03',
+        'RCP-2025-12002',
+        'Standard 6 Month Membership',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'completed'
+    ),
+    (
+        'b0b03456-7890-12cd-ef23-3456789abcde',
+        'a0a03456-7890-12cd-ef23-3456789abcde',
+        30000.00,
+        'membership',
+        'upi',
+        '2025-12-04',
+        'RCP-2025-12003',
+        'Premium 12 Month Membership',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'completed'
+    ),
+    (
+        'b0b05678-9012-34ef-f345-56789abcdef0',
+        'a0a05678-9012-34ef-f345-56789abcdef0',
+        35000.00,
+        'membership',
+        'card',
+        '2025-12-08',
+        'RCP-2025-12005',
+        'Premium 12 Month Membership with Nutrition',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd001234-5678-90ab-cdef-123456789abc',
+        'completed'
+    ),
+    (
+        'b0b06789-0123-45f0-f456-6789abcdef01',
+        'a0a06789-0123-45f0-f456-6789abcdef01',
+        15000.00,
+        'membership',
+        'cash',
+        '2025-12-09',
+        'RCP-2025-12006',
+        'Standard 6 Month Membership',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'completed'
+    ),
+    (
+        'b0b07890-1234-5601-f567-789abcdef012',
+        'a0a07890-1234-5601-f567-789abcdef012',
+        30000.00,
+        'membership',
+        'upi',
+        '2025-12-11',
+        'RCP-2025-12007',
+        'Premium 12 Month Membership',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        'fd002345-6789-01bc-def2-23456789abcd',
+        'completed'
+    ),
+    (
+        'b0b09012-3456-7823-f789-9abcdef01234',
+        'a0a09012-3456-7823-f789-9abcdef01234',
+        30000.00,
+        'membership',
+        'card',
+        '2025-12-02',
+        'RCP-2025-12009',
+        'Premium 12 Month Membership',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'completed'
+    ),
+    (
+        'b0b10123-4567-8934-f890-abcdef012345',
+        'a0a10123-4567-8934-f890-abcdef012345',
+        15000.00,
+        'membership',
+        'cash',
+        '2025-12-04',
+        'RCP-2025-12010',
+        'Standard 6 Month Membership',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'completed'
+    ),
+    (
+        'b0b11234-5678-9045-f901-bcdef0123456',
+        'a0a11234-5678-9045-f901-bcdef0123456',
+        35000.00,
+        'membership',
+        'upi',
+        '2025-12-06',
+        'RCP-2025-12011',
+        'Premium 12 Month Membership with PT',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd003456-7890-12cd-ef23-3456789abcde',
+        'completed'
+    ),
+    (
+        'b0b13456-7890-1267-f123-def012345678',
+        'a0a13456-7890-1267-f123-def012345678',
+        30000.00,
+        'membership',
+        'card',
+        '2025-12-10',
+        'RCP-2025-12013',
+        'Premium 12 Month Membership',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'completed'
+    ),
+    (
+        'b0b14567-8901-2378-f234-ef0123456789',
+        'a0a14567-8901-2378-f234-ef0123456789',
+        15000.00,
+        'membership',
+        'cash',
+        '2025-12-12',
+        'RCP-2025-12014',
+        'Standard 6 Month Membership',
+        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+        'fd004567-8901-23de-f234-456789abcdef',
+        'completed'
+    )
+ON CONFLICT (id) DO NOTHING;
 
 -- =====================================================
 -- END OF SCHEMA

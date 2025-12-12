@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -15,6 +15,8 @@ export default function NoticeToStaffPage() {
   const [staff, setStaff] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
   const [formData, setFormData] = useState({
     title: "",
     notice_type: "general", // general, announcement, policy, warning
@@ -31,8 +33,8 @@ export default function NoticeToStaffPage() {
     try {
       setLoading(true)
       const [noticesResponse, staffResponse] = await Promise.all([
-        hrmApi.getNotices(),
-        staffApi.getAll()
+        hrmApi.getNotices().catch(() => ({ data: [] })),
+        staffApi.getAll().catch(() => ({ data: [] }))
       ])
       const noticesData = Array.isArray(noticesResponse?.data) ? noticesResponse.data : (Array.isArray(noticesResponse) ? noticesResponse : [])
       const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
@@ -40,7 +42,9 @@ export default function NoticeToStaffPage() {
       setStaff(staffData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setNotices([])
       setStaff([])
     } finally {
@@ -49,13 +53,33 @@ export default function NoticeToStaffPage() {
   }
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "hrm") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchData()
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'hrm']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchData()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]) // Only depend on status
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

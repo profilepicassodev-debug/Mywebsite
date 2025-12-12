@@ -16,6 +16,8 @@ export default function CafeDashboard() {
     lowStock: 0,
     todayRevenue: 0
   })
+  const [recentOrders, setRecentOrders] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -52,26 +54,50 @@ export default function CafeDashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true)
       const [ordersResponse, stockResponse] = await Promise.all([
-        cafeApi.getOrders(),
-        cafeApi.getStock()
+        cafeApi.getOrders().catch(() => ({ data: [] })),
+        cafeApi.getStock().catch(() => ({ data: [] }))
       ])
       
       const ordersData = Array.isArray(ordersResponse?.data) ? ordersResponse.data : (Array.isArray(ordersResponse) ? ordersResponse : [])
       const stockData = Array.isArray(stockResponse?.data) ? stockResponse.data : (Array.isArray(stockResponse) ? stockResponse : [])
       
       const today = new Date().toISOString().split('T')[0]
-      const todayOrders = ordersData.filter((o: any) => o.created_at?.startsWith(today) || o.createdAt?.startsWith(today))
+      const todayOrders = ordersData.filter((o: any) => 
+        (o.created_at?.startsWith(today) || o.createdAt?.startsWith(today) || o.order_time?.startsWith(today))
+      )
+      
+      // Get recent orders (last 5)
+      const sortedOrders = ordersData
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || a.order_time || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || b.order_time || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 5)
+        .map((o: any) => ({
+          order: o.items?.map((item: any) => item.name || item.item_name).join(" + ") || "Order",
+          amount: `₹${o.total_amount || o.totalAmount || o.total || 0}`,
+          status: o.status || "pending"
+        }))
+      
+      setRecentOrders(sortedOrders)
       
       setStats({
         todayOrders: todayOrders.length,
-        pendingOrders: ordersData.filter((o: any) => o.status === "pending").length,
+        pendingOrders: ordersData.filter((o: any) => o.status === "pending" || o.status === "Pending").length,
         lowStock: stockData.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
-        todayRevenue: todayOrders.reduce((sum: number, o: any) => sum + (o.total_amount || o.totalAmount || 0), 0)
+        todayRevenue: todayOrders.reduce((sum: number, o: any) => sum + (o.total_amount || o.totalAmount || o.total || 0), 0)
       })
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      }
+      setRecentOrders([])
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -94,7 +120,7 @@ export default function CafeDashboard() {
       {/* Quick Actions & Recent Orders */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <QuickActions router={router} />
-        <RecentOrders />
+        <RecentOrders orders={recentOrders} loading={loading} />
       </div>
     </div>
   )
@@ -147,16 +173,25 @@ function QuickActions({ router }: any) {
   )
 }
 
-function RecentOrders() {
+function RecentOrders({ orders, loading }: { orders: any[], loading: boolean }) {
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Recent Orders</h2>
-      <div className="space-y-4">
-        <OrderItem order="Protein Shake + Sandwich" amount="₹250" status="Completed" />
-        <OrderItem order="Green Tea + Salad" amount="₹180" status="Preparing" />
-        <OrderItem order="Coffee + Brownie" amount="₹150" status="Pending" />
-        <OrderItem order="Smoothie Bowl" amount="₹220" status="Completed" />
-      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 font-semibold">No recent orders</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {orders.map((order, index) => (
+            <OrderItem key={index} order={order.order} amount={order.amount} status={order.status} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

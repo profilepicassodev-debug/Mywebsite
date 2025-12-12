@@ -27,32 +27,42 @@ async def post_event(evt: AttendanceEvent, user=Depends(get_current_user)):
     return {"ok": True}
 
 
-@router.get("/")
+@router.get("")
 async def get_attendance(
+    date: str = None,
     dateFrom: str = None,
     dateTo: str = None,
     memberId: str = None,
+    location_id: str = None,
     user=Depends(get_current_user)
 ):
     """Get attendance records (includes eSSL transaction data)"""
     supabase = get_client()
     location_filter = get_location_filter(user)
     
+    # Use explicit location_id if provided (for super admins), otherwise use user's location
+    final_location = location_id if location_id else location_filter
+    
     query = supabase.table("attendance").select(
         "*, members(first_name, last_name, email, phone), essl_transactions(log_date_time, transaction_mode, serial_number, direction)"
     ).order("check_in", desc=True)
     
-    if location_filter:
-        query = query.eq("location_id", location_filter)
+    if final_location:
+        query = query.eq("location_id", final_location)
     
     if memberId:
         query = query.eq("member_id", memberId)
     
-    if dateFrom:
-        query = query.gte("check_in", f"{dateFrom} 00:00:00")
-    
-    if dateTo:
-        query = query.lte("check_in", f"{dateTo} 23:59:59")
+    # Handle date parameter (single date for today)
+    if date:
+        query = query.gte("check_in", f"{date} 00:00:00").lte("check_in", f"{date} 23:59:59")
+    else:
+        # Handle date range
+        if dateFrom:
+            query = query.gte("check_in", f"{dateFrom} 00:00:00")
+        
+        if dateTo:
+            query = query.lte("check_in", f"{dateTo} 23:59:59")
     
     result = query.execute()
     return result.data if result.data else []

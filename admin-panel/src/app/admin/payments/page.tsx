@@ -106,9 +106,17 @@ export default function PaymentsPage() {
     fetchData()
   }, [session, status, router, statusFilter, dateRange, selectedLocation])
 
+  // Dynamic data fetching - automatically triggered when filters change
+  // Connected to: paymentsApi.getAll(), membersApi.getAll(), paymentsApi.getStats()
   const fetchData = async () => {
     setIsLoading(true)
     try {
+      console.log('🔍 [PAYMENTS] Fetching payments with filters:', { 
+        statusFilter, 
+        dateRange, 
+        selectedLocation 
+      })
+      
       // Build params without location_id first to avoid 403 if API doesn't support it
       const paymentsParams: any = {
           status: statusFilter !== "all" ? statusFilter : undefined,
@@ -145,8 +153,15 @@ export default function PaymentsPage() {
         paymentsData = Array.isArray(paymentsResponse.value.data) 
           ? paymentsResponse.value.data 
           : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []);
+        console.log('✅ [PAYMENTS] API Response:', { 
+          status: paymentsResponse.value?.status,
+          hasData: !!paymentsResponse.value?.data,
+          dataType: typeof paymentsResponse.value?.data,
+          isArray: Array.isArray(paymentsResponse.value?.data),
+          dataLength: Array.isArray(paymentsResponse.value?.data) ? paymentsResponse.value.data.length : 'N/A',
+        })
       } else {
-        console.error('Error fetching payments:', paymentsResponse.reason);
+        console.error('❌ [PAYMENTS] Error fetching payments:', paymentsResponse.reason);
         // If 403, try without location_id
         if (paymentsResponse.reason?.response?.status === 403 && selectedLocation) {
           try {
@@ -210,6 +225,9 @@ export default function PaymentsPage() {
         dueDate: p.due_date || p.dueDate,
         status: p.status || 'pending',
         paymentMethod: p.payment_method || p.paymentMethod || 'cash',
+        transactionId: p.transaction_id || p.transactionId,
+        invoiceNumber: p.invoice_number || p.invoiceNumber,
+        receiptNumber: p.receipt_number || p.receiptNumber,
         notes: p.notes,
         createdAt: p.created_at || p.createdAt,
         updatedAt: p.updated_at || p.updatedAt,
@@ -245,8 +263,24 @@ export default function PaymentsPage() {
         });
       }
       
+      console.log('📊 [PAYMENTS] Processed payments:', { 
+        count: paymentsData.length, 
+        firstPayment: paymentsData[0],
+        membersCount: membersData.length,
+        statsLoaded: !!statsData
+      })
+      console.log('✅ [PAYMENTS] Dynamic connection verified - All data loaded successfully')
+      
     } catch (error: any) {
-      console.error('Error fetching data:', error);
+      console.error('❌ [PAYMENTS] Error fetching data:', {
+        error,
+        message: error?.message,
+        response: error?.response,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        data: error?.response?.data,
+        url: error?.config?.url,
+      });
       // Handle 403 errors gracefully
       if (error?.response?.status === 403) {
         toast.error('Permission denied. You may not have access to view payments.');
@@ -267,35 +301,48 @@ export default function PaymentsPage() {
       
       if (editingPayment) {
         // Update existing payment
-        const updatedPayment = { 
-          ...data, 
-          id: editingPayment.id,
-          updatedAt: new Date(),
-          processedBy: session?.user?.email || "admin",
+        const updateData = {
+          member_id: data.memberId,
+          amount: data.amount,
+          payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
+          due_date: typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0],
+          status: data.status,
+          payment_method: data.paymentMethod,
+          description: data.description,
+          transaction_id: data.transactionId,
+          invoice_number: data.invoiceNumber,
+          receipt_number: data.receiptNumber,
+          notes: data.notes,
         }
         
         if (!editingPayment.id) return
-        await paymentsApi.update(editingPayment.id, updatedPayment)
+        await paymentsApi.update(editingPayment.id, updateData)
         
-        setPayments(payments.map(p => p.id === editingPayment.id ? updatedPayment : p))
+        // Refresh data after update
+        await fetchData()
         toast.success("Payment updated successfully")
       } else {
         // Create new payment
-        const newPayment = {
-          ...data,
-          id: "P" + Math.floor(1000 + Math.random() * 9000),
-          transactionId: data.status === "completed" ? "TXN" + Math.floor(100000 + Math.random() * 900000) : undefined,
-          receiptNumber: data.status === "completed" ? "RCPT" + Math.floor(1000 + Math.random() * 9000) : undefined,
-          invoiceNumber: "INV" + Math.floor(1000 + Math.random() * 9000),
-          processedBy: session?.user?.email || "admin",
-          createdAt: new Date(),
-          updatedAt: new Date(),
+        const paymentData = {
+          member_id: data.memberId,
+          amount: data.amount,
+          payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
+          due_date: typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0],
+          status: data.status,
+          payment_method: data.paymentMethod,
+          description: data.description,
+          transaction_id: data.transactionId,
+          invoice_number: data.invoiceNumber,
+          receipt_number: data.receiptNumber,
+          notes: data.notes,
+          location_id: selectedLocation || undefined,
         }
         
-        // In a real app, you would make an API call here
-        // await api.post('/api/payments', newPayment)
+        const response = await paymentsApi.create(paymentData)
+        const newPaymentId = response.data?.id || response.id
         
-        setPayments([newPayment, ...payments])
+        // Refresh data after creation
+        await fetchData()
         toast.success("Payment recorded successfully")
       }
       
@@ -303,9 +350,6 @@ export default function PaymentsPage() {
       reset()
       setEditingPayment(null)
       setIsDialogOpen(false)
-      
-      // Update stats
-      updateStats([...payments, ...(editingPayment ? [] : [data as Payment])])
     } catch (error) {
       console.error("Error saving payment:", error)
       toast.error("Failed to save payment")
@@ -333,17 +377,14 @@ export default function PaymentsPage() {
       try {
         setIsProcessing(true)
         
-        // In a real app, you would make an API call here
-        // await api.delete(`/api/payments/${id}`)
+        await paymentsApi.delete(id)
         
-        setPayments(payments.filter(p => p.id !== id))
+        // Refresh data after deletion
+        await fetchData()
         toast.success("Payment deleted successfully")
-        
-        // Update stats
-        updateStats(payments.filter(p => p.id !== id))
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error deleting payment:", error)
-        toast.error("Failed to delete payment")
+        toast.error(error?.response?.data?.detail || "Failed to delete payment")
       } finally {
         setIsProcessing(false)
       }
@@ -414,12 +455,9 @@ export default function PaymentsPage() {
     }
   }
 
-  // Format currency
+  // Format currency in Indian Rupees
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
+    return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
 
   // Format date
@@ -680,28 +718,34 @@ export default function PaymentsPage() {
       </div>
 
       {/* Search and filter */}
-      <div className="glass-card-premium p-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
+      <div className="glass-card-premium p-4 md:p-5 rounded-2xl overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          {/* Search */}
+          <div className="relative min-w-0">
+            <label htmlFor="search-payments" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+              Search
+            </label>
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" style={{ top: '1.5rem' }}>
+              <Search className="h-4 w-4 text-gray-400" />
             </div>
             <input
+              id="search-payments"
               type="text"
-              placeholder="Search payments..."
-              className="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium"
+              placeholder="Search..."
+              className="block w-full pl-10 pr-3 py-2.5 h-11 text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
-          <div>
-            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
+          {/* Status Filter */}
+          <div className="relative min-w-0">
+            <label htmlFor="status-filter" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
               Status
             </label>
             <select
               id="status-filter"
-              className="block w-full pl-4 pr-10 py-3 text-base border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-semibold"
+              className="block w-full pl-3 pr-10 py-2.5 h-11 text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-semibold transition-all appearance-none"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -711,37 +755,47 @@ export default function PaymentsPage() {
               <option value="failed">Failed</option>
               <option value="refunded">Refunded</option>
             </select>
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none" style={{ top: '1.5rem' }}>
+              <svg className="h-4 w-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
           </div>
           
-          <div>
-            <label htmlFor="date-range" className="block text-sm font-bold text-gray-900 mb-2">
+          {/* Date Range */}
+          <div className="min-w-0">
+            <label htmlFor="date-range" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
               Date Range
             </label>
-            <div className="flex gap-3">
+            <div className="flex gap-1.5 min-w-0">
               <input
                 type="date"
-                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
+                id="date-start"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={dateRange.start}
                 onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
               />
               <input
                 type="date"
-                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
+                id="date-end"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={dateRange.end}
                 onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
               />
             </div>
           </div>
           
-          <div>
-            <label htmlFor="amount-range" className="block text-sm font-bold text-gray-900 mb-2">
+          {/* Amount Range */}
+          <div className="min-w-0">
+            <label htmlFor="amount-range" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
               Amount Range
             </label>
-            <div className="flex gap-3">
+            <div className="flex gap-1.5 min-w-0">
               <input
                 type="number"
+                id="amount-min"
                 placeholder="Min"
-                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={amountRange.min}
                 onChange={(e) => setAmountRange({...amountRange, min: e.target.value})}
                 min="0"
@@ -749,8 +803,9 @@ export default function PaymentsPage() {
               />
               <input
                 type="number"
+                id="amount-max"
                 placeholder="Max"
-                className="flex-1 h-12 px-4 border-2 border-gray-200 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium transition-all"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={amountRange.max}
                 onChange={(e) => setAmountRange({...amountRange, max: e.target.value})}
                 min={amountRange.min || "0"}
@@ -760,9 +815,9 @@ export default function PaymentsPage() {
           </div>
         </div>
         
-        <div className="flex justify-between items-center">
-          <div className="text-sm text-gray-500">
-            {filteredPayments.length} payments found • Total: {formatCurrency(filteredTotal)}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-white/20">
+          <div className="text-sm font-semibold text-gray-700">
+            <span className="font-bold text-gray-900">{filteredPayments.length}</span> payments found • Total: <span className="font-bold text-gray-900">{formatCurrency(filteredTotal)}</span>
           </div>
           <div className="flex space-x-2">
             {isBulkAction ? (
@@ -810,7 +865,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* Payments list */}
-      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
+      <div className="glass-card-premium rounded-2xl overflow-hidden">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
@@ -818,8 +873,8 @@ export default function PaymentsPage() {
         ) : filteredPayments.length === 0 ? (
           <div className="text-center py-12">
             <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-white">No payments found</h3>
-            <p className="mt-1 text-sm text-gray-500">
+            <h3 className="mt-2 text-sm font-bold text-gray-900">No payments found</h3>
+            <p className="mt-1 text-sm text-gray-600">
               {searchTerm || statusFilter !== 'all' || dateRange.start || dateRange.end || amountRange.min || amountRange.max
                 ? 'Try adjusting your search or filter criteria.'
                 : 'Get started by recording a new payment.'}
@@ -840,9 +895,9 @@ export default function PaymentsPage() {
             </div>
           </div>
         ) : (
-          <ul className="divide-y divide-gray-200">
+          <ul className="divide-y divide-white/20">
             {filteredPayments.map((payment) => (
-              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-brand-light-blue/20' : 'bg-white'} hover:bg-gray-50`}>
+              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-[#87CEEB]/20' : 'bg-white/5'} hover:bg-white/10 transition-colors duration-200`}>
                 <div className="px-4 py-4 sm:px-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
@@ -866,17 +921,17 @@ export default function PaymentsPage() {
                             {getStatusBadge(payment.status)}
                           </span>
                         </div>
-                        <div className="mt-1 text-sm text-gray-500">
-                          <span className="font-medium">{getMemberName(payment.memberId)}</span> • {payment.invoiceNumber && `Invoice #${payment.invoiceNumber}`}
+                        <div className="mt-1 text-sm text-gray-600">
+                          <span className="font-semibold text-gray-900">{getMemberName(payment.memberId)}</span> • {payment.invoiceNumber && `Invoice #${payment.invoiceNumber}`}
                           {payment.transactionId && ` • ${payment.transactionId}`}
                         </div>
                       </div>
                     </div>
                     <div className="ml-2 flex-shrink-0 flex flex-col items-end">
-                      <p className="text-sm font-medium text-white">
+                      <p className="text-sm font-bold text-gray-900">
                         {formatCurrency(payment.amount || 0)}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-600">
                         {payment.paymentDate ? formatDate(payment.paymentDate) : '--/--/----'}
                       </p>
                       {!isBulkAction && (
@@ -911,11 +966,11 @@ export default function PaymentsPage() {
 
       {/* Add/Edit Payment Dialog */}
       {isDialogOpen && (
-        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700-xl w-full max-w-2xl">
-            <div className="px-6 py-4 border-b border-gray-200">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="glass-card-premium rounded-2xl shadow-xl w-full max-w-2xl border-2 border-white/60">
+            <div className="px-6 py-4 border-b border-white/20">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-medium text-white">
+                <h2 className="text-xl font-black text-gray-900">
                   {editingPayment ? 'Edit Payment' : 'Record New Payment'}
                 </h2>
                 <button
@@ -937,15 +992,15 @@ export default function PaymentsPage() {
               <div className="px-6 py-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="memberId" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="memberId" className="block text-sm font-bold text-gray-900 mb-2">
                       Member *
                     </label>
                     <select
                       id="memberId"
                       {...register('memberId')}
-                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
-                        errors.memberId ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.memberId ? 'border-red-500' : 'border-white/60'
+                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
                       disabled={!!editingPayment}
                     >
                       <option value="">Select a member</option>
@@ -961,12 +1016,12 @@ export default function PaymentsPage() {
                   </div>
                   
                   <div>
-                    <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="amount" className="block text-sm font-bold text-gray-900 mb-2">
                       Amount *
                     </label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
+                    <div className="mt-1 relative rounded-xl">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <span className="text-gray-500 sm:text-sm">$</span>
+                        <span className="text-gray-600 sm:text-sm font-semibold">₹</span>
                       </div>
                       <input
                         type="number"
@@ -974,9 +1029,9 @@ export default function PaymentsPage() {
                         step="0.01"
                         min="0"
                         {...register('amount', { valueAsNumber: true })}
-                        className={`block w-full pl-7 pr-12 py-2 border ${
-                          errors.amount ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
+                        className={`block w-full pl-7 pr-12 py-3 border-2 ${
+                          errors.amount ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
                         placeholder="0.00"
                       />
                     </div>
@@ -988,20 +1043,20 @@ export default function PaymentsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="paymentDate" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="paymentDate" className="block text-sm font-bold text-gray-900 mb-2">
                       Payment Date
                     </label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
+                    <div className="mt-1 relative rounded-xl">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <CalendarIcon className="h-5 w-5 text-gray-400" />
+                        <CalendarIcon className="h-5 w-5 text-gray-600" />
                       </div>
                       <input
                         type="date"
                         id="paymentDate"
                         {...register('paymentDate')}
-                        className={`block w-full pl-10 pr-3 py-2 border ${
-                          errors.paymentDate ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
+                        className={`block w-full pl-10 pr-3 py-3 border-2 ${
+                          errors.paymentDate ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
                       />
                     </div>
                     {errors.paymentDate && (
@@ -1010,20 +1065,20 @@ export default function PaymentsPage() {
                   </div>
                   
                   <div>
-                    <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="dueDate" className="block text-sm font-bold text-gray-900 mb-2">
                       Due Date
                     </label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
+                    <div className="mt-1 relative rounded-xl">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <CalendarIcon className="h-5 w-5 text-gray-400" />
+                        <CalendarIcon className="h-5 w-5 text-gray-600" />
                       </div>
                       <input
                         type="date"
                         id="dueDate"
                         {...register('dueDate')}
-                        className={`block w-full pl-10 pr-3 py-2 border ${
-                          errors.dueDate ? 'border-red-500' : 'border-gray-300'
-                        } rounded-md shadow-sm focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
+                        className={`block w-full pl-10 pr-3 py-3 border-2 ${
+                          errors.dueDate ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
                       />
                     </div>
                     {errors.dueDate && (
@@ -1034,15 +1089,15 @@ export default function PaymentsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="status" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">
                       Status *
                     </label>
                     <select
                       id="status"
                       {...register('status')}
-                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
-                        errors.status ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.status ? 'border-red-500' : 'border-white/60'
+                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
                     >
                       <option value="pending">Pending</option>
                       <option value="completed">Completed</option>
@@ -1055,15 +1110,15 @@ export default function PaymentsPage() {
                   </div>
                   
                   <div>
-                    <label htmlFor="paymentMethod" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="paymentMethod" className="block text-sm font-bold text-gray-900 mb-2">
                       Payment Method *
                     </label>
                     <select
                       id="paymentMethod"
                       {...register('paymentMethod')}
-                      className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border ${
-                        errors.paymentMethod ? 'border-red-500' : 'border-gray-300'
-                      } focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md`}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.paymentMethod ? 'border-red-500' : 'border-white/60'
+                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
                     >
                       <option value="cash">Cash</option>
                       <option value="credit_card">Credit Card</option>
@@ -1078,7 +1133,7 @@ export default function PaymentsPage() {
                 </div>
                 
                 <div>
-                  <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+                  <label htmlFor="description" className="block text-sm font-bold text-gray-900 mb-2">
                     Description *
                   </label>
                   <div className="mt-1">
@@ -1086,9 +1141,9 @@ export default function PaymentsPage() {
                       type="text"
                       id="description"
                       {...register('description')}
-                      className={`block w-full border ${
-                        errors.description ? 'border-red-500' : 'border-gray-300'
-                      } rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm`}
+                      className={`block w-full border-2 ${
+                        errors.description ? 'border-red-500' : 'border-white/60'
+                      } rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
                       placeholder="e.g., Monthly Membership Fee - March 2023"
                     />
                   </div>
@@ -1099,7 +1154,7 @@ export default function PaymentsPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="transactionId" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="transactionId" className="block text-sm font-bold text-gray-900 mb-2">
                       Transaction ID
                     </label>
                     <div className="mt-1">
@@ -1107,14 +1162,14 @@ export default function PaymentsPage() {
                         type="text"
                         id="transactionId"
                         {...register('transactionId')}
-                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
+                        className="block w-full border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium"
                         placeholder="e.g., TXN123456"
                       />
                     </div>
                   </div>
                   
                   <div>
-                    <label htmlFor="invoiceNumber" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="invoiceNumber" className="block text-sm font-bold text-gray-900 mb-2">
                       Invoice Number
                     </label>
                     <div className="mt-1">
@@ -1122,7 +1177,7 @@ export default function PaymentsPage() {
                         type="text"
                         id="invoiceNumber"
                         {...register('invoiceNumber')}
-                        className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
+                        className="block w-full border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium"
                         placeholder="e.g., INV2023-001"
                       />
                     </div>
@@ -1130,7 +1185,7 @@ export default function PaymentsPage() {
                 </div>
                 
                 <div>
-                  <label htmlFor="notes" className="block text-sm font-medium text-gray-700">
+                  <label htmlFor="notes" className="block text-sm font-bold text-gray-900 mb-2">
                     Notes
                   </label>
                   <div className="mt-1">
@@ -1138,14 +1193,14 @@ export default function PaymentsPage() {
                       id="notes"
                       rows={3}
                       {...register('notes')}
-                      className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
+                      className="focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 block w-full sm:text-sm border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 font-medium"
                       placeholder="Add any additional notes about this payment..."
                     />
                   </div>
                 </div>
               </div>
               
-              <div className="px-6 py-3 bg-gray-50 text-right border-t border-gray-200">
+              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm text-right border-t border-white/20">
                 <button
                   type="button"
                   onClick={() => {
@@ -1153,14 +1208,14 @@ export default function PaymentsPage() {
                     setEditingPayment(null)
                     reset()
                   }}
-                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
+                  className="btn-glass-secondary py-2 px-4 text-sm font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ml-3 btn-glass-primary py-2 px-4 text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
                     <>

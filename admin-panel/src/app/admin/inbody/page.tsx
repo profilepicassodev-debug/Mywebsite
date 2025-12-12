@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -21,25 +21,53 @@ export default function InBodyPage() {
   const [loading, setLoading] = useState(true)
   const [selectedMember, setSelectedMember] = useState<string | null>(null)
 
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
+
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchData()
-    fetchStats()
-  }, [session, status, router, selectedMember])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchData()
+        fetchStats()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, selectedMember])
 
   const fetchData = async () => {
     try {
       setLoading(true)
-      const params: any = { limit: 50 }
+      const params: any = { limit: 200 } // Increased limit for super admin to see all measurements
       if (selectedMember) {
         params.member_id = selectedMember
       }
-      const response = await inbodyApi.getMeasurements(params)
+      const response = await inbodyApi.getMeasurements(params).catch((err: any) => {
+        if (err?.response?.status === 401) {
+          console.warn("⚠️ [INBODY] 401 Unauthorized - session may have expired")
+          return { data: [] }
+        }
+        throw err
+      })
       const data = response?.data || response || []
       setMeasurements(Array.isArray(data) ? data : [])
     } catch (error: any) {
@@ -47,7 +75,7 @@ export default function InBodyPage() {
       // Handle 403 Forbidden specifically
       if (error?.response?.status === 403) {
         toast.error("Access denied. Please check your permissions or contact an administrator.")
-      } else {
+      } else if (error?.response?.status !== 401) {
         toast.error(error?.response?.data?.message || error?.response?.data?.detail || "Failed to fetch InBody measurements")
       }
       setMeasurements([])
@@ -204,7 +232,7 @@ export default function InBodyPage() {
                       <h3 className="font-black text-gray-900 truncate">
                         {measurement.members?.first_name} {measurement.members?.last_name}
                       </h3>
-                      <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 font-semibold">
+                      <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 font-semibold flex-wrap">
                         <span className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
                           {format(new Date(measurement.measurement_date), 'MMM dd, yyyy HH:mm')}
@@ -217,6 +245,9 @@ export default function InBodyPage() {
                         )}
                         {measurement.bmi && (
                           <span>BMI: {measurement.bmi}</span>
+                        )}
+                        {measurement.members?.location_id && (
+                          <span className="text-xs bg-gray-200/50 px-2 py-1 rounded-full font-medium">Location ID: {measurement.members.location_id}</span>
                         )}
                       </div>
                     </div>

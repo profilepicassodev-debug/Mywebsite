@@ -34,6 +34,16 @@ import {
   AlertCircle
 } from "lucide-react"
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 type EnquiryStatus = 'new' | 'in_progress' | 'resolved' | 'archived'
 type EnquiryType = 'general' | 'membership' | 'classes' | 'personal_training' | 'feedback' | 'other'
@@ -57,172 +67,7 @@ interface Enquiry {
   tags?: string[]
 }
 
-// Mock data for enquiries
-const mockEnquiries: Enquiry[] = [
-  {
-    id: 'ENQ001',
-    name: 'John Smith',
-    email: 'john.smith@example.com',
-    phone: '+1 (555) 123-4567',
-    subject: 'Membership Inquiry',
-    message: 'Hello, I would like to inquire about your premium membership plans and any ongoing promotions. Could you please send me more information?',
-    type: 'membership' as const,
-    status: 'new' as const,
-    source: 'website',
-    priority: 'medium',
-    createdAt: '2023-11-09T10:30:00',
-    updatedAt: '2023-11-09T10:30:00',
-    tags: ['potential-member', 'follow-up']
-  },
-  {
-    id: 'ENQ002',
-    name: 'Sarah Johnson',
-    email: 'sarah.j@example.com',
-    subject: 'Personal Training Availability',
-    message: "Hi, I'm interested in personal training sessions. Do you have any availability with a female trainer on weekday evenings?",
-    type: 'personal_training' as const,
-    status: 'in_progress' as const,
-    assignedTo: 'trainer1',
-    source: 'email',
-    priority: 'high',
-    createdAt: '2023-11-08T14:15:00',
-    updatedAt: '2023-11-08T16:45:00',
-    notes: 'Sent availability for next week. Waiting for response.',
-    lastContacted: '2023-11-08T16:45:00',
-    tags: ['pt', 'female-trainer']
-  },
-  {
-    id: 'ENQ003',
-    name: 'Mike Brown',
-    email: 'mike.b@example.com',
-    phone: '+1 (555) 987-6543',
-    subject: 'Class Schedule',
-    message: "When is your next HIIT class? I can't seem to find the updated schedule on your website.",
-    type: 'classes' as const,
-    status: 'resolved' as const,
-    source: 'website',
-    priority: 'low',
-    createdAt: '2023-11-07T09:20:00',
-    updatedAt: '2023-11-07T10:05:00',
-    notes: 'Sent updated class schedule and confirmed next HIIT class.',
-    lastContacted: '2023-11-07T10:05:00',
-    tags: ['hiit', 'schedule']
-  },
-  {
-    id: 'ENQ004',
-    name: 'Alex Chen',
-    email: 'alex.chen@example.com',
-    subject: 'Feedback on Yoga Class',
-    message: "I attended the yoga class yesterday and wanted to share some feedback. The instructor was great, but the room was a bit too warm.",
-    type: 'feedback' as const,
-    status: 'resolved' as const,
-    source: 'email',
-    priority: 'low',
-    createdAt: '2023-11-06T16:45:00',
-    updatedAt: '2023-11-07T09:15:00',
-    notes: 'Thanked for feedback. Forwarded to facilities team about temperature control.',
-    lastContacted: '2023-11-07T09:15:00',
-    tags: ['yoga', 'feedback']
-  },
-  {
-    id: 'ENQ005',
-    name: 'Robert Wilson',
-    email: 'robert.w@example.com',
-    phone: '+1 (555) 234-5678',
-    subject: 'Corporate Membership',
-    message: "Our company is interested in setting up a corporate membership for our employees. Could you please provide details on your corporate packages?",
-    type: 'membership',
-    status: 'in_progress',
-    assignedTo: 'manager1',
-    source: 'website',
-    priority: 'high',
-    createdAt: '2023-11-05T11:10:00',
-    updatedAt: '2023-11-06T14:30:00',
-    notes: 'Sent corporate package details. Follow up scheduled for Friday.',
-    lastContacted: '2023-11-06T14:30:00',
-    tags: ['corporate', 'high-value']
-  },
-  {
-    id: 'ENQ006',
-    name: 'Emily Davis',
-    email: 'emily.d@example.com',
-    subject: 'Personal Training - Injury Recovery',
-    message: "I'm recovering from a knee injury and would like to know if you have trainers experienced with post-injury recovery programs.",
-    type: 'personal_training',
-    status: 'new',
-    source: 'email',
-    priority: 'medium',
-    createdAt: '2023-11-09T08:15:00',
-    updatedAt: '2023-11-09T08:15:00',
-    tags: ['pt', 'injury-recovery']
-  },
-  {
-    id: 'ENQ007',
-    name: 'David Kim',
-    email: 'david.k@example.com',
-    phone: '+1 (555) 876-5432',
-    subject: 'Pool Access Hours',
-    message: "What are your pool access hours for members? I couldn't find this information on your website.",
-    type: 'general' as const,
-    status: 'resolved' as const,
-    source: 'phone',
-    priority: 'low',
-    createdAt: '2023-11-04T15:20:00',
-    updatedAt: '2023-11-04T15:35:00',
-    notes: 'Provided pool hours and membership details.',
-    lastContacted: '2023-11-04T15:35:00',
-    tags: ['pool', 'facilities']
-  },
-  {
-    id: 'ENQ008',
-    name: 'Lisa Wong',
-    email: 'lisa.w@example.com',
-    subject: 'Cancellation Policy',
-    message: "I need to cancel my membership. Can you please explain the cancellation process and any associated fees?",
-    type: 'membership',
-    status: 'in_progress',
-    assignedTo: 'manager1',
-    source: 'email',
-    priority: 'high',
-    createdAt: '2023-11-03T13:45:00',
-    updatedAt: '2023-11-03T14:20:00',
-    notes: 'Sent cancellation form and policy. Follow up in 3 days.',
-    lastContacted: '2023-11-03T14:20:00',
-    tags: ['cancellation', 'retention']
-  },
-  {
-    id: 'ENQ009',
-    name: 'James Wilson',
-    email: 'james.w@example.com',
-    subject: 'Personal Training - Weight Loss',
-    message: "I'm looking for a personal trainer to help me with weight loss. Do you have any trainers specialized in this area?",
-    type: 'personal_training',
-    status: 'new',
-    source: 'website',
-    priority: 'medium',
-    createdAt: '2023-11-09T07:30:00',
-    updatedAt: '2023-11-09T07:30:00',
-    tags: ['pt', 'weight-loss']
-  },
-  {
-    id: 'ENQ010',
-    name: 'Maria Garcia',
-    email: 'maria.g@example.com',
-    phone: '+1 (555) 765-4321',
-    subject: 'Group Class Booking',
-    message: "I'd like to book a group class for my fitness group (10 people). Do you offer group rates?",
-    type: 'classes' as const,
-    status: 'in_progress' as const,
-    assignedTo: 'trainer2',
-    source: 'phone',
-    priority: 'medium',
-    createdAt: '2023-11-02T11:20:00',
-    updatedAt: '2023-11-02T15:40:00',
-    notes: 'Sent group rates and availability. Waiting for confirmation.',
-    lastContacted: '2023-11-02T15:40:00',
-    tags: ['group-booking', 'corporate']
-  }
-]
+// Mock data removed - using dynamic data from API
 
 
 export default function EnquiriesPage() {
@@ -264,6 +109,13 @@ export default function EnquiriesPage() {
   const fetchEnquiries = async () => {
     setIsLoading(true)
     try {
+      console.log('🔍 [ENQUIRIES] Fetching enquiries with filters:', { 
+        selectedStatus, 
+        selectedType, 
+        searchTerm, 
+        selectedLocation 
+      })
+      
       const [enquiriesResponse, staffResponse] = await Promise.all([
         enquiriesApi.getAll({
           status: selectedStatus !== 'all' ? selectedStatus : undefined,
@@ -271,11 +123,28 @@ export default function EnquiriesPage() {
           search: searchTerm || undefined,
           location_id: selectedLocation || undefined,
         }),
-        staffApi.getAll()
+        staffApi.getAll().catch((err) => {
+          console.warn('⚠️ [ENQUIRIES] Failed to fetch staff, continuing without staff data:', err)
+          return { data: [] }
+        })
       ])
 
+      console.log('✅ [ENQUIRIES] API Response:', { 
+        status: enquiriesResponse?.status,
+        hasData: !!enquiriesResponse?.data,
+        dataType: typeof enquiriesResponse?.data,
+        isArray: Array.isArray(enquiriesResponse?.data),
+        dataLength: Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data.length : 'N/A',
+      })
+
       let enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      const staffData = Array.isArray(staffResponse.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      
+      console.log('📊 [ENQUIRIES] Processed data:', { 
+        enquiriesCount: enquiriesData.length, 
+        staffCount: staffData.length,
+        firstEnquiry: enquiriesData[0] 
+      })
       
       // Filter by location on client side if not filtered by API
       if (selectedLocation && isSuperAdmin) {
@@ -284,17 +153,17 @@ export default function EnquiriesPage() {
 
       setEnquiries(enquiriesData.map((e: any) => ({
         id: e.id || e._id,
-        name: e.name,
-        email: e.email,
-        phone: e.phone,
-        subject: e.subject,
-        message: e.message,
-        type: e.type || e.enquiry_type,
-        status: e.status || e.enquiry_status,
-        assignedTo: e.assigned_to || e.assignedTo,
-        createdAt: e.created_at || e.createdAt,
-        updatedAt: e.updated_at || e.updatedAt,
-        notes: e.notes,
+        name: e.name || `${e.first_name || ''} ${e.surname || ''}`.trim() || 'Unknown',
+        email: e.email || '',
+        phone: e.phone || '',
+        subject: e.interest || e.subject || 'Enquiry', // Use interest as subject, fallback to subject or 'Enquiry'
+        message: e.notes || e.message || e.interest || '', // Use notes or interest as message
+        type: e.enquiry_type || e.type || 'general', // Map enquiry_type to type
+        status: e.status || 'new',
+        assignedTo: e.assigned_to || e.assigned_counselor_id || e.assignedTo,
+        createdAt: e.created_at || e.createdAt || new Date().toISOString(),
+        updatedAt: e.updated_at || e.updatedAt || e.created_at || new Date().toISOString(),
+        notes: e.notes || '',
         source: e.source || 'website',
         priority: e.priority || 'medium',
         lastContacted: e.last_contacted || e.lastContacted,
@@ -307,12 +176,24 @@ export default function EnquiriesPage() {
         role: s.role || s.job_title || 'Staff',
       })))
     } catch (error: any) {
-      console.error('Error fetching enquiries:', error)
+      console.error('❌ [ENQUIRIES] Error fetching enquiries:', {
+        error,
+        message: error?.message,
+        response: error?.response,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        data: error?.response?.data,
+        url: error?.config?.url,
+      })
       // Handle 403 errors gracefully
       if (error?.response?.status === 403) {
         toast.error('Permission denied. You may not have access to view enquiries.');
+      } else if (error?.response?.status === 401) {
+        toast.error('Authentication failed. Please log in again.');
       } else {
-      toast.error(error?.response?.data?.message || 'Failed to fetch enquiries')
+        const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || error?.message || 'Failed to fetch enquiries'
+        toast.error(errorMessage)
+        console.error('❌ [ENQUIRIES] Full error details:', errorMessage)
       }
       setEnquiries([])
     } finally {
@@ -494,15 +375,27 @@ export default function EnquiriesPage() {
   const getStatusBadge = (status: EnquiryStatus) => {
     switch (status) {
       case 'new':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-brand-light-blue/20 text-brand-light-blue">New</span>
+        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-cyan-500/20 text-cyan-700 border-2 border-cyan-500/30">
+          <div className="h-2 w-2 rounded-full bg-cyan-600"></div>
+          New
+        </span>
       case 'in_progress':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">In Progress</span>
+        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-yellow-500/20 text-yellow-700 border-2 border-yellow-500/30">
+          <div className="h-2 w-2 rounded-full bg-yellow-600"></div>
+          In Progress
+        </span>
       case 'resolved':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Resolved</span>
+        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-green-500/20 text-green-700 border-2 border-green-500/30">
+          <div className="h-2 w-2 rounded-full bg-green-600"></div>
+          Resolved
+        </span>
       case 'archived':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Archived</span>
+        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">
+          <div className="h-2 w-2 rounded-full bg-gray-600"></div>
+          Archived
+        </span>
       default:
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Unknown</span>
+        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">Unknown</span>
     }
   }
 
@@ -510,13 +403,13 @@ export default function EnquiriesPage() {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case 'high':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">High</span>
+        return <span className="px-3 py-1.5 inline-flex items-center text-xs font-black rounded-xl bg-red-500/20 text-red-700 border-2 border-red-500/30">High</span>
       case 'medium':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Medium</span>
+        return <span className="px-3 py-1.5 inline-flex items-center text-xs font-black rounded-xl bg-yellow-500/20 text-yellow-700 border-2 border-yellow-500/30">Medium</span>
       case 'low':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Low</span>
+        return <span className="px-3 py-1.5 inline-flex items-center text-xs font-black rounded-xl bg-green-500/20 text-green-700 border-2 border-green-500/30">Low</span>
       default:
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Unknown</span>
+        return <span className="px-3 py-1.5 inline-flex items-center text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">Unknown</span>
     }
   }
 
@@ -558,8 +451,15 @@ export default function EnquiriesPage() {
     }
   }
 
-  if (status === "loading") {
-    return <div className="p-6">Loading...</div>
+  if (status === "loading" || isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-[#87CEEB]" />
+          <p className="text-gray-600 font-semibold">Loading enquiries...</p>
+        </div>
+      </div>
+    )
   }
   
   const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'front_desk']
@@ -567,97 +467,135 @@ export default function EnquiriesPage() {
     return null
   }
 
+  // Calculate stats
+  const totalEnquiries = enquiries.length
+  const newEnquiries = enquiries.filter(e => e.status === 'new').length
+  const inProgressEnquiries = enquiries.filter(e => e.status === 'in_progress').length
+  const resolvedEnquiries = enquiries.filter(e => e.status === 'resolved').length
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
-            Enquiries
+            Enquiries Management
           </h1>
-          <p className="text-base text-gray-600 font-medium">
+          <p className="text-base text-gray-600 font-semibold">
             Manage and respond to member enquiries
           </p>
         </div>
-          <button
-            onClick={() => router.push('/admin/enquiries/new')}
+        <button
+          onClick={() => router.push('/admin/enquiries/new')}
           className="btn-glass-primary flex items-center"
-          >
+        >
           <Plus className="h-5 w-5 mr-2" />
-            New Enquiry
-          </button>
+          New Enquiry
+        </button>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid gap-6 md:grid-cols-4">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Enquiries</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <MessageSquare className="h-6 w-6 text-[#3B82F6]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{totalEnquiries}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-cyan opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #06B6D430 0%, #06B6D420 100%)', border: '1px solid #06B6D430' }}>
+                <MailOpen className="h-6 w-6 text-[#06B6D4]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{newEnquiries}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">In Progress</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <ClockIcon className="h-6 w-6 text-[#F59E0B]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{inProgressEnquiries}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Resolved</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <CheckCircle2 className="h-6 w-6 text-[#10B981]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{resolvedEnquiries}</div>
+          </div>
+        </div>
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
-            </div>
+      <div className="glass-card-premium p-6">
+        <div className="flex flex-col sm:flex-row gap-4 mb-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Search enquiries..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
+              placeholder="Search by name, email, subject, or message..."
+              className="w-full pl-10 pr-3 py-2 bg-white/50 border-white/20 rounded-xl focus:bg-white/70 focus:border-[#87CEEB]/60 text-sm font-semibold"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
-          <div>
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 mb-1">
-              Status
-            </label>
-            <select
-              id="status-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as EnquiryStatus | 'all')}
-            >
-              <option value="all">All Statuses</option>
-              <option value="new">New</option>
-              <option value="in_progress">In Progress</option>
-              <option value="resolved">Resolved</option>
-              <option value="archived">Archived</option>
-            </select>
-          </div>
+          <select
+            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value as EnquiryStatus | 'all')}
+          >
+            <option value="all">All Statuses</option>
+            <option value="new">New</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="archived">Archived</option>
+          </select>
           
-          <div>
-            <label htmlFor="type-filter" className="block text-sm font-medium text-gray-700 mb-1">
-              Type
-            </label>
-            <select
-              id="type-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as EnquiryType | 'all')}
-            >
-              <option value="all">All Types</option>
-              <option value="general">General</option>
-              <option value="membership">Membership</option>
-              <option value="classes">Classes</option>
-              <option value="personal_training">Personal Training</option>
-              <option value="feedback">Feedback</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+          <select
+            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            value={selectedType}
+            onChange={(e) => setSelectedType(e.target.value as EnquiryType | 'all')}
+          >
+            <option value="all">All Types</option>
+            <option value="general">General</option>
+            <option value="membership">Membership</option>
+            <option value="classes">Classes</option>
+            <option value="personal_training">Personal Training</option>
+            <option value="feedback">Feedback</option>
+            <option value="other">Other</option>
+          </select>
           
-          <div>
-            <label htmlFor="priority-filter" className="block text-sm font-medium text-gray-700 mb-1">
-              Priority
-            </label>
-            <select
-              id="priority-filter"
-              className="block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-              value={selectedPriority}
-              onChange={(e) => setSelectedPriority(e.target.value)}
-            >
-              <option value="all">All Priorities</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </div>
+          <select
+            className="w-full sm:w-[140px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            value={selectedPriority}
+            onChange={(e) => setSelectedPriority(e.target.value)}
+          >
+            <option value="all">All Priorities</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
         </div>
         
         <div className="flex justify-between items-center">
@@ -718,129 +656,102 @@ export default function EnquiriesPage() {
       </div>
 
       {/* Enquiries List */}
-      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-lg">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
-          </div>
-        ) : filteredEnquiries.length === 0 ? (
-          <div className="text-center py-12">
-            <MessageSquare className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-white">No enquiries found</h3>
-            <p className="mt-1 text-sm text-gray-500">
+      <div className="glass-card-premium p-6">
+        {filteredEnquiries.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <MessageSquare className="h-16 w-16 text-gray-300 mb-4" />
+            <h3 className="text-lg font-bold text-gray-900 mb-2">No enquiries found</h3>
+            <p className="text-gray-600 font-semibold">
               {searchTerm || selectedStatus !== 'all' || selectedType !== 'all' || selectedPriority !== 'all'
-                ? 'Try adjusting your search or filter criteria.'
-                : 'All enquiries are handled. Check back later for new enquiries.'}
+                ? 'Try adjusting your filters'
+                : 'Get started by creating a new enquiry'}
             </p>
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm('')
-                  setSelectedStatus('all')
-                  setSelectedType('all')
-                  setSelectedPriority('all')
-                }}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-              >
-                <Plus className="-ml-1 mr-2 h-5 w-5" />
-                Clear Filters
-              </button>
-            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-white/10 hover:bg-white/5">
+                  <TableHead className="font-black text-gray-900">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded"
+                      className="h-4 w-4 text-[#87CEEB] focus:ring-[#87CEEB] border-gray-300 rounded"
                       checked={selectedEnquiries.length === currentItems.length && currentItems.length > 0}
                       onChange={toggleSelectAll}
                     />
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Enquiry
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Priority
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Date
-                  </th>
-                  <th scope="col" className="relative px-6 py-3">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+                  </TableHead>
+                  <TableHead className="font-black text-gray-900">Enquiry</TableHead>
+                  <TableHead className="font-black text-gray-900">Status</TableHead>
+                  <TableHead className="font-black text-gray-900">Priority</TableHead>
+                  <TableHead className="font-black text-gray-900">Date</TableHead>
+                  <TableHead className="font-black text-gray-900 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {currentItems.map((enquiry) => (
-                  <tr 
+                  <TableRow 
                     key={enquiry.id} 
-                    className={`hover:bg-gray-50 cursor-pointer ${selectedEnquiry?.id === enquiry.id ? 'bg-brand-light-blue/20' : ''}`}
+                    className={`border-white/10 hover:bg-white/5 cursor-pointer ${selectedEnquiry?.id === enquiry.id ? 'bg-[#87CEEB]/10' : ''}`}
                     onClick={() => {
                       setSelectedEnquiry(enquiry)
                       setIsDetailOpen(true)
                     }}
                   >
-                    <td className="px-6 py-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
-                        className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded"
+                        className="h-4 w-4 text-[#87CEEB] focus:ring-[#87CEEB] border-gray-300 rounded"
                         checked={selectedEnquiries.includes(enquiry.id)}
                         onChange={() => toggleEnquirySelection(enquiry.id)}
                         onClick={(e) => e.stopPropagation()}
                       />
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB]/20 to-[#5FB8E8]/20 flex items-center justify-center border-2 border-[#87CEEB]/30">
                           {enquiry.source === 'email' ? (
-                            <Mail className="h-5 w-5 text-gray-500" />
+                            <Mail className="h-5 w-5 text-[#87CEEB]" />
                           ) : enquiry.source === 'phone' ? (
-                            <Phone className="h-5 w-5 text-brand-light-blue" />
+                            <Phone className="h-5 w-5 text-[#87CEEB]" />
                           ) : (
-                            <MessageSquare className="h-5 w-5 text-gray-400" />
+                            <MessageSquare className="h-5 w-5 text-[#87CEEB]" />
                           )}
                         </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-white">{enquiry.subject}</div>
-                          <div className="text-sm text-gray-500">{enquiry.name}</div>
-                          <div className="text-xs text-gray-400">{getTypeLabel(enquiry.type)}</div>
+                        <div>
+                          <div className="font-black text-gray-900">{enquiry.subject}</div>
+                          <div className="text-sm text-gray-600 font-semibold">{enquiry.name}</div>
+                          <div className="text-xs text-gray-500 font-semibold">{getTypeLabel(enquiry.type)}</div>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell>
                       {getStatusBadge(enquiry.status)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell>
                       {getPriorityBadge(enquiry.priority)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      <div>{formatDate(enquiry.createdAt, false)}</div>
-                      <div className="text-xs text-gray-400">{formatTimeAgo(enquiry.createdAt)}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm font-semibold text-gray-700">{formatDate(enquiry.createdAt, false)}</div>
+                      <div className="text-xs text-gray-500 font-semibold">{formatTimeAgo(enquiry.createdAt)}</div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={(e) => {
                           e.stopPropagation()
                           setSelectedEnquiry(enquiry)
                           setIsDetailOpen(true)
                         }}
-                        className="text-brand-light-blue hover:text-brand-light-blue"
+                        className="btn-glass-premium text-gray-700 font-bold text-xs"
                       >
                         View
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         

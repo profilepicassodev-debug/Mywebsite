@@ -88,8 +88,12 @@ async def update_swimming_task(task_id: str, payload: dict, user=Depends(get_cur
 
 @router.get("/birthdays_anniversaries")
 async def get_birthdays_anniversaries(days_ahead: int = 7, user=Depends(get_current_user)):
-    """Get upcoming birthdays and anniversaries"""
-    members = list_docs("members", limit=2000)
+    """Get upcoming birthdays and anniversaries (filtered by location for location admins)"""
+    from app.deps import get_location_filter
+    
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    members = list_docs("members", limit=2000, where=where)
     today = datetime.utcnow().date()
     upcoming = []
     

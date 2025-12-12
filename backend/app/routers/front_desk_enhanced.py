@@ -594,9 +594,11 @@ async def get_my_performance_stats(
 ):
     """
     Get current user's performance statistics (enquiries created, registrations, conversions, revenue)
+    Filters by user's location for location admins
     """
     supabase = get_client()
     user_id = user.get("userId") or user.get("id")
+    location_filter = get_location_filter(user)
     today = datetime.utcnow().date()
     
     # Default to current month/year if not specified
@@ -627,17 +629,21 @@ async def get_my_performance_stats(
     period_start_str = period_start.isoformat()
     period_end_str = period_end.isoformat()
     
-    # Get enquiries created by this user in period
+    # Get enquiries created by this user in period (filtered by location)
     enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
     if period_type != "yearly":
         enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    if location_filter:
+        enquiries_query = enquiries_query.eq("location_id", location_filter)
     enquiries_result = enquiries_query.execute()
     enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
     
-    # Get members registered by this user in period
+    # Get members registered by this user in period (filtered by location)
     members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("created_by", user_id)
     if period_type != "yearly":
         members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    if location_filter:
+        members_query = members_query.eq("location_id", location_filter)
     members_result = members_query.execute()
     members_data = members_result.data if members_result.data else []
     registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
@@ -653,6 +659,7 @@ async def get_my_performance_stats(
     
     return {
         "user_id": user_id,
+        "location_id": location_filter,
         "period_type": period_type,
         "period_start": period_start_str,
         "period_end": period_end_str,
@@ -946,6 +953,288 @@ async def update_workout_card(card_id: str, payload: dict, user=Depends(get_curr
     if result.data:
         return {"id": card_id, "message": "Workout card updated successfully"}
     raise HTTPException(status_code=400, detail="Failed to update workout card")
+
+
+@router.get("/sales/overall_stats")
+async def get_overall_sales_stats(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get overall sales statistics (Super Admin: all locations, Location Admin: specific location)"""
+    supabase = get_client()
+    user_role = user.get("role") or ""
+    today = datetime.utcnow().date()
+    
+    # Default to current month/year if not specified
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Calculate period dates
+    if period_type == "monthly":
+        period_start = date(year, month, 1)
+        if month == 12:
+            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            period_end = date(year, month + 1, 1) - timedelta(days=1)
+    else:
+        period_start = date(year, 1, 1)
+        period_end = date(year, 12, 31)
+    
+    period_start_str = period_start.isoformat()
+    period_end_str = period_end.isoformat()
+    
+    # Determine location filter
+    location_filter = None
+    if user_role in ["superadmin", "super_admin"]:
+        # Super admin can see all or filter by location_id
+        location_filter = location_id
+    else:
+        # Location admin sees only their location
+        location_filter = get_location_filter(user)
+    
+    # Get all enquiries in period
+    enquiries_query = supabase.table("enquiries").select("id", count="exact")
+    if period_type != "yearly":
+        enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    if location_filter:
+        enquiries_query = enquiries_query.eq("location_id", location_filter)
+    enquiries_result = enquiries_query.execute()
+    total_enquiries = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+    
+    # Get all members registered in period
+    members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact")
+    if period_type != "yearly":
+        members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+    if location_filter:
+        members_query = members_query.eq("location_id", location_filter)
+    members_result = members_query.execute()
+    members_data = members_result.data if members_result.data else []
+    total_registrations = members_result.count if hasattr(members_result, 'count') else len(members_data)
+    
+    # Calculate revenue
+    total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+    
+    # Count conversions (members that came from enquiries)
+    total_conversions = sum(1 for m in members_data if m.get("enquiry_id"))
+    
+    # Calculate conversion rate
+    conversion_rate = (total_conversions / total_enquiries * 100) if total_enquiries > 0 else 0
+    
+    return {
+        "period_type": period_type,
+        "period_start": period_start_str,
+        "period_end": period_end_str,
+        "location_id": location_filter,
+        "enquiries_created": total_enquiries,
+        "members_registered": total_registrations,
+        "enquiries_converted": total_conversions,
+        "total_revenue": total_revenue,
+        "conversion_rate": round(conversion_rate, 2)
+    }
+
+
+@router.get("/sales/top_performers")
+async def get_top_performers(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    limit: int = 10,
+    sort_by: str = "revenue",  # revenue, registrations, conversions, enquiries
+    user=Depends(get_current_user)
+):
+    """Get top performing front desk users (Super Admin/Operations Manager only)"""
+    user_role = user.get("role") or ""
+    if user_role not in ["superadmin", "super_admin", "admin", "operations"]:
+        raise HTTPException(status_code=403, detail="Only admins and operations managers can view top performers")
+    
+    supabase = get_client()
+    today = datetime.utcnow().date()
+    
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Calculate period dates
+    if period_type == "monthly":
+        period_start = date(year, month, 1)
+        if month == 12:
+            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            period_end = date(year, month + 1, 1) - timedelta(days=1)
+    else:
+        period_start = date(year, 1, 1)
+        period_end = date(year, 12, 31)
+    
+    period_start_str = period_start.isoformat()
+    period_end_str = period_end.isoformat()
+    
+    # Get all front desk users
+    front_desk_query = supabase.table("users").select("id, name, email, location_id").eq("role", "front_desk").eq("is_active", True)
+    location_filter = get_location_filter(user)
+    if location_filter and user_role not in ["superadmin", "super_admin"]:
+        front_desk_query = front_desk_query.eq("location_id", location_filter)
+    front_desk_result = front_desk_query.execute()
+    front_desk_users = front_desk_result.data if front_desk_result.data else []
+    
+    # Get performance for each user
+    performers = []
+    for fd_user in front_desk_users:
+        user_id = fd_user["id"]
+        
+        # Get enquiries created
+        enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
+        if period_type != "yearly":
+            enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        enquiries_result = enquiries_query.execute()
+        enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        
+        # Get members registered
+        members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("created_by", user_id)
+        if period_type != "yearly":
+            members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        members_result = members_query.execute()
+        members_data = members_result.data if members_result.data else []
+        registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        
+        # Calculate revenue and conversions
+        total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+        conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+        conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+        
+        performers.append({
+            "user_id": user_id,
+            "name": fd_user.get("name") or fd_user.get("email", "Unknown"),
+            "email": fd_user.get("email"),
+            "location_id": fd_user.get("location_id"),
+            "enquiries_created": enquiries_count,
+            "members_registered": registrations_count,
+            "conversions": conversions_count,
+            "revenue": total_revenue,
+            "conversion_rate": round(conversion_rate, 2)
+        })
+    
+    # Sort by specified metric
+    if sort_by == "revenue":
+        performers.sort(key=lambda x: x["revenue"], reverse=True)
+    elif sort_by == "registrations":
+        performers.sort(key=lambda x: x["members_registered"], reverse=True)
+    elif sort_by == "conversions":
+        performers.sort(key=lambda x: x["conversions"], reverse=True)
+    elif sort_by == "enquiries":
+        performers.sort(key=lambda x: x["enquiries_created"], reverse=True)
+    
+    # Get location names
+    location_ids = list(set([p["location_id"] for p in performers if p["location_id"]]))
+    locations_map = {}
+    if location_ids:
+        locations_result = supabase.table("locations").select("id, name").in_("id", location_ids).execute()
+        if locations_result.data:
+            locations_map = {loc["id"]: loc["name"] for loc in locations_result.data}
+    
+    # Add location names to performers
+    for performer in performers:
+        performer["location_name"] = locations_map.get(performer["location_id"], "Unknown")
+    
+    return {
+        "period": {
+            "type": period_type,
+            "month": month,
+            "year": year
+        },
+        "top_performers": performers[:limit]
+    }
+
+
+@router.get("/sales/location_stats")
+async def get_location_sales_stats(
+    period_type: str = "monthly",
+    month: int = None,
+    year: int = None,
+    user=Depends(get_current_user)
+):
+    """Get sales statistics by location (Super Admin only)"""
+    user_role = user.get("role") or ""
+    if user_role not in ["superadmin", "super_admin"]:
+        raise HTTPException(status_code=403, detail="Only super admins can view location sales stats")
+    
+    supabase = get_client()
+    today = datetime.utcnow().date()
+    
+    if not year:
+        year = today.year
+    if not month:
+        month = today.month
+    
+    # Calculate period dates
+    if period_type == "monthly":
+        period_start = date(year, month, 1)
+        if month == 12:
+            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            period_end = date(year, month + 1, 1) - timedelta(days=1)
+    else:
+        period_start = date(year, 1, 1)
+        period_end = date(year, 12, 31)
+    
+    period_start_str = period_start.isoformat()
+    period_end_str = period_end.isoformat()
+    
+    # Get all locations
+    locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
+    locations = locations_result.data if locations_result.data else []
+    
+    location_stats = []
+    for location in locations:
+        location_id = location["id"]
+        location_name = location["name"]
+        
+        # Get enquiries for this location
+        enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("location_id", location_id)
+        if period_type != "yearly":
+            enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        enquiries_result = enquiries_query.execute()
+        enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        
+        # Get members for this location
+        members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("location_id", location_id)
+        if period_type != "yearly":
+            members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+        members_result = members_query.execute()
+        members_data = members_result.data if members_result.data else []
+        registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        
+        # Calculate revenue and conversions
+        total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+        conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+        conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+        
+        location_stats.append({
+            "location_id": location_id,
+            "location_name": location_name,
+            "enquiries_created": enquiries_count,
+            "members_registered": registrations_count,
+            "conversions": conversions_count,
+            "revenue": total_revenue,
+            "conversion_rate": round(conversion_rate, 2)
+        })
+    
+    # Sort by revenue
+    location_stats.sort(key=lambda x: x["revenue"], reverse=True)
+    
+    return {
+        "period": {
+            "type": period_type,
+            "month": month,
+            "year": year
+        },
+        "location_stats": location_stats
+    }
 
 
 @router.get("/performance/all_users")

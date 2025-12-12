@@ -18,11 +18,28 @@ const SESSION_CACHE_DURATION = 5000 // Cache for 5 seconds
 
 api.interceptors.request.use(
   async (config) => {
-    // Only fetch session if cache is expired
+    // Always fetch fresh session for critical requests to avoid stale tokens
     const now = Date.now()
-    if (!cachedSession || (now - sessionCacheTime) > SESSION_CACHE_DURATION) {
-      cachedSession = await getSession()
-      sessionCacheTime = now
+    const isCacheExpired = !cachedSession || (now - sessionCacheTime) > SESSION_CACHE_DURATION
+    
+    if (isCacheExpired) {
+      try {
+        cachedSession = await getSession()
+        sessionCacheTime = now
+        
+        // If session fetch failed, clear cache
+        if (!cachedSession) {
+          cachedSession = null
+          sessionCacheTime = 0
+        }
+      } catch (error) {
+        // If getSession fails, clear cache and continue without token
+        cachedSession = null
+        sessionCacheTime = 0
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('⚠️ [API] Failed to fetch session:', error)
+        }
+      }
     }
     
     // Only add Authorization header if we have a valid accessToken
@@ -30,9 +47,9 @@ api.interceptors.request.use(
     if (cachedSession?.accessToken && typeof cachedSession.accessToken === 'string' && cachedSession.accessToken.length > 0) {
       config.headers.Authorization = `Bearer ${cachedSession.accessToken}`
     } else {
-      // If no accessToken, log warning but don't fail the request
-      // The backend will return 401 and we'll handle it in the response interceptor
-      if (process.env.NODE_ENV === 'development') {
+      // If no accessToken, don't add header - backend will return 401 and we'll handle it
+      // Suppress warning in production to reduce noise
+      if (process.env.NODE_ENV === 'development' && !config.url?.includes('/auth/')) {
         console.warn('⚠️ [API] No accessToken available for request:', config.url)
       }
     }
@@ -71,18 +88,20 @@ api.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        // Use cached session if available, otherwise fetch
-        const now = Date.now()
-        if (!cachedSession || (now - sessionCacheTime) > SESSION_CACHE_DURATION) {
-          cachedSession = await getSession()
-          sessionCacheTime = now
-        }
+        // Always fetch fresh session for token refresh
+        cachedSession = await getSession()
+        sessionCacheTime = Date.now()
         
         // If session doesn't exist or doesn't have accessToken, don't try to refresh
         // This might be a timing issue right after login
         if (!cachedSession || !cachedSession.accessToken) {
-          if (process.env.NODE_ENV === 'development') {
-            console.warn('⚠️ [API] No session or accessToken available, request may be too early after login')
+          // Clear cache to force fresh fetch on next request
+          cachedSession = null
+          sessionCacheTime = 0
+          
+          // Don't log warning for auth endpoints or if it's a timing issue
+          if (process.env.NODE_ENV === 'development' && !originalRequest.url?.includes('/auth/')) {
+            console.warn('⚠️ [API] No session or accessToken available for refresh')
           }
           // Don't redirect - just reject the error and let component handle it
           return Promise.reject(error)
@@ -90,23 +109,33 @@ api.interceptors.response.use(
         
         if (cachedSession?.refreshToken) {
           // Try to refresh the token
-          const response = await axios.post(`${API_URL}/auth/refresh`, {
+          const refreshResponse = await axios.post(`${API_URL}/auth/refresh`, {
             refresh_token: cachedSession.refreshToken,
+          }, {
+            headers: {
+              'Content-Type': 'application/json',
+            }
           })
 
-          const { access_token } = response.data
+          const { access_token } = refreshResponse.data
           const accessToken = access_token
 
-          // Update cached session
-          cachedSession = { ...cachedSession, accessToken }
-          sessionCacheTime = Date.now()
+          if (accessToken) {
+            // Update cached session with new token
+            cachedSession = { ...cachedSession, accessToken }
+            sessionCacheTime = Date.now()
 
-          // Retry the original request with new token
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`
-          
-          return api(originalRequest)
+            // Retry the original request with new token
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`
+            
+            return api(originalRequest)
+          } else {
+            throw new Error('No access_token in refresh response')
+          }
+        } else {
+          throw new Error('No refreshToken available')
         }
-      } catch (refreshError) {
+      } catch (refreshError: any) {
         // Clear cache on refresh error
         cachedSession = null
         sessionCacheTime = 0
@@ -114,7 +143,7 @@ api.interceptors.response.use(
         // Don't redirect immediately - let the component handle it based on session status
         // This prevents redirects during timing issues or when session is being refetched
         if (process.env.NODE_ENV === 'development') {
-          console.warn('⚠️ [API] Token refresh failed - component will handle redirect if needed')
+          console.warn('⚠️ [API] Token refresh failed:', refreshError?.message || 'Unknown error')
         }
         
         // Just reject the error - don't redirect here

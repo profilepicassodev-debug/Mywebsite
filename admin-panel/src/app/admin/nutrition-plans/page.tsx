@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
@@ -258,24 +258,50 @@ export default function NutritionPlansPage() {
   const formValues = watch()
 
   const { data: session, status } = useSession()
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
-  // Load mock data
+  // Authentication and data fetching
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'nutritionist']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-
-    fetchNutritionPlans()
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'nutritionist']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchNutritionPlans()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   const fetchNutritionPlans = async () => {
     setIsLoading(true)
     try {
-      const response = await nutritionPlansApi.getAll()
-      const plansData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await nutritionPlansApi.getAll().catch((err: any) => {
+        if (err?.response?.status === 401) {
+          console.warn("⚠️ [NUTRITION PLANS] 401 Unauthorized - session may have expired")
+          return { data: [] }
+        }
+        throw err
+      })
+      const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setNutritionPlans(plansData.map((p: any) => ({
         id: p.id || p._id,
         title: p.title || p.name,
@@ -294,7 +320,9 @@ export default function NutritionPlansPage() {
       })))
     } catch (error: any) {
       console.error('Error fetching nutrition plans:', error)
-      toast.error(error?.response?.data?.message || 'Failed to fetch nutrition plans')
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || 'Failed to fetch nutrition plans')
+      }
       setNutritionPlans([])
     } finally {
       setIsLoading(false)
@@ -308,33 +336,14 @@ export default function NutritionPlansPage() {
       
       if (editingPlan) {
         // Update existing plan
-        const updatedPlan = { 
-          ...data, 
-          id: editingPlan.id,
-          updatedAt: new Date(),
-          createdBy: editingPlan.createdBy || session?.user?.email || "admin",
-        }
-        
-        // In a real app, you would make an API call here
-        // await api.put(`/api/nutrition-plans/${editingPlan.id}`, updatedPlan)
-        
-        setNutritionPlans(nutritionPlans.map(p => p.id === editingPlan.id ? updatedPlan : p))
+        await nutritionPlansApi.update(editingPlan.id!, data)
         toast.success("Nutrition plan updated successfully")
+        fetchNutritionPlans()
       } else {
         // Create new plan
-        const newPlan = {
-          ...data,
-          id: `NP${Math.floor(1000 + Math.random() * 9000)}`,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: session?.user?.email || "admin",
-        }
-        
-        // In a real app, you would make an API call here
-        // await api.post('/api/nutrition-plans', newPlan)
-        
-        setNutritionPlans([newPlan, ...nutritionPlans])
+        await nutritionPlansApi.create(data)
         toast.success("Nutrition plan created successfully")
+        fetchNutritionPlans()
       }
       
       // Reset form and close dialog
@@ -493,13 +502,13 @@ export default function NutritionPlansPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
+        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-green-500/20 text-green-700 border border-green-500/30">Active</span>
       case 'inactive':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Inactive</span>
+        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Inactive</span>
       case 'draft':
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Draft</span>
+        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-yellow-500/20 text-yellow-700 border border-yellow-500/30">Draft</span>
       default:
-        return <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Unknown</span>
+        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Unknown</span>
     }
   }
 
@@ -537,89 +546,89 @@ export default function NutritionPlansPage() {
   }
 
   if (status === "loading") {
-    return <div className="p-6">Loading...</div>
-  }
-  
-  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'nutritionist']
-  if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
-    return null
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Plans</h1>
-          <p className="text-base text-gray-600 font-semibold">Create and manage nutrition plans for your members</p>
+    <div className="space-y-6 animate-fade-in-up p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Plans</h1>
+            <p className="text-base text-gray-600 font-semibold">Create and manage nutrition plans for your members</p>
+          </div>
+          <div className="mt-4 md:mt-0">
+            <button
+              onClick={() => {
+                reset()
+                setEditingPlan(null)
+                setIsDialogOpen(true)
+              }}
+              className="btn-glass-primary font-bold inline-flex items-center px-6 py-3"
+            >
+              <Plus className="mr-2 h-5 w-5" />
+              New Nutrition Plan
+            </button>
+          </div>
         </div>
-        <div className="mt-4 md:mt-0">
-          <button
-            onClick={() => {
-              reset()
-              setEditingPlan(null)
-              setIsDialogOpen(true)
-            }}
-            className="btn-glass-primary font-bold inline-flex items-center"
-          >
-            <Plus className="mr-2 h-5 w-5" />
-            New Nutrition Plan
-          </button>
-        </div>
-      </div>
 
-      {/* Search and filter */}
-      <div className="glass-card-premium p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
+        {/* Search and filter */}
+        <div className="glass-card-premium p-6 mb-6 rounded-2xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
+                <Search className="h-5 w-5 text-gray-700" style={{ top: '50%', transform: 'translateY(-50%)' }} />
+              </div>
+              <input
+                type="text"
+                placeholder="Search nutrition plans..."
+                className="block w-full h-12 pl-10 pr-4 py-2.5 border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-            <input
-              type="text"
-              placeholder="Search nutrition plans..."
-              className="glass-input block w-full pl-10 pr-3 py-2.5 rounded-xl leading-5 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+            
+            <div>
+              <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
+                Status
+              </label>
+              <select
+                id="status-filter"
+                className="block w-full h-12 pl-4 pr-10 py-2.5 border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={filters.status}
+                onChange={(e) => setFilters({...filters, status: e.target.value})}
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
+            
+            <div>
+              <label htmlFor="goal-filter" className="block text-sm font-bold text-gray-900 mb-2">
+                Goal
+              </label>
+              <select
+                id="goal-filter"
+                className="block w-full h-12 pl-4 pr-10 py-2.5 border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={filters.goal}
+                onChange={(e) => setFilters({...filters, goal: e.target.value})}
+              >
+                <option value="all">All Goals</option>
+                <option value="weight_loss">Weight Loss</option>
+                <option value="muscle_gain">Muscle Gain</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="endurance">Endurance</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
           </div>
-          
-          <div>
-            <label htmlFor="status-filter" className="block text-sm font-bold text-gray-900 mb-2">
-              Status
-            </label>
-            <select
-              id="status-filter"
-              className="glass-input block w-full pl-3 pr-10 py-2.5 text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
-              value={filters.status}
-              onChange={(e) => setFilters({...filters, status: e.target.value})}
-            >
-              <option value="all">All Statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="draft">Draft</option>
-            </select>
-          </div>
-          
-          <div>
-            <label htmlFor="goal-filter" className="block text-sm font-bold text-gray-900 mb-2">
-              Goal
-            </label>
-            <select
-              id="goal-filter"
-              className="glass-input block w-full pl-3 pr-10 py-2.5 text-base rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
-              value={filters.goal}
-              onChange={(e) => setFilters({...filters, goal: e.target.value})}
-            >
-              <option value="all">All Goals</option>
-              <option value="weight_loss">Weight Loss</option>
-              <option value="muscle_gain">Muscle Gain</option>
-              <option value="maintenance">Maintenance</option>
-              <option value="endurance">Endurance</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-        </div>
         
         <div className="flex justify-between items-center">
           <div className="text-sm text-gray-600 font-semibold">
@@ -670,41 +679,41 @@ export default function NutritionPlansPage() {
         </div>
       </div>
 
-      {/* Nutrition plans list */}
-      <div className="bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700 overflow-hidden sm:rounded-md">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
-          </div>
-        ) : filteredNutritionPlans.length === 0 ? (
-          <div className="text-center py-12">
-            <Utensils className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-white">No nutrition plans found</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              {searchTerm || filters.status !== 'all' || filters.goal !== 'all'
-                ? 'Try adjusting your search or filter criteria.'
-                : 'Get started by creating a new nutrition plan.'}
-            </p>
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={() => {
-                  reset()
-                  setEditingPlan(null)
-                  setIsDialogOpen(true)
-                }}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-              >
-                <Plus className="-ml-1 mr-2 h-5 w-5" />
-                New Nutrition Plan
-              </button>
+        {/* Nutrition plans list */}
+        <div className="glass-card-premium overflow-hidden rounded-2xl">
+          {isLoading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
             </div>
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-200">
+          ) : filteredNutritionPlans.length === 0 ? (
+            <div className="text-center py-12">
+              <Utensils className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-lg font-black text-gray-900">No nutrition plans found</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
+                {searchTerm || filters.status !== 'all' || filters.goal !== 'all'
+                  ? 'Try adjusting your search or filter criteria.'
+                  : 'Get started by creating a new nutrition plan.'}
+              </p>
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset()
+                    setEditingPlan(null)
+                    setIsDialogOpen(true)
+                  }}
+                  className="btn-glass-primary font-bold inline-flex items-center px-6 py-3"
+                >
+                  <Plus className="-ml-1 mr-2 h-5 w-5" />
+                  New Nutrition Plan
+                </button>
+              </div>
+            </div>
+          ) : (
+          <ul className="divide-y divide-white/20">
             {currentItems.map((plan) => (
-              <li key={plan.id} className={`${selectedPlans.includes(plan.id!) ? 'bg-brand-light-blue/20' : 'bg-white'} hover:bg-gray-50`}>
-                <div className="px-4 py-4 sm:px-6">
+              <li key={plan.id} className={`${selectedPlans.includes(plan.id!) ? 'bg-[#87CEEB]/20' : 'bg-white/20'} hover:bg-white/30 transition-colors`}>
+                <div className="px-6 py-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
                       {isBulkAction && (
@@ -712,28 +721,28 @@ export default function NutritionPlansPage() {
                           type="checkbox"
                           checked={selectedPlans.includes(plan.id!)}
                           onChange={() => togglePlanSelection(plan.id!)}
-                          className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded mr-3"
+                          className="h-4 w-4 text-[#87CEEB] focus:ring-[#87CEEB] border-gray-800 rounded mr-3"
                         />
                       )}
-                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-brand-light-blue/20 flex items-center justify-center text-brand-light-blue">
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-[#87CEEB]/20 flex items-center justify-center text-[#87CEEB] border-2 border-[#87CEEB]/30">
                         <Utensils className="h-5 w-5" />
                       </div>
                       <div className="ml-4">
                         <div className="flex items-center">
-                          <p className="text-sm font-medium text-brand-light-blue truncate">
+                          <p className="text-sm font-bold text-gray-900 truncate">
                             {plan.title}
                           </p>
                           <div className="ml-2 flex space-x-1">
                             {getStatusBadge(plan.status)}
-                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
+                            <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-indigo-500/20 text-indigo-700 border border-indigo-500/30">
                               {getGoalLabel(plan.goal)}
                             </span>
                           </div>
                         </div>
-                        <div className="mt-1 text-sm text-gray-500">
+                        <div className="mt-1 text-sm text-gray-600 font-semibold">
                           {plan.description || 'No description provided'}
                         </div>
-                        <div className="mt-1 text-xs text-gray-400">
+                        <div className="mt-1 text-xs text-gray-600 font-medium">
                           <span className="mr-3">
                             <BarChart2 className="h-3 w-3 inline mr-1" />
                             {plan.dailyCalories?.toLocaleString()} cal • P: {plan.protein}g • C: {plan.carbs}g • F: {plan.fat}g

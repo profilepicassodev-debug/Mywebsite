@@ -3,7 +3,7 @@ Dashboard Statistics using eSSL Attendance Data
 Provides real-time stats based on biometric attendance
 """
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from app.services.supabase_client import get_client
 from app.deps import get_current_user, get_location_filter
 
@@ -95,3 +95,104 @@ async def get_attendance_trends(days: int = 7, user=Depends(get_current_user)):
         })
     
     return {"trends": list(reversed(trends))}
+
+
+@router.get("/superadmin-overview")
+async def get_superadmin_overview(user=Depends(get_current_user)):
+    """
+    Aggregated overview for Super Admin across all locations.
+    Provides per-location stats plus overall totals to drive the superadmin dashboard.
+    """
+    role = (user.get("role") or "").lower()
+    if role not in ("superadmin", "super_admin"):
+        raise HTTPException(status_code=403, detail="Only superadmin can access this endpoint")
+
+    supabase = get_client()
+    today = datetime.utcnow().date().isoformat()
+    today_start = f"{today} 00:00:00"
+    today_end = f"{today} 23:59:59"
+    thirty_days = (datetime.utcnow().date() + timedelta(days=30)).isoformat()
+
+    def count_rows(table: str, filters: list[tuple[str, str, str]] | None = None) -> int:
+        query = supabase.table(table).select("id", count="exact")
+        if filters:
+            for column, op, value in filters:
+                if op == "eq":
+                    query = query.eq(column, value)
+                elif op == "gte":
+                    query = query.gte(column, value)
+                elif op == "lte":
+                    query = query.lte(column, value)
+                elif op == "is":
+                    query = query.is_(column, value)
+        result = query.execute()
+        return result.count if hasattr(result, "count") else len(result.data or [])
+
+    def fetch_members(filters: list[tuple[str, str, str]] | None = None):
+        query = supabase.table("members").select("id, membership_status, status, end_date, amount, location_id")
+        if filters:
+            for column, op, value in filters:
+                if op == "eq":
+                    query = query.eq(column, value)
+        result = query.execute()
+        return result.data or []
+
+    # Load locations
+    locations_result = supabase.table("locations").select("id, name, city").eq("is_active", True).execute()
+    locations = locations_result.data or []
+
+    location_stats = []
+    for loc in locations:
+        loc_id = loc.get("id")
+
+        members = fetch_members([("location_id", "eq", loc_id)])
+        total_members = len(members)
+        active_members = len([
+            m for m in members
+            if (m.get("membership_status") or m.get("status") or "").lower() == "active"
+        ])
+        today_attendance = count_rows("attendance", [("location_id", "eq", loc_id), ("check_in", "gte", today_start), ("check_in", "lte", today_end)])
+        monthly_revenue = sum(float(m.get("amount") or 0) for m in members)
+        total_staff = count_rows("users", [("location_id", "eq", loc_id)])
+        new_enquiries = count_rows("enquiries", [("location_id", "eq", loc_id), ("status", "eq", "new")])
+        pending_followups = count_rows("enquiries", [("location_id", "eq", loc_id), ("status", "eq", "followup")])
+        expiring_memberships = count_rows(
+            "members",
+            [
+                ("location_id", "eq", loc_id),
+                ("end_date", "gte", today),
+                ("end_date", "lte", thirty_days),
+            ],
+        )
+
+        location_stats.append({
+            "locationId": loc_id,
+            "locationName": loc.get("name"),
+            "city": loc.get("city"),
+            "totalMembers": total_members,
+            "activeMembers": active_members,
+            "todayAttendance": today_attendance,
+            "monthlyRevenue": monthly_revenue,
+            "totalStaff": total_staff,
+            "newEnquiries": new_enquiries,
+            "pendingFollowups": pending_followups,
+            "expiringMemberships": expiring_memberships,
+        })
+
+    overall = {
+        "totalLocations": len(locations),
+        "totalMembers": sum(l.get("totalMembers", 0) for l in location_stats),
+        "totalActiveMembers": sum(l.get("activeMembers", 0) for l in location_stats),
+        "totalTodayAttendance": sum(l.get("todayAttendance", 0) for l in location_stats),
+        "totalMonthlyRevenue": sum(l.get("monthlyRevenue", 0) for l in location_stats),
+        "totalStaff": sum(l.get("totalStaff", 0) for l in location_stats),
+        "newEnquiries": sum(l.get("newEnquiries", 0) for l in location_stats),
+        "pendingFollowups": sum(l.get("pendingFollowups", 0) for l in location_stats),
+        "expiringMemberships": sum(l.get("expiringMemberships", 0) for l in location_stats),
+    }
+
+    return {
+        "locations": location_stats,
+        "overall": overall,
+        "last_updated": datetime.utcnow().isoformat()
+    }

@@ -4,8 +4,9 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { ptManagerApi } from "@/lib/services/api.service"
-import { Users, Calendar, MessageSquare, Package } from "lucide-react"
+import { ptManagerApi, classesApi } from "@/lib/services/api.service"
+import { Users, Calendar, MessageSquare, Package, Clock, ArrowRight } from "lucide-react"
+import Link from "next/link"
 
 export default function PTManagerDashboard() {
   const router = useRouter()
@@ -16,6 +17,8 @@ export default function PTManagerDashboard() {
     pendingFeedback: 0,
     stockRequests: 0
   })
+  const [classes, setClasses] = useState<any[]>([])
+  const [loadingClasses, setLoadingClasses] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -41,7 +44,8 @@ export default function PTManagerDashboard() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-    fetchStats()
+      fetchStats()
+      fetchClasses()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]) // Only depend on status
@@ -72,6 +76,33 @@ export default function PTManagerDashboard() {
     }
   }
 
+  const fetchClasses = async () => {
+    try {
+      setLoadingClasses(true)
+      const today = new Date().toISOString().split('T')[0]
+      const classesResponse = await classesApi.getAll({ date: today }).catch(() => ({ data: [] }))
+      
+      const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+      
+      setClasses(classesData.slice(0, 5).map((c: any) => ({
+        id: c.id,
+        name: c.class_name || c.title || c.name || 'Untitled Class',
+        time: c.start_time || c.time || '09:00',
+        instructor: c.instructor_name || c.trainer_name || 'TBA',
+        capacity: `${c.current_enrollment || 0}/${c.max_capacity || c.capacity || 20}`,
+        type: c.class_type || c.type || 'other',
+        status: c.status || 'scheduled',
+      })))
+    } catch (error: any) {
+      if (error?.response?.status !== 401) {
+        console.error('Error fetching classes:', error)
+      }
+      setClasses([])
+    } finally {
+      setLoadingClasses(false)
+    }
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
@@ -89,8 +120,9 @@ export default function PTManagerDashboard() {
       </div>
 
       {/* Quick Actions & Upcoming Appointments */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <QuickActions router={router} />
+        <UpcomingClasses classes={classes} loading={loadingClasses} router={router} />
         <UpcomingAppointments />
       </div>
     </div>
@@ -127,19 +159,66 @@ function QuickActions({ router }: any) {
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
+        <button onClick={() => router.push("/admin/classes")} className="action-card-premium w-full text-left">
+          <span className="font-bold text-sm text-gray-900">View Classes</span>
+        </button>
         <button onClick={() => router.push("/pt-manager/massage")} className="action-card-premium w-full text-left">
           <span className="font-bold text-sm text-gray-900">Manage Therapists</span>
         </button>
         <button onClick={() => router.push("/pt-manager/sessions")} className="action-card-premium w-full text-left">
           <span className="font-bold text-sm text-gray-900">Appointment Slots</span>
         </button>
-        <button onClick={() => router.push("/pt-manager/massage")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">View Feedback</span>
-        </button>
         <button onClick={() => router.push("/pt-manager/targets")} className="action-card-premium w-full text-left">
           <span className="font-bold text-sm text-gray-900">Targets</span>
         </button>
       </div>
+    </div>
+  )
+}
+
+function UpcomingClasses({ classes, loading, router }: any) {
+  return (
+    <div className="glass-card-premium p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-black text-gray-900">Today's Classes</h2>
+        <Link href="/admin/classes">
+          <button className="text-brand-light-blue hover:text-brand-light-blue/80 transition-colors">
+            <ArrowRight className="h-5 w-5" />
+          </button>
+        </Link>
+      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        </div>
+      ) : classes.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 font-semibold text-sm">No classes scheduled for today</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {classes.map((cls: any) => (
+            <div 
+              key={cls.id} 
+              className="glass-card-premium p-4 cursor-pointer hover:bg-white/20 transition-colors"
+              onClick={() => router.push("/admin/classes")}
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="font-bold text-gray-900 text-sm">{cls.name}</p>
+                  <div className="flex items-center text-xs text-gray-600 mt-1">
+                    <Clock className="mr-1 h-3 w-3" />
+                    {cls.time} • {cls.instructor}
+                  </div>
+                </div>
+                <div className="text-xs font-semibold text-gray-700">
+                  {cls.capacity}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

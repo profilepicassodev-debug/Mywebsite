@@ -44,9 +44,12 @@ routers_to_load = [
     ('essl_webhook', 'essl_webhook'),
     ('essl_management', 'essl_management'),
     ('dashboard_stats', 'dashboard_stats'),
+    ('analytics', 'analytics'),
     ('inbody_webhook', 'inbody_webhook'),
     ('inbody_management', 'inbody_management'),
     ('inbody_reports', 'inbody_reports'),
+    ('staff', 'staff'),
+    ('settings', 'settings'),
 ]
 
 loaded_routers = []
@@ -70,8 +73,11 @@ def create_app() -> FastAPI:
         {"name": "referrals", "description": "Referral tracking and rewards"},
         {"name": "freeze", "description": "Membership freeze workflows"},
         {"name": "reports", "description": "Analytics and CSV exports"},
+        {"name": "analytics", "description": "Analytics dashboard and metrics"},
+        {"name": "settings", "description": "Application settings and configuration"},
         {"name": "notifications", "description": "Notification queue and channels"},
         {"name": "users", "description": "Admin-only user role controls"},
+        {"name": "staff", "description": "Staff management"},
         {"name": "back_office", "description": "Back office operations"},
         {"name": "cafe", "description": "Cafe management"},
         {"name": "nutrition", "description": "Nutrition and diet plans"},

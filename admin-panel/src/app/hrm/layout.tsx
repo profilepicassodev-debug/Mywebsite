@@ -10,7 +10,11 @@ export default async function HRMLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'hrm') {
+  // Allow admin, super_admin, superadmin, and hrm roles
+  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'hrm'];
+  const userRole = session?.user?.role || '';
+
+  if (!session || !allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

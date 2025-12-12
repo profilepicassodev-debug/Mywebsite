@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -15,6 +15,8 @@ export default function SupplementsPage() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'stock' | 'sales'>('stock')
   const [showForm, setShowForm] = useState(false)
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
   const [formData, setFormData] = useState({
     name: "",
     quantity: "",
@@ -23,23 +25,55 @@ export default function SupplementsPage() {
   })
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchData()
-  }, [session, status, router, activeTab])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchData()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, activeTab])
 
   const fetchData = async () => {
     try {
       setLoading(true)
       if (activeTab === 'stock') {
-        const response = await nutritionistApi.getSupplementStock()
+        const response = await nutritionistApi.getSupplementStock().catch((err: any) => {
+          if (err?.response?.status === 401) {
+            console.warn("⚠️ [SUPPLEMENTS] 401 Unauthorized - session may have expired")
+            return { data: [] }
+          }
+          throw err
+        })
         const stockData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
         setStock(stockData)
       } else {
-        const response = await nutritionistApi.getSupplementSales()
+        const response = await nutritionistApi.getSupplementSales().catch((err: any) => {
+          if (err?.response?.status === 401) {
+            console.warn("⚠️ [SUPPLEMENTS] 401 Unauthorized - session may have expired")
+            return { data: [] }
+          }
+          throw err
+        })
         const salesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
         setSales(salesData)
       }
@@ -50,7 +84,7 @@ export default function SupplementsPage() {
         toast.error('Permission denied. You may not have access to view supplement data.');
       } else if (error?.response?.status === 404) {
         toast.error('Resource not found. Please check your permissions.');
-      } else {
+      } else if (error?.response?.status !== 401) {
         toast.error(error?.response?.data?.message || "Failed to fetch data")
       }
       if (activeTab === 'stock') setStock([])

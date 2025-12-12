@@ -82,7 +82,8 @@ async def get_class_sessions(
     user=Depends(get_current_user)
 ):
     """Get CrossFit/Spinning class sessions"""
-    filters = get_location_filter(user)
+    location_filter = get_location_filter(user)
+    filters = location_filter if location_filter else []
     
     if class_type:
         filters.append(("class_type", "eq", class_type))
@@ -100,10 +101,11 @@ async def get_class_sessions(
 async def get_todays_classes(user=Depends(get_current_user)):
     """Get today's classes"""
     today = date.today().isoformat()
-    filters = get_location_filter(user)
+    location_filter = get_location_filter(user)
+    filters = location_filter if location_filter else []
     filters.append(("session_date", "eq", today))
     
-    return list_docs("studio_classes", limit=100, where=filters, order_by="start_time")
+    return list_docs("studio_classes", limit=100, where=filters if filters else None, order_by="start_time")
 
 
 @router.get("/classes/{class_id}")
@@ -125,13 +127,18 @@ async def get_class_session(class_id: str, user=Depends(get_current_user)):
 async def create_class_session(payload: ClassSession, user=Depends(get_current_user)):
     """Create a new class session"""
     data = payload.model_dump()
-    data["created_by"] = user.get("uid")
+    data["created_by"] = user.get("uid") or user.get("id")
     data["created_at"] = datetime.utcnow().isoformat()
     data["status"] = "scheduled"
     data["current_enrollment"] = 0
     
+    # Set location_id from user context if not provided
     if not data.get("location_id"):
-        data["location_id"] = user.get("location_id")
+        location_id = user.get("location_id")
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") not in ("superadmin", "super_admin"):
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     
     class_id = create_doc("studio_classes", data)
     return {"id": class_id, "message": "Class session created successfully"}

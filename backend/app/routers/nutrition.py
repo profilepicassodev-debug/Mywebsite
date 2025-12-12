@@ -37,16 +37,63 @@ async def get_pending_members(user=Depends(get_current_user)):
     return plans
 
 
+@router.get("/plans")
+async def get_nutrition_plans(status: str = None, goal: str = None, user=Depends(get_current_user)):
+    """Get all nutrition plans"""
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = []
+    if status:
+        where.append(("status", "==", status))
+    if goal:
+        where.append(("goal", "==", goal))
+    if location_filter:
+        # Filter by member location
+        from app.services.supabase_client import get_client
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    return list_docs("nutrition_plans", limit=500, where=where if where else None)
+
+
+@router.get("/plan/{plan_id}")
+async def get_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
+    """Get nutrition plan by ID"""
+    plan = get_doc("nutrition_plans", plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan not found")
+    return plan
+
+
 @router.post("/plan")
 async def create_nutrition_plan(payload: NutritionPlan, user=Depends(get_current_user)):
     """Create nutrition plan"""
     data = payload.model_dump()
     data.update({
-        "created_by": user.get("uid"),
+        "created_by": user.get("uid") or user.get("userId") or user.get("id"),
         "created_at": datetime.utcnow().isoformat()
     })
     plan_id = create_doc("nutrition_plans", data)
     return {"id": plan_id}
+
+
+@router.patch("/plan/{plan_id}")
+async def update_nutrition_plan(plan_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update nutrition plan"""
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    update_doc("nutrition_plans", plan_id, payload)
+    return {"ok": True}
+
+
+@router.delete("/plan/{plan_id}")
+async def delete_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
+    """Delete nutrition plan"""
+    delete_doc("nutrition_plans", plan_id)
+    return {"ok": True}
 
 
 @router.post("/plan/{plan_id}/approve")
@@ -316,6 +363,15 @@ async def update_supplement_stock(stock_id: str, payload: dict, user=Depends(get
     payload["last_updated"] = datetime.utcnow().isoformat()
     update_doc("supplements", stock_id, payload)
     return {"ok": True}
+
+
+@router.get("/supplements/sales")
+async def get_supplement_sales(user=Depends(get_current_user)):
+    """Get supplement sales records"""
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("supplement_sales", limit=500, where=where)
 
 
 @router.post("/supplements/sale")

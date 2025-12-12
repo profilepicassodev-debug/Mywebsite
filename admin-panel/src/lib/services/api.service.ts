@@ -170,6 +170,10 @@ export const paymentsApi = {
     const response = await api.get('/payments/stats', { params });
     return response;
   },
+  delete: async (id: string) => {
+    const response = await api.delete(`/payments/${id}`);
+    return response;
+  },
 };
 
 // Enquiries API
@@ -199,23 +203,36 @@ export const enquiriesApi = {
 // Classes API
 export const classesApi = {
   getAll: async (params?: { date?: string; type?: string; status?: string }) => {
-    const response = await api.get('/classes', { params });
+    // Backend endpoint is /crossfit_studio/classes
+    // Convert 'date' param to 'date_from' and 'date_to' for backend
+    const backendParams: any = {}
+    if (params?.date) {
+      backendParams.date_from = params.date
+      backendParams.date_to = params.date
+    }
+    if (params?.type) {
+      backendParams.class_type = params.type
+    }
+    if (params?.status) {
+      backendParams.status = params.status
+    }
+    const response = await api.get('/crossfit_studio/classes', { params: backendParams });
     return response;
   },
   getById: async (id: string) => {
-    const response = await api.get(`/classes/${id}`);
+    const response = await api.get(`/crossfit_studio/classes/${id}`);
     return response;
   },
   create: async (data: any) => {
-    const response = await api.post('/classes', data);
+    const response = await api.post('/crossfit_studio/classes', data);
     return response;
   },
   update: async (id: string, data: any) => {
-    const response = await api.patch(`/classes/${id}`, data);
+    const response = await api.patch(`/crossfit_studio/classes/${id}`, data);
     return response;
   },
   delete: async (id: string) => {
-    const response = await api.delete(`/classes/${id}`);
+    const response = await api.delete(`/crossfit_studio/classes/${id}`);
     return response;
   },
 };
@@ -295,24 +312,28 @@ export const workoutPlansApi = {
 // Nutrition Plans API
 export const nutritionPlansApi = {
   getAll: async (params?: { status?: string; goal?: string }) => {
-    const response = await api.get('/nutrition-plans', { params });
-    return response.data;
+    const response = await api.get('/nutrition/plans', { params });
+    return response;
   },
   getById: async (id: string) => {
-    const response = await api.get(`/nutrition-plans/${id}`);
-    return response.data;
+    const response = await api.get(`/nutrition/plan/${id}`);
+    return response;
   },
   create: async (data: any) => {
-    const response = await api.post('/nutrition-plans', data);
-    return response.data;
+    const response = await api.post('/nutrition/plan', data);
+    return response;
   },
   update: async (id: string, data: any) => {
-    const response = await api.patch(`/nutrition-plans/${id}`, data);
-    return response.data;
+    const response = await api.patch(`/nutrition/plan/${id}`, data);
+    return response;
   },
   delete: async (id: string) => {
-    const response = await api.delete(`/nutrition-plans/${id}`);
-    return response.data;
+    const response = await api.delete(`/nutrition/plan/${id}`);
+    return response;
+  },
+  approve: async (id: string) => {
+    const response = await api.post(`/nutrition/plan/${id}/approve`);
+    return response;
   },
 };
 
@@ -320,15 +341,15 @@ export const nutritionPlansApi = {
 export const reportsApi = {
   getFinancial: async (params?: { dateFrom?: string; dateTo?: string }) => {
     const response = await api.get('/reports/financial', { params });
-    return response;
+    return response.data || response;
   },
   getAttendance: async (params?: { dateFrom?: string; dateTo?: string }) => {
     const response = await api.get('/reports/attendance', { params });
-    return response;
+    return response.data || response;
   },
   getMembership: async (params?: { dateFrom?: string; dateTo?: string }) => {
     const response = await api.get('/reports/membership', { params });
-    return response;
+    return response.data || response;
   },
   getOperations: async () => {
     const response = await api.get('/operations/reports');
@@ -575,24 +596,24 @@ export const nutritionistApi = {
     return response;
   },
   getBCCounselling: async () => {
-    const response = await api.get('/nutrition/bc-counselling');
-    return response.data;
+    const response = await api.get('/nutrition/bc_counselling');
+    return response;
   },
   createBCCounselling: async (data: any) => {
-    const response = await api.post('/nutrition/bc-counselling', data);
-    return response.data;
+    const response = await api.post('/nutrition/bc_counselling', data);
+    return response;
   },
   getSupplementStock: async () => {
-    const response = await api.get('/nutrition/supplement-stock');
-    return response.data;
+    const response = await api.get('/nutrition/supplements/stock');
+    return response;
   },
   getSupplementSales: async () => {
-    const response = await api.get('/nutrition/supplement-sales');
-    return response.data;
+    const response = await api.get('/nutrition/supplements/sales');
+    return response;
   },
   createSupplementStock: async (data: any) => {
-    const response = await api.post('/nutrition/supplement-stock', data);
-    return response.data;
+    const response = await api.post('/nutrition/supplements/stock', data);
+    return response;
   },
   createAppointment: async (data: any) => {
     const response = await api.post('/nutrition/appointments', data);
@@ -811,15 +832,23 @@ export const hrmApi = {
     return response;
   },
   getStaffOnboardings: async () => {
-    const response = await api.get('/hrm/staff-onboardings');
+    const response = await api.get('/hrm/onboarding');
+    return response;
+  },
+  getOnboarding: async () => {
+    const response = await api.get('/hrm/onboarding');
     return response;
   },
   createOnboardingDocument: async (data: any) => {
-    const response = await api.post('/hrm/staff-onboardings', data);
+    const response = await api.post('/hrm/onboarding', data);
+    return response;
+  },
+  updateOnboarding: async (onboardingId: string, data: any) => {
+    const response = await api.patch(`/hrm/onboarding/${onboardingId}`, data);
     return response;
   },
   generateLetter: async (onboardingId: string, letterType: string) => {
-    const response = await api.get(`/hrm/staff-onboardings/${onboardingId}/generate-letter/${letterType}`, {
+    const response = await api.get(`/hrm/onboarding/${onboardingId}/generate-letter/${letterType}`, {
       responseType: 'blob'
     });
     return response;
@@ -932,7 +961,7 @@ export const accountantApi = {
 
 // Front Desk API
 export const frontDeskApi = {
-  getEnquiries: async (params?: { status?: string; search?: string; type?: string }) => {
+  getEnquiries: async (params?: { status?: string; search?: string; type?: string; location_id?: string }) => {
     const response = await api.get('/enquiries', { params });
     return response;
   },
@@ -1121,6 +1150,18 @@ export const frontDeskApi = {
   },
   getPerformanceDashboard: async () => {
     const response = await api.get('/front_desk/performance/dashboard');
+    return response;
+  },
+  getOverallSalesStats: async (params?: { period_type?: string; month?: number; year?: number; location_id?: string }) => {
+    const response = await api.get('/front_desk/sales/overall_stats', { params });
+    return response;
+  },
+  getTopPerformers: async (params?: { period_type?: string; month?: number; year?: number; limit?: number; sort_by?: string }) => {
+    const response = await api.get('/front_desk/sales/top_performers', { params });
+    return response;
+  },
+  getLocationSalesStats: async (params?: { period_type?: string; month?: number; year?: number }) => {
+    const response = await api.get('/front_desk/sales/location_stats', { params });
     return response;
   },
   createOrUpdateTarget: async (data: any) => {
@@ -1435,6 +1476,10 @@ export const usersApi = {
     const response = await api.get('/users', { params });
     return response;
   },
+  create: async (userData: { name: string; email: string; password: string; role: string; phone?: string; location_id?: string; is_active?: boolean }) => {
+    const response = await api.post('/users', userData);
+    return response;
+  },
   getAuditTrail: async (params?: { userId?: string; actionType?: string; dateFrom?: string; dateTo?: string }) => {
     const response = await api.get('/users/audit_trail', { params });
     return response;
@@ -1529,6 +1574,10 @@ export const dashboardApi = {
     const response = await api.get('/dashboard/attendance-trends', { params: { days } });
     return response;
   },
+  getSuperadminOverview: async () => {
+    const response = await api.get('/dashboard/superadmin-overview');
+    return response;
+  },
 };
 
 // Vendors API
@@ -1565,6 +1614,18 @@ export const merchandiseApi = {
     const response = await api.post('/merchandise/products', data);
     return response;
   },
+  updateProduct: async (id: string, data: any) => {
+    const response = await api.patch(`/merchandise/products/${id}`, data);
+    return response;
+  },
+  deleteProduct: async (id: string) => {
+    const response = await api.delete(`/merchandise/products/${id}`);
+    return response;
+  },
+  recordSale: async (data: any) => {
+    const response = await api.post('/merchandise/sale', data);
+    return response;
+  },
 };
 
 // Transportation API
@@ -1579,6 +1640,10 @@ export const transportationApi = {
   },
   updateRoute: async (id: string, data: any) => {
     const response = await api.patch(`/transportation/routes/${id}`, data);
+    return response;
+  },
+  deleteRoute: async (id: string) => {
+    const response = await api.delete(`/transportation/routes/${id}`);
     return response;
   },
   assignMemberToRoute: async (routeId: string, memberId: string) => {

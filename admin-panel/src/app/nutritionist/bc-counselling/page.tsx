@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -14,6 +14,8 @@ export default function BCCounsellingPage() {
   const [counsellings, setCounsellings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
   const [formData, setFormData] = useState({
     member_id: "",
     bc_data: "",
@@ -22,23 +24,51 @@ export default function BCCounsellingPage() {
   })
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchCounsellings()
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchCounsellings()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   const fetchCounsellings = async () => {
     try {
       setLoading(true)
-      const response = await nutritionistApi.getBCCounselling()
+      const response = await nutritionistApi.getBCCounselling().catch((err: any) => {
+        if (err?.response?.status === 401) {
+          console.warn("⚠️ [BC COUNSELLING] 401 Unauthorized - session may have expired")
+          return { data: [] }
+        }
+        throw err
+      })
       const counsellingsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setCounsellings(counsellingsData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch BC counselling records")
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || "Failed to fetch BC counselling records")
+      }
       setCounsellings([])
     } finally {
       setLoading(false)

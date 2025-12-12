@@ -29,3 +29,17 @@ async def update_route(route_id: str, payload: dict, user=Depends(get_current_us
 async def delete_route(route_id: str, user=Depends(get_current_user)):
     delete_doc("transportation_routes", route_id)
     return {"ok": True}
+
+@router.post("/routes/{route_id}/assign-member")
+async def assign_member_to_route(route_id: str, payload: dict, user=Depends(get_current_user)):
+    """Assign a member to a transportation route"""
+    member_id = payload.get("member_id")
+    if not member_id:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="member_id is required")
+    
+    # Update the route to include member_id
+    # Note: The schema allows one member_id per route, but we can also store in a junction table
+    # For now, we'll update the route's member_id
+    update_doc("transportation_routes", route_id, {"member_id": member_id})
+    return {"ok": True}

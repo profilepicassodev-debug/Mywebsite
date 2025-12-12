@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -11,15 +11,25 @@ export default function PendingMembersPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [pendingMembers, setPendingMembers] = useState<any[]>([])
+  const hasCheckedRef = useRef(false)
+  const hasFetchedRef = useRef(false)
 
   const fetchPendingMembers = async () => {
     try {
-      const response = await nutritionistApi.getPendingMembers()
-      const membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await nutritionistApi.getPendingMembers().catch((err: any) => {
+        if (err?.response?.status === 401) {
+          console.warn("⚠️ [PENDING MEMBERS] 401 Unauthorized - session may have expired")
+          return { data: [] }
+        }
+        throw err
+      })
+      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setPendingMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch pending members")
+      if (error?.response?.status !== 401) {
+        toast.error(error?.response?.data?.message || "Failed to fetch pending members")
+      }
       setPendingMembers([])
     }
   }
@@ -36,13 +46,33 @@ export default function PendingMembersPage() {
   }
 
   useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
+    if (status === "loading") {
+      hasCheckedRef.current = false
       return
     }
-    fetchPendingMembers()
-  }, [session, status, router])
+    
+    if (hasCheckedRef.current && status === "authenticated") {
+      return
+    }
+    
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      if (!hasCheckedRef.current) {
+        hasCheckedRef.current = true
+        router.push("/login")
+      }
+      return
+    }
+    
+    if (status === "authenticated" && !hasFetchedRef.current) {
+      hasCheckedRef.current = true
+      hasFetchedRef.current = true
+      setTimeout(() => {
+        fetchPendingMembers()
+      }, 100)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   return (
     <div className="glass-container-premium p-8">

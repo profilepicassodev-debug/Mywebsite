@@ -103,7 +103,7 @@ export default function FinancialReportsPage() {
                   <DollarSign className="h-6 w-6 text-[#10B981]" />
                 </div>
               </div>
-              <div className="stat-number mb-3 text-green-600">${reports.totalRevenue.toLocaleString()}</div>
+              <div className="stat-number mb-3 text-green-600">₹{reports.totalRevenue.toLocaleString()}</div>
             </div>
           </div>
 
@@ -116,7 +116,7 @@ export default function FinancialReportsPage() {
                   <TrendingDown className="h-6 w-6 text-[#EF4444]" />
                 </div>
               </div>
-              <div className="stat-number mb-3 text-red-600">${reports.totalExpenses.toLocaleString()}</div>
+              <div className="stat-number mb-3 text-red-600">₹{reports.totalExpenses.toLocaleString()}</div>
             </div>
           </div>
 
@@ -130,7 +130,7 @@ export default function FinancialReportsPage() {
                 </div>
               </div>
               <div className={`stat-number mb-3 ${reports.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                ${reports.netProfit.toLocaleString()}
+                ₹{reports.netProfit.toLocaleString()}
               </div>
             </div>
           </div>

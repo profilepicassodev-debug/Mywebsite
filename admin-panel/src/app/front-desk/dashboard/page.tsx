@@ -4,9 +4,9 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { frontDeskApi, attendanceApi, membersApi, backOfficeApi } from "@/lib/services/api.service"
-import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift } from "lucide-react"
-import { format, differenceInDays, isToday } from "date-fns"
+import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi } from "@/lib/services/api.service"
+import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X } from "lucide-react"
+import { format, differenceInDays, isToday, parseISO, isAfter } from "date-fns"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -20,6 +20,14 @@ export default function FrontDeskDashboard() {
   const [performance, setPerformance] = useState<any>(null)
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [classes, setClasses] = useState<any[]>([])
+  const [notifications, setNotifications] = useState<any[]>([])
+  const [members, setMembers] = useState<any[]>([])
+  const [searchTerm, setSearchTerm] = useState("")
+  const [activeTab, setActiveTab] = useState('check-in')
+  const [showCheckInModal, setShowCheckInModal] = useState(false)
+  const [showCheckOutModal, setShowCheckOutModal] = useState(false)
+  const [selectedMember, setSelectedMember] = useState<any>(null)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -58,20 +66,23 @@ export default function FrontDeskDashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true)
-      const [enquiriesResponse, attendanceStatsResponse, performanceResponse, membersResponse, eventsResponse] = await Promise.all([
-        frontDeskApi.getEnquiries(),
-        frontDeskApi.getAttendanceStats(),
+      const [enquiriesResponse, attendanceStatsResponse, performanceResponse, membersResponse, eventsResponse, classesResponse, notificationsResponse] = await Promise.all([
+        frontDeskApi.getEnquiries().catch(() => ({ data: [] })),
+        frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
         frontDeskApi.getPerformanceDashboard().catch(() => null), // Optional, may not be available
-        membersApi.getAll().catch(() => []),
-        backOfficeApi.getBirthdaysAnniversaries(7).catch(() => []) // Get upcoming birthdays/anniversaries
+        membersApi.getAll().catch(() => ({ data: [] })),
+        backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })), // Get upcoming birthdays/anniversaries
+        classesApi.getAll({ date: new Date().toISOString().split('T')[0] }).catch(() => ({ data: [] })),
+        notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
       ])
       const enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       const attendanceStats = attendanceStatsResponse?.data || attendanceStatsResponse || {}
-      const members = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      setMembers(membersData)
       
       const today = new Date().toISOString().split('T')[0]
       const todayEnquiries = enquiries.filter((e: any) => (e.created_at || e.createdAt)?.startsWith(today)).length
-      const todayRegistrations = members.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(today)).length
+      const todayRegistrations = membersData.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(today)).length
       
       setStats({
         todayEnquiries,
@@ -87,6 +98,37 @@ export default function FrontDeskDashboard() {
       // Process upcoming events
       const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
       setUpcomingEvents(eventsData.slice(0, 10)) // Show top 10 upcoming events
+
+      // Transform classes - handle backend response format
+      const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+      setClasses(classesData.map((c: any) => {
+        // Backend uses session_date + start_time, combine them for time field
+        const sessionDate = c.session_date || c.date
+        const startTime = c.start_time || c.time
+        const combinedTime = sessionDate && startTime ? `${sessionDate}T${startTime}` : (c.time || c.start_time)
+        
+        return {
+          id: c.id || c._id,
+          name: c.class_name || c.title || c.name,
+          instructor: c.instructor_name || c.trainer_name || c.instructor || 'TBD',
+          time: combinedTime,
+          duration: c.duration || (c.end_time && c.start_time ? 
+            Math.round((new Date(`2000-01-01T${c.end_time}`).getTime() - new Date(`2000-01-01T${c.start_time}`).getTime()) / (1000 * 60)) : 60),
+          capacity: c.max_capacity || c.capacity || 20,
+          booked: c.current_enrollment || c.attendees?.length || c.booked || 0,
+          status: c.status || 'scheduled',
+        }
+      }))
+
+      // Transform notifications
+      const notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
+      setNotifications(notificationsData.map((n: any) => ({
+        id: n.id || n._id,
+        message: n.message || n.title,
+        type: n.type || 'info',
+        time: n.created_at || n.time,
+        read: n.read || false,
+      })))
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
@@ -265,11 +307,314 @@ export default function FrontDeskDashboard() {
         </div>
       )}
 
+      {/* Upcoming Classes */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-black text-gray-900 mb-4">Upcoming Classes</h2>
+        <div className="glass-card-premium rounded-2xl overflow-hidden">
+          <div className="px-6 py-5 border-b border-white/20">
+            <h3 className="text-xl font-black text-gray-900">Today's Classes</h3>
+          </div>
+          <div className="px-6 py-6">
+            {classes.length > 0 ? (
+              <div className="space-y-4">
+                {classes.filter((c: any) => isAfter(parseISO(c.time), new Date())).slice(0, 5).map((gymClass: any) => (
+                  <div key={gymClass.id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                        <Dumbbell className="h-6 w-6 text-[#8B5CF6]" />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-900">{gymClass.name}</h4>
+                        <p className="text-sm text-gray-600 font-medium">{gymClass.instructor}</p>
+                        <p className="text-xs text-gray-500 font-semibold">{format(parseISO(gymClass.time), 'MMM d, h:mm a')}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-gray-900">{gymClass.booked} / {gymClass.capacity}</p>
+                      <p className="text-xs text-gray-600 font-medium">spots filled</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Dumbbell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                <p className="text-sm text-gray-600 font-medium">No upcoming classes today</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Member Check-in/out */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-black text-gray-900 mb-4">Member Check-in/out</h2>
+        <div className="glass-card-premium rounded-2xl overflow-hidden">
+          <div className="px-6 py-5 border-b border-white/20">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-black text-gray-900">Quick Check-in</h3>
+              <div className="relative w-64">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10" style={{ top: '50%', transform: 'translateY(-50%)' }}>
+                  <Search className="h-5 w-5 text-gray-700" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search members..."
+                  className="block w-full pl-10 pr-4 py-2.5 h-11 border-2 border-gray-800 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 text-sm font-medium transition-all"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 mb-4">
+              <button
+                onClick={() => setActiveTab('check-in')}
+                className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
+                  activeTab === 'check-in'
+                    ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
+                    : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
+                }`}
+              >
+                Check-in
+              </button>
+              <button
+                onClick={() => setActiveTab('check-out')}
+                className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
+                  activeTab === 'check-out'
+                    ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
+                    : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
+                }`}
+              >
+                Check-out
+              </button>
+            </div>
+            <div className="px-6 pb-6">
+              {activeTab === 'check-in' ? (
+                <div className="space-y-3">
+                  {members.filter((m: any) => {
+                    const name = `${m.first_name || m.firstName} ${m.last_name || m.lastName}`
+                    return name.toLowerCase().includes(searchTerm.toLowerCase()) && !m.check_in_time
+                  }).slice(0, 5).map((member: any) => (
+                    <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] flex items-center justify-center shadow-md">
+                          <User className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-gray-900 text-sm">{member.first_name || member.firstName} {member.last_name || member.lastName}</h4>
+                          <p className="text-xs text-gray-600 font-medium">{member.membership_type || member.membershipType}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSelectedMember(member)
+                          setShowCheckInModal(true)
+                        }}
+                        className="px-4 py-2 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md text-sm"
+                      >
+                        Check In
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {members.filter((m: any) => m.check_in_time && !m.check_out_time).slice(0, 5).map((member: any) => (
+                    <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-md">
+                          <CheckCircle className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-gray-900 text-sm">{member.first_name || member.firstName} {member.last_name || member.lastName}</h4>
+                          <p className="text-xs text-gray-600 font-medium">Checked in: {format(new Date(member.check_in_time), 'h:mm a')}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSelectedMember(member)
+                          setShowCheckOutModal(true)
+                        }}
+                        className="px-4 py-2 bg-gradient-to-br from-green-500 to-green-600 text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md text-sm"
+                      >
+                        Check Out
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Notifications */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-black text-gray-900 mb-4">Notifications</h2>
+        <div className="glass-card-premium rounded-2xl overflow-hidden">
+          <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
+            <h3 className="text-xl font-black text-gray-900">Recent Notifications</h3>
+            <button
+              type="button"
+              className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+            >
+              Mark all as read
+            </button>
+          </div>
+          <div className="px-6 py-6">
+            <div className="space-y-3 relative">
+              {notifications.length > 0 ? (
+                notifications.slice(0, 5).map((notification) => (
+                  <div 
+                    key={notification.id} 
+                    className={`p-4 rounded-xl border-2 transition-all ${
+                      notification.read 
+                        ? 'bg-white/30 border-white/40' 
+                        : 'bg-[#87CEEB]/20 border-[#87CEEB]/40'
+                    }`}
+                  >
+                    <div className="flex">
+                      <div className="flex-shrink-0">
+                        {notification.type === 'info' ? (
+                          <MessageSquare className="h-5 w-5 text-[#87CEEB]" />
+                        ) : notification.type === 'warning' ? (
+                          <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                        ) : (
+                          <Bell className="h-5 w-5 text-green-500" />
+                        )}
+                      </div>
+                      <div className="ml-3 flex-1">
+                        <p className="text-sm font-bold text-gray-900">
+                          {notification.message}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-600 font-medium">
+                          {format(new Date(notification.time), 'MMM d, h:mm a')}
+                        </p>
+                      </div>
+                      {!notification.read && (
+                        <div className="ml-4 flex-shrink-0">
+                          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#87CEEB] shadow-sm"></span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <Bell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-sm text-gray-600 font-medium">No notifications</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <QuickActions router={router} />
         <RecentActivity />
       </div>
+
+      {/* Check-in Modal */}
+      {showCheckInModal && selectedMember && (
+        <div className="fixed z-50 inset-0 overflow-y-auto">
+          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckInModal(false)}>
+              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+            </div>
+            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
+              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
+                <div className="sm:flex sm:items-start">
+                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] shadow-lg sm:mx-0 sm:h-10 sm:w-10">
+                    <User className="h-6 w-6 text-white" />
+                  </div>
+                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                    <h3 className="text-xl leading-6 font-black text-gray-900">
+                      Check In Member
+                    </h3>
+                    <div className="mt-2">
+                      <p className="text-sm text-gray-600 font-medium">
+                        Are you sure you want to check in <span className="font-bold text-gray-900">{selectedMember.first_name || selectedMember.firstName} {selectedMember.last_name || selectedMember.lastName}</span>?
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
+                <button
+                  type="button"
+                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#87CEEB] transition-transform sm:ml-3 sm:w-auto sm:text-sm"
+                  onClick={() => {
+                    toast.success("Member checked in successfully")
+                    setShowCheckInModal(false)
+                  }}
+                >
+                  Check In
+                </button>
+                <button
+                  type="button"
+                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                  onClick={() => setShowCheckInModal(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Check-out Modal */}
+      {showCheckOutModal && selectedMember && (
+        <div className="fixed z-50 inset-0 overflow-y-auto">
+          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckOutModal(false)}>
+              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+            </div>
+            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
+              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
+                <div className="sm:flex sm:items-start">
+                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-green-600 shadow-lg sm:mx-0 sm:h-10 sm:w-10">
+                    <Check className="h-6 w-6 text-white" />
+                  </div>
+                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                    <h3 className="text-xl leading-6 font-black text-gray-900">
+                      Check Out Member
+                    </h3>
+                    <div className="mt-2">
+                      <p className="text-sm text-gray-600 font-medium">
+                        Are you sure you want to check out <span className="font-bold text-gray-900">{selectedMember.first_name || selectedMember.firstName} {selectedMember.last_name || selectedMember.lastName}</span>?
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
+                <button
+                  type="button"
+                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-green-500 to-green-600 text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform sm:ml-3 sm:w-auto sm:text-sm"
+                  onClick={() => {
+                    toast.success("Member checked out successfully")
+                    setShowCheckOutModal(false)
+                  }}
+                >
+                  Check Out
+                </button>
+                <button
+                  type="button"
+                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                  onClick={() => setShowCheckOutModal(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

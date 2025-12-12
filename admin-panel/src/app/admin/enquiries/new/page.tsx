@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { toast } from 'sonner';
@@ -190,6 +190,15 @@ const initialFormData: EnquiryFormData = {
 export default function NewEnquiryPage() {
   const router = useRouter();
   const { data: session } = useSession();
+  
+  // Get return URL from query params or default to enquiries page
+  const getReturnUrl = () => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('return') || '/admin/enquiries';
+    }
+    return '/admin/enquiries';
+  };
   const [formData, setFormData] = useState<EnquiryFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showMedicalHistory, setShowMedicalHistory] = useState(true);
@@ -321,7 +330,10 @@ export default function NewEnquiryPage() {
 
       await enquiriesApi.create(payload);
       toast.success('Enquiry submitted successfully!');
-      router.push('/admin/enquiries');
+      
+      // Get return URL from query params or default to enquiries page
+      const returnUrl = getReturnUrl();
+      router.push(returnUrl);
     } catch (error: any) {
       console.error('Error submitting enquiry:', error);
       toast.error(error?.response?.data?.message || 'Failed to submit enquiry');
@@ -356,7 +368,7 @@ export default function NewEnquiryPage() {
             </button>
             <button
               type="button"
-              onClick={() => router.push('/admin/enquiries')}
+              onClick={() => router.push(getReturnUrl())}
               className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
             >
               <X className="w-4 h-4" />
