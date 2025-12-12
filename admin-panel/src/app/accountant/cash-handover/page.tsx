@@ -29,13 +29,24 @@ export default function CashHandoverPage() {
       return
     }
     fetchHandovers()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchHandovers = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getCashHandover()
-      const handoversData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await accountantApi.getCashHandover(locationParams)
+      let handoversData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        handoversData = handoversData.filter((h: any) => h.location_id === userLocationId)
+      }
+      
       setHandovers(handoversData)
     } catch (error: any) {
       console.error("Error fetching cash handovers:", error)
@@ -49,7 +60,11 @@ export default function CashHandoverPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createCashHandover(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await accountantApi.createCashHandover(payload)
       setShowForm(false)
       setFormData({ amount: "", handed_over_to: "", notes: "", date: new Date().toISOString().split('T')[0] })
       fetchHandovers()
@@ -67,8 +82,15 @@ export default function CashHandoverPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Cash Handover</h1>
-          <p className="text-base text-white/70 font-semibold">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cash Handover</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Record and track cash handovers
           </p>
         </div>
@@ -86,23 +108,23 @@ export default function CashHandoverPage() {
         <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
         <div className="relative z-10">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Cash Handed Over</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Cash Handed Over</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white mb-3">₹{totalAmount.toLocaleString()}</div>
+          <div className="stat-number mb-3">₹{totalAmount.toLocaleString()}</div>
         </div>
       </div>
 
       {/* Record Handover Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Record Cash Handover</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Record Cash Handover</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Amount (₹)</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Amount (₹)</label>
                 <input
                   type="number"
                   required
@@ -170,16 +192,16 @@ export default function CashHandoverPage() {
           <div className="p-6">
             {handovers.length === 0 ? (
               <div className="text-center py-12">
-                <DollarSign className="mx-auto h-12 w-12 text-white/40" />
-                <h3 className="mt-2 text-sm font-bold text-white">No cash handovers</h3>
-                <p className="mt-1 text-sm font-semibold text-white/70">No cash handovers found</p>
+                <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-bold text-gray-900">No cash handovers</h3>
+                <p className="mt-1 text-sm font-semibold text-gray-600">No cash handovers found</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="glass-table-header">
-                      <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Date</th>
+                      <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Amount</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Handed Over To</th>
                       <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Notes</th>
@@ -188,13 +210,13 @@ export default function CashHandoverPage() {
                   <tbody>
                     {handovers.map((handover: any) => (
                       <tr key={handover.id || handover._id} className="glass-table-row">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-white">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                           {handover.date && format(new Date(handover.date), "MMM dd, yyyy")}
                           {handover.timestamp && format(new Date(handover.timestamp), "MMM dd, yyyy")}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-white">₹{parseFloat(handover.amount || 0).toLocaleString()}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-white/90">{handover.handed_over_to || "N/A"}</td>
-                        <td className="px-6 py-4 text-sm font-semibold text-white/70">{handover.notes || "N/A"}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">₹{parseFloat(handover.amount || 0).toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{handover.handed_over_to || "N/A"}</td>
+                        <td className="px-6 py-4 text-sm font-semibold text-gray-600">{handover.notes || "N/A"}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -33,19 +33,31 @@ export default function PTSlotSheetPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const weekStart = startOfWeek(selectedWeek, { weekStartsOn: 1 })
       const weekEnd = endOfWeek(selectedWeek, { weekStartsOn: 1 })
       
       const [slotsResponse, trainersResponse] = await Promise.all([
         accountantApi.getPTSlotSheet({ 
           dateFrom: format(weekStart, 'yyyy-MM-dd'),
-          dateTo: format(weekEnd, 'yyyy-MM-dd')
+          dateTo: format(weekEnd, 'yyyy-MM-dd'),
+          ...locationParams
         }),
-        staffApi.getAll({ role: 'trainer' })
+        staffApi.getAll({ role: 'trainer', ...locationParams })
       ])
       
-      const slotsData = Array.isArray(slotsResponse?.data) ? slotsResponse.data : (Array.isArray(slotsResponse) ? slotsResponse : [])
-      const staffData = Array.isArray(trainersResponse?.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
+      let slotsData = Array.isArray(slotsResponse?.data) ? slotsResponse.data : (Array.isArray(slotsResponse) ? slotsResponse : [])
+      let staffData = Array.isArray(trainersResponse?.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        slotsData = slotsData.filter((s: any) => s.location_id === userLocationId)
+        staffData = staffData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       // Filter trainers
       const trainersData = staffData.filter((staff: any) => 
         staff.role?.toLowerCase().includes('trainer') || 
@@ -72,12 +84,17 @@ export default function PTSlotSheetPage() {
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, selectedWeek])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createPTSlot(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await accountantApi.createPTSlot(payload)
       toast.success("PT slot created successfully")
       setShowForm(false)
       setFormData({
@@ -123,8 +140,15 @@ export default function PTSlotSheetPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">PT Slot Sheet</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Slot Sheet</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Track PT sessions and slot bookings
           </p>
         </div>
@@ -161,12 +185,12 @@ export default function PTSlotSheetPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Slots</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Slots</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <Calendar className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{totalSessions}</div>
+          <div className="stat-number mb-3">{totalSessions}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
@@ -191,11 +215,11 @@ export default function PTSlotSheetPage() {
       {/* Add Slot Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Add PT Slot</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Add PT Slot</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Trainer *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Trainer *</label>
                 <select
                   required
                   value={formData.trainer_id}
@@ -267,7 +291,7 @@ export default function PTSlotSheetPage() {
       {/* Weekly Slot Sheet */}
       <div className="glass-card-premium overflow-hidden">
         <div className="p-6">
-          <h2 className="text-xl font-bold text-white mb-4">
+          <h2 className="text-xl font-black text-gray-900 mb-4">
             Week of {format(startOfWeek(selectedWeek, { weekStartsOn: 1 }), 'MMM dd')} - {format(endOfWeek(selectedWeek, { weekStartsOn: 1 }), 'MMM dd, yyyy')}
           </h2>
           {loading ? (
@@ -279,11 +303,11 @@ export default function PTSlotSheetPage() {
               <table className="w-full">
                 <thead>
                   <tr className="glass-table-header">
-                    <th className="px-4 py-3 text-left text-sm font-bold text-white">Time</th>
+                    <th className="px-4 py-3 text-left text-sm font-black text-gray-900 uppercase tracking-wider">Time</th>
                     {weekDays.map((day) => (
-                      <th key={day.toString()} className="px-4 py-3 text-center text-sm font-bold text-white">
+                      <th key={day.toString()} className="px-4 py-3 text-center text-sm font-black text-gray-900 uppercase tracking-wider">
                         {format(day, 'EEE')}<br />
-                        <span className="text-xs text-white/70">{format(day, 'MMM dd')}</span>
+                        <span className="text-xs text-gray-600 font-semibold">{format(day, 'MMM dd')}</span>
                       </th>
                     ))}
                   </tr>
@@ -291,7 +315,7 @@ export default function PTSlotSheetPage() {
                 <tbody>
                   {timeSlots.map((time) => (
                     <tr key={time} className="glass-table-row">
-                      <td className="px-4 py-3 text-sm font-semibold text-white">{time}</td>
+                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">{time}</td>
                       {weekDays.map((day) => {
                         const daySlots = getSlotsForDay(day).filter((slot: any) => slot.time_slot === time)
                         return (

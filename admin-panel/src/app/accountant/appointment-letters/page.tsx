@@ -22,13 +22,24 @@ export default function AppointmentLettersPage() {
       return
     }
     fetchLetters()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchLetters = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getAppointmentLetters()
-      const lettersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await accountantApi.getAppointmentLetters(locationParams)
+      let lettersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        lettersData = lettersData.filter((l: any) => l.location_id === userLocationId)
+      }
+      
       setLetters(lettersData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -43,7 +54,14 @@ export default function AppointmentLettersPage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Appointment Letters</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Appointment Letters</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           View appointment letters and related documents
         </p>

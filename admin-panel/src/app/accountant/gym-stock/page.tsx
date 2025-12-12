@@ -30,13 +30,24 @@ export default function GymStockPage() {
       return
     }
     fetchStock()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchStock = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getGymStock()
-      const stockData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await accountantApi.getGymStock(locationParams)
+      let stockData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        stockData = stockData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       setStock(stockData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -50,7 +61,11 @@ export default function GymStockPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createGymStock(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await accountantApi.createGymStock(payload)
       setShowForm(false)
       setFormData({ item_name: "", category: "", quantity: "", unit: "", price: "", location: "" })
       fetchStock()
@@ -66,7 +81,14 @@ export default function GymStockPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Gym Stock & Equipment</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Gym Stock & Equipment</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage gym equipment and stock inventory
           </p>

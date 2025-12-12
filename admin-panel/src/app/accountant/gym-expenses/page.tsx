@@ -29,7 +29,11 @@ export default function GymExpensesPage() {
   const fetchExpenses = async () => {
     try {
       setLoading(true)
-      let params: any = {}
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      let params: any = { ...locationParams }
       
       if (filter === 'this_month') {
         params.dateFrom = format(startOfMonth(new Date()), 'yyyy-MM-dd')
@@ -42,7 +46,13 @@ export default function GymExpensesPage() {
       }
 
       const response = await accountantApi.getGymExpenses(params)
-      const data = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let data = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        data = data.filter((e: any) => e.location_id === userLocationId)
+      }
+      
       setExpenses(data)
     } catch (error: any) {
       console.error("Error:", error)
@@ -61,12 +71,17 @@ export default function GymExpensesPage() {
       return
     }
     fetchExpenses()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, filter])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createGymExpense(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await accountantApi.createGymExpense(payload)
       toast.success("Expense recorded successfully")
       setShowForm(false)
       setFormData({
@@ -97,8 +112,15 @@ export default function GymExpensesPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Gym Expenses</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Gym Expenses</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Track and manage gym expenses
           </p>
         </div>
@@ -140,32 +162,32 @@ export default function GymExpensesPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Expenses</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Expenses</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
               <DollarSign className="h-6 w-6 text-[#EF4444]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{totalExpenses.toLocaleString()}</div>
+          <div className="stat-number mb-3">₹{totalExpenses.toLocaleString()}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Records</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Records</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <TrendingUp className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{expenses.length}</div>
+          <div className="stat-number mb-3">{expenses.length}</div>
         </div>
       </div>
 
       {/* Add Expense Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Add Expense</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Add Expense</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Category *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Category *</label>
                 <select
                   required
                   value={formData.category}
@@ -284,9 +306,9 @@ export default function GymExpensesPage() {
             </div>
           ) : expenses.length === 0 ? (
             <div className="text-center py-12">
-              <DollarSign className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No expenses</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-bold text-gray-900">No expenses</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No expenses recorded {filter === 'this_month' ? 'this month' : filter === 'last_month' ? 'last month' : 'yet'}
               </p>
             </div>
@@ -301,25 +323,25 @@ export default function GymExpensesPage() {
                           <DollarSign size={24} className="text-[#EF4444]" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-lg text-white">{expense.description}</h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <h3 className="font-black text-lg text-gray-900">{expense.description}</h3>
+                          <p className="text-sm text-gray-600 font-semibold">
                             {format(new Date(expense.expense_date || expense.created_at), 'MMM dd, yyyy')}
                             {expense.vendor && ` • ${expense.vendor}`}
                           </p>
                         </div>
                       </div>
                       <div className="mt-3 flex items-center gap-4 text-sm flex-wrap">
-                        <span className="text-white font-bold text-lg">₹{parseFloat(expense.amount || 0).toLocaleString()}</span>
+                        <span className="text-gray-900 font-black text-lg">₹{parseFloat(expense.amount || 0).toLocaleString()}</span>
                         <span className="glass-badge bg-blue-500/20 text-blue-400 border-blue-500/30">
                           {expense.category}
                         </span>
-                        <span className="text-white/70 font-semibold">• {expense.payment_method}</span>
+                        <span className="text-gray-600 font-semibold">• {expense.payment_method}</span>
                         {expense.receipt_number && (
-                          <span className="text-white/70 font-semibold">• Receipt: {expense.receipt_number}</span>
+                          <span className="text-gray-600 font-semibold">• Receipt: {expense.receipt_number}</span>
                         )}
                       </div>
                       {expense.notes && (
-                        <p className="mt-2 text-sm text-white/70 font-semibold">{expense.notes}</p>
+                        <p className="mt-2 text-sm text-gray-600 font-semibold">{expense.notes}</p>
                       )}
                     </div>
                   </div>

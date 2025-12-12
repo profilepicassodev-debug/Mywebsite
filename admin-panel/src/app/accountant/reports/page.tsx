@@ -24,14 +24,19 @@ export default function AccountantReportsPage() {
       return
     }
     fetchReports()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchReports = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [revenueResponse, expensesResponse] = await Promise.all([
-        accountantApi.getReports({ report_type: 'revenue' }),
-        accountantApi.getReports({ report_type: 'expenses' })
+        accountantApi.getReports({ report_type: 'revenue', ...locationParams }),
+        accountantApi.getReports({ report_type: 'expenses', ...locationParams })
       ])
       const revenueData = revenueResponse?.data || revenueResponse
       const expensesData = expensesResponse?.data || expensesResponse
@@ -51,7 +56,14 @@ export default function AccountantReportsPage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Accountant Reports</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Accountant Reports</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           Generate and view financial reports
         </p>

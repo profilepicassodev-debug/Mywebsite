@@ -29,13 +29,24 @@ export default function GymChecklistPage() {
       return
     }
     fetchChecklists()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchChecklists = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getGymChecklist()
-      const checklistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (accountants are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await accountantApi.getGymChecklist(locationParams)
+      let checklistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        checklistsData = checklistsData.filter((c: any) => c.location_id === userLocationId)
+      }
+      
       setChecklists(checklistsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -49,7 +60,11 @@ export default function GymChecklistPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createGymChecklist(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await accountantApi.createGymChecklist(payload)
       setShowForm(false)
       setFormData({ checklist_date: new Date().toISOString().split('T')[0], items: [""], completed_by: "", notes: "" })
       fetchChecklists()
@@ -75,7 +90,14 @@ export default function GymChecklistPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Gym Checklist</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Gym Checklist</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage daily gym checklists and maintenance tasks
           </p>
