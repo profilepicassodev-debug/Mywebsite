@@ -66,18 +66,29 @@ export default function FrontDeskDashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [enquiriesResponse, attendanceStatsResponse, performanceResponse, membersResponse, eventsResponse, classesResponse, notificationsResponse] = await Promise.all([
-        frontDeskApi.getEnquiries().catch(() => ({ data: [] })),
+        frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
         frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
         frontDeskApi.getPerformanceDashboard().catch(() => null), // Optional, may not be available
-        membersApi.getAll().catch(() => ({ data: [] })),
+        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
         backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })), // Get upcoming birthdays/anniversaries
-        classesApi.getAll({ date: new Date().toISOString().split('T')[0] }).catch(() => ({ data: [] })),
+        classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
         notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
       ])
-      const enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       const attendanceStats = attendanceStatsResponse?.data || attendanceStatsResponse || {}
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        enquiries = enquiries.filter((e: any) => e.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setMembers(membersData)
       
       const today = new Date().toISOString().split('T')[0]
@@ -141,7 +152,14 @@ export default function FrontDeskDashboard() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Front Desk Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Front Desk Dashboard</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
       </div>
 

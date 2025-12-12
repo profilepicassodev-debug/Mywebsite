@@ -25,8 +25,18 @@ export default function EnquiriesPage() {
 
   const fetchEnquiries = async () => {
     try {
-      const response = await frontDeskApi.getEnquiries()
-      const enquiriesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await frontDeskApi.getEnquiries(locationParams)
+      let enquiriesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId)
+      }
+      
       setEnquiries(enquiriesData)
     } catch (error: any) {
       console.error("Error:", error)

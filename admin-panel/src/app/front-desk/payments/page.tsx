@@ -29,12 +29,23 @@ export default function FrontDeskPaymentsPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [paymentsResponse, membersResponse] = await Promise.all([
-        paymentsApi.getAll(),
-        membersApi.getAll()
+        paymentsApi.getAll(locationParams),
+        membersApi.getAll(locationParams)
       ])
-      const paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setPayments(paymentsData)
       setMembers(membersData)
     } catch (error: any) {
@@ -60,7 +71,14 @@ export default function FrontDeskPaymentsPage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Payments</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Payments</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           View and manage member payments
         </p>
