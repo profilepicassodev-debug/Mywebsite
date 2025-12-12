@@ -27,9 +27,19 @@ export default function BuddyReferralsPage() {
   const fetchReferrals = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       // Fetch referrals from members who have buddy referrals
-      const response = await membersApi.getAll()
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll(locationParams)
+      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setMembers(membersData)
       
       // Extract referrals from members
