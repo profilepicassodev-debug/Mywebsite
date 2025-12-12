@@ -67,6 +67,7 @@ export default function FrontDeskDashboard() {
   ])
 
   const { data: session, status } = useSession()
+  const { selectedLocation, isSuperAdmin } = useLocation()
 
   // Load data from API
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function FrontDeskDashboard() {
     }
     
     fetchData()
-  }, [session, status, router, timeRange])
+  }, [session, status, router, timeRange, selectedLocation])
 
   const fetchData = async () => {
     setIsLoading(true)
@@ -88,7 +89,6 @@ export default function FrontDeskDashboard() {
                       timeRange === 'month' ? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined
 
       // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
-      const { selectedLocation, isSuperAdmin } = useLocation()
       const userLocationId = session?.user?.location_id || null
       const locationId = isSuperAdmin ? selectedLocation : userLocationId
       

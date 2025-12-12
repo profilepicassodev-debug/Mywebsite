@@ -269,9 +269,10 @@ export default function ClassesPage() {
       } else {
         // If no location selected, backend will set from user's location_id
         // For location admins, this ensures their location is used
-        const userLocationId = session?.user?.location_id
-        if (userLocationId) {
-          backendData.location_id = userLocationId
+        const userLocationId = session?.user?.location_id || null
+        const locationId = isSuperAdmin ? selectedLocation : userLocationId
+        if (locationId) {
+          backendData.location_id = locationId
         }
       }
       
