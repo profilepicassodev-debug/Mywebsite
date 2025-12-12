@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi } from "@/lib/services/api.service"
+import { operationsApi } from "@/lib/services/api.service"
 import { ShoppingBag, Plus, Package, TrendingUp, DollarSign } from "lucide-react"
 import { format } from "date-fns"
 
@@ -28,8 +28,8 @@ export default function MerchandisingPage() {
     try {
       setLoading(true)
       const [itemsResponse, salesResponse] = await Promise.all([
-        accountantApi.getMerchandiseItems(),
-        accountantApi.getMerchandiseSales()
+        operationsApi.getMerchandiseItems(),
+        operationsApi.getMerchandiseSales()
       ])
       const itemsData = Array.isArray(itemsResponse?.data) ? itemsResponse.data : (Array.isArray(itemsResponse) ? itemsResponse : [])
       const salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
@@ -65,7 +65,7 @@ export default function MerchandisingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createMerchandiseItem(formData)
+      await operationsApi.createMerchandiseItem(formData)
       toast.success("Item created successfully")
       setShowForm(false)
       setFormData({
@@ -90,7 +90,7 @@ export default function MerchandisingPage() {
 
   const handleRecordSale = async (itemId: string, quantity: number, memberId?: string) => {
     try {
-      await accountantApi.createMerchandiseSale({
+      await operationsApi.createMerchandiseSale({
         item_id: itemId,
         quantity,
         member_id: memberId,

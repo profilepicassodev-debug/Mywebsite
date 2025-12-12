@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi } from "@/lib/services/api.service"
+import { operationsApi } from "@/lib/services/api.service"
 import { BarChart3, TrendingUp, DollarSign, Download, Filter } from "lucide-react"
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
@@ -23,9 +23,10 @@ export default function DepartmentSalesReportPage() {
   const fetchReport = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getDepartmentSalesReport({
-        dateFrom: dateRange.start,
-        dateTo: dateRange.end,
+      const startDate = new Date(dateRange.start)
+      const response = await operationsApi.getDepartmentSalesReport({
+        month: startDate.getMonth() + 1, // getMonth() returns 0-11
+        year: startDate.getFullYear(),
         department: selectedDepartment !== 'all' ? selectedDepartment : undefined
       })
       const data = response?.data || response || {}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, backOfficeApi } from "@/lib/services/api.service"
-import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Auto } from "lucide-react"
+import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Zap } from "lucide-react"
 import { format, addDays, subMonths, addMonths, startOfMonth, endOfMonth, differenceInDays, isBefore } from "date-fns"
 
 export default function MembershipExpiryPage() {

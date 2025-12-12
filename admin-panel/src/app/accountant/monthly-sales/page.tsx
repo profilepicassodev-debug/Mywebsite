@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi } from "@/lib/services/api.service"
+import { operationsApi } from "@/lib/services/api.service"
 import { DollarSign, Calendar, TrendingUp } from "lucide-react"
 import { format } from 'date-fns'
 
@@ -26,7 +26,7 @@ export default function MonthlySalesPage() {
   const fetchSales = async () => {
     try {
       setLoading(true)
-      const response = await accountantApi.getMonthlySales({ month: selectedMonth.toString(), year: selectedYear.toString() })
+      const response = await operationsApi.getMonthlySales({ month: selectedMonth, year: selectedYear })
       const salesData = response?.data || response
       if (salesData) {
         setSales({

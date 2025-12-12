@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, attendanceApi, backOfficeApi } from "@/lib/services/api.service"
-import { Phone, Calendar, AlertCircle, CheckCircle, Clock, RefreshCw, Auto } from "lucide-react"
+import { Phone, Calendar, AlertCircle, CheckCircle, Clock, RefreshCw, Zap } from "lucide-react"
 import { format, subDays, differenceInDays, addDays, isAfter, isBefore } from "date-fns"
 
 export default function AbsentFollowUpPage() {
@@ -160,7 +160,7 @@ export default function AbsentFollowUpPage() {
             }}
             className="btn-glass-primary font-bold flex items-center"
           >
-            <Auto size={18} className="mr-2" />
+            <Zap size={18} className="mr-2" />
             Auto-Create
           </button>
         </div>
@@ -290,7 +290,7 @@ export default function AbsentFollowUpPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
                           <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
-                            {followup.auto_created ? <Auto size={24} className="text-[#EF4444]" /> : <AlertCircle size={24} className="text-[#EF4444]" />}
+                            {followup.auto_created ? <Zap size={24} className="text-[#EF4444]" /> : <AlertCircle size={24} className="text-[#EF4444]" />}
                           </div>
                           <div>
                             <div className="flex items-center gap-2">

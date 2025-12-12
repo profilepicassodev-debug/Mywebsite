@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
@@ -210,7 +210,7 @@ const oldMockNutritionPlans: NutritionPlan[] = [
   },
 ]
 
-export default function NutritionPlansPage() {
+export default function NutritionPlansPage(): JSX.Element {
   const router = useRouter()
   // User info from session (already defined above)
   const [nutritionPlans, setNutritionPlans] = useState<NutritionPlan[]>([])
@@ -302,22 +302,25 @@ export default function NutritionPlansPage() {
         throw err
       })
       const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-      setNutritionPlans(plansData.map((p: any) => ({
-        id: p.id || p._id,
-        title: p.title || p.name,
-        description: p.description,
-        status: p.status,
-        goal: p.goal,
-        dailyCalories: p.daily_calories || p.dailyCalories,
-        protein: p.protein,
-        carbs: p.carbs,
-        fat: p.fat,
-        meals: p.meals || [],
-        notes: p.notes,
-        createdAt: p.created_at ? new Date(p.created_at) : new Date(),
-        updatedAt: p.updated_at ? new Date(p.updated_at) : new Date(),
-        createdBy: p.created_by || p.createdBy,
-      })))
+      const mappedPlans = plansData.map((p: any) => {
+        return {
+          id: p.id || p._id,
+          title: p.title || p.name,
+          description: p.description,
+          status: p.status,
+          goal: p.goal,
+          dailyCalories: p.daily_calories || p.dailyCalories,
+          protein: p.protein,
+          carbs: p.carbs,
+          fat: p.fat,
+          meals: p.meals || [],
+          notes: p.notes,
+          createdAt: p.created_at ? new Date(p.created_at) : new Date(),
+          updatedAt: p.updated_at ? new Date(p.updated_at) : new Date(),
+          createdBy: p.created_by || p.createdBy,
+        }
+      })
+      setNutritionPlans(mappedPlans)
     } catch (error: any) {
       console.error('Error fetching nutrition plans:', error)
       if (error?.response?.status !== 401) {
@@ -464,11 +467,14 @@ export default function NutritionPlansPage() {
       // await api.put('/api/nutrition-plans/bulk', { ids: selectedPlans, status })
       
       // For demo purposes, update local state
-      const updatedPlans = nutritionPlans.map((plan) => {
-        return selectedPlans.includes(plan.id!)
-          ? { ...plan, status, updatedAt: new Date() }
-          : plan
-      })
+      const updatedPlans: NutritionPlan[] = []
+      for (const plan of nutritionPlans) {
+        if (selectedPlans.includes(plan.id!)) {
+          updatedPlans.push({ ...plan, status, updatedAt: new Date() })
+        } else {
+          updatedPlans.push(plan)
+        }
+      }
       
       setNutritionPlans(updatedPlans)
       setSelectedPlans([])
@@ -502,13 +508,13 @@ export default function NutritionPlansPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-green-500/20 text-green-700 border border-green-500/30">Active</span>
+        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-green-500/20 text-green-700 border border-green-500/30">Active</span>)
       case 'inactive':
-        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Inactive</span>
+        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Inactive</span>)
       case 'draft':
-        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-yellow-500/20 text-yellow-700 border border-yellow-500/30">Draft</span>
+        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-yellow-500/20 text-yellow-700 border border-yellow-500/30">Draft</span>)
       default:
-        return <span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Unknown</span>
+        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Unknown</span>)
     }
   }
 
@@ -539,12 +545,14 @@ export default function NutritionPlansPage() {
   const handleEdit = (plan: NutritionPlan) => {
     setEditingPlan(plan)
     // Set form values
-    Object.entries(plan).forEach(([key, value]) => {
+    for (const key of Object.keys(plan)) {
+      const value = (plan as any)[key]
       setValue(key as any, value)
-    })
+    }
     setIsDialogOpen(true)
   }
 
+  // Early return for loading state
   if (status === "loading") {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -1447,6 +1455,7 @@ export default function NutritionPlansPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

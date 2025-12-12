@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi, membersApi } from "@/lib/services/api.service"
+import { operationsApi, membersApi } from "@/lib/services/api.service"
 import { DollarSign, TrendingUp, Plus, Calendar, Filter } from "lucide-react"
 import { format, startOfMonth, endOfMonth } from "date-fns"
 
@@ -33,7 +33,7 @@ export default function SalesTrackingPage() {
     try {
       setLoading(true)
       const [salesResponse, membersResponse] = await Promise.all([
-        accountantApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end }),
+        operationsApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end }),
         membersApi.getAll()
       ])
       const salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
@@ -70,7 +70,7 @@ export default function SalesTrackingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await accountantApi.createSale(formData)
+      await operationsApi.createSale(formData)
       toast.success("Sale recorded successfully")
       setShowForm(false)
       setFormData({
