@@ -126,6 +126,7 @@ export default function MembershipExpiryPage() {
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, activeTab])
 
   const getDaysUntilExpiry = (expiryDate: string) => {

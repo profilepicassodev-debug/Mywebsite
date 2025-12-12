@@ -27,6 +27,7 @@ export default function FrontDeskAttendancePage() {
     }
     fetchAttendance()
     fetchStats()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchAttendance = async () => {

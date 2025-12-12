@@ -53,6 +53,7 @@ export default function EnquiriesPage() {
       return
     }
     fetchEnquiries()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
