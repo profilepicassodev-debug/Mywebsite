@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, classesApi, paymentsApi, notificationsApi, frontDeskApi, backOfficeApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { 
   Search, 
   Clock, 
@@ -86,11 +87,13 @@ export default function FrontDeskDashboard() {
                       timeRange === 'week' ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] :
                       timeRange === 'month' ? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined
 
-      const isSuperAdmin = session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin'
-      const userLocationId = session?.user?.location_id
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const { selectedLocation, isSuperAdmin } = useLocation()
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
       
       // For location admins, pass location_id to filter data
-      const locationParams: { location_id?: string } = isSuperAdmin ? {} : (userLocationId ? { location_id: userLocationId } : {})
+      const locationParams: { location_id?: string } = locationId ? { location_id: locationId } : {}
       
       const [membersResponse, classesResponse, paymentsResponse, notificationsResponse, enquiriesResponse, attendanceStatsResponse, performanceResponse, eventsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
         membersApi.getAll(locationParams).catch(() => ({ data: [] })),

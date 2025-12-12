@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { classesApi, staffApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Plus, Edit, Trash2, Search, Clock, Users, Calendar, Clock4, User, X, Check, XCircle, CheckCircle, Dumbbell } from "lucide-react"
 import { api } from "@/lib/api"
 
@@ -131,9 +132,10 @@ export default function ClassesPage() {
   const fetchData = async () => {
     setIsLoading(true)
     try {
-      // Get user's location_id for filtering (if not superadmin)
-      const userLocationId = session?.user?.location_id
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      const locationParams = locationId ? { location_id: locationId } : {}
       
       const [classesResponse, trainersResponse, instructorsResponse, membersResponse, locationsResponse] = await Promise.all([
         classesApi.getAll().catch(err => {
