@@ -99,11 +99,16 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      console.log('🔍 [USERS] Fetching users with filters:', { roleFilter, statusFilter, locationFilter, searchTerm })
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
+      console.log('🔍 [USERS] Fetching users with filters:', { roleFilter, statusFilter, locationFilter, searchTerm, locationId, isSuperAdmin })
       
       const response = await usersApi.getAll({
         role: roleFilter !== 'all' ? roleFilter : undefined,
         search: searchTerm || undefined,
+        location_id: locationId || undefined,
       })
       
       console.log('✅ [USERS] API Response:', { 
@@ -149,8 +154,14 @@ export default function AdminUsersPage() {
         })
       }
       
-      if (locationFilter !== 'all') {
+      // Filter by location on client side as fallback
+      // For location admins, always filter by their location_id from session
+      if (!isSuperAdmin && userLocationId) {
+        mappedUsers = mappedUsers.filter((u: User) => u.location_id === userLocationId)
+      } else if (isSuperAdmin && locationFilter !== 'all') {
         mappedUsers = mappedUsers.filter((u: User) => u.location_id === locationFilter)
+      } else if (isSuperAdmin && locationId) {
+        mappedUsers = mappedUsers.filter((u: User) => u.location_id === locationId)
       }
       
       // Apply search filter

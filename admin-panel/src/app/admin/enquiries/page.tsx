@@ -109,11 +109,16 @@ export default function EnquiriesPage() {
   const fetchEnquiries = async () => {
     setIsLoading(true)
     try {
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
       console.log('🔍 [ENQUIRIES] Fetching enquiries with filters:', { 
         selectedStatus, 
         selectedType, 
         searchTerm, 
-        selectedLocation 
+        locationId,
+        isSuperAdmin
       })
       
       const [enquiriesResponse, staffResponse] = await Promise.all([
@@ -121,7 +126,7 @@ export default function EnquiriesPage() {
           status: selectedStatus !== 'all' ? selectedStatus : undefined,
           type: selectedType !== 'all' ? selectedType : undefined,
           search: searchTerm || undefined,
-          location_id: selectedLocation || undefined,
+          location_id: locationId || undefined,
         }),
         staffApi.getAll().catch((err) => {
           console.warn('⚠️ [ENQUIRIES] Failed to fetch staff, continuing without staff data:', err)
@@ -146,9 +151,12 @@ export default function EnquiriesPage() {
         firstEnquiry: enquiriesData[0] 
       })
       
-      // Filter by location on client side if not filtered by API
-      if (selectedLocation && isSuperAdmin) {
-        enquiriesData = enquiriesData.filter((e: any) => e.location_id === selectedLocation);
+      // Filter by location on client side as fallback
+      // For location admins, always filter by their location_id from session
+      if (!isSuperAdmin && userLocationId) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId);
+      } else if (isSuperAdmin && locationId) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === locationId);
       }
 
       setEnquiries(enquiriesData.map((e: any) => ({
