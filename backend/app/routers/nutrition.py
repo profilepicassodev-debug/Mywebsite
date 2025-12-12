@@ -33,7 +33,23 @@ async def update_nutritionist_profile(payload: dict, user=Depends(get_current_us
 @router.get("/pending_members")
 async def get_pending_members(user=Depends(get_current_user)):
     """Get members pending nutrition plan"""
-    plans = list_docs("nutrition_plans", limit=500, where=[("status", "==", "pending")])
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = [("status", "==", "pending")]
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    plans = list_docs("nutrition_plans", limit=500, where=where)
     return plans
 
 
@@ -115,7 +131,24 @@ async def approve_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
 @router.get("/bc_counselling")
 async def get_bc_counselling_list(user=Depends(get_current_user)):
     """Get BC counselling list"""
-    return list_docs("bc_counselling", limit=500)
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where = [("member_id", "in", member_ids)]
+        else:
+            return []
+    else:
+        where = None
+    
+    return list_docs("bc_counselling", limit=500, where=where)
 
 
 @router.post("/bc_counselling")
@@ -133,8 +166,26 @@ async def create_bc_counselling(payload: BCCounselling, user=Depends(get_current
 @router.get("/appointments")
 async def get_appointments(status: str = None, user=Depends(get_current_user)):
     """Get nutrition appointments"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("nutrition_appointments", limit=500, where=where)
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = []
+    
+    if status:
+        where.append(("status", "==", status))
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    return list_docs("nutrition_appointments", limit=500, where=where if where else None)
 
 
 @router.post("/appointments")
@@ -156,7 +207,24 @@ async def update_appointment(appointment_id: str, payload: dict, user=Depends(ge
 @router.get("/followups")
 async def get_followups(user=Depends(get_current_user)):
     """Get nutrition follow-ups (2 times/week)"""
-    return list_docs("nutrition_followups", limit=500)
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where = [("member_id", "in", member_ids)]
+        else:
+            return []
+    else:
+        where = None
+    
+    return list_docs("nutrition_followups", limit=500, where=where)
 
 
 @router.post("/followups")
@@ -395,8 +463,26 @@ from datetime import timedelta
 @router.get("/member_assignments")
 async def get_member_assignments(nutritionist_id: str = None, user=Depends(get_current_user)):
     """Get member assignments to nutritionists"""
-    where = [("nutritionist_id", "==", nutritionist_id)] if nutritionist_id else None
-    return list_docs("nutrition_member_assignments", limit=500, where=where)
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = []
+    
+    if nutritionist_id:
+        where.append(("nutritionist_id", "==", nutritionist_id))
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    return list_docs("nutrition_member_assignments", limit=500, where=where if where else None)
 
 @router.post("/member_assignments")
 async def assign_member_to_nutritionist(payload: dict, user=Depends(get_current_user)):
@@ -431,8 +517,28 @@ async def set_shift_timings(payload: dict, user=Depends(get_current_user)):
 @router.get("/followup_tracking")
 async def get_followup_tracking(member_id: str = None, user=Depends(get_current_user)):
     """Get follow-up tracking for members"""
-        where = [("member_id", "==", member_id)] if member_id else [("nutritionist_id", "==", user.get("userId") or user.get("id"))]
-    return list_docs("nutrition_followups", limit=500, where=where)
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = []
+    
+    if member_id:
+        where.append(("member_id", "==", member_id))
+    else:
+        where.append(("nutritionist_id", "==", user.get("userId") or user.get("id")))
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    return list_docs("nutrition_followups", limit=500, where=where if where else None)
 
 
 # ============================================
@@ -442,10 +548,26 @@ async def get_followup_tracking(member_id: str = None, user=Depends(get_current_
 @router.get("/followups/45_day_due")
 async def get_45_day_followup_due(user=Depends(get_current_user)):
     """Get members due for 45-day follow-up after nutrition plan completion"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
     location_filter = get_location_filter(user)
-    where = [("location_id", "==", location_filter)] if location_filter else None
-    plans = list_docs("nutrition_plans", limit=2000, where=where)
+    
+    # Get all plans and filter by member location
+    all_plans = list_docs("nutrition_plans", limit=2000)
     followups = list_docs("nutrition_followups", limit=5000)
+    
+    # Filter plans by member location if needed
+    if location_filter:
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            plans = [p for p in all_plans if p.get("member_id") in member_ids]
+        else:
+            plans = []
+    else:
+        plans = all_plans
     
     today = datetime.utcnow().date()
     due_members = []
@@ -610,12 +732,26 @@ async def record_birthday_anniversary_call(payload: dict, user=Depends(get_curre
 @router.get("/weekly_followups/due")
 async def get_weekly_followups_due(user=Depends(get_current_user)):
     """Get members due for twice-a-week nutrition tracking follow-up"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
     location_filter = get_location_filter(user)
-    where = [("location_id", "==", location_filter)] if location_filter else None
     
     # Get active nutrition plans
-    plans = list_docs("nutrition_plans", limit=500, where=[("status", "==", "active")])
+    all_plans = list_docs("nutrition_plans", limit=500, where=[("status", "==", "active")])
     followups = list_docs("nutrition_followups", limit=5000)
+    
+    # Filter plans by member location if needed
+    if location_filter:
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            plans = [p for p in all_plans if p.get("member_id") in member_ids]
+        else:
+            plans = []
+    else:
+        plans = all_plans
     
     today = datetime.utcnow().date()
     due_members = []

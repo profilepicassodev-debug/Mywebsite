@@ -6,11 +6,14 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi } from "@/lib/services/api.service"
 import { UserPlus, Camera, Upload } from "lucide-react"
+import { generateMemberIdentifiers } from "@/lib/utils/memberIdGenerator"
 
 export default function RegistrationsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [formData, setFormData] = useState({
+    srNo: "",
+    membershipId: "",
     name: "",
     email: "",
     phone: "",
@@ -25,6 +28,7 @@ export default function RegistrationsPage() {
     medicalConditions: "",
     fitnessGoal: ""
   })
+  const [isGeneratingIds, setIsGeneratingIds] = useState(true)
 
   useEffect(() => {
     if (status === "loading") return
@@ -33,14 +37,56 @@ export default function RegistrationsPage() {
       router.push("/login")
       return
     }
+    
+    // Auto-generate Sr. No. and Membership ID
+    const generateIds = async () => {
+      try {
+        setIsGeneratingIds(true)
+        const locationId = (session?.user as any)?.location_id
+        const identifiers = await generateMemberIdentifiers(locationId)
+        setFormData(prev => ({
+          ...prev,
+          srNo: identifiers.srNo,
+          membershipId: identifiers.membershipId,
+        }))
+      } catch (error) {
+        console.error('Error generating member identifiers:', error)
+      } finally {
+        setIsGeneratingIds(false)
+      }
+    }
+    
+    if (session) {
+      generateIds()
+    }
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await membersApi.create(formData)
+      const payload = {
+        ...formData,
+        sr_no: formData.srNo,
+        membership_id: formData.membershipId,
+        first_name: formData.name.split(' ')[0],
+        last_name: formData.name.split(' ').slice(1).join(' ') || '',
+        full_name: formData.name,
+        date_of_birth: formData.dob,
+        emergency_contact: formData.emergencyContact,
+        membership_plan: formData.membershipType,
+        start_date: formData.startDate,
+        amount: parseFloat(formData.amount) || 0,
+        payment_plan: formData.paymentMethod,
+      }
+      await membersApi.create(payload)
       toast.success("Member registered successfully!")
+      
+      // Regenerate IDs for next registration
+      const locationId = (session?.user as any)?.location_id
+      const identifiers = await generateMemberIdentifiers(locationId)
       setFormData({
+        srNo: identifiers.srNo,
+        membershipId: identifiers.membershipId,
         name: "", email: "", phone: "", dob: "", gender: "male",
         address: "", emergencyContact: "", membershipType: "monthly",
         startDate: new Date().toISOString().split('T')[0],
@@ -67,6 +113,32 @@ export default function RegistrationsPage() {
 
       {/* Registration Form */}
       <form onSubmit={handleSubmit} className="glass-card-premium p-8 space-y-6">
+        {/* Member Identifiers */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b border-white/20">
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Serial Number</label>
+            <input 
+              type="text" 
+              value={formData.srNo} 
+              readOnly
+              disabled={isGeneratingIds}
+              placeholder={isGeneratingIds ? "Generating..." : "Auto"}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium bg-gray-50"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Membership ID</label>
+            <input 
+              type="text" 
+              value={formData.membershipId} 
+              readOnly
+              disabled={isGeneratingIds}
+              placeholder={isGeneratingIds ? "Generating..." : "Auto"}
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium bg-gray-50"
+            />
+          </div>
+        </div>
+        
         {/* Personal Information */}
         <div>
           <h2 className="text-xl font-black text-gray-900 mb-4">Personal Information</h2>

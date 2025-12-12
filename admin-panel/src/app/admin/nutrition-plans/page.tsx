@@ -418,6 +418,20 @@ export default function NutritionPlansPage() {
     }
   }
 
+  // Filter nutrition plans (defined first to avoid forward reference issues)
+  const filteredNutritionPlans = nutritionPlans.filter(plan => {
+    const matchesSearch = 
+      !searchTerm ||
+      plan.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      plan.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      plan.id?.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = filters.status === "all" || plan.status === filters.status
+    const matchesGoal = filters.goal === "all" || plan.goal === filters.goal
+    
+    return matchesSearch && matchesStatus && matchesGoal
+  })
+
   // Toggle plan selection for bulk actions
   const togglePlanSelection = (id: string) => {
     setSelectedPlans(prev => 
@@ -450,11 +464,11 @@ export default function NutritionPlansPage() {
       // await api.put('/api/nutrition-plans/bulk', { ids: selectedPlans, status })
       
       // For demo purposes, update local state
-      const updatedPlans = nutritionPlans.map(plan => 
-        selectedPlans.includes(plan.id!)
+      const updatedPlans = nutritionPlans.map((plan) => {
+        return selectedPlans.includes(plan.id!)
           ? { ...plan, status, updatedAt: new Date() }
           : plan
-      )
+      })
       
       setNutritionPlans(updatedPlans)
       setSelectedPlans([])
@@ -467,20 +481,6 @@ export default function NutritionPlansPage() {
       setIsProcessing(false)
     }
   }
-
-  // Filter nutrition plans
-  const filteredNutritionPlans = nutritionPlans.filter(plan => {
-    const matchesSearch = 
-      !searchTerm ||
-      plan.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      plan.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      plan.id?.toLowerCase().includes(searchTerm.toLowerCase())
-    
-    const matchesStatus = filters.status === "all" || plan.status === filters.status
-    const matchesGoal = filters.goal === "all" || plan.goal === filters.goal
-    
-    return matchesSearch && matchesStatus && matchesGoal
-  })
 
   // Pagination
   const indexOfLastItem = currentPage * itemsPerPage
@@ -560,7 +560,14 @@ export default function NutritionPlansPage() {
         <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
           <div>
             <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Plans</h1>
-            <p className="text-base text-gray-600 font-semibold">Create and manage nutrition plans for your members</p>
+            <p className="text-base text-gray-600 font-semibold">
+              Create and manage nutrition plans for your members
+              {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
+                <span className="ml-2 text-sm text-[#87CEEB] font-bold">
+                  • {(session?.user as any)?.location_name}
+                </span>
+              )}
+            </p>
           </div>
           <div className="mt-4 md:mt-0">
             <button

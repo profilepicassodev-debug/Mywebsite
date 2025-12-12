@@ -152,7 +152,14 @@ async def get_superadmin_overview(user=Depends(get_current_user)):
             if (m.get("membership_status") or m.get("status") or "").lower() == "active"
         ])
         today_attendance = count_rows("attendance", [("location_id", "eq", loc_id), ("check_in", "gte", today_start), ("check_in", "lte", today_end)])
-        monthly_revenue = sum(float(m.get("amount") or 0) for m in members)
+        
+        # Calculate monthly revenue from payments table (current month)
+        current_month_start = datetime.utcnow().replace(day=1).date().isoformat()
+        current_month_end = datetime.utcnow().date().isoformat()
+        payments_query = supabase.table("payments").select("amount").eq("location_id", loc_id).gte("payment_date", current_month_start).lte("payment_date", current_month_end).eq("status", "completed")
+        payments_result = payments_query.execute()
+        monthly_revenue = sum(float(p.get("amount") or 0) for p in (payments_result.data or []))
+        
         total_staff = count_rows("users", [("location_id", "eq", loc_id)])
         new_enquiries = count_rows("enquiries", [("location_id", "eq", loc_id), ("status", "eq", "new")])
         pending_followups = count_rows("enquiries", [("location_id", "eq", loc_id), ("status", "eq", "followup")])

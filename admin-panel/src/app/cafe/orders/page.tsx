@@ -76,6 +76,7 @@ export default function OrdersPage() {
   const fetchOrders = async () => {
     try {
       setIsLoading(true)
+      // Backend automatically filters by location from user session
       const response = await cafeApi.getOrders({
         status: activeTab !== 'all' ? activeTab : undefined,
       })
@@ -159,7 +160,11 @@ export default function OrdersPage() {
 
   const fetchMembers = async () => {
     try {
-      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 50 })
+      // Get user's location_id for filtering (if not superadmin)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 50, ...locationParams })
       const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
@@ -311,12 +316,26 @@ export default function OrdersPage() {
     return date.toLocaleDateString()
   }
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Cafe Orders</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+              <Coffee className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Orders</h1>
+              {userLocationName && (
+                <p className="text-sm text-gray-600 font-semibold mt-1">
+                  Location: {userLocationName}
+                </p>
+              )}
+            </div>
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage cafe orders and track their status
           </p>

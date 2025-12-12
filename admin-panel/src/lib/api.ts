@@ -46,11 +46,23 @@ api.interceptors.request.use(
     // Don't add empty or undefined tokens
     if (cachedSession?.accessToken && typeof cachedSession.accessToken === 'string' && cachedSession.accessToken.length > 0) {
       config.headers.Authorization = `Bearer ${cachedSession.accessToken}`
+      if (process.env.NODE_ENV === 'development') {
+        console.log('✅ [API] Adding Authorization header for:', config.url, {
+          hasToken: !!cachedSession.accessToken,
+          tokenLength: cachedSession.accessToken.length,
+          tokenPreview: cachedSession.accessToken.substring(0, 20) + '...'
+        })
+      }
     } else {
       // If no accessToken, don't add header - backend will return 401 and we'll handle it
-      // Suppress warning in production to reduce noise
       if (process.env.NODE_ENV === 'development' && !config.url?.includes('/auth/')) {
-        console.warn('⚠️ [API] No accessToken available for request:', config.url)
+        console.warn('⚠️ [API] No accessToken available for request:', {
+          url: config.url,
+          hasSession: !!cachedSession,
+          sessionKeys: cachedSession ? Object.keys(cachedSession) : [],
+          accessToken: cachedSession?.accessToken,
+          user: cachedSession?.user
+        })
       }
     }
     
@@ -92,6 +104,15 @@ api.interceptors.response.use(
         cachedSession = await getSession()
         sessionCacheTime = Date.now()
         
+        if (process.env.NODE_ENV === 'development') {
+          console.log('🔄 [API] Attempting token refresh after 401:', {
+            hasSession: !!cachedSession,
+            hasAccessToken: !!cachedSession?.accessToken,
+            hasRefreshToken: !!cachedSession?.refreshToken,
+            url: originalRequest.url
+          })
+        }
+        
         // If session doesn't exist or doesn't have accessToken, don't try to refresh
         // This might be a timing issue right after login
         if (!cachedSession || !cachedSession.accessToken) {
@@ -125,6 +146,10 @@ api.interceptors.response.use(
             cachedSession = { ...cachedSession, accessToken }
             sessionCacheTime = Date.now()
 
+            if (process.env.NODE_ENV === 'development') {
+              console.log('✅ [API] Token refreshed successfully, retrying request')
+            }
+
             // Retry the original request with new token
             originalRequest.headers.Authorization = `Bearer ${accessToken}`
             
@@ -143,7 +168,11 @@ api.interceptors.response.use(
         // Don't redirect immediately - let the component handle it based on session status
         // This prevents redirects during timing issues or when session is being refetched
         if (process.env.NODE_ENV === 'development') {
-          console.warn('⚠️ [API] Token refresh failed:', refreshError?.message || 'Unknown error')
+          console.warn('⚠️ [API] Token refresh failed:', {
+            message: refreshError?.message || 'Unknown error',
+            response: refreshError?.response?.data,
+            status: refreshError?.response?.status
+          })
         }
         
         // Just reject the error - don't redirect here

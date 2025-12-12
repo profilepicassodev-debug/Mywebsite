@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { membersApi } from '@/lib/services/api.service';
 import { useLocation } from '@/contexts/LocationContext';
 import { Button } from '@/components/ui/button';
-import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone, Eye, Download, FileDown } from 'lucide-react';
+import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone, Eye, Download, FileDown, Edit, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -41,6 +41,9 @@ export default function MembersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "loading") return
@@ -55,15 +58,19 @@ export default function MembersPage() {
   const fetchMembers = async () => {
     setIsLoading(true);
     try {
-      // Build params object, only include location_id if it's provided
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
+      // Build params object
       const params: any = {
         search: searchTerm || undefined,
         status: filterStatus !== 'all' ? filterStatus : undefined,
       };
       
-      // Only add location_id if we have a selected location and it's not "all"
-      if (selectedLocation) {
-        params.location_id = selectedLocation;
+      // Add location_id if we have one (for both superadmin and location admin)
+      if (locationId) {
+        params.location_id = locationId;
       }
       
       const response = await membersApi.getAll(params);
@@ -73,10 +80,10 @@ export default function MembersPage() {
       
       // Filter by location on client side as fallback if API doesn't filter
       // For location admins, always filter by their location_id from session
-      const adminLocationId = session?.user?.location_id || null
-      if (selectedLocation && (isSuperAdmin || adminLocationId)) {
-        const filterLocationId = adminLocationId || selectedLocation
-        membersData = membersData.filter((m: any) => m.location_id === filterLocationId);
+      if (!isSuperAdmin && userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
+      } else if (isSuperAdmin && locationId) {
+        membersData = membersData.filter((m: any) => m.location_id === locationId);
       }
       
       setMembers(membersData.map((member: any) => ({
@@ -173,6 +180,55 @@ export default function MembersPage() {
     }
   };
 
+  const handleEdit = (member: Member) => {
+    setEditingMember(member);
+    setShowEditModal(true);
+  };
+
+  const handleDelete = async (memberId: string) => {
+    if (!window.confirm('Are you sure you want to delete this member? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      setDeletingMemberId(memberId);
+      await membersApi.delete(memberId);
+      toast.success('Member deleted successfully');
+      setMembers(members.filter(m => m.id !== memberId));
+    } catch (error: any) {
+      console.error('Error deleting member:', error);
+      toast.error(error?.response?.data?.message || 'Failed to delete member');
+    } finally {
+      setDeletingMemberId(null);
+    }
+  };
+
+  const handleEditSave = async (updatedMember: Member) => {
+    try {
+      setIsLoading(true);
+      // Map frontend format to backend format
+      const payload: any = {
+        first_name: updatedMember.firstName,
+        last_name: updatedMember.lastName,
+        email: updatedMember.email,
+        phone: updatedMember.phone,
+        membership_type: updatedMember.membershipType,
+        status: updatedMember.status,
+      };
+
+      await membersApi.update(updatedMember.id, payload);
+      toast.success('Member updated successfully');
+      setMembers(members.map(m => m.id === updatedMember.id ? updatedMember : m));
+      setShowEditModal(false);
+      setEditingMember(null);
+    } catch (error: any) {
+      console.error('Error updating member:', error);
+      toast.error(error?.response?.data?.message || 'Failed to update member');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 p-6 animate-fade-in-up min-h-screen">
       {/* Header Section */}
@@ -180,7 +236,19 @@ export default function MembersPage() {
         <div className="relative">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-30"></div>
           <div className="relative z-10">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight mb-2">Members</h1>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+                <User className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-black text-gray-900 tracking-tight">Members</h1>
+                {(session?.user as any)?.location_name && (
+                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                    Location: {(session?.user as any)?.location_name}
+                  </p>
+                )}
+              </div>
+            </div>
             <p className="text-base text-gray-600 font-semibold">
               Manage your gym members and their memberships
             </p>
@@ -323,19 +391,168 @@ export default function MembersPage() {
                       </span>
                     </TableCell>
                     <TableCell className="py-4">
-                      <Link
-                        href={`/admin/members/${member.id}`}
-                        className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-[#87CEEB]/50 hover:bg-[#87CEEB]/10 transition-all inline-flex items-center group/btn"
-                        title="View Details"
-                      >
-                        <Eye className="h-4 w-4 text-gray-600 group-hover/btn:text-[#87CEEB] transition-colors" />
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/admin/members/${member.id}`}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-[#87CEEB]/50 hover:bg-[#87CEEB]/10 transition-all inline-flex items-center group/btn"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4 text-gray-600 group-hover/btn:text-[#87CEEB] transition-colors" />
+                        </Link>
+                        <button
+                          onClick={() => handleEdit(member)}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-blue-500/50 hover:bg-blue-50/50 transition-all inline-flex items-center group/btn"
+                          title="Edit Member"
+                        >
+                          <Edit className="h-4 w-4 text-gray-600 group-hover/btn:text-blue-600 transition-colors" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(member.id)}
+                          disabled={deletingMemberId === member.id}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-red-500/50 hover:bg-red-50/50 transition-all inline-flex items-center group/btn disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Delete Member"
+                        >
+                          <Trash2 className="h-4 w-4 text-gray-600 group-hover/btn:text-red-600 transition-colors" />
+                        </button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
+        </div>
+      </div>
+
+      {/* Edit Member Modal */}
+      {showEditModal && editingMember && (
+        <EditMemberModal
+          member={editingMember}
+          onClose={() => {
+            setShowEditModal(false);
+            setEditingMember(null);
+          }}
+          onSave={handleEditSave}
+        />
+      )}
+    </div>
+  );
+}
+
+// Edit Member Modal Component
+function EditMemberModal({ member, onClose, onSave }: { member: Member; onClose: () => void; onSave: (member: Member) => void }) {
+  const [formData, setFormData] = useState<Member>(member);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      await onSave(formData);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-black text-gray-900">Edit Member</h2>
+              <p className="text-sm text-gray-600 font-semibold mt-1">Update member information</p>
+            </div>
+            <button
+              onClick={onClose}
+              className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-red-500/50 hover:bg-red-50/50 transition-all"
+            >
+              <X className="h-5 w-5 text-gray-600" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">First Name</label>
+                <input
+                  type="text"
+                  value={formData.firstName}
+                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Last Name</label>
+                <input
+                  type="text"
+                  value={formData.lastName}
+                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Phone</label>
+                <input
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Membership Type</label>
+                <input
+                  type="text"
+                  value={formData.membershipType}
+                  onChange={(e) => setFormData({ ...formData, membershipType: e.target.value })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Status</label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value as 'active' | 'inactive' | 'frozen' })}
+                  className="glass-input w-full h-12 px-4 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="frozen">Frozen</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/20">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-glass-premium px-6 py-3 h-12 rounded-xl font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="btn-glass-primary px-6 py-3 h-12 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

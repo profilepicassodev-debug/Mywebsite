@@ -101,26 +101,25 @@ export default function FrontDeskDashboard() {
         frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
         isSuperAdmin ? Promise.resolve(null) : frontDeskApi.getPerformanceDashboard().catch(() => null),
         backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
-        isSuperAdmin ? frontDeskApi.getOverallSalesStats({
+        frontDeskApi.getOverallSalesStats({
           period_type: "monthly",
           month: new Date().getMonth() + 1,
           year: new Date().getFullYear(),
           ...locationParams
-        }).catch(() => null) : Promise.resolve(null),
-        isSuperAdmin ? frontDeskApi.getTopPerformers({
+        }).catch(() => null),
+        frontDeskApi.getTopPerformers({
           period_type: "monthly",
           month: new Date().getMonth() + 1,
           year: new Date().getFullYear(),
           limit: 10,
           sort_by: "revenue",
           ...locationParams
-        }).catch(() => null) : Promise.resolve(null),
-        isSuperAdmin ? frontDeskApi.getLocationSalesStats({
+        }).catch(() => null),
+        frontDeskApi.getLocationSalesStats({
           period_type: "monthly",
           month: new Date().getMonth() + 1,
-          year: new Date().getFullYear(),
-          ...locationParams
-        }).catch(() => null) : Promise.resolve(null),
+          year: new Date().getFullYear()
+        }).catch(() => null),
       ])
 
       // Transform members
@@ -192,16 +191,21 @@ export default function FrontDeskDashboard() {
         setPerformance(performanceResponse.data)
       }
       
-      // Set overall sales stats (only for superadmin)
-      if (isSuperAdmin) {
-        if (overallSalesResponse?.data || overallSalesResponse) {
-          setSalesStats(overallSalesResponse?.data || overallSalesResponse)
-        }
-        if (topPerformersResponse?.data || topPerformersResponse) {
-          setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
-        }
-        if (locationStatsResponse?.data || locationStatsResponse) {
-          setLocationSalesStats((locationStatsResponse?.data || locationStatsResponse)?.location_stats || [])
+      // Set overall sales stats for all users
+      if (overallSalesResponse?.data || overallSalesResponse) {
+        setSalesStats(overallSalesResponse?.data || overallSalesResponse)
+      }
+      if (topPerformersResponse?.data || topPerformersResponse) {
+        setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
+      }
+      if (locationStatsResponse?.data || locationStatsResponse) {
+        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+        // For non-superadmin users, filter to show only their location
+        if (!isSuperAdmin && userLocationId) {
+          const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
+          setLocationSalesStats(currentLocationStats)
+        } else {
+          setLocationSalesStats(allLocationStats)
         }
       }
 
@@ -530,11 +534,9 @@ export default function FrontDeskDashboard() {
         })}
       </div>
 
-      {/* Performance & Sales Targets Section */}
-      {(session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin') ? (
-        /* Overall Sales Performance for Super Admin */
-        <div className="mb-6">
-          <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
+      {/* Performance & Sales Targets Section - Show for all users */}
+      <div className="mb-6">
+        <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
           
           {/* Overall Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -675,52 +677,6 @@ export default function FrontDeskDashboard() {
             )}
           </div>
         </div>
-      ) : (
-        /* Personal Performance for Front Desk Users */
-        performance && (
-          <div className="mb-6">
-            <h2 className="text-2xl font-black text-gray-900 mb-4">My Performance This Month</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-              <PerformanceCard
-                title="Enquiries Created"
-                current={performance.stats?.enquiries_created || 0}
-                target={performance.targets?.target_enquiries || 0}
-                icon={Phone}
-                color="blue"
-              />
-              <PerformanceCard
-                title="Members Registered"
-                current={performance.stats?.members_registered || 0}
-                target={performance.targets?.target_registrations || 0}
-                icon={UserPlus}
-                color="green"
-              />
-              <PerformanceCard
-                title="Conversions"
-                current={performance.stats?.enquiries_converted || 0}
-                target={performance.targets?.target_conversions || 0}
-                icon={Target}
-                color="purple"
-              />
-              <PerformanceCard
-                title="Revenue"
-                current={performance.stats?.total_revenue || 0}
-                target={performance.targets?.target_revenue || 0}
-                icon={DollarSign}
-                color="orange"
-                isCurrency
-              />
-            </div>
-            {performance.stats && (
-              <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-                <p className="text-sm font-bold text-gray-600">
-                  Conversion Rate: <span className="text-gray-900 font-black text-lg">{performance.stats.conversion_rate || 0}%</span>
-                </p>
-              </div>
-            )}
-          </div>
-        )
-      )}
 
       {/* Upcoming Birthdays & Anniversaries */}
       {upcomingEvents.length > 0 && (

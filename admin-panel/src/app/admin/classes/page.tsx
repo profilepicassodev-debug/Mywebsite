@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { classesApi, staffApi, membersApi } from "@/lib/services/api.service"
-import { Plus, Edit, Trash2, Search, Clock, Users, Calendar, Clock4, User, X, Check, XCircle, CheckCircle } from "lucide-react"
+import { Plus, Edit, Trash2, Search, Clock, Users, Calendar, Clock4, User, X, Check, XCircle, CheckCircle, Dumbbell } from "lucide-react"
 import { api } from "@/lib/api"
 
 type ClassStatus = "upcoming" | "ongoing" | "completed" | "cancelled"
@@ -131,6 +131,10 @@ export default function ClassesPage() {
   const fetchData = async () => {
     setIsLoading(true)
     try {
+      // Get user's location_id for filtering (if not superadmin)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [classesResponse, trainersResponse, instructorsResponse, membersResponse, locationsResponse] = await Promise.all([
         classesApi.getAll().catch(err => {
           if (err?.response?.status !== 401) {
@@ -138,9 +142,9 @@ export default function ClassesPage() {
           }
           return { data: [] }
         }),
-        staffApi.getAll({ role: 'trainer' }).catch(() => ({ data: [] })),
-        api.get('/crossfit_studio/instructors').catch(() => ({ data: [] })),
-        membersApi.getAll().catch(() => ({ data: [] })),
+        staffApi.getAll({ role: 'trainer', ...locationParams }).catch(() => ({ data: [] })),
+        api.get('/crossfit_studio/instructors', { params: locationParams }).catch(() => ({ data: [] })),
+        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
         api.get('/locations').catch(() => ({ data: [] }))
       ])
 
@@ -465,6 +469,8 @@ export default function ClassesPage() {
     return null
   }
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header with Premium Glass Effect */}
@@ -474,9 +480,16 @@ export default function ClassesPage() {
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
               <Dumbbell className="h-5 w-5 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">
-              Fitness Classes
-            </h1>
+            <div>
+              <h1 className="text-3xl font-black text-gray-900 tracking-tight">
+                Fitness Classes
+              </h1>
+              {userLocationName && (
+                <p className="text-sm text-gray-600 font-semibold mt-1">
+                  Location: {userLocationName}
+                </p>
+              )}
+            </div>
           </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage and schedule group fitness classes

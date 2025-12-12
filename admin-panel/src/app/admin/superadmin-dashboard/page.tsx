@@ -315,7 +315,8 @@ export default function SuperAdminDashboard() {
           month: today.getMonth() + 1,
           year: today.getFullYear(),
           limit: 10,
-          sort_by: "revenue"
+          sort_by: "revenue",
+          location_id: selectedLocation === 'all' ? undefined : selectedLocation
         }).catch(() => null),
         frontDeskApi.getLocationSalesStats({
           period_type: "monthly",

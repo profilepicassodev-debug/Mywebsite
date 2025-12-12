@@ -49,7 +49,9 @@ async def update_salary(employee_id: str, payload: dict, user=Depends(get_curren
 @router.get("/promotions")
 async def get_promotions(user=Depends(get_current_user)):
     """Get promotion records"""
-    return list_docs("promotions", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("promotions", limit=500, where=where)
 
 @router.post("/promotions")
 async def create_promotion(payload: dict, user=Depends(get_current_user)):
@@ -63,7 +65,9 @@ async def create_promotion(payload: dict, user=Depends(get_current_user)):
 @router.get("/warning_letters")
 async def get_warning_letters(user=Depends(get_current_user)):
     """Get warning letters"""
-    return list_docs("warning_letters", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("warning_letters", limit=500, where=where)
 
 @router.post("/warning_letters")
 async def create_warning_letter(payload: dict, user=Depends(get_current_user)):
@@ -77,7 +81,9 @@ async def create_warning_letter(payload: dict, user=Depends(get_current_user)):
 @router.get("/termination_letters")
 async def get_termination_letters(user=Depends(get_current_user)):
     """Get termination letters"""
-    return list_docs("termination_letters", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("termination_letters", limit=500, where=where)
 
 @router.post("/termination_letters")
 async def create_termination_letter(payload: dict, user=Depends(get_current_user)):
@@ -158,8 +164,13 @@ async def update_rule(rule_id: str, payload: dict, user=Depends(get_current_user
 @router.get("/onboarding")
 async def get_onboarding_records(status: str = None, user=Depends(get_current_user)):
     """Get staff onboarding records"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("staff_onboarding", limit=500, where=where)
+    location_filter = get_location_filter(user)
+    where = []
+    if status:
+        where.append(("status", "==", status))
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("staff_onboarding", limit=500, where=where or None)
 
 
 @router.post("/onboarding")
@@ -227,6 +238,9 @@ async def get_approved_leaves(
 ):
     """Get approved leave applications (visible to HRM after Operations Manager approval)"""
     from app.services.supabase import list_docs
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
     
     where = [("status", "==", status)]  # Default to approved leaves
     
@@ -240,6 +254,17 @@ async def get_approved_leaves(
         where.append(("end_date", "<=", end_date))
     
     leaves = list_docs("trainer_leave", limit=500, where=where)
+    
+    # Filter by location if needed (through trainer location_id)
+    if location_filter:
+        supabase = get_client()
+        # Get all trainers/staff in this location
+        trainers_result = supabase.table("users").select("id").eq("location_id", location_filter).execute()
+        trainer_ids = [t["id"] for t in (trainers_result.data or [])]
+        if trainer_ids:
+            leaves = [l for l in leaves if l.get("trainer_id") in trainer_ids]
+        else:
+            leaves = []  # No trainers in this location
     
     # Get trainer details for each leave
     from app.services.supabase import get_doc
@@ -267,9 +292,23 @@ async def get_approved_leaves(
 async def get_leave_stats(user=Depends(get_current_user)):
     """Get leave statistics for HRM dashboard"""
     from app.services.supabase import list_docs
+    from app.services.supabase_client import get_client
     from datetime import datetime, timedelta
     
+    location_filter = get_location_filter(user)
+    
     all_leaves = list_docs("trainer_leave", limit=5000)
+    
+    # Filter by location if needed (through trainer location_id)
+    if location_filter:
+        supabase = get_client()
+        # Get all trainers/staff in this location
+        trainers_result = supabase.table("users").select("id").eq("location_id", location_filter).execute()
+        trainer_ids = [t["id"] for t in (trainers_result.data or [])]
+        if trainer_ids:
+            all_leaves = [l for l in all_leaves if l.get("trainer_id") in trainer_ids]
+        else:
+            all_leaves = []  # No trainers in this location
     
     today = datetime.utcnow().date()
     this_month_start = today.replace(day=1)

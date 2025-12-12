@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi, attendanceApi, frontDeskApi, dashboardApi } from "@/lib/services/api.service"
+import { membersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
 import { 
   Users, 
   Calendar, 
@@ -16,7 +16,10 @@ import {
   CreditCard,
   Calendar as CalendarIcon,
   TrendingUp,
-  ClipboardList
+  ClipboardList,
+  Phone,
+  Target,
+  BarChart2
 } from "lucide-react"
 
 interface DashboardStats {
@@ -39,6 +42,10 @@ export default function AdminDashboard() {
     newEnquiries: 0,
     pendingFollowups: 0,
   })
+  const [salesStats, setSalesStats] = useState<any>(null)
+  const [topPerformers, setTopPerformers] = useState<any[]>([])
+  const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
+  const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string }>>([])
   const [loading, setLoading] = useState(true)
   const isFetchingRef = useRef(false)
 
@@ -132,10 +139,25 @@ export default function AdminDashboard() {
         enquiriesParams.location_id = locationId
       }
       
-      const [membersResponse, attendanceResponse, enquiriesResponse] = await Promise.allSettled([
+      // Calculate current month date range for payments
+      const today = new Date()
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
+      const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0]
+      
+      const paymentsParams: any = { 
+        dateFrom: firstDayOfMonth, 
+        dateTo: lastDayOfMonth,
+        status: 'completed'
+      }
+      if (locationId) {
+        paymentsParams.location_id = locationId
+      }
+      
+      const [membersResponse, attendanceResponse, enquiriesResponse, paymentsResponse] = await Promise.allSettled([
         membersApi.getAll(membersParams),
         attendanceApi.getAll(attendanceParams),
-        frontDeskApi.getEnquiries(enquiriesParams)
+        frontDeskApi.getEnquiries(enquiriesParams),
+        paymentsApi.getAll(paymentsParams)
       ])
       
       const members = membersResponse.status === 'fulfilled' 
@@ -146,6 +168,9 @@ export default function AdminDashboard() {
         : []
       const enquiries = enquiriesResponse.status === 'fulfilled'
         ? (Array.isArray(enquiriesResponse.value?.data) ? enquiriesResponse.value.data : (Array.isArray(enquiriesResponse.value) ? enquiriesResponse.value : []))
+        : []
+      const payments = paymentsResponse.status === 'fulfilled'
+        ? (Array.isArray(paymentsResponse.value?.data) ? paymentsResponse.value.data : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []))
         : []
 
       // Filter by location on client side if API didn't filter
@@ -158,21 +183,190 @@ export default function AdminDashboard() {
       const filteredEnquiries = locationId
         ? enquiries.filter((e: any) => e.location_id === locationId)
         : enquiries
+      const filteredPayments = locationId
+        ? payments.filter((p: any) => p.location_id === locationId && p.status === 'completed')
+        : payments.filter((p: any) => p.status === 'completed')
 
       setStats({
         totalMembers: filteredMembers.length,
-        activeMembers: filteredMembers.filter((m: any) => m.status === "active").length,
+        activeMembers: filteredMembers.filter((m: any) => (m.status === "active" || m.membership_status === "active")).length,
         todayAttendance: filteredAttendance.length,
-        monthlyRevenue: filteredMembers.reduce((sum: number, m: any) => sum + (m.amount || m.monthlyPayment || m.monthly_payment || 0), 0),
+        monthlyRevenue: filteredPayments.reduce((sum: number, p: any) => sum + (parseFloat(p.amount) || 0), 0),
         newEnquiries: filteredEnquiries.filter((e: any) => e.status === "new").length,
         pendingFollowups: filteredEnquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
       })
+      
+      // Fetch sales performance data for location
+      if (locationId) {
+        fetchSalesStats(locationId)
+      }
+      
+      // Fetch recent activity
+      fetchRecentActivity(members, payments, enquiries, attendance)
     } catch (error: any) {
       console.error("Error fetching stats:", error)
       // Silently handle errors - don't show toast on every navigation
     } finally {
       setLoading(false)
       isFetchingRef.current = false
+    }
+  }
+  
+  const fetchRecentActivity = (
+    members: any[],
+    payments: any[],
+    enquiries: any[],
+    attendance: any[]
+  ) => {
+    const activities: Array<{ text: string; time: string; timestamp: number }> = []
+    
+    // Recent members (last 10, sorted by created_at)
+    const recentMembers = [...members]
+      .sort((a, b) => {
+        const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+        const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+        return dateB - dateA
+      })
+      .slice(0, 5)
+    
+    recentMembers.forEach((member: any) => {
+      const memberName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
+      const timestamp = new Date(member.created_at || member.createdAt || 0).getTime()
+      activities.push({
+        text: `New member registered: ${memberName}`,
+        time: formatTimeAgo(member.created_at || member.createdAt),
+        timestamp
+      })
+    })
+    
+    // Recent payments (last 10, sorted by payment_date or created_at)
+    const recentPayments = [...payments]
+      .filter((p: any) => p.status === 'completed')
+      .sort((a, b) => {
+        const dateA = new Date(a.payment_date || a.created_at || a.createdAt || 0).getTime()
+        const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
+        return dateB - dateA
+      })
+      .slice(0, 5)
+    
+    recentPayments.forEach((payment: any) => {
+      const amount = payment.amount || payment.total_amount || 0
+      const timestamp = new Date(payment.payment_date || payment.created_at || payment.createdAt || 0).getTime()
+      activities.push({
+        text: `Payment received: ₹${parseFloat(amount).toLocaleString()}`,
+        time: formatTimeAgo(payment.payment_date || payment.created_at || payment.createdAt),
+        timestamp
+      })
+    })
+    
+    // Recent enquiries converted to members
+    const convertedEnquiries = enquiries.filter((e: any) => 
+      e.status === 'converted' || e.status === 'member'
+    )
+      .sort((a, b) => {
+        const dateA = new Date(a.updated_at || a.updatedAt || a.created_at || a.createdAt || 0).getTime()
+        const dateB = new Date(b.updated_at || b.updatedAt || b.created_at || b.createdAt || 0).getTime()
+        return dateB - dateA
+      })
+      .slice(0, 3)
+    
+    convertedEnquiries.forEach((enquiry: any) => {
+      const timestamp = new Date(enquiry.updated_at || enquiry.updatedAt || enquiry.created_at || enquiry.createdAt || 0).getTime()
+      activities.push({
+        text: `Enquiry converted to member`,
+        time: formatTimeAgo(enquiry.updated_at || enquiry.updatedAt || enquiry.created_at || enquiry.createdAt),
+        timestamp
+      })
+    })
+    
+    // Recent attendance (today's check-ins)
+    const recentCheckIns = [...attendance]
+      .sort((a, b) => {
+        const dateA = new Date(a.check_in || a.checkIn || 0).getTime()
+        const dateB = new Date(b.check_in || b.checkIn || 0).getTime()
+        return dateB - dateA
+      })
+      .slice(0, 3)
+    
+    recentCheckIns.forEach((checkIn: any) => {
+      const memberName = checkIn.member?.first_name && checkIn.member?.last_name
+        ? `${checkIn.member.first_name} ${checkIn.member.last_name}`
+        : 'Member'
+      const timestamp = new Date(checkIn.check_in || checkIn.checkIn || 0).getTime()
+      activities.push({
+        text: `Member checked in: ${memberName}`,
+        time: formatTimeAgo(checkIn.check_in || checkIn.checkIn),
+        timestamp
+      })
+    })
+    
+    // Sort all activities by timestamp and take most recent 6
+    const sortedActivities = activities
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 6)
+      .map(({ text, time }) => ({ text, time }))
+    
+    setRecentActivity(sortedActivities)
+  }
+  
+  const formatTimeAgo = (dateString: string | undefined): string => {
+    if (!dateString) return 'Unknown time'
+    
+    try {
+      const date = new Date(dateString)
+      const now = new Date()
+      const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+      
+      if (diffInSeconds < 60) return 'Just now'
+      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`
+      if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`
+      if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`
+      return date.toLocaleDateString()
+    } catch {
+      return 'Unknown time'
+    }
+  }
+  
+  const fetchSalesStats = async (locationId: string) => {
+    try {
+      const today = new Date()
+      const [overallResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
+        frontDeskApi.getOverallSalesStats({
+          period_type: "monthly",
+          month: today.getMonth() + 1,
+          year: today.getFullYear(),
+          location_id: locationId
+        }).catch(() => null),
+        frontDeskApi.getTopPerformers({
+          period_type: "monthly",
+          month: today.getMonth() + 1,
+          year: today.getFullYear(),
+          limit: 10,
+          sort_by: "revenue",
+          location_id: locationId
+        }).catch(() => null),
+        frontDeskApi.getLocationSalesStats({
+          period_type: "monthly",
+          month: today.getMonth() + 1,
+          year: today.getFullYear()
+        }).catch(() => null),
+      ])
+      
+      if (overallResponse?.data || overallResponse) {
+        setSalesStats(overallResponse?.data || overallResponse)
+      }
+      if (topPerformersResponse?.data || topPerformersResponse) {
+        setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
+      }
+      if (locationStatsResponse?.data || locationStatsResponse) {
+        // Filter location stats to show only current location
+        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+        const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === locationId)
+        setLocationSalesStats(currentLocationStats)
+      }
+    } catch (error: any) {
+      console.error("Error fetching sales stats:", error)
+      // Don't show error toast - sales stats are optional
     }
   }
 
@@ -378,6 +572,150 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {/* Overall Sales Performance Section */}
+      <div className="mb-6">
+        <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
+        
+        {/* Overall Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <PerformanceCard
+            title="Enquiries Created"
+            current={salesStats?.enquiries_created || 0}
+            target={0}
+            icon={Phone}
+            color="blue"
+          />
+          <PerformanceCard
+            title="Members Registered"
+            current={salesStats?.members_registered || 0}
+            target={0}
+            icon={UserPlus}
+            color="green"
+          />
+          <PerformanceCard
+            title="Conversions"
+            current={salesStats?.enquiries_converted || 0}
+            target={0}
+            icon={Target}
+            color="purple"
+          />
+          <PerformanceCard
+            title="Revenue"
+            current={salesStats?.total_revenue || 0}
+            target={0}
+            icon={DollarSign}
+            color="orange"
+            isCurrency
+          />
+        </div>
+        
+        {salesStats?.conversion_rate !== undefined && (
+          <div className="mb-6 glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+            <p className="text-sm font-bold text-gray-600">
+              Overall Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats.conversion_rate}%</span>
+            </p>
+          </div>
+        )}
+        
+        {/* Top Performers and Location Stats Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Top Performers */}
+          {topPerformers.length > 0 ? (
+            <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+              <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <BarChart2 className="h-5 w-5 text-[#87CEEB]" />
+                </div>
+                Top Performers
+              </h3>
+              <div className="space-y-3">
+                {topPerformers.slice(0, 5).map((performer: any, index: number) => (
+                  <div key={performer.user_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg flex items-center justify-center font-black text-white text-sm"
+                          style={{
+                            background: index === 0 ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' :
+                                       index === 1 ? 'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)' :
+                                       index === 2 ? 'linear-gradient(135deg, #CD7F32 0%, #A0522D 100%)' :
+                                       'linear-gradient(135deg, #87CEEB 0%, #5FB8E8 100%)'
+                          }}>
+                          {index + 1}
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-900">{performer.name}</p>
+                          <p className="text-xs text-gray-500">{performer.location_name}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-black text-gray-900">₹{performer.revenue.toLocaleString()}</p>
+                        <p className="text-xs text-gray-500">{performer.members_registered} members</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+              <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <BarChart2 className="h-5 w-5 text-[#87CEEB]" />
+                </div>
+                Top Performers
+              </h3>
+              <p className="text-gray-500 text-sm">No performance data available</p>
+            </div>
+          )}
+          
+          {/* Location Sales Stats */}
+          {locationSalesStats.length > 0 ? (
+            <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+              <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <Users className="h-5 w-5 text-[#87CEEB]" />
+                </div>
+                Location Sales Stats
+              </h3>
+              <div className="space-y-3">
+                {locationSalesStats.map((location: any) => (
+                  <div key={location.location_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="font-black text-gray-900">{location.location_name}</p>
+                      <p className="font-black text-[#87CEEB]">₹{location.revenue.toLocaleString()}</p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <p className="text-gray-500">Enquiries</p>
+                        <p className="font-bold text-gray-900">{location.enquiries_created}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500">Members</p>
+                        <p className="font-bold text-gray-900">{location.members_registered}</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500">Conversion</p>
+                        <p className="font-bold text-gray-900">{location.conversion_rate}%</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+              <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <Users className="h-5 w-5 text-[#87CEEB]" />
+                </div>
+                Location Sales Stats
+              </h3>
+              <p className="text-gray-500 text-sm">No location data available</p>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Quick Actions and Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Quick Actions */}
@@ -468,14 +806,62 @@ export default function AdminDashboard() {
           
           <div className="relative z-10">
             <h2 className="text-xl font-black text-gray-900 mb-6">Recent Activity</h2>
-            <div className="space-y-3">
-              <ActivityItem text="New member registered: John Doe" time="5 min ago" />
-              <ActivityItem text="Payment received: ₹5000" time="15 min ago" />
-              <ActivityItem text="Staff added: Jane Smith (Trainer)" time="1 hour ago" />
-              <ActivityItem text="Enquiry converted to member" time="2 hours ago" />
-            </div>
+            {recentActivity.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500 text-sm font-semibold">No recent activity</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recentActivity.map((activity, index) => (
+                  <ActivityItem key={index} text={activity.text} time={activity.time} />
+                ))}
+              </div>
+            )}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function PerformanceCard({ title, current, target, icon: Icon, color, isCurrency = false }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' }
+  }
+  const colors = colorMap[color] || colorMap.blue
+  const percentage = target > 0 ? Math.min((current / target) * 100, 100) : 0
+  const displayValue = isCurrency ? `₹${current.toLocaleString()}` : current
+  const displayTarget = isCurrency ? `₹${target.toLocaleString()}` : target
+
+  return (
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
+        </div>
+        <div className="stat-number mb-2">{displayValue}</div>
+        {target > 0 && (
+          <>
+            <div className="text-xs text-gray-600 font-semibold mb-2">Target: {displayTarget}</div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div
+                className={`h-2 rounded-full transition-all`}
+                style={{
+                  width: `${percentage}%`,
+                  background: `linear-gradient(90deg, ${colors.iconColor} 0%, ${colors.iconColor}80 100%)`
+                }}
+              ></div>
+            </div>
+            <div className="text-xs text-gray-600 font-bold mt-1">{percentage.toFixed(1)}% of target</div>
+          </>
+        )}
       </div>
     </div>
   )

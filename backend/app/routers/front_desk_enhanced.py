@@ -1007,7 +1007,7 @@ async def get_overall_sales_stats(
     total_enquiries = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
     
     # Get all members registered in period
-    members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact")
+    members_query = supabase.table("members").select("id, enquiry_id", count="exact")
     if period_type != "yearly":
         members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
     if location_filter:
@@ -1016,8 +1016,16 @@ async def get_overall_sales_stats(
     members_data = members_result.data if members_result.data else []
     total_registrations = members_result.count if hasattr(members_result, 'count') else len(members_data)
     
-    # Calculate revenue
-    total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+    # Calculate revenue from payments table (completed payments in period)
+    payments_query = supabase.table("payments").select("amount")
+    if period_type != "yearly":
+        payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
+    payments_query = payments_query.eq("status", "completed")
+    if location_filter:
+        payments_query = payments_query.eq("location_id", location_filter)
+    payments_result = payments_query.execute()
+    payments_data = payments_result.data if payments_result.data else []
+    total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
     
     # Count conversions (members that came from enquiries)
     total_conversions = sum(1 for m in members_data if m.get("enquiry_id"))
@@ -1045,6 +1053,7 @@ async def get_top_performers(
     year: int = None,
     limit: int = 10,
     sort_by: str = "revenue",  # revenue, registrations, conversions, enquiries
+    location_id: str = None,
     user=Depends(get_current_user)
 ):
     """Get top performing front desk users (Super Admin/Operations Manager only)"""
@@ -1076,9 +1085,18 @@ async def get_top_performers(
     
     # Get all front desk users
     front_desk_query = supabase.table("users").select("id, name, email, location_id").eq("role", "front_desk").eq("is_active", True)
-    location_filter = get_location_filter(user)
-    if location_filter and user_role not in ["superadmin", "super_admin"]:
-        front_desk_query = front_desk_query.eq("location_id", location_filter)
+    
+    # Determine location filter
+    if user_role in ["superadmin", "super_admin"]:
+        # Super admin can filter by location_id parameter or see all
+        if location_id:
+            front_desk_query = front_desk_query.eq("location_id", location_id)
+    else:
+        # Location admin sees only their location
+        location_filter = get_location_filter(user)
+        if location_filter:
+            front_desk_query = front_desk_query.eq("location_id", location_filter)
+    
     front_desk_result = front_desk_query.execute()
     front_desk_users = front_desk_result.data if front_desk_result.data else []
     
@@ -1095,15 +1113,22 @@ async def get_top_performers(
         enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
         
         # Get members registered
-        members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("created_by", user_id)
+        members_query = supabase.table("members").select("id, enquiry_id", count="exact").eq("created_by", user_id)
         if period_type != "yearly":
             members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
         members_result = members_query.execute()
         members_data = members_result.data if members_result.data else []
         registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
         
-        # Calculate revenue and conversions
-        total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+        # Calculate revenue from payments table (completed payments created by this user in period)
+        payments_query = supabase.table("payments").select("amount").eq("created_by", user_id).eq("status", "completed")
+        if period_type != "yearly":
+            payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
+        payments_result = payments_query.execute()
+        payments_data = payments_result.data if payments_result.data else []
+        total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
+        
+        # Count conversions (members that came from enquiries)
         conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
         conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
         

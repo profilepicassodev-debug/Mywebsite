@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi } from "@/lib/services/api.service"
-import { ShoppingCart, Package, Users, DollarSign } from "lucide-react"
+import { ShoppingCart, Package, Users, DollarSign, Coffee } from "lucide-react"
 
 export default function CafeDashboard() {
   const router = useRouter()
@@ -55,9 +55,13 @@ export default function CafeDashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (if not superadmin)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [ordersResponse, stockResponse] = await Promise.all([
-        cafeApi.getOrders().catch(() => ({ data: [] })),
-        cafeApi.getStock().catch(() => ({ data: [] }))
+        cafeApi.getOrders(locationParams).catch(() => ({ data: [] })),
+        cafeApi.getStock(locationParams).catch(() => ({ data: [] }))
       ])
       
       const ordersData = Array.isArray(ordersResponse?.data) ? ordersResponse.data : (Array.isArray(ordersResponse) ? ordersResponse : [])
@@ -101,11 +105,25 @@ export default function CafeDashboard() {
     }
   }
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Cafe Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+            <Coffee className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Dashboard</h1>
+            {userLocationName && (
+              <p className="text-sm text-gray-600 font-semibold mt-1">
+                Location: {userLocationName}
+              </p>
+            )}
+          </div>
+        </div>
         <p className="text-base text-gray-600 font-semibold">Orders, stock, and revenue overview</p>
       </div>
       

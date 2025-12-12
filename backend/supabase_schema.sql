@@ -1592,6 +1592,12 @@ BEGIN
         ALTER TABLE members ADD COLUMN membership_id VARCHAR(50) UNIQUE;
     END IF;
     
+    -- Serial Number (auto-generated)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'sr_no') THEN
+        ALTER TABLE members ADD COLUMN sr_no VARCHAR(50);
+    END IF;
+    
     -- Pin code
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'members' AND column_name = 'pin_code') THEN
@@ -2189,6 +2195,14 @@ CREATE INDEX IF NOT EXISTS idx_members_status ON members(status);
 CREATE INDEX IF NOT EXISTS idx_members_membership_id ON members(membership_id);
 CREATE INDEX IF NOT EXISTS idx_members_location_status ON members(location_id, status);
 CREATE INDEX IF NOT EXISTS idx_members_location_created ON members(location_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_members_full_name ON members(full_name);
+CREATE INDEX IF NOT EXISTS idx_members_date_of_birth ON members(date_of_birth);
+CREATE INDEX IF NOT EXISTS idx_members_gender ON members(gender);
+CREATE INDEX IF NOT EXISTS idx_members_created_by ON members(created_by);
+CREATE INDEX IF NOT EXISTS idx_members_registered_by ON members(registered_by);
+CREATE INDEX IF NOT EXISTS idx_members_enquiry_id ON members(enquiry_id);
+CREATE INDEX IF NOT EXISTS idx_members_membership_start ON members(membership_start);
+CREATE INDEX IF NOT EXISTS idx_members_membership_end ON members(membership_end);
 
 -- Attendance indexes
 CREATE INDEX IF NOT EXISTS idx_attendance_member ON attendance(member_id);

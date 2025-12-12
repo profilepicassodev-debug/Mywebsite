@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { membersApi } from '@/lib/services/api.service';
+import { compressProfilePicture, compressImage } from '@/lib/utils/imageCompression';
+import { generateMemberIdentifiers } from '@/lib/utils/memberIdGenerator';
 import { 
   User, Phone, Mail, MapPin, Calendar, Heart, Shield, 
   Camera, FileText, CheckSquare, Users, Dumbbell, 
@@ -244,9 +246,42 @@ export default function NewMemberPage() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingIds, setIsGeneratingIds] = useState(true);
   
   // Get return URL from query params or default to members page
   const returnUrl = searchParams?.get('return') || '/admin/members';
+
+  // Auto-generate Sr. No. and Membership ID on component mount
+  useEffect(() => {
+    const generateIds = async () => {
+      try {
+        setIsGeneratingIds(true);
+        const locationId = (session?.user as any)?.location_id;
+        const identifiers = await generateMemberIdentifiers(locationId);
+        setFormData(prev => ({
+          ...prev,
+          srNo: identifiers.srNo,
+          membershipId: identifiers.membershipId,
+        }));
+      } catch (error) {
+        console.error('Error generating member identifiers:', error);
+        // Fallback to basic generation
+        const fallbackId = `XL${new Date().getFullYear().toString().slice(-2)}${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+        const fallbackSrNo = `${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+        setFormData(prev => ({
+          ...prev,
+          srNo: fallbackSrNo,
+          membershipId: fallbackId,
+        }));
+      } finally {
+        setIsGeneratingIds(false);
+      }
+    };
+
+    if (session) {
+      generateIds();
+    }
+  }, [session]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -258,24 +293,62 @@ export default function NewMemberPage() {
     }
   };
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setFormData(prev => ({ ...prev, photo: file }));
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select an image file');
+        return;
+      }
+      
+      // Validate file size (max 5MB before compression)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image is too large. Maximum size is 5MB');
+        return;
+      }
+      
+      try {
+        setIsSubmitting(true);
+        // Compress the image for storage (400x400, 100KB)
+        const compressedFile = await compressProfilePicture(file);
+        
+        // Also create a smaller preview version for display (224x256 for 2x retina)
+        const previewFile = await compressImage(file, {
+          maxWidth: 224, // 112px * 2 for retina
+          maxHeight: 256, // 128px * 2 for retina
+          quality: 0.8,
+          maxSizeKB: 50,
+        });
+        
+        // Update form data with compressed file (for upload)
+        setFormData(prev => ({ ...prev, photo: compressedFile }));
+        
+        // Create preview from smaller preview file
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPhotoPreview(reader.result as string);
+        };
+        reader.readAsDataURL(previewFile);
+        
+        toast.success(`Image compressed from ${(file.size / 1024).toFixed(0)}KB to ${(compressedFile.size / 1024).toFixed(0)}KB`);
+      } catch (error: any) {
+        console.error('Error compressing image:', error);
+        toast.error('Failed to compress image. Using original file.');
+        // Fallback to original file
+        setFormData(prev => ({ ...prev, photo: file }));
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPhotoPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
-  const generateMembershipId = () => {
-    const prefix = 'XL';
-    const year = new Date().getFullYear().toString().slice(-2);
-    const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-    return `${prefix}${year}${random}`;
-  };
+  // generateMembershipId is now handled by generateMemberIdentifiers utility
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -305,9 +378,11 @@ export default function NewMemberPage() {
 
     setIsSubmitting(true);
     try {
-      const membershipId = formData.membershipId || generateMembershipId();
+      // Ensure membership ID is set (should already be auto-generated)
+      const membershipId = formData.membershipId || `XL${new Date().getFullYear().toString().slice(-2)}${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
       
       const payload = {
+        sr_no: formData.srNo,
         membership_id: membershipId,
         first_name: formData.fullName.split(' ')[0],
         last_name: formData.fullName.split(' ').slice(1).join(' ') || '',
@@ -437,6 +512,25 @@ export default function NewMemberPage() {
         status: 'active',
       };
 
+      // Handle photo upload if present
+      if (formData.photo) {
+        try {
+          // Convert photo to base64 for upload
+          const base64Photo = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              resolve(reader.result as string);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(formData.photo!);
+          });
+          payload.profile_picture = base64Photo;
+        } catch (photoError: any) {
+          console.error('Error processing photo:', photoError);
+          toast.warn('Photo upload failed, but continuing with registration...');
+        }
+      }
+
       await membersApi.create(payload);
       toast.success('Member registered successfully!');
       router.push(returnUrl);
@@ -503,7 +597,9 @@ export default function NewMemberPage() {
                       value={formData.srNo}
                       onChange={handleChange}
                       className="w-32 px-3 py-1.5 border-b-2 border-gray-300 focus:border-blue-500 outline-none text-sm font-medium"
-                      placeholder="Auto"
+                      placeholder={isGeneratingIds ? "Generating..." : "Auto"}
+                      disabled={isGeneratingIds}
+                      readOnly
                     />
                   </div>
                 </div>
@@ -515,6 +611,7 @@ export default function NewMemberPage() {
                         src="/TheXlGymlogo.png"
                         alt="TheXL Gym Logo"
                         fill
+                        sizes="80px"
                         className="object-contain"
                       />
                     </div>
@@ -536,7 +633,9 @@ export default function NewMemberPage() {
                     value={formData.membershipId}
                 onChange={handleChange}
                     className="w-32 px-3 py-1.5 border-b-2 border-gray-300 focus:border-blue-500 outline-none text-sm font-medium text-right"
-                    placeholder="Auto"
+                    placeholder={isGeneratingIds ? "Generating..." : "Auto"}
+                    disabled={isGeneratingIds}
+                    readOnly
                   />
                 </div>
               </div>
@@ -545,10 +644,17 @@ export default function NewMemberPage() {
               <div className="flex justify-end mt-4">
                 <div 
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-28 h-32 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all"
+                  className="relative w-28 h-32 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all overflow-hidden"
                 >
                   {photoPreview ? (
-                    <Image src={photoPreview} alt="Member photo" fill className="object-cover rounded-lg" />
+                    <Image 
+                      src={photoPreview} 
+                      alt="Member photo" 
+                      fill 
+                      className="object-cover rounded-lg"
+                      sizes="112px"
+                      style={{ objectFit: 'cover', width: '100%', height: '100%' }}
+                    />
                   ) : (
                     <>
                       <Camera className="w-8 h-8 text-gray-400 mb-1" />

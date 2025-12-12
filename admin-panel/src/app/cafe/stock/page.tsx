@@ -80,12 +80,26 @@ export default function CafeStockPage() {
 
   const lowStockItems = stock.filter(item => item.quantity <= item.reorder_level)
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Cafe Stock Management</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+              <Package className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Stock Management</h1>
+              {userLocationName && (
+                <p className="text-sm text-gray-600 font-semibold mt-1">
+                  Location: {userLocationName}
+                </p>
+              )}
+            </div>
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage cafe inventory and food stock
           </p>

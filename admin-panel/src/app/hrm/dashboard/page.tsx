@@ -179,6 +179,11 @@ export default function HRMDashboard() {
         <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">HRM Dashboard</h1>
         <p className="text-base text-gray-600 font-semibold">
           Welcome back, {session?.user?.name || 'User'} • Human Resources Management
+          {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
+            <span className="ml-2 text-sm text-[#87CEEB] font-bold">
+              • {(session?.user as any)?.location_name}
+            </span>
+          )}
         </p>
       </div>
       

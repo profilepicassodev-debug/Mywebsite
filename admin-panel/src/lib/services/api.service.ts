@@ -560,7 +560,7 @@ export const nutritionistApi = {
     return response;
   },
   getPendingMembers: async () => {
-    const response = await api.get('/nutrition/pending-members');
+    const response = await api.get('/nutrition/pending_members');
     return response.data;
   },
   getMemberAssignments: async () => {
@@ -571,8 +571,8 @@ export const nutritionistApi = {
     const response = await api.post('/nutrition/member_assignments', { member_id: memberId, ...data });
     return response.data;
   },
-  assignPendingMember: async (memberId: string) => {
-    const response = await api.post(`/nutrition/pending-members/${memberId}/assign`);
+  assignPendingMember: async (memberId: string, nutritionistId?: string) => {
+    const response = await api.post(`/nutrition/member_assignments`, { member_id: memberId, nutritionist_id: nutritionistId });
     return response.data;
   },
   getShiftTimings: async () => {
@@ -1156,7 +1156,7 @@ export const frontDeskApi = {
     const response = await api.get('/front_desk/sales/overall_stats', { params });
     return response;
   },
-  getTopPerformers: async (params?: { period_type?: string; month?: number; year?: number; limit?: number; sort_by?: string }) => {
+  getTopPerformers: async (params?: { period_type?: string; month?: number; year?: number; limit?: number; sort_by?: string; location_id?: string }) => {
     const response = await api.get('/front_desk/sales/top_performers', { params });
     return response;
   },

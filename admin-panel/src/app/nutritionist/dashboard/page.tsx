@@ -49,23 +49,24 @@ export default function NutritionistDashboard() {
 
   const fetchStats = async () => {
     try {
-      const [pendingResponse, appointmentsResponse, supplementsResponse, inbodyStatsResponse] = await Promise.all([
+      const [pendingResponse, appointmentsResponse, supplementsResponse, inbodyStatsResponse, plansResponse] = await Promise.all([
         nutritionistApi.getPendingMembers(),
         nutritionistApi.getAppointments(),
         nutritionistApi.getSupplementStock(),
-        inbodyApi.getStats()
+        inbodyApi.getStats(),
+        nutritionistApi.getNutritionPlans({ status: 'pending' }).catch(() => ({ data: [] }))
       ])
       const pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
       const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
       const supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
       const inbodyStats = inbodyStatsResponse?.data || inbodyStatsResponse || {}
-      const plans: any[] = [] // TODO: Add API method for nutrition plans
+      const plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
       
       const today = new Date().toISOString().split('T')[0]
       setStats({
         pendingMembers: pending.length,
         todayAppointments: appointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
-        pendingApprovals: plans.filter((p: any) => !p.approved).length,
+        pendingApprovals: plans.filter((p: any) => !p.approved || p.status === 'pending').length,
         lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
         todayInBodyMeasurements: inbodyStats.today_measurements || 0
       })
@@ -80,7 +81,14 @@ export default function NutritionistDashboard() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutritionist Dashboard</h1>
-        <p className="text-base text-gray-600 font-semibold">Members, appointments, and nutrition plans overview</p>
+        <p className="text-base text-gray-600 font-semibold">
+          Members, appointments, and nutrition plans overview
+          {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
+            <span className="ml-2 text-sm text-[#87CEEB] font-bold">
+              • {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </p>
       </div>
       
       {/* Stats Grid */}
