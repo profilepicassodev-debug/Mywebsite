@@ -33,8 +33,18 @@ export default function NewMemberChecklistPage() {
   const fetchMembers = async () => {
     try {
       setLoading(true)
-      const response = await membersApi.getAll()
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await membersApi.getAll(locationParams)
+      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       // Filter members who joined in last 30 days
       const recentMembers = membersData.filter((m: any) => {
         const joinDate = new Date(m.join_date || m.created_at)
@@ -105,8 +115,15 @@ export default function NewMemberChecklistPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">New Member Checklist</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">New Member Checklist</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Track completion of BC, Nutrition Counselling, Workout Card, and Diet Plan for new members
         </p>
       </div>
