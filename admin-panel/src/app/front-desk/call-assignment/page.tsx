@@ -67,7 +67,7 @@ export default function CallAssignmentPage() {
         assigned_to_front_desk_id: assignmentData.front_desk_employee_id,
         preferred_time: assignmentData.preferred_time,
         assignment_notes: assignmentData.notes,
-        assigned_by: session?.user?.id || session?.user?.userId,
+        assigned_by: session?.user?.id,
         assigned_at: new Date().toISOString()
       })
       setSelectedEnquiry(null)

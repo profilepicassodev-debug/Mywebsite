@@ -1028,11 +1028,6 @@ export const frontDeskApi = {
     const response = await api.post('/enquiries', data);
     return response;
   },
-  transferPhoneEnquiry: async (id: string, toShift: string) => {
-    // Backend doesn't have transfer endpoint - update enquiry instead
-    const response = await api.patch(`/enquiries/${id}`, { assigned_to_shift: toShift });
-    return response;
-  },
   getCallAssignments: async (params?: { date?: string; status?: string }) => {
     const response = await api.get('/front_desk/call_assignments', { params });
     return response;

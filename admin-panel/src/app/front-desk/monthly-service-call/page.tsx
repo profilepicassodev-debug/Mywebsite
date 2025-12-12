@@ -72,7 +72,7 @@ export default function MonthlyServiceCallPage() {
       await frontDeskApi.createMonthlyServiceCall({
         ...formData,
         call_type: "monthly_service",
-        assigned_by: session?.user?.id || session?.user?.userId,
+        assigned_by: session?.user?.id,
         assigned_at: new Date().toISOString()
       })
       setShowForm(false)

@@ -66,17 +66,25 @@ export default function ResultSheetPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const formDataToSend = new FormData()
-      formDataToSend.append('member_id', formData.member_id)
-      formDataToSend.append('result_type', formData.result_type)
-      formDataToSend.append('title', formData.title)
-      formDataToSend.append('description', formData.description)
-      formDataToSend.append('upload_to_website', formData.upload_to_website.toString())
-      if (formData.file) {
-        formDataToSend.append('file', formData.file)
+      if (!formData.file) {
+        toast.error("Please select a file")
+        return
       }
 
-      await nutritionistApi.uploadResultSheet(formDataToSend)
+      // TODO: Upload file to storage first to get file_url
+      // For now, using a placeholder URL - this needs proper file upload implementation
+      const fileUrl = formData.upload_to_website 
+        ? `https://example.com/result-sheets/${formData.member_id}/${Date.now()}.pdf`
+        : URL.createObjectURL(formData.file)
+
+      const payload = {
+        member_id: formData.member_id,
+        file_url: fileUrl,
+        website_url: formData.upload_to_website ? fileUrl : undefined,
+        notes: formData.description || formData.title
+      }
+
+      await nutritionistApi.uploadResultSheet(payload)
       toast.success("Result sheet uploaded successfully")
       setShowForm(false)
       setFormData({

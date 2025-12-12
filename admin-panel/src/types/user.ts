@@ -40,13 +40,15 @@ export type Permission =
   // Sales
   | 'sale:manage'
   // Targets
-  | 'target:manage'
+  | 'target:manage' | 'targets:create' | 'targets:read' | 'targets:update'
   // Plans
   | 'plan:approve'
   // Reports
   | 'report:view'
   // Settings
-  | 'settings:manage';
+  | 'settings:manage'
+  // Classes
+  | 'class:read' | 'class:create' | 'class:update' | 'class:delete';
 
 // Role to permissions mapping
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {

@@ -55,13 +55,10 @@ export default function CafeDashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true)
-      // Get user's location_id for filtering (if not superadmin)
-      const userLocationId = session?.user?.location_id
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      
+      // Backend automatically filters by user's location_id from session
       const [ordersResponse, stockResponse] = await Promise.all([
-        cafeApi.getOrders(locationParams).catch(() => ({ data: [] })),
-        cafeApi.getStock(locationParams).catch(() => ({ data: [] }))
+        cafeApi.getOrders().catch(() => ({ data: [] })),
+        cafeApi.getStock().catch(() => ({ data: [] }))
       ])
       
       const ordersData = Array.isArray(ordersResponse?.data) ? ordersResponse.data : (Array.isArray(ordersResponse) ? ordersResponse : [])

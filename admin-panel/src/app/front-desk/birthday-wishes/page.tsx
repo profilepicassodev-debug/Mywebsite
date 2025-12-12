@@ -22,7 +22,7 @@ export default function BirthdayWishesPage() {
       setLoading(true)
       const [membersResponse, wishesResponse] = await Promise.all([
         membersApi.getAll(),
-        backOfficeApi.getBirthdayWishes().catch(() => [])
+        backOfficeApi.getBirthdayWishes().catch(() => ({ data: [] }))
       ])
       const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       const wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
