@@ -31,6 +31,7 @@ export default function PTSessionsPage() {
       return
     }
     fetchSessions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchSessions = async () => {
