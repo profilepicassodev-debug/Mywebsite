@@ -339,7 +339,7 @@ export default function PaymentsPage() {
         }
         
         const response = await paymentsApi.create(paymentData)
-        const newPaymentId = response.data?.id || response.id
+        const newPaymentId = response.data?.id || (response.data as any)?.id
         
         // Refresh data after creation
         await fetchData()

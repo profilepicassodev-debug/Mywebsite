@@ -524,10 +524,10 @@ export default function NewMemberPage() {
             reader.onerror = reject;
             reader.readAsDataURL(formData.photo!);
           });
-          payload.profile_picture = base64Photo;
+          (payload as any).profile_picture = base64Photo;
         } catch (photoError: any) {
           console.error('Error processing photo:', photoError);
-          toast.warn('Photo upload failed, but continuing with registration...');
+          toast.warning('Photo upload failed, but continuing with registration...');
         }
       }
 

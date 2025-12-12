@@ -82,13 +82,13 @@ export default function VendorsPage() {
         category: formData.service_type || undefined,
       }
       // Remove service_type from payload if it exists (backend expects 'category')
-      delete (payload as any).service_type
+      const { service_type, ...cleanPayload } = payload as any
       
       if (editingId) {
         await vendorsApi.update(editingId, payload)
         toast.success("Vendor updated successfully")
       } else {
-        await vendorsApi.create(payload)
+        await vendorsApi.create(cleanPayload)
         toast.success("Vendor created successfully")
       }
       setShowForm(false)

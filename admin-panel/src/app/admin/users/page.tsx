@@ -248,18 +248,20 @@ export default function AdminUsersPage() {
       const { confirmPassword, ...userData } = createFormData
       
       // Clean up location_id - remove if empty string or "unassigned"
+      let finalUserData: any = { ...userData }
       if (userData.location_id === "" || userData.location_id === "unassigned") {
-        delete userData.location_id
+        const { location_id, ...cleanUserData } = userData as any
+        finalUserData = cleanUserData
       }
       
       // Set location_id if not provided and user is not superadmin
-      if (!userData.location_id && !isSuperAdmin && selectedLocation) {
-        userData.location_id = selectedLocation
+      if (!finalUserData.location_id && !isSuperAdmin && selectedLocation) {
+        finalUserData.location_id = selectedLocation
       }
       
-      console.log('🔍 [USERS] Creating user with data:', { ...userData, password: '***' })
+      console.log('🔍 [USERS] Creating user with data:', { ...finalUserData, password: '***' })
       
-      const response = await usersApi.create(userData)
+      const response = await usersApi.create(finalUserData as any)
       console.log('✅ [USERS] User created successfully:', response)
       
       toast.success('System user created successfully')

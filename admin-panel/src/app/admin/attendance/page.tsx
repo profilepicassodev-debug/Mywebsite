@@ -23,6 +23,7 @@ const attendanceSchema = z.object({
   markedBy: z.string().optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
+  essl_transactions: z.array(z.any()).optional(),
 })
 
 type Attendance = z.infer<typeof attendanceSchema>
