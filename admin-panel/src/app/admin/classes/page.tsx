@@ -54,6 +54,7 @@ const classTypes = [
 export default function ClassesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { selectedLocation, isSuperAdmin } = useLocation()
   const [classes, setClasses] = useState<Class[]>([])
   const [trainers, setTrainers] = useState<{ id: string; name: string }[]>([])
   const [members, setMembers] = useState<{ id: string; name: string; email: string }[]>([])
