@@ -18,9 +18,19 @@ export default function FrontDeskClassesPage() {
   const fetchClasses = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering (front desk users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
       const dateStr = format(selectedDate, 'yyyy-MM-dd')
-      const response = await classesApi.getAll({ date: dateStr })
-      const classesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await classesApi.getAll({ date: dateStr, ...locationParams })
+      let classesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        classesData = classesData.filter((c: any) => c.location_id === userLocationId)
+      }
+      
       setClasses(classesData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -45,7 +55,14 @@ export default function FrontDeskClassesPage() {
     <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Class Schedule</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Class Schedule</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           View class schedules and manage bookings
         </p>
