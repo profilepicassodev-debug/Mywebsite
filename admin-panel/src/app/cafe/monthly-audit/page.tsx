@@ -65,8 +65,18 @@ export default function MonthlyAuditPage() {
   const fetchAudits = async () => {
     try {
       setLoading(true)
-      const response = await cafeApi.getMonthlyAudit({ month: selectedMonth.toString(), year: selectedYear.toString() })
-      const auditsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (cafe users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await cafeApi.getMonthlyAudit({ month: selectedMonth.toString(), year: selectedYear.toString(), ...locationParams })
+      let auditsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        auditsData = auditsData.filter((a: any) => a.location_id === userLocationId)
+      }
+      
       const filtered = auditsData.filter((audit: any) => {
         const auditDate = new Date(audit.audit_month || audit.created_at || audit.createdAt)
         return auditDate.getMonth() + 1 === selectedMonth && auditDate.getFullYear() === selectedYear
@@ -84,7 +94,11 @@ export default function MonthlyAuditPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await cafeApi.createMonthlyAudit(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await cafeApi.createMonthlyAudit(payload)
       setShowForm(false)
       setFormData({ audit_month: selectedMonth, audit_year: selectedYear, stock_value: "", sales_revenue: "", expenses: "", notes: "", audited_by: "" })
       fetchAudits()
@@ -100,7 +114,14 @@ export default function MonthlyAuditPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Monthly Audit</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Monthly Audit</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Conduct and view monthly cafe audits
           </p>

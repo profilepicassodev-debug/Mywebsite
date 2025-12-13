@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi } from "@/lib/services/api.service"
-import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
-import { GlassButton } from "@/components/ui/GlassButton"
 import { Clock, Plus, Sun, Moon, Calendar } from "lucide-react"
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -28,10 +26,19 @@ export default function CafeStaffShiftTimingsPage() {
   const fetchShifts = async () => {
     try {
       setLoading(true)
-      // Fetch staff shift timings - adjust API endpoint as needed
-      const response = await cafeApi.getStaffAttendance()
-      // Extract shift timings or use separate endpoint
-      const shiftsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (cafe users are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      // Fetch staff shift timings - backend should filter by location
+      const response = await cafeApi.getStaffShiftTimings(locationParams)
+      let shiftsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        shiftsData = shiftsData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       setStaffShifts(shiftsData.filter((item: any) => item.shift_type || item.shift_timing))
     } catch (error: any) {
       console.error("Error:", error)
@@ -88,11 +95,16 @@ export default function CafeStaffShiftTimingsPage() {
       return
     }
     try {
-      // Create staff shift timing - adjust API call as needed
-      await cafeApi.markStaffAttendance({
-        ...formData,
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { 
+        ...formData, 
+        location_id: userLocationId,
         type: 'shift_timing'
-      })
+      } : { ...formData, type: 'shift_timing' }
+      
+      // Create staff shift timing - adjust API call as needed
+      await cafeApi.markStaffAttendance(payload)
       toast.success("Shift timing created successfully")
       setShowForm(false)
       setFormData({
@@ -123,60 +135,81 @@ export default function CafeStaffShiftTimingsPage() {
     evening: staffShifts.filter((s: any) => s.shift_type === 'evening').length
   }
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
-    <PageContainer
-      title="Cafe Staff Shift Timings"
-      subtitle="Manage shift timings for cafe staff"
-      actions={
-        <GlassButton onClick={() => setShowForm(!showForm)}>
+    <div className="glass-container-premium p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Staff Shift Timings</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage shift timings for cafe staff
+          </p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="btn-glass-primary font-bold flex items-center"
+        >
           <Plus className="h-4 w-4 mr-2" />
           {showForm ? 'Cancel' : 'New Shift'}
-        </GlassButton>
-      }
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="glass-card-strong p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-white/70">Morning</p>
-              <p className="text-2xl font-bold text-white">{stats.morning}</p>
+        </button>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Morning Shifts</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <Sun className="h-6 w-6 text-[#F59E0B]" />
+              </div>
             </div>
-            <Sun className="h-8 w-8 text-yellow-400" />
+            <div className="stat-number mb-3">{stats.morning}</div>
           </div>
         </div>
-        <div className="glass-card-strong p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-white/70">Evening</p>
-              <p className="text-2xl font-bold text-white">{stats.evening}</p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Evening Shifts</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Moon className="h-6 w-6 text-[#3B82F6]" />
+              </div>
             </div>
-            <Moon className="h-8 w-8 text-blue-400" />
+            <div className="stat-number mb-3">{stats.evening}</div>
           </div>
         </div>
       </div>
 
       {showForm && (
-        <Section className="mb-6">
-          <div className="glass-card-strong p-6">
-            <h2 className="text-xl font-bold text-white mb-4">New Shift Timing</h2>
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">New Shift Timing</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Staff Name *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Staff Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.staff_name}
                   onChange={(e) => setFormData({...formData, staff_name: e.target.value})}
-                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter staff name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Shift Type</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Shift Type</label>
                 <select
                   value={formData.shift_type}
                   onChange={(e) => setFormData({...formData, shift_type: e.target.value})}
-                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="morning">Morning (07:00 - 12:00)</option>
                   <option value="evening">Evening (17:00 - 21:00)</option>
@@ -185,38 +218,38 @@ export default function CafeStaffShiftTimingsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Start Time *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Start Time *</label>
                   <input
                     type="time"
                     required
                     value={formData.start_time}
                     onChange={(e) => setFormData({...formData, start_time: e.target.value})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">End Time *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">End Time *</label>
                   <input
                     type="time"
                     required
                     value={formData.end_time}
                     onChange={(e) => setFormData({...formData, end_time: e.target.value})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Working Days *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Working Days *</label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {DAYS_OF_WEEK.map((day) => (
                     <button
                       key={day}
                       type="button"
                       onClick={() => toggleDay(day)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
                         formData.days.includes(day)
-                          ? 'bg-brand-light-blue text-white'
-                          : 'glass-card text-white/70 hover:text-white'
+                          ? 'bg-[#87CEEB] text-white border-2 border-[#87CEEB]'
+                          : 'btn-glass-premium text-gray-700'
                       }`}
                     >
                       {day}
@@ -224,71 +257,82 @@ export default function CafeStaffShiftTimingsPage() {
                   ))}
                 </div>
               </div>
-              <div className="flex gap-3">
-                <GlassButton type="submit">Create</GlassButton>
-                <GlassButton type="button" variant="secondary" onClick={() => setShowForm(false)}>
+              <div className="flex gap-4 pt-4">
+                <button type="submit" className="btn-glass-primary font-bold">
+                  Create Shift
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="btn-glass-premium text-gray-700 font-bold px-6"
+                >
                   Cancel
-                </GlassButton>
+                </button>
               </div>
             </form>
-          </div>
-        </Section>
+        </div>
       )}
 
-      <Section title="Shift Timings">
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-          </div>
-        ) : staffShifts.length === 0 ? (
-          <div className="glass-card-strong p-12 text-center">
-            <Clock className="h-16 w-16 mx-auto mb-4 text-white/50" />
-            <p className="text-white/70">No shift timings found</p>
-          </div>
-        ) : (
-          <div className="grid gap-4">
-            {staffShifts.map((shift: any) => (
-              <div key={shift.id || shift._id} className="glass-card-strong p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-4">
-                    <div className={`p-3 rounded-xl ${
-                      shift.shift_type === 'morning' ? 'bg-yellow-400/20' : 'bg-blue-400/20'
-                    }`}>
-                      {shift.shift_type === 'morning' ? (
-                        <Sun className="h-6 w-6 text-yellow-400" />
-                      ) : (
-                        <Moon className="h-6 w-6 text-blue-400" />
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-white mb-1">
-                        {shift.staff_name || shift.name}
-                      </h3>
-                      <p className="text-sm text-white/70 mb-2">
-                        {shift.start_time || '07:00'} - {shift.end_time || '12:00'}
-                      </p>
-                      <div className="flex items-center space-x-2 text-sm text-white/80">
-                        <Calendar className="h-4 w-4" />
-                        <span>
-                          {Array.isArray(shift.days) ? shift.days.join(', ') : 'All Days'}
-                        </span>
-                      </div>
+      {/* Shift Timings List */}
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : staffShifts.length === 0 ? (
+        <div className="text-center py-12 glass-card-premium">
+          <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 font-semibold">No shift timings found</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {staffShifts.map((shift: any) => (
+            <div key={shift.id || shift._id} className="glass-card-premium p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-4">
+                  <div className={`stat-icon ${
+                    shift.shift_type === 'morning' 
+                      ? 'bg-yellow-400/20 border-yellow-400/30' 
+                      : 'bg-blue-400/20 border-blue-400/30'
+                  }`} style={{ 
+                    background: shift.shift_type === 'morning' 
+                      ? 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)' 
+                      : 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)',
+                    border: `1px solid ${shift.shift_type === 'morning' ? '#F59E0B30' : '#3B82F630'}`
+                  }}>
+                    {shift.shift_type === 'morning' ? (
+                      <Sun className="h-6 w-6 text-[#F59E0B]" />
+                    ) : (
+                      <Moon className="h-6 w-6 text-[#3B82F6]" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-gray-900 mb-1">
+                      {shift.staff_name || shift.name}
+                    </h3>
+                    <p className="text-sm text-gray-600 font-semibold mb-2">
+                      {shift.start_time || '07:00'} - {shift.end_time || '12:00'}
+                    </p>
+                    <div className="flex items-center space-x-2 text-sm text-gray-600 font-semibold">
+                      <Calendar className="h-4 w-4" />
+                      <span>
+                        {Array.isArray(shift.days) ? shift.days.join(', ') : 'All Days'}
+                      </span>
                     </div>
                   </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    shift.shift_type === 'morning'
-                      ? 'bg-yellow-400/20 text-yellow-400'
-                      : 'bg-blue-400/20 text-blue-400'
-                  }`}>
-                    {shift.shift_type?.toUpperCase() || 'CUSTOM'}
-                  </span>
                 </div>
+                <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                  shift.shift_type === 'morning'
+                    ? 'bg-yellow-100 text-yellow-800 border-yellow-200'
+                    : 'bg-blue-100 text-blue-800 border-blue-200'
+                }`}>
+                  {shift.shift_type?.toUpperCase() || 'CUSTOM'}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
-      </Section>
-    </PageContainer>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

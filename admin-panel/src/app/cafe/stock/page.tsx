@@ -67,7 +67,11 @@ export default function CafeStockPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await cafeApi.createStock(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await cafeApi.createStock(payload)
       setShowForm(false)
       setFormData({ item_name: "", quantity: "", unit: "", reorder_level: "" })
       fetchStock()
@@ -94,9 +98,9 @@ export default function CafeStockPage() {
             <div>
               <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Stock Management</h1>
               {userLocationName && (
-                <p className="text-sm text-gray-600 font-semibold mt-1">
-                  Location: {userLocationName}
-                </p>
+                <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                  {userLocationName}
+                </span>
               )}
             </div>
           </div>

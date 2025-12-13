@@ -50,16 +50,30 @@ async def delete_menu_item(menu_id: str, user=Depends(get_current_user)):
 
 
 @router.get("/staff_attendance")
-async def get_staff_attendance(date_filter: str = None, user=Depends(get_current_user)):
+async def get_staff_attendance(date_filter: str = None, location_id: str = None, user=Depends(get_current_user)):
     """Get cafe staff attendance"""
-    where = [("date", "==", date_filter)] if date_filter else None
-    return list_docs("cafe_staff_attendance", limit=500, where=where)
+    location_filter = get_location_filter(user)
+    where = []
+    if date_filter:
+        where.append(("date", "==", date_filter))
+    # Use explicit location_id if provided, otherwise use user's location
+    location_to_filter = location_id or location_filter
+    if location_to_filter:
+        where.append(("location_id", "==", location_to_filter))
+    return list_docs("cafe_staff_attendance", limit=500, where=where if where else None)
 
 
 @router.post("/staff_attendance")
 async def mark_staff_attendance(payload: StaffAttendance, user=Depends(get_current_user)):
     """Mark cafe staff attendance"""
     data = payload.model_dump()
+    # Set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     attendance_id = create_doc("cafe_staff_attendance", data)
     return {"id": attendance_id}
 
@@ -179,30 +193,55 @@ async def monthly_audit(month: int, year: int, user=Depends(get_current_user)):
     }
 
 @router.get("/asset_checklist")
-async def get_asset_checklist(user=Depends(get_current_user)):
+async def get_asset_checklist(location_id: str = None, user=Depends(get_current_user)):
     """Get cafe asset checklist"""
-    return list_docs("cafe_asset_checklist", limit=500)
+    location_filter = get_location_filter(user)
+    where = []
+    # Use explicit location_id if provided, otherwise use user's location
+    location_to_filter = location_id or location_filter
+    if location_to_filter:
+        where.append(("location_id", "==", location_to_filter))
+    return list_docs("cafe_asset_checklist", limit=500, where=where if where else None)
 
 @router.post("/asset_checklist")
 async def create_asset_checklist(payload: dict, user=Depends(get_current_user)):
     """Create cafe asset checklist"""
+    # Set location_id from user context if not provided
+    if not payload.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            payload["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     payload["created_by"] = user.get("uid")
     payload["created_at"] = datetime.utcnow().isoformat()
     checklist_id = create_doc("cafe_asset_checklist", payload)
     return {"id": checklist_id}
 
 @router.get("/monthly_audit")
-async def get_monthly_audits(month: int = None, year: int = None, user=Depends(get_current_user)):
+async def get_monthly_audits(month: int = None, year: int = None, location_id: str = None, user=Depends(get_current_user)):
     """Get monthly audit records"""
-    audits = list_docs("cafe_monthly_audits", limit=500)
+    location_filter = get_location_filter(user)
+    where = []
+    # Use explicit location_id if provided, otherwise use user's location
+    location_to_filter = location_id or location_filter
+    if location_to_filter:
+        where.append(("location_id", "==", location_to_filter))
+    audits = list_docs("cafe_monthly_audits", limit=500, where=where if where else None)
     if month and year:
-        target_month = f"{year}-{month:02d}"
         audits = [a for a in audits if a.get("audit_month") == month and a.get("audit_year") == year]
     return audits
 
 @router.post("/monthly_audit")
 async def create_monthly_audit(payload: dict, user=Depends(get_current_user)):
     """Create monthly audit record"""
+    # Set location_id from user context if not provided
+    if not payload.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            payload["location_id"] = location_id
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     payload["audited_by"] = user.get("uid")
     payload["created_at"] = datetime.utcnow().isoformat()
     audit_id = create_doc("cafe_monthly_audits", payload)

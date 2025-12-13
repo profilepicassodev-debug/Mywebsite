@@ -46,8 +46,21 @@ export default function MemberNutritionPlansPage() {
   const fetchPlans = async () => {
     try {
       setLoading(true)
-      const response = await cafeApi.getMemberNutritionPlans()
-      const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (cafe users are assigned to a location)
+      // Note: Nutrition plans are filtered by member location, not directly by location_id
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await cafeApi.getMemberNutritionPlans(locationParams)
+      let plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback (if plans have member location info)
+      // This is a fallback - backend should filter by member location
+      if (userLocationId && plansData.length > 0) {
+        // Note: This would require member location info in the plan data
+        // For now, backend should handle this filtering
+      }
+      
       setPlans(plansData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -66,8 +79,15 @@ export default function MemberNutritionPlansPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Member Nutrition Plans</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Member Nutrition Plans</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           View all member nutrition plans for cafe meal preparation
         </p>
       </div>
@@ -95,9 +115,9 @@ export default function MemberNutritionPlansPage() {
         </div>
       ) : filteredPlans.length === 0 ? (
         <div className="text-center py-12 glass-card-premium">
-          <Utensils className="h-12 w-12 text-white/40 mx-auto mb-4" />
-          <h3 className="mt-2 text-sm font-bold text-white">No nutrition plans</h3>
-          <p className="mt-1 text-sm font-semibold text-white/70">No nutrition plans found</p>
+          <Utensils className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="mt-2 text-sm font-bold text-gray-900">No nutrition plans</h3>
+          <p className="mt-1 text-sm font-semibold text-gray-600">No nutrition plans found</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -109,9 +129,9 @@ export default function MemberNutritionPlansPage() {
                     <Utensils className="h-6 w-6 text-[#10B981]" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-white">Member: {plan.member_id || plan.member_name}</h3>
+                    <h3 className="text-lg font-black text-gray-900">Member: {plan.member_id || plan.member_name}</h3>
                     <div className="flex items-center gap-4 mt-2 text-sm">
-                      <span className="text-white/70 font-semibold">Plan Type: {plan.plan_type || 'Standard'}</span>
+                      <span className="text-gray-600 font-semibold">Plan Type: {plan.plan_type || 'Standard'}</span>
                       <span className={`glass-badge ${
                         plan.status === 'active' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
                         plan.status === 'approved' ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
@@ -130,12 +150,12 @@ export default function MemberNutritionPlansPage() {
               </div>
               {plan.meals && plan.meals.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-sm font-bold text-white mb-3">Meals:</p>
+                  <p className="text-sm font-bold text-gray-900 mb-3">Meals:</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {plan.meals.map((meal: any, index: number) => (
                       <div key={index} className="glass-list-item p-3 rounded-xl">
-                        <p className="text-sm font-bold text-white mb-1">{meal.meal_type || `Meal ${index + 1}`}</p>
-                        <p className="text-xs text-white/70 font-semibold">{meal.items || meal.description || "N/A"}</p>
+                        <p className="text-sm font-black text-gray-900 mb-1">{meal.meal_type || `Meal ${index + 1}`}</p>
+                        <p className="text-xs text-gray-600 font-semibold">{meal.items || meal.description || "N/A"}</p>
                       </div>
                     ))}
                   </div>

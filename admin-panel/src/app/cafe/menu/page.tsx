@@ -65,7 +65,11 @@ export default function MenuManagementPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await cafeApi.createMenuItem(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload = userLocationId ? { ...formData, location_id: userLocationId } : formData
+      
+      await cafeApi.createMenuItem(payload)
       setShowForm(false)
       setFormData({ name: "", category: "beverage", price: "", description: "", available: true })
       fetchMenu()
@@ -105,9 +109,9 @@ export default function MenuManagementPage() {
             <div>
               <h1 className="text-3xl font-black text-gray-900 tracking-tight">Menu Management</h1>
               {userLocationName && (
-                <p className="text-sm text-gray-600 font-semibold mt-1">
-                  Location: {userLocationName}
-                </p>
+                <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                  {userLocationName}
+                </span>
               )}
             </div>
           </div>

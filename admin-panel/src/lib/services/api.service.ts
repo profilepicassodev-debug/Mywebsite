@@ -695,8 +695,8 @@ export const cafeApi = {
     const response = await api.get('/cafe/menu', { params });
     return response;
   },
-  getStaffShiftTimings: async () => {
-    const response = await api.get('/cafe/staff-shift-timings');
+  getStaffShiftTimings: async (params?: { location_id?: string }) => {
+    const response = await api.get('/cafe/staff_shift_timings', { params });
     return response;
   },
   createStaffShiftTiming: async (data: any) => {
@@ -719,7 +719,7 @@ export const cafeApi = {
     const response = await api.get('/cafe/stock');
     return response;
   },
-  getStaffAttendance: async (params?: { date?: string }) => {
+  getStaffAttendance: async (params?: { date?: string; location_id?: string }) => {
     const response = await api.get('/cafe/staff_attendance', { params });
     return response;
   },
@@ -755,11 +755,11 @@ export const cafeApi = {
     const response = await api.post('/cafe/staff_attendance', data);
     return response;
   },
-  getMemberNutritionPlans: async (params?: { member_id?: string }) => {
+  getMemberNutritionPlans: async (params?: { member_id?: string; location_id?: string }) => {
     const response = await api.get('/cafe/member_nutrition_plans', { params });
     return response;
   },
-  getAssetChecklist: async (params?: { date?: string }) => {
+  getAssetChecklist: async (params?: { date?: string; location_id?: string }) => {
     const response = await api.get('/cafe/asset_checklist', { params });
     return response;
   },
@@ -767,7 +767,7 @@ export const cafeApi = {
     const response = await api.post('/cafe/asset_checklist', data);
     return response;
   },
-  getMonthlyAudit: async (params?: { month?: string; year?: string }) => {
+  getMonthlyAudit: async (params?: { month?: string; year?: string; location_id?: string }) => {
     const response = await api.get('/cafe/monthly_audit', { params });
     return response;
   },
