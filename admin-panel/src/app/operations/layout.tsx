@@ -10,7 +10,10 @@ export default async function OperationsLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'operations') {
+  const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin'];
+  const userRole = session?.user?.role?.toLowerCase() || '';
+  
+  if (!session || !allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

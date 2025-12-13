@@ -41,10 +41,19 @@ export function OperationsDashboard() {
   const fetchClasses = async () => {
     try {
       setLoading(true)
-      const today = new Date().toISOString().split('T')[0]
-      const classesResponse = await classesApi.getAll({ date: today }).catch(() => ({ data: [] }))
+      // Get user's location_id for filtering (operations managers are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+      const today = new Date().toISOString().split('T')[0]
+      const classesResponse = await classesApi.getAll({ date: today, ...locationParams }).catch(() => ({ data: [] }))
+      
+      let classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        classesData = classesData.filter((c: any) => c.location_id === userLocationId)
+      }
       
       setClasses(classesData.slice(0, 5).map((c: any) => ({
         id: c.id,
@@ -78,10 +87,19 @@ export function OperationsDashboard() {
     { title: 'Reports', icon: BarChart2, href: '/operations/reports' },
   ]
 
+  const userLocationName = (session?.user as any)?.location_name
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <div>
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Operations Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Operations Dashboard</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           Manage gym operations and staff
         </p>

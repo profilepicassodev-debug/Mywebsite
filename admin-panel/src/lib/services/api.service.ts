@@ -351,8 +351,8 @@ export const reportsApi = {
     const response = await api.get('/reports/membership', { params });
     return response.data || response;
   },
-  getOperations: async () => {
-    const response = await api.get('/operations/reports');
+  getOperations: async (params?: { location_id?: string }) => {
+    const response = await api.get('/operations/reports', { params });
     return response;
   },
   getDashboard: async (params?: { dateFrom?: string; dateTo?: string }) => {

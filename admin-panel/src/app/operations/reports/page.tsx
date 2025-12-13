@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { reportsApi } from "@/lib/services/api.service"
 import { FileText, Download, Calendar } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 
 export default function OperationsReportsPage() {
   const router = useRouter()
@@ -17,17 +15,29 @@ export default function OperationsReportsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "operations") {
+    const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchReports()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchReports = async () => {
     try {
-      const response = await reportsApi.getOperations()
-      const reportsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering (operations managers are assigned to a location)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await reportsApi.getOperations(locationParams)
+      let reportsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        reportsData = reportsData.filter((r: any) => r.location_id === userLocationId)
+      }
+      
       setReports(reportsData)
     } catch (error: any) {
       console.error("Error fetching reports:", error)
@@ -38,53 +48,60 @@ export default function OperationsReportsPage() {
     }
   }
 
-  if (loading) {
-    return <div className="p-6">Loading...</div>
-  }
+  const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 relative">
-      <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">Operations Reports</h1>
-        <p className="text-base text-muted-foreground">
+    <div className="glass-container-premium p-8">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Operations Reports</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           View and download operational reports
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {reports.length === 0 ? (
-          <Card className="col-span-full">
-            <CardContent className="flex flex-col items-center justify-center py-10">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-base text-muted-foreground">No reports available</p>
-            </CardContent>
-          </Card>
-        ) : (
-          reports.map((report) => (
-            <Card key={report.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <FileText className="h-5 w-5" />
-                  <span>{report.title}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <Calendar className="h-4 w-4" />
-                    <span>{new Date(report.createdAt).toLocaleDateString()}</span>
-                  </div>
-                  <p className="text-sm">{report.description}</p>
-                  <Button variant="outline" size="sm" className="w-full mt-4">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : reports.length === 0 ? (
+        <div className="text-center py-12 glass-card-premium">
+          <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 font-semibold">No reports available</p>
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {reports.map((report) => (
+            <div key={report.id} className="glass-card-premium p-6 hover:bg-white/30 transition-colors">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                  <FileText className="h-6 w-6 text-[#3B82F6]" />
                 </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
+                <h3 className="text-lg font-black text-gray-900">{report.title || 'Untitled Report'}</h3>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2 text-sm text-gray-600 font-semibold">
+                  <Calendar className="h-4 w-4" />
+                  <span>{report.createdAt ? new Date(report.createdAt).toLocaleDateString() : 'N/A'}</span>
+                </div>
+                {report.description && (
+                  <p className="text-sm text-gray-600 font-semibold">{report.description}</p>
+                )}
+                <button className="btn-glass-primary w-full font-bold flex items-center justify-center">
+                  <Download className="h-4 w-4 mr-2" />
+                  Download
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
