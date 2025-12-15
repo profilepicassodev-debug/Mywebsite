@@ -88,9 +88,26 @@ async def get_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
 @router.post("/plan")
 async def create_nutrition_plan(payload: NutritionPlan, user=Depends(get_current_user)):
     """Create nutrition plan"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
     data = payload.model_dump()
+    
+    # Auto-set location_id from member's location if not provided
+    if not data.get("location_id") and data.get("member_id"):
+        supabase = get_client()
+        member_result = supabase.table("members").select("location_id").eq("id", data["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            data["location_id"] = member_result.data[0]["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                data["location_id"] = location_id
+    
     data.update({
         "created_by": user.get("uid") or user.get("userId") or user.get("id"),
+        "nutritionist_id": user.get("uid") or user.get("userId") or user.get("id"),
         "created_at": datetime.utcnow().isoformat()
     })
     plan_id = create_doc("nutrition_plans", data)
@@ -112,19 +129,50 @@ async def delete_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
     return {"ok": True}
 
 
+@router.get("/plans/pending-approval")
+async def get_pending_plans_for_approval(user=Depends(get_current_user)):
+    """Get nutrition plans pending manager approval"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = [("status", "==", "pending_approval")]
+    
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    return list_docs("nutrition_plans", limit=500, where=where)
+
+
 @router.post("/plan/{plan_id}/approve")
-async def approve_nutrition_plan(plan_id: str, user=Depends(get_current_user)):
-    """Approve nutrition plan before sending to member"""
+async def approve_nutrition_plan(plan_id: str, payload: dict = None, user=Depends(get_current_user)):
+    """Approve or reject nutrition plan before sending to member"""
     plan = get_doc("nutrition_plans", plan_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
     
-    update_doc("nutrition_plans", plan_id, {
-        "approved": True,
-        "approved_by": user.get("uid"),
-        "approved_at": datetime.utcnow().isoformat(),
-        "status": "approved"
-    })
+    action = payload.get("action", "approve") if payload else "approve"
+    notes = payload.get("notes") if payload else None
+    
+    update_data = {
+        "approved": action == "approve",
+        "approved_by": user.get("uid") or user.get("userId") or user.get("id"),
+        "approved_at": datetime.utcnow().isoformat() if action == "approve" else None,
+        "status": "approved" if action == "approve" else "rejected"
+    }
+    
+    if notes:
+        update_data["rejection_reason"] = notes if action == "reject" else None
+        update_data["approval_notes"] = notes if action == "approve" else None
+    
+    update_doc("nutrition_plans", plan_id, update_data)
     return {"ok": True}
 
 
@@ -154,7 +202,15 @@ async def get_bc_counselling_list(user=Depends(get_current_user)):
 @router.post("/bc_counselling")
 async def create_bc_counselling(payload: BCCounselling, user=Depends(get_current_user)):
     """Create BC counselling session"""
+    from app.deps import get_location_filter
     data = payload.model_dump()
+    
+    # Auto-set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+    
     data.update({
         "created_by": user.get("uid"),
         "created_at": datetime.utcnow().isoformat()
@@ -191,8 +247,27 @@ async def get_appointments(status: str = None, user=Depends(get_current_user)):
 @router.post("/appointments")
 async def create_appointment(payload: NutritionAppointment, user=Depends(get_current_user)):
     """Create nutrition appointment"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
     data = payload.model_dump()
-    data.update({"created_at": datetime.utcnow().isoformat()})
+    
+    # Auto-set location_id from member's location if not provided
+    if not data.get("location_id") and data.get("member_id"):
+        supabase = get_client()
+        member_result = supabase.table("members").select("location_id").eq("id", data["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            data["location_id"] = member_result.data[0]["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                data["location_id"] = location_id
+    
+    data.update({
+        "created_at": datetime.utcnow().isoformat(),
+        "nutritionist_id": user.get("uid") or user.get("userId") or user.get("id")
+    })
     appointment_id = create_doc("nutrition_appointments", data)
     return {"id": appointment_id}
 
@@ -230,12 +305,30 @@ async def get_followups(user=Depends(get_current_user)):
 @router.post("/followups")
 async def create_followup(member_id: str, notes: str = None, user=Depends(get_current_user)):
     """Create nutrition follow-up"""
-    followup_id = create_doc("nutrition_followups", {
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id
+    supabase = get_client()
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    location_id = None
+    if member_result.data and member_result.data[0].get("location_id"):
+        location_id = member_result.data[0]["location_id"]
+    else:
+        # Fallback to user's location
+        location_id = get_location_filter(user)
+    
+    followup_data = {
         "member_id": member_id,
-        "nutritionist_id": user.get("uid"),
+        "nutritionist_id": user.get("uid") or user.get("userId") or user.get("id"),
         "notes": notes,
         "created_at": datetime.utcnow().isoformat()
-    })
+    }
+    
+    if location_id:
+        followup_data["location_id"] = location_id
+    
+    followup_id = create_doc("nutrition_followups", followup_data)
     return {"id": followup_id}
 
 
@@ -295,7 +388,7 @@ async def upload_result_sheet(
     from app.deps import get_location_filter
     
     supabase = get_client()
-    user_id = user.get("userId") or user.get("id")
+    user_id = user.get("userId") or user.get("id") or user.get("uid")
     location_filter = get_location_filter(user)
     
     # Verify member exists and is in user's location
@@ -309,6 +402,7 @@ async def upload_result_sheet(
     
     sheet_data = {
         "member_id": member_id,
+        "location_id": member_location,  # Set location_id from member
         "sheet_url": file_url,
         "website_url": website_url,  # URL where sheet is published on website
         "notes": notes,
@@ -419,7 +513,15 @@ async def get_supplement_stock(user=Depends(get_current_user)):
 @router.post("/supplements/stock")
 async def add_supplement_stock(payload: SupplementStock, user=Depends(get_current_user)):
     """Add supplement stock"""
+    from app.deps import get_location_filter
     data = payload.model_dump()
+    
+    # Auto-set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+    
     data["last_updated"] = datetime.utcnow().isoformat()
     stock_id = create_doc("supplements", data)
     return {"id": stock_id}
@@ -445,8 +547,29 @@ async def get_supplement_sales(user=Depends(get_current_user)):
 @router.post("/supplements/sale")
 async def record_supplement_sale(payload: SupplementSale, user=Depends(get_current_user)):
     """Record supplement sale"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
     data = payload.model_dump()
-    data["sold_by"] = user.get("userId") or user.get("id")
+    
+    # Auto-set location_id from member's location or supplement's location
+    if not data.get("location_id"):
+        if data.get("member_id"):
+            supabase = get_client()
+            member_result = supabase.table("members").select("location_id").eq("id", data["member_id"]).execute()
+            if member_result.data and member_result.data[0].get("location_id"):
+                data["location_id"] = member_result.data[0]["location_id"]
+        elif payload.supplement_id:
+            supplement = get_doc("supplements", payload.supplement_id)
+            if supplement and supplement.get("location_id"):
+                data["location_id"] = supplement["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                data["location_id"] = location_id
+    
+    data["sold_by"] = user.get("userId") or user.get("id") or user.get("uid")
     sale_id = create_doc("supplement_sales", data)
     
     # Update stock
@@ -487,7 +610,22 @@ async def get_member_assignments(nutritionist_id: str = None, user=Depends(get_c
 @router.post("/member_assignments")
 async def assign_member_to_nutritionist(payload: dict, user=Depends(get_current_user)):
     """Assign member to nutritionist"""
-    payload["assigned_by"] = user.get("userId") or user.get("id")
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id
+    if payload.get("member_id"):
+        supabase = get_client()
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            payload["location_id"] = member_result.data[0]["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                payload["location_id"] = location_id
+    
+    payload["assigned_by"] = user.get("userId") or user.get("id") or user.get("uid")
     payload["assigned_at"] = datetime.utcnow().isoformat()
     assignment_id = create_doc("nutrition_member_assignments", payload)
     return {"id": assignment_id}
@@ -815,13 +953,24 @@ async def create_weekly_followup(payload: dict, user=Depends(get_current_user)):
 @router.get("/non_member_bc")
 async def get_non_member_bc(user=Depends(get_current_user)):
     """Get non-member paid BC sessions"""
-    return list_docs("non_member_bc", limit=500)
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("non_member_bc", limit=500, where=where)
 
 
 @router.post("/non_member_bc")
 async def create_non_member_bc(payload: dict, user=Depends(get_current_user)):
     """Create non-member paid BC session"""
-    payload["created_by"] = user.get("uid")
+    from app.deps import get_location_filter
+    
+    # Auto-set location_id from user context if not provided
+    if not payload.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            payload["location_id"] = location_id
+    
+    payload["created_by"] = user.get("uid") or user.get("userId") or user.get("id")
     payload["created_at"] = datetime.utcnow().isoformat()
     bc_id = create_doc("non_member_bc", payload)
     return {"id": bc_id}
@@ -834,14 +983,28 @@ async def create_non_member_bc(payload: dict, user=Depends(get_current_user)):
 @router.get("/supplement_orders")
 async def get_supplement_orders(status: str = None, user=Depends(get_current_user)):
     """Get supplement orders"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("supplement_orders", limit=500, where=where)
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    where = []
+    if status:
+        where.append(("status", "==", status))
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    return list_docs("supplement_orders", limit=500, where=where if where else None)
 
 
 @router.post("/supplement_orders")
 async def create_supplement_order(payload: dict, user=Depends(get_current_user)):
     """Create supplement order request"""
-    payload["ordered_by"] = user.get("uid")
+    from app.deps import get_location_filter
+    
+    # Auto-set location_id from user context if not provided
+    if not payload.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            payload["location_id"] = location_id
+    
+    payload["ordered_by"] = user.get("uid") or user.get("userId") or user.get("id")
     payload["ordered_at"] = datetime.utcnow().isoformat()
     payload["status"] = "pending"
     order_id = create_doc("supplement_orders", payload)

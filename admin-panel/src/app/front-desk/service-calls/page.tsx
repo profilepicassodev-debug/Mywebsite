@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { frontDeskApi, membersApi } from "@/lib/services/api.service"
-import { Phone, Calendar, User, Plus, CheckCircle, Clock } from "lucide-react"
+import api from "@/lib/api"
+import { useLocation } from "@/contexts/LocationContext"
+import { Phone, Calendar, User, Plus, CheckCircle, Clock, MapPin } from "lucide-react"
 import { format, addDays, differenceInDays } from "date-fns"
 
 export default function ServiceCallsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [serviceCalls, setServiceCalls] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -27,8 +30,24 @@ export default function ServiceCallsPage() {
   const fetchServiceCalls = async () => {
     try {
       setLoading(true)
-      const response = await frontDeskApi.getMonthlyServiceCalls()
-      const callsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      // Fetch both 7-day and monthly service calls
+      const [firstCallsResponse, monthlyCallsResponse] = await Promise.all([
+        api.get('/front_desk/service_calls', { params: { call_type: '7day', ...locationParams } }).catch(() => ({ data: [] })),
+        frontDeskApi.getMonthlyServiceCalls(locationParams).catch(() => ({ data: [] }))
+      ])
+      let firstCalls = Array.isArray(firstCallsResponse?.data) ? firstCallsResponse.data : (Array.isArray(firstCallsResponse) ? firstCallsResponse : [])
+      let monthlyCalls = Array.isArray(monthlyCallsResponse?.data) ? monthlyCallsResponse.data : (Array.isArray(monthlyCallsResponse) ? monthlyCallsResponse : [])
+      
+      // Combine both types
+      let callsData = [...firstCalls, ...monthlyCalls]
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        callsData = callsData.filter((call: any) => call.location_id === userLocationId)
+      }
+      
       setServiceCalls(callsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -41,8 +60,16 @@ export default function ServiceCallsPage() {
 
   const fetchMembers = async () => {
     try {
-      const response = await membersApi.getAll()
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await membersApi.getAll(locationParams)
+      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -51,14 +78,14 @@ export default function ServiceCallsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    // Service calls are for back office employees
-    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
+    const allowedRoles = ['front_desk', 'back_office', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchServiceCalls()
     fetchMembers()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   // Auto-generate first service call (7 days after joining)
@@ -92,7 +119,14 @@ export default function ServiceCallsPage() {
 
   const handleCreateServiceCall = async (data: any) => {
     try {
-      await frontDeskApi.createMonthlyServiceCall(data)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload = { ...data }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await frontDeskApi.createMonthlyServiceCall(payload)
       toast.success("Service call created successfully")
       fetchServiceCalls()
       setShowForm(false)
@@ -124,8 +158,16 @@ export default function ServiceCallsPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Service Calls</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Service Calls</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Manage service calls (1st after 7 days, then monthly)
           </p>
         </div>
@@ -141,11 +183,11 @@ export default function ServiceCallsPage() {
       {/* New Service Call Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Schedule Service Call</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Schedule Service Call</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   required
                   value={formData.member_id}
@@ -161,7 +203,7 @@ export default function ServiceCallsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Type *</label>
                 <select
                   required
                   value={formData.call_type}
@@ -173,7 +215,7 @@ export default function ServiceCallsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
                   type="date"
                   required
@@ -183,7 +225,7 @@ export default function ServiceCallsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Outcome *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Outcome *</label>
                 <select
                   required
                   value={formData.outcome}
@@ -197,7 +239,7 @@ export default function ServiceCallsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Next Call Date</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Next Call Date</label>
                 <input
                   type="date"
                   value={formData.next_call_date}
@@ -207,7 +249,7 @@ export default function ServiceCallsPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -241,9 +283,9 @@ export default function ServiceCallsPage() {
             </div>
           ) : serviceCalls.length === 0 ? (
             <div className="text-center py-12">
-              <Phone className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No service calls</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <Phone className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-bold text-gray-900">No service calls</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No service calls scheduled
               </p>
             </div>
@@ -258,35 +300,35 @@ export default function ServiceCallsPage() {
                           <Phone size={24} className="text-[#10B981]" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-lg text-white">
+                          <h3 className="font-black text-lg text-gray-900">
                             {getMemberName(call.member_id)}
                           </h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <p className="text-sm text-gray-600 font-semibold">
                             {call.call_type === 'first' ? 'First Service Call' : 'Monthly Service Call'}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-4 mt-3 text-sm">
-                        <span className="flex items-center gap-1 text-white/70 font-semibold">
+                        <span className="flex items-center gap-1 text-gray-600 font-semibold">
                           <Calendar size={14} />
                           {format(new Date(call.call_date || call.created_at), 'MMM dd, yyyy')}
                         </span>
                         <span className={`glass-badge ${
-                          call.outcome === 'contacted' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                          call.outcome === 'not_contacted' ? 'bg-red-500/20 text-red-400 border-red-500/30' :
-                          'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
+                          call.outcome === 'contacted' ? 'bg-green-500/20 text-green-600 border-green-500/30' :
+                          call.outcome === 'not_contacted' ? 'bg-red-500/20 text-red-600 border-red-500/30' :
+                          'bg-yellow-500/20 text-yellow-600 border-yellow-500/30'
                         }`}>
                           {call.outcome}
                         </span>
                         {call.next_call_date && (
-                          <span className="flex items-center gap-1 text-white/70 font-semibold">
+                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
                             <Clock size={14} />
                             Next: {format(new Date(call.next_call_date), 'MMM dd, yyyy')}
                           </span>
                         )}
                       </div>
                       {call.notes && (
-                        <p className="mt-2 text-sm text-white/70 font-semibold">{call.notes}</p>
+                        <p className="mt-2 text-sm text-gray-600 font-semibold">{call.notes}</p>
                       )}
                     </div>
                   </div>

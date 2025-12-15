@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, attendanceApi, backOfficeApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Phone, Calendar, AlertCircle, CheckCircle, Clock, RefreshCw, Zap } from "lucide-react"
 import { format, subDays, differenceInDays, addDays, isAfter, isBefore } from "date-fns"
 
 export default function AbsentFollowUpPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [pendingFollowups, setPendingFollowups] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -27,12 +29,28 @@ export default function AbsentFollowUpPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       // Auto-create follow-ups first
       await backOfficeApi.autoCreateFollowups()
       
       // Get pending follow-ups (includes auto-created ones)
       const response = await backOfficeApi.getPendingFollowups()
-      const followupsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let followupsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Get members for location filtering
+      const membersResponse = await membersApi.getAll(locationParams).catch(() => ({ data: [] }))
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter followups by member location
+      if (userLocationId) {
+        followupsData = followupsData.filter((f: any) => {
+          const member = membersData.find((m: any) => (m.id || m._id) === f.member_id)
+          return member?.location_id === userLocationId
+        })
+      }
       
       // Enrich with member details and calculate days
       const today = new Date()
@@ -69,7 +87,11 @@ export default function AbsentFollowUpPage() {
       }))
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch follow-ups")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view follow-ups.')
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch follow-ups")
+      }
       setPendingFollowups([])
     } finally {
       setLoading(false)
@@ -78,11 +100,13 @@ export default function AbsentFollowUpPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "back_office") {
+    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleUpdateFollowUp = async (e: React.FormEvent) => {
@@ -123,7 +147,11 @@ export default function AbsentFollowUpPage() {
       fetchData()
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to update follow-up")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to update follow-ups.')
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to update follow-up")
+      }
     }
   }
 
@@ -135,8 +163,15 @@ export default function AbsentFollowUpPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Follow-up System</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Follow-up System</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Automatic follow-ups for absent members (3+ days) and expired memberships. Update with deadlines to track returns.
           </p>
         </div>
@@ -169,11 +204,11 @@ export default function AbsentFollowUpPage() {
       {/* Update Follow-up Form */}
       {showForm && selectedFollowup && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Update Follow-up</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Update Follow-up</h2>
           <form onSubmit={handleUpdateFollowUp} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
                   type="date"
                   required
@@ -183,7 +218,7 @@ export default function AbsentFollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Time *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Time *</label>
                 <input
                   type="time"
                   required
@@ -193,7 +228,7 @@ export default function AbsentFollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Outcome *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Outcome *</label>
                 <select
                   required
                   value={formData.outcome}
@@ -207,7 +242,7 @@ export default function AbsentFollowUpPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member Will Return By (Deadline)</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member Will Return By (Deadline)</label>
                 <input
                   type="date"
                   value={formData.deadline_date}
@@ -219,7 +254,7 @@ export default function AbsentFollowUpPage() {
             </div>
             {formData.deadline_date && (
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Reason for Deadline *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Reason for Deadline *</label>
                 <textarea
                   required
                   value={formData.deadline_reason}
@@ -231,7 +266,7 @@ export default function AbsentFollowUpPage() {
               </div>
             )}
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Remarks *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Remarks *</label>
               <textarea
                 required
                 value={formData.remarks}
@@ -269,9 +304,9 @@ export default function AbsentFollowUpPage() {
             </div>
           ) : pendingFollowups.length === 0 ? (
             <div className="text-center py-12">
-              <CheckCircle className="mx-auto h-12 w-12 text-green-400/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No pending follow-ups</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <CheckCircle className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No pending follow-ups</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 All follow-ups are up to date
               </p>
             </div>
@@ -294,7 +329,7 @@ export default function AbsentFollowUpPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <h3 className="font-bold text-lg text-white">
+                              <h3 className="font-black text-lg text-gray-900">
                                 {member.first_name || member.firstName} {member.last_name || member.lastName}
                               </h3>
                               {followup.auto_created && (
@@ -303,7 +338,7 @@ export default function AbsentFollowUpPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-sm text-white/70 font-semibold">
+                            <p className="text-sm text-gray-600 font-semibold">
                               {followupType} • {followup.notes || 'Follow-up required'}
                             </p>
                           </div>
@@ -328,12 +363,12 @@ export default function AbsentFollowUpPage() {
                             </span>
                           )}
                           {followup.deadline_reason && (
-                            <span className="text-white/70 font-semibold">
+                            <span className="text-gray-600 font-semibold">
                               Reason: {followup.deadline_reason}
                             </span>
                           )}
                           {member.phone && (
-                            <span className="flex items-center gap-1 text-white/70 font-semibold">
+                            <span className="flex items-center gap-1 text-gray-600 font-semibold">
                               <Phone size={14} />
                               {member.phone}
                             </span>

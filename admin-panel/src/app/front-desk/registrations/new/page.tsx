@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,6 +11,7 @@ import {
   ArrowLeft, ArrowRight, Check, Loader2 
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { membersApi } from '@/lib/services/api.service';
 
 // Form schemas
 const personalInfoSchema = z.object({
@@ -55,6 +57,7 @@ type FormData = z.infer<typeof formSchema>;
 
 export default function NewRegistrationPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -136,16 +139,98 @@ export default function NewRegistrationPage() {
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
     try {
-      // In a real app, you would submit the form data to your API
-      console.log('Form data:', data);
-      
+      // Map form data to API payload
+      const payload: any = {
+        first_name: data.firstName,
+        last_name: data.lastName,
+        full_name: `${data.firstName} ${data.lastName}`,
+        email: data.email,
+        phone: data.phone,
+        date_of_birth: data.dateOfBirth,
+        gender: data.gender,
+        address: data.address,
+        city: data.city,
+        state: data.state,
+        pin_code: data.zipCode,
+        emergency_contact_name: data.emergencyContactName,
+        emergency_contact_phone: data.emergencyContactPhone,
+        emergency_contact_relation: data.emergencyContactRelation,
+        membership_type: data.membershipType,
+        membership_start: data.startDate,
+        payment_plan: data.paymentPlan,
+        payment_method: data.paymentMethod,
+        fitness_goals: data.fitnessGoals,
+        workout_frequency: data.workoutFrequency,
+        workout_experience: data.workoutExperience,
+        status: 'active',
+        registered_by: session?.user?.id,
+      };
+
+      // Add medical information if provided
+      if (data.hasMedicalCondition) {
+        payload.medical_history = {
+          medical_conditions: data.medicalConditions || '',
+          medications: data.medications || '',
+          injuries: data.injuries || '',
+        };
+      }
+
+      // Add location_id from session
+      const userLocationId = (session?.user as any)?.location_id;
+      if (userLocationId) {
+        payload.location_id = userLocationId;
+      }
+
+      // Initialize new member checklist automatically
+      payload.new_member_checklist = [
+        { id: 'bc', label: 'BC (Body Composition)', completed: false },
+        { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
+        { id: 'workout_card', label: 'Workout Card', completed: false },
+        { id: 'diet_plan', label: 'Diet Plan', completed: false },
+      ];
+
+      // Set join_date for filtering new members
+      payload.join_date = data.startDate || new Date().toISOString().split('T')[0];
+
+      // Handle file uploads if present
+      if (selectedFile) {
+        try {
+          const base64Photo = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(selectedFile);
+          });
+          payload.profile_picture = base64Photo;
+        } catch (photoError) {
+          console.error('Error processing photo:', photoError);
+          toast.warning('Photo upload failed, but continuing with registration...');
+        }
+      }
+
+      if (aadharFile) {
+        try {
+          const base64Aadhar = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(aadharFile);
+          });
+          payload.id_proof = base64Aadhar;
+        } catch (aadharError) {
+          console.error('Error processing Aadhar:', aadharError);
+          toast.warning('Aadhar upload failed, but continuing with registration...');
+        }
+      }
+
+      await membersApi.create(payload);
       toast.success('Member has been registered successfully.');
       
       // Redirect to members list or dashboard
       router.push('/front-desk/registrations');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Registration error:', error);
-      toast.error('There was an error registering the member. Please try again.');
+      toast.error(error?.response?.data?.message || 'There was an error registering the member. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -157,7 +242,7 @@ export default function NewRegistrationPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">First Name *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">First Name *</label>
               <input
                 type="text"
                 {...register('firstName')}
@@ -165,11 +250,11 @@ export default function NewRegistrationPage() {
                 placeholder="Enter first name"
               />
               {errors.firstName && (
-                <p className="mt-1 text-sm text-red-400">{errors.firstName.message}</p>
+                <p className="mt-1 text-sm text-red-600 font-semibold">{errors.firstName.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Last Name *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Last Name *</label>
               <input
                 type="text"
                 {...register('lastName')}
@@ -177,14 +262,14 @@ export default function NewRegistrationPage() {
                 placeholder="Enter last name"
               />
               {errors.lastName && (
-                <p className="mt-1 text-sm text-red-400">{errors.lastName.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Email *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Email *</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -195,11 +280,11 @@ export default function NewRegistrationPage() {
                 />
               </div>
               {errors.email && (
-                <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Phone *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Phone *</label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -210,14 +295,14 @@ export default function NewRegistrationPage() {
                 />
               </div>
               {errors.phone && (
-                <p className="mt-1 text-sm text-red-400">{errors.phone.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.phone.message}</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Date of Birth *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Date of Birth *</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -227,11 +312,11 @@ export default function NewRegistrationPage() {
                 />
               </div>
               {errors.dateOfBirth && (
-                <p className="mt-1 text-sm text-red-400">{errors.dateOfBirth.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.dateOfBirth.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Gender *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Gender *</label>
               <Controller
                 name="gender"
                 control={control}
@@ -245,13 +330,13 @@ export default function NewRegistrationPage() {
                 )}
               />
               {errors.gender && (
-                <p className="mt-1 text-sm text-red-400">{errors.gender.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.gender.message}</p>
               )}
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Address *</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Address *</label>
             <input
               type="text"
               {...register('address')}
@@ -259,13 +344,13 @@ export default function NewRegistrationPage() {
               placeholder="Enter street address"
             />
             {errors.address && (
-              <p className="mt-1 text-sm text-red-400">{errors.address.message}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.address.message}</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">City *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">City *</label>
               <input
                 type="text"
                 {...register('city')}
@@ -273,11 +358,11 @@ export default function NewRegistrationPage() {
                 placeholder="Enter city"
               />
               {errors.city && (
-                <p className="mt-1 text-sm text-red-400">{errors.city.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.city.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">State *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">State *</label>
               <input
                 type="text"
                 {...register('state')}
@@ -285,11 +370,11 @@ export default function NewRegistrationPage() {
                 placeholder="Enter state"
               />
               {errors.state && (
-                <p className="mt-1 text-sm text-red-400">{errors.state.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.state.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">ZIP Code *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">ZIP Code *</label>
               <input
                 type="text"
                 {...register('zipCode')}
@@ -297,16 +382,16 @@ export default function NewRegistrationPage() {
                 placeholder="Enter ZIP code"
               />
               {errors.zipCode && (
-                <p className="mt-1 text-sm text-red-400">{errors.zipCode.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.zipCode.message}</p>
               )}
             </div>
           </div>
 
           <div className="border-t border-white/20 pt-6">
-            <h3 className="text-lg font-black text-white mb-4">Emergency Contact</h3>
+            <h3 className="text-lg font-black text-gray-900 mb-4">Emergency Contact</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Contact Name *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Contact Name *</label>
                 <input
                   type="text"
                   {...register('emergencyContactName')}
@@ -314,11 +399,11 @@ export default function NewRegistrationPage() {
                   placeholder="Enter contact name"
                 />
                 {errors.emergencyContactName && (
-                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactName.message}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.emergencyContactName.message}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Contact Phone *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Contact Phone *</label>
                 <input
                   type="tel"
                   {...register('emergencyContactPhone')}
@@ -326,11 +411,11 @@ export default function NewRegistrationPage() {
                   placeholder="Enter contact phone"
                 />
                 {errors.emergencyContactPhone && (
-                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactPhone.message}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.emergencyContactPhone.message}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Relationship *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Relationship *</label>
                 <input
                   type="text"
                   {...register('emergencyContactRelation')}
@@ -338,7 +423,7 @@ export default function NewRegistrationPage() {
                   placeholder="Enter relationship"
                 />
                 {errors.emergencyContactRelation && (
-                  <p className="mt-1 text-sm text-red-400">{errors.emergencyContactRelation.message}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.emergencyContactRelation.message}</p>
                 )}
               </div>
             </div>
@@ -346,7 +431,7 @@ export default function NewRegistrationPage() {
 
           {/* Photo Upload */}
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Photo *</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Photo *</label>
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <input
@@ -363,13 +448,13 @@ export default function NewRegistrationPage() {
               )}
             </div>
             {!selectedFile && (
-              <p className="mt-1 text-sm text-white/70">Please upload a photo</p>
+              <p className="mt-1 text-sm text-gray-900/70">Please upload a photo</p>
             )}
           </div>
 
           {/* Aadhar Card Upload */}
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Aadhar Card *</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Aadhar Card *</label>
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <input
@@ -386,7 +471,7 @@ export default function NewRegistrationPage() {
               )}
             </div>
             {!aadharFile && (
-              <p className="mt-1 text-sm text-white/70">Please upload Aadhar Card (Image or PDF)</p>
+              <p className="mt-1 text-sm text-gray-900/70">Please upload Aadhar Card (Image or PDF)</p>
             )}
           </div>
         </div>
@@ -397,7 +482,7 @@ export default function NewRegistrationPage() {
       return (
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Membership Type *</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Membership Type *</label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {membershipPlans.map((plan) => (
                 <div
@@ -413,11 +498,11 @@ export default function NewRegistrationPage() {
                     membershipType === plan.id ? 'ring-2 ring-[#87CEEB]' : ''
                   }`}
                 >
-                  <h4 className="font-black text-white mb-2">{plan.name}</h4>
+                  <h4 className="font-black text-gray-900 mb-2">{plan.name}</h4>
                   <p className="text-2xl font-black text-[#87CEEB] mb-3">₹{plan.price}</p>
                   <ul className="space-y-1">
                     {plan.features.map((feature, idx) => (
-                      <li key={idx} className="text-sm font-semibold text-white/70 flex items-center gap-2">
+                      <li key={idx} className="text-sm font-semibold text-gray-900/70 flex items-center gap-2">
                         <Check size={14} />
                         {feature}
                       </li>
@@ -427,13 +512,13 @@ export default function NewRegistrationPage() {
               ))}
             </div>
             {errors.membershipType && (
-              <p className="mt-1 text-sm text-red-400">{errors.membershipType.message}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.membershipType.message}</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Start Date *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Start Date *</label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -443,11 +528,11 @@ export default function NewRegistrationPage() {
                 />
               </div>
               {errors.startDate && (
-                <p className="mt-1 text-sm text-red-400">{errors.startDate.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.startDate.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Payment Plan *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Payment Plan *</label>
               <Controller
                 name="paymentPlan"
                 control={control}
@@ -460,14 +545,14 @@ export default function NewRegistrationPage() {
                 )}
               />
               {errors.paymentPlan && (
-                <p className="mt-1 text-sm text-red-400">{errors.paymentPlan.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.paymentPlan.message}</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Amount *</label>
               <div className="relative">
                 <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                 <input
@@ -478,11 +563,11 @@ export default function NewRegistrationPage() {
                 />
               </div>
               {errors.amount && (
-                <p className="mt-1 text-sm text-red-400">{errors.amount.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.amount.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Payment Method *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Payment Method *</label>
               <Controller
                 name="paymentMethod"
                 control={control}
@@ -496,7 +581,7 @@ export default function NewRegistrationPage() {
                 )}
               />
               {errors.paymentMethod && (
-                <p className="mt-1 text-sm text-red-400">{errors.paymentMethod.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.paymentMethod.message}</p>
               )}
             </div>
           </div>
@@ -514,12 +599,12 @@ export default function NewRegistrationPage() {
                 />
               )}
             />
-            <label className="text-sm font-semibold text-white">
+            <label className="text-sm font-semibold text-gray-900">
               I accept the terms and conditions *
             </label>
           </div>
           {errors.termsAccepted && (
-            <p className="text-sm text-red-400">{errors.termsAccepted.message}</p>
+            <p className="text-sm text-red-600">{errors.termsAccepted.message}</p>
           )}
         </div>
       );
@@ -529,7 +614,7 @@ export default function NewRegistrationPage() {
       return (
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Fitness Goals *</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Fitness Goals *</label>
             <textarea
               {...register('fitnessGoals')}
               rows={4}
@@ -537,13 +622,13 @@ export default function NewRegistrationPage() {
               placeholder="Describe your fitness goals..."
             />
             {errors.fitnessGoals && (
-              <p className="mt-1 text-sm text-red-400">{errors.fitnessGoals.message}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.fitnessGoals.message}</p>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Workout Frequency *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Workout Frequency *</label>
               <Controller
                 name="workoutFrequency"
                 control={control}
@@ -558,11 +643,11 @@ export default function NewRegistrationPage() {
                 )}
               />
               {errors.workoutFrequency && (
-                <p className="mt-1 text-sm text-red-400">{errors.workoutFrequency.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.workoutFrequency.message}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Experience Level *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Experience Level *</label>
               <Controller
                 name="workoutExperience"
                 control={control}
@@ -576,7 +661,7 @@ export default function NewRegistrationPage() {
                 )}
               />
               {errors.workoutExperience && (
-                <p className="mt-1 text-sm text-red-400">{errors.workoutExperience.message}</p>
+                <p className="mt-1 text-sm text-red-600">{errors.workoutExperience.message}</p>
               )}
             </div>
           </div>
@@ -594,7 +679,7 @@ export default function NewRegistrationPage() {
                 />
               )}
             />
-            <label className="text-sm font-semibold text-white">
+            <label className="text-sm font-semibold text-gray-900">
               I have a medical condition
             </label>
           </div>
@@ -602,7 +687,7 @@ export default function NewRegistrationPage() {
           {hasMedicalCondition && (
             <>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Medical Conditions</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Medical Conditions</label>
                 <textarea
                   {...register('medicalConditions')}
                   rows={3}
@@ -611,7 +696,7 @@ export default function NewRegistrationPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Medications</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Medications</label>
                 <textarea
                   {...register('medications')}
                   rows={3}
@@ -620,7 +705,7 @@ export default function NewRegistrationPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Injuries</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Injuries</label>
                 <textarea
                   {...register('injuries')}
                   rows={3}
@@ -638,22 +723,28 @@ export default function NewRegistrationPage() {
   };
 
   return (
-    <div className="glass-container-premium p-4 md:p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white">New Member Registration</h1>
-          <p className="text-base text-white/70 mt-2">
-            Fill in the details to register a new member
-          </p>
+    <div className="space-y-6 animate-fade-in-up">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">New Member Registration</h1>
+          {(session?.user as any)?.location_name && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {(session?.user as any)?.location_name}
+            </span>
+          )}
         </div>
+        <p className="text-base text-gray-600 font-semibold">Fill in the details to register a new member</p>
+      </div>
+      
+      <div className="max-w-4xl mx-auto">
         
         {/* Progress Bar */}
         <div className="mb-8">
           <div className="flex justify-between mb-2">
-            <span className="text-sm font-bold text-white">
+            <span className="text-sm font-bold text-gray-900">
               Step {step} of 3
             </span>
-            <span className="text-sm font-bold text-white">
+            <span className="text-sm font-bold text-gray-900">
               {Math.round((step / 3) * 100)}% Complete
             </span>
           </div>
@@ -666,21 +757,21 @@ export default function NewRegistrationPage() {
         </div>
         
         {/* Form */}
-        <div className="glass-card-premium">
+        <div className="glass-card-premium rounded-2xl border-2 border-white/60">
           <div className="p-6 border-b border-white/20">
             <div className="flex items-center space-x-3">
-              <div className="stat-icon">
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #87CEEB30 0%, #87CEEB20 100%)', border: '1px solid #87CEEB30' }}>
                 {step === 1 && <User className="w-5 h-5 text-[#87CEEB]" />}
                 {step === 2 && <CreditCard className="w-5 h-5 text-[#87CEEB]" />}
                 {step === 3 && <FileText className="w-5 h-5 text-[#87CEEB]" />}
               </div>
-              <h2 className="text-xl font-semibold text-white">
+              <h2 className="text-xl font-black text-gray-900">
                 {step === 1 && 'Personal Information'}
                 {step === 2 && 'Membership Details'}
                 {step === 3 && 'Health & Fitness Information'}
               </h2>
             </div>
-            </div>
+          </div>
           <div className="p-6">
             <form onSubmit={handleSubmit(onSubmit)}>
               {renderStep()}
@@ -731,7 +822,7 @@ export default function NewRegistrationPage() {
         </div>
         
         <div className="mt-6 text-center">
-          <p className="text-sm font-semibold text-white/70">
+          <p className="text-sm font-semibold text-gray-900/70">
             Step {step} of 3 • {step === 1 ? 'Personal Information' : step === 2 ? 'Membership Details' : 'Health & Fitness'}
           </p>
         </div>

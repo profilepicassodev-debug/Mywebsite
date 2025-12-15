@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
-import { GlassButton } from "@/components/ui/GlassButton"
-import { Package, Plus, AlertCircle, CheckCircle, Clock } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Button } from "@/components/ui/button"
+import { Package, Plus, AlertCircle, CheckCircle, Clock, MapPin } from "lucide-react"
 import { format } from "date-fns"
 
 export default function MassageMaterialRequisitionPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [requisitions, setRequisitions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -29,8 +30,16 @@ export default function MassageMaterialRequisitionPage() {
   const fetchRequisitions = async () => {
     try {
       setLoading(true)
-      const response = await ptManagerApi.getStockRequisition()
-      const requisitionsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await ptManagerApi.getStockRequisition(locationParams)
+      let requisitionsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        requisitionsData = requisitionsData.filter((r: any) => r.location_id === userLocationId)
+      }
+      
       setRequisitions(requisitionsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -49,16 +58,23 @@ export default function MassageMaterialRequisitionPage() {
       return
     }
     fetchRequisitions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await ptManagerApi.createStockRequisition({
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         ...formData,
         quantity: parseInt(formData.quantity) || 0,
         status: 'pending'
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createStockRequisition(payload)
       toast.success("Material requisition created successfully")
       setShowForm(false)
       setFormData({
@@ -83,31 +99,47 @@ export default function MassageMaterialRequisitionPage() {
   }
 
   return (
-    <PageContainer
-      title="Massage Material Requisition"
-      subtitle="Request materials for massage therapy department"
-      actions={
-        <GlassButton onClick={() => setShowForm(!showForm)}>
-          <Plus className="h-4 w-4 mr-2" />
-          {showForm ? 'Cancel' : 'New Requisition'}
-        </GlassButton>
-      }
-    >
+    <div className="glass-container-premium p-8">
+      <div className="mb-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Massage Material Requisition</h1>
+              {userLocationName && (
+                <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                  <MapPin size={14} className="text-gray-600" />
+                  <span className="text-gray-900">{userLocationName}</span>
+                </span>
+              )}
+            </div>
+            <p className="text-base text-gray-600 font-semibold">
+              Request materials for massage therapy department
+            </p>
+          </div>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn-glass-primary font-bold flex items-center"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {showForm ? 'Cancel' : 'New Requisition'}
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="glass-card-strong p-4">
+        <div className="stat-card-premium p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-white/70">Pending</p>
-              <p className="text-2xl font-bold text-white">{stats.pending}</p>
+              <p className="text-sm font-bold text-gray-600">Pending</p>
+              <p className="text-2xl font-black text-gray-900 stat-number">{stats.pending}</p>
             </div>
             <Clock className="h-8 w-8 text-yellow-400" />
           </div>
         </div>
-        <div className="glass-card-strong p-4">
+        <div className="stat-card-premium p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-white/70">Approved</p>
-              <p className="text-2xl font-bold text-white">{stats.approved}</p>
+              <p className="text-sm font-bold text-gray-600">Approved</p>
+              <p className="text-2xl font-black text-gray-900 stat-number">{stats.approved}</p>
             </div>
             <CheckCircle className="h-8 w-8 text-green-400" />
           </div>
@@ -115,7 +147,7 @@ export default function MassageMaterialRequisitionPage() {
       </div>
 
       {showForm && (
-        <Section className="mb-6">
+        <div className="glass-card-premium p-6 mb-6">
           <div className="glass-card-strong p-6">
             <h2 className="text-xl font-bold text-white mb-4">New Requisition</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -199,48 +231,49 @@ export default function MassageMaterialRequisitionPage() {
                 />
               </div>
               <div className="flex gap-3">
-                <GlassButton type="submit">Submit</GlassButton>
-                <GlassButton type="button" variant="secondary" onClick={() => setShowForm(false)}>
+                <Button type="submit" className="btn-glass-primary">Submit</Button>
+                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
                   Cancel
-                </GlassButton>
+                </Button>
               </div>
             </form>
           </div>
-        </Section>
+        </div>
       )}
 
-      <Section title="Requisitions">
+      <div className="glass-card-premium p-6">
+        <h2 className="text-xl font-black text-gray-900 mb-4">Requisitions</h2>
         {loading ? (
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#87CEEB]"></div>
           </div>
         ) : requisitions.length === 0 ? (
-          <div className="glass-card-strong p-12 text-center">
-            <Package className="h-16 w-16 mx-auto mb-4 text-white/50" />
-            <p className="text-white/70">No requisitions found</p>
+          <div className="glass-card-premium p-12 text-center">
+            <Package className="h-16 w-16 mx-auto mb-4 text-gray-400" />
+            <p className="text-gray-600 font-semibold">No requisitions found</p>
           </div>
         ) : (
           <div className="grid gap-4">
             {requisitions.map((req: any) => (
-              <div key={req.id || req._id} className="glass-card-strong p-6">
+              <div key={req.id || req._id} className="glass-card-premium p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-4">
                     <div className="p-3 bg-brand-light-blue/20 rounded-xl">
                       <Package className="h-6 w-6 text-brand-light-blue" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1">{req.item_name}</h3>
-                      <p className="text-sm text-white/70 mb-2">
+                      <h3 className="text-lg font-black text-gray-900 mb-1">{req.item_name}</h3>
+                      <p className="text-sm text-gray-600 mb-2 font-semibold">
                         {req.quantity} {req.unit}
                       </p>
                       <div className="flex flex-wrap gap-4 text-sm">
-                        <span className="text-white/80">Purpose: {req.purpose}</span>
-                        <span className="text-white/80">
+                        <span className="text-gray-600 font-semibold">Purpose: {req.purpose}</span>
+                        <span className="text-gray-600 font-semibold">
                           Required: {req.required_date ? format(new Date(req.required_date), 'dd MMM yyyy') : 'N/A'}
                         </span>
                       </div>
                       {req.notes && (
-                        <p className="text-sm text-white/70 mt-2">{req.notes}</p>
+                        <p className="text-sm text-gray-600 mt-2 font-semibold">{req.notes}</p>
                       )}
                     </div>
                   </div>
@@ -269,8 +302,8 @@ export default function MassageMaterialRequisitionPage() {
             ))}
           </div>
         )}
-      </Section>
-    </PageContainer>
+      </div>
+    </div>
   )
 }
 

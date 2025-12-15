@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { frontDeskApi } from "@/lib/services/api.service"
-import { Phone, Search, Filter, Plus, Calendar, User, Clock } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Phone, Search, Filter, Plus, Calendar, User, Clock, MapPin } from "lucide-react"
 
 export default function FollowUpPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [followUps, setFollowUps] = useState<any[]>([])
+  const [enquiries, setEnquiries] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
@@ -24,20 +27,47 @@ export default function FollowUpPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    // Follow-up system is for back office employees
-    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
+    const allowedRoles = ['front_desk', 'back_office', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchFollowUps()
+    fetchEnquiries()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
+
+  const fetchEnquiries = async () => {
+    try {
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await frontDeskApi.getEnquiries(locationParams)
+      let enquiriesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId)
+      }
+      
+      setEnquiries(enquiriesData)
+    } catch (error: any) {
+      console.error("Error fetching enquiries:", error)
+    }
+  }
 
   const fetchFollowUps = async () => {
     try {
       setIsLoading(true)
-      const response = await frontDeskApi.getFollowUps()
-      const followUpsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await frontDeskApi.getFollowUps(locationParams)
+      let followUpsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        followUpsData = followUpsData.filter((f: any) => f.location_id === userLocationId)
+      }
+      
       setFollowUps(followUpsData.map((f: any) => ({
         id: f.id || f._id,
         name: f.name || `${f.member?.first_name || ''} ${f.member?.last_name || ''}`.trim(),
@@ -67,7 +97,14 @@ export default function FollowUpPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await frontDeskApi.createFollowUp(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await frontDeskApi.createFollowUp(payload)
       toast.success("Follow-up call scheduled successfully")
       setShowForm(false)
       setFormData({
@@ -137,14 +174,22 @@ export default function FollowUpPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Follow-up Calls</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Follow-up Calls</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Manage follow-up calls (Trial Call, Follow-up Call 2, Follow-up Call 3)
           </p>
         </div>
         <div className="flex gap-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/40" size={18} />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
               placeholder="Search..." 
@@ -164,11 +209,27 @@ export default function FollowUpPage() {
       {/* New Follow-up Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Schedule Follow-up Call</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Schedule Follow-up Call</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Enquiry *</label>
+                <select
+                  required
+                  value={formData.enquiry_id}
+                  onChange={(e) => setFormData({...formData, enquiry_id: e.target.value})}
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="">Select enquiry</option>
+                  {enquiries.map((enquiry: any) => (
+                    <option key={enquiry.id || enquiry._id} value={enquiry.id || enquiry._id}>
+                      {enquiry.name} - {enquiry.phone}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Type *</label>
                 <select
                   required
                   value={formData.call_type}
@@ -181,7 +242,7 @@ export default function FollowUpPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Call Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
                   type="date"
                   required
@@ -191,7 +252,7 @@ export default function FollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Preferred Call Time</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
                 <input
                   type="time"
                   value={formData.preferred_call_time}
@@ -200,7 +261,7 @@ export default function FollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Outcome</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Outcome</label>
                 <select
                   value={formData.outcome}
                   onChange={(e) => setFormData({...formData, outcome: e.target.value})}
@@ -215,7 +276,7 @@ export default function FollowUpPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -243,39 +304,39 @@ export default function FollowUpPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Follow-ups</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Follow-ups</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <Phone className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{followUps.length}</div>
+          <div className="stat-number">{followUps.length}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Trial Calls</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Trial Calls</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
               <Phone className="h-6 w-6 text-[#8B5CF6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{followUps.filter((f: any) => f.call_type === 'trial').length}</div>
+          <div className="stat-number">{followUps.filter((f: any) => f.call_type === 'trial').length}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Pending</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Pending</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
               <Clock className="h-6 w-6 text-[#F59E0B]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{followUps.filter((f: any) => f.status === 'pending').length}</div>
+          <div className="stat-number">{followUps.filter((f: any) => f.status === 'pending').length}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Completed</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Completed</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <Calendar className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{followUps.filter((f: any) => f.status === 'completed').length}</div>
+          <div className="stat-number">{followUps.filter((f: any) => f.status === 'completed').length}</div>
         </div>
       </div>
 
@@ -288,9 +349,9 @@ export default function FollowUpPage() {
             </div>
           ) : followUps.length === 0 ? (
             <div className="text-center py-12">
-              <Phone className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No follow-ups</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <Phone className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-bold text-gray-900">No follow-ups</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No follow-up calls scheduled
               </p>
             </div>
@@ -305,33 +366,33 @@ export default function FollowUpPage() {
                           <User size={24} className="text-[#3B82F6]" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-lg text-white">{followUp.name}</h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <h3 className="font-black text-lg text-gray-900">{followUp.name}</h3>
+                          <p className="text-sm text-gray-600 font-semibold">
                             {getCallTypeLabel(followUp.call_type, followUp.call_number)}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-4 mt-3 text-sm flex-wrap">
-                        <span className="flex items-center gap-1 text-white/70 font-semibold">
+                        <span className="flex items-center gap-1 text-gray-600 font-semibold">
                           <Phone size={14} />
                           {followUp.phone}
                         </span>
                         {followUp.preferred_call_time && (
-                          <span className="flex items-center gap-1 text-white/70 font-semibold">
+                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
                             <Clock size={14} />
                             Preferred: {followUp.preferred_call_time}
                           </span>
                         )}
                         {followUp.nextCall && (
-                          <span className="flex items-center gap-1 text-white/70 font-semibold">
+                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
                             <Calendar size={14} />
                             Next: {new Date(followUp.nextCall).toLocaleDateString()}
                           </span>
                         )}
                         <span className={`glass-badge ${
-                          followUp.status === 'completed' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                          followUp.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' :
-                          'bg-gray-500/20 text-gray-400 border-gray-500/30'
+                          followUp.status === 'completed' ? 'bg-green-500/20 text-green-600 border-green-500/30' :
+                          followUp.status === 'pending' ? 'bg-yellow-500/20 text-yellow-600 border-yellow-500/30' :
+                          'bg-gray-500/20 text-gray-600 border-gray-500/30'
                         }`}>
                           {followUp.status}
                         </span>
@@ -342,7 +403,7 @@ export default function FollowUpPage() {
                         )}
                       </div>
                       {followUp.notes && (
-                        <p className="mt-2 text-sm text-white/70 font-semibold">{followUp.notes}</p>
+                        <p className="mt-2 text-sm text-gray-600 font-semibold">{followUp.notes}</p>
                       )}
                     </div>
                     <div className="ml-4 flex-shrink-0 flex gap-2">

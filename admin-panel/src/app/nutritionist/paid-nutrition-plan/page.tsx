@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { DollarSign, User, Calendar, Plus, CheckCircle, Clock } from "lucide-react"
 import { format } from "date-fns"
 
 export default function PaidNutritionPlanPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [plans, setPlans] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -29,12 +31,23 @@ export default function PaidNutritionPlanPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [plansResponse, membersResponse] = await Promise.all([
-        nutritionistApi.getPaidNutritionPlans(),
-        membersApi.getAll()
+        nutritionistApi.getPaidNutritionPlans(locationParams),
+        membersApi.getAll(locationParams)
       ])
-      const plansData = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let plansData = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        plansData = plansData.filter((p: any) => p.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setPlans(plansData)
       setMembers(membersData)
     } catch (error: any) {
@@ -49,17 +62,26 @@ export default function PaidNutritionPlanPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await nutritionistApi.createPaidNutritionPlan(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await nutritionistApi.createPaidNutritionPlan(payload)
       toast.success("Paid nutrition plan created successfully")
       setShowForm(false)
       setFormData({
@@ -94,8 +116,15 @@ export default function PaidNutritionPlanPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Paid BC & Nutrition Plans</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Paid BC & Nutrition Plans</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Manage paid BC & Nutrition Counselling plans for basic members
           </p>
         </div>
@@ -112,41 +141,47 @@ export default function PaidNutritionPlanPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Plans</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Plans</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <User className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{plans.length}</div>
+          <div className="stat-number mb-3">{plans.length}</div>
         </div>
-        <div className="stat-card-premium">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Pending Payments</p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Pending Payments</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
               <Clock className="h-6 w-6 text-[#F59E0B]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{pendingPayments.length}</div>
+            <div className="stat-number mb-3">{pendingPayments.length}</div>
+          </div>
         </div>
-        <div className="stat-card-premium">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Revenue</p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{totalRevenue.toLocaleString()}</div>
+            <div className="stat-number mb-3">₹{totalRevenue.toLocaleString()}</div>
+          </div>
         </div>
       </div>
 
       {/* Create Plan Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Create Paid Plan</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Create Paid Plan</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   required
                   value={formData.member_id}
@@ -162,7 +197,7 @@ export default function PaidNutritionPlanPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Plan Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Plan Type *</label>
                 <select
                   required
                   value={formData.plan_type}
@@ -175,7 +210,7 @@ export default function PaidNutritionPlanPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Amount *</label>
                 <input
                   type="number"
                   required
@@ -187,7 +222,7 @@ export default function PaidNutritionPlanPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Payment Status *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Payment Status *</label>
                 <select
                   required
                   value={formData.payment_status}
@@ -200,7 +235,7 @@ export default function PaidNutritionPlanPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Payment Method</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Payment Method</label>
                 <select
                   value={formData.payment_method}
                   onChange={(e) => setFormData({...formData, payment_method: e.target.value})}

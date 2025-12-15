@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { User, Clock, Bell, Edit, Plus, Calendar } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { User, Clock, Bell, Edit, Plus, Calendar, MapPin } from "lucide-react"
 import { format } from "date-fns"
 
 export default function TherapistProfilesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [therapists, setTherapists] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -31,8 +33,16 @@ export default function TherapistProfilesPage() {
   const fetchTherapists = async () => {
     try {
       setLoading(true)
-      const response = await ptManagerApi.getMassageTherapists()
-      const therapistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await ptManagerApi.getMassageTherapists(locationParams)
+      let therapistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        therapistsData = therapistsData.filter((t: any) => t.location_id === userLocationId)
+      }
+      
       setTherapists(therapistsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -51,6 +61,7 @@ export default function TherapistProfilesPage() {
       return
     }
     fetchTherapists()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   useEffect(() => {
@@ -76,7 +87,8 @@ export default function TherapistProfilesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const data = {
+      const userLocationId = session?.user?.location_id
+      const data: any = {
         ...formData,
         shift_timings: {
           morning: { start: formData.morning_start, end: formData.morning_end },
@@ -86,6 +98,10 @@ export default function TherapistProfilesPage() {
           morning: { enabled: true, start: "07:00", end: "12:00" },
           evening: { enabled: true, start: "17:00", end: "21:00" }
         }
+      }
+      
+      if (userLocationId) {
+        data.location_id = userLocationId
       }
 
       if (selectedTherapist) {
@@ -127,8 +143,16 @@ export default function TherapistProfilesPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Therapist Profiles</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Therapist Profiles</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Manage therapist profiles with customised timings and notifications
           </p>
         </div>
@@ -147,13 +171,13 @@ export default function TherapistProfilesPage() {
       {/* Therapist Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">
+          <h2 className="text-xl font-black text-gray-900 mb-4">
             {selectedTherapist ? 'Edit Therapist' : 'Add New Therapist'}
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Name *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Name *</label>
                 <input
                   type="text"
                   required
@@ -163,7 +187,7 @@ export default function TherapistProfilesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Phone *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Phone *</label>
                 <input
                   type="tel"
                   required
@@ -173,7 +197,7 @@ export default function TherapistProfilesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Email</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
                 <input
                   type="email"
                   value={formData.email}
@@ -182,7 +206,7 @@ export default function TherapistProfilesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Specialization</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Specialization</label>
                 <input
                   type="text"
                   value={formData.specialization}
@@ -194,10 +218,10 @@ export default function TherapistProfilesPage() {
 
             {/* Shift Timings */}
             <div className="border-t border-white/20 pt-4">
-              <h3 className="text-lg font-bold text-white mb-4">Shift Timings</h3>
+              <h3 className="text-lg font-black text-gray-900 mb-4">Shift Timings</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Morning Shift Start *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Morning Shift Start *</label>
                   <input
                     type="time"
                     required
@@ -207,7 +231,7 @@ export default function TherapistProfilesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Morning Shift End *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Morning Shift End *</label>
                   <input
                     type="time"
                     required
@@ -217,7 +241,7 @@ export default function TherapistProfilesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Evening Shift Start *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Evening Shift Start *</label>
                   <input
                     type="time"
                     required
@@ -227,7 +251,7 @@ export default function TherapistProfilesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Evening Shift End *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Evening Shift End *</label>
                   <input
                     type="time"
                     required
@@ -241,7 +265,7 @@ export default function TherapistProfilesPage() {
 
             {/* Custom Dates */}
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Custom Dates</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Custom Dates</label>
               <div className="flex gap-2 mb-2">
                 <button
                   type="button"
@@ -303,9 +327,9 @@ export default function TherapistProfilesPage() {
             </div>
           ) : therapists.length === 0 ? (
             <div className="text-center py-12">
-              <User className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No therapists</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <User className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-bold text-gray-900">No therapists</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No therapists found. Add one to get started.
               </p>
             </div>
@@ -326,25 +350,25 @@ export default function TherapistProfilesPage() {
                             <User size={24} className="text-[#8B5CF6]" />
                           </div>
                           <div>
-                            <h3 className="font-bold text-lg text-white">{therapist.name}</h3>
-                            <p className="text-sm text-white/70 font-semibold">
+                            <h3 className="font-bold text-lg text-gray-900">{therapist.name}</h3>
+                            <p className="text-sm text-gray-600 font-semibold">
                               {therapist.specialization || 'Massage Therapist'}
                             </p>
                           </div>
                         </div>
                         <div className="mt-3 space-y-2">
                           <div className="flex items-center gap-4 text-sm">
-                            <span className="flex items-center gap-1 text-white/70 font-semibold">
+                            <span className="flex items-center gap-1 text-gray-600 font-semibold">
                               <Clock size={14} />
                               Morning: {shiftTimings.morning.start} - {shiftTimings.morning.end}
                             </span>
-                            <span className="flex items-center gap-1 text-white/70 font-semibold">
+                            <span className="flex items-center gap-1 text-gray-600 font-semibold">
                               <Clock size={14} />
                               Evening: {shiftTimings.evening.start} - {shiftTimings.evening.end}
                             </span>
                           </div>
                           {therapist.phone && (
-                            <p className="text-sm text-white/70 font-semibold">Phone: {therapist.phone}</p>
+                            <p className="text-sm text-gray-600 font-semibold">Phone: {therapist.phone}</p>
                           )}
                           {therapist.email && (
                             <p className="text-sm text-white/70 font-semibold">Email: {therapist.email}</p>

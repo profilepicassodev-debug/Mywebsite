@@ -10,8 +10,6 @@ export type UserRole =
   | 'trainer'         // Trainer
   | 'nutritionist'    // Nutritionist
   | 'cafe'           // Cafe Staff
-  | 'housekeeping'   // Housekeeping Supervisor
-  | 'assistant_manager' // Assistant Manager
   | 'studio_manager' // CrossFit/Spinning Studio Manager
   | 'hrm';           // Human Resource Management
 
@@ -112,15 +110,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'member:read',
     'report:view'
   ],
-  housekeeping: [
-    'report:view'
-  ],
-  assistant_manager: [
-    'member:read', 'member:update',
-    'staff:read',
-    'payment:read',
-    'report:view'
-  ],
   hrm: [
     'staff:create', 'staff:read', 'staff:update', 'staff:delete',
     'report:view'
@@ -214,11 +203,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Monthly Service Call', href: '/front-desk/monthly-service-call', icon: 'Phone', permissions: ['member:read'] },
     { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:create'] },
     { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
-    { title: 'Leave Approvals', href: '/floor-supervisor/leave-approvals', icon: 'CheckCircle', permissions: ['staff:read'] },
-    { title: 'Trainers', href: '/floor-supervisor/trainers', icon: 'Users', permissions: ['staff:read'] },
     { title: 'Trainer Profiles', href: '/trainer/public-profile', icon: 'User', permissions: ['staff:read'] },
-    { title: 'Rules & Regulations', href: '/floor-supervisor/rules-regulations', icon: 'FileText', permissions: ['staff:read'] },
-    { title: 'PT Targets', href: '/floor-supervisor/pt-targets', icon: 'Target', permissions: ['target:manage'] },
     { title: 'Monthly Sales', href: '/operations/monthly-sales', icon: 'TrendingUp', permissions: ['sale:manage'] },
     { title: 'Merchandising', href: '/operations/merchandising', icon: 'ShoppingBag', permissions: ['sale:manage'] },
     { title: 'Sales Tracking', href: '/operations/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
@@ -314,16 +299,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Asset Checklist', href: '/cafe/asset-checklist', icon: 'ClipboardCheck', permissions: [] },
     { title: 'Monthly Audit', href: '/cafe/monthly-audit', icon: 'FileText', permissions: [] },
     { title: 'Member Nutrition Plans', href: '/cafe/member-nutrition-plans', icon: 'Utensils', permissions: ['member:read'] },
-  ],
-  housekeeping: [
-    { title: 'Dashboard', href: '/housekeeping/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Reports', href: '/housekeeping/reports', icon: 'FileText', permissions: ['report:view'] },
-  ],
-  assistant_manager: [
-    { title: 'Dashboard', href: '/assistant-manager/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Members', href: '/assistant-manager/members', icon: 'User', permissions: ['member:read'] },
-    { title: 'Staff', href: '/assistant-manager/staff', icon: 'Briefcase', permissions: ['staff:read'] },
-    { title: 'Reports', href: '/assistant-manager/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
   hrm: [
     { title: 'Dashboard', href: '/hrm/dashboard', icon: 'LayoutDashboard', permissions: [] },

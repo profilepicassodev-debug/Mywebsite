@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { Target, Plus, TrendingUp } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Target, Plus, TrendingUp, MapPin } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function PTTargetsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [targets, setTargets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -30,13 +32,22 @@ export default function PTTargetsPage() {
       return
     }
     fetchTargets()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchTargets = async () => {
     try {
       setLoading(true)
-      const response = await ptManagerApi.getTargets()
-      const targetsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await ptManagerApi.getTargets(locationParams)
+      let targetsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        targetsData = targetsData.filter((t: any) => t.location_id === userLocationId)
+      }
+      
       setTargets(targetsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -50,7 +61,14 @@ export default function PTTargetsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await ptManagerApi.createTarget(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createTarget(payload)
       setShowForm(false)
       setFormData({ trainer_id: "", target_month: new Date().getMonth() + 1, target_year: new Date().getFullYear(), target: "", achieved: "0" })
       fetchTargets()
@@ -62,55 +80,62 @@ export default function PTTargetsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white">PT Targets</h1>
-            <p className="text-base text-white/70 mt-2">
-              Manage Personal Training targets for trainers
-            </p>
+    <div className="glass-container-premium p-8">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Targets</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
           </div>
+          <p className="text-base text-gray-600 font-semibold">
+            Manage Personal Training targets for trainers
+          </p>
+        </div>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90 flex items-center space-x-2"
+            className="btn-glass-primary font-bold flex items-center"
           >
-            <Plus className="h-4 w-4" />
-            <span>Set Target</span>
+            <Plus className="h-4 w-4 mr-2" />
+            Set Target
           </button>
         </div>
 
         {showForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-            <h2 className="text-xl font-semibold text-white mb-4">Set PT Target</h2>
+          <div className="glass-card-premium p-6 mb-6">
+            <h2 className="text-xl font-black text-gray-900 mb-4">Set PT Target</h2>
             <form onSubmit={handleSubmit} className="space-y-4 relative">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Trainer ID</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Trainer ID</label>
                   <input
                     type="text"
                     required
                     value={formData.trainer_id}
                     onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Target</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Target</label>
                   <input
                     type="number"
                     required
                     value={formData.target}
                     onChange={(e) => setFormData({...formData, target: e.target.value})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Month</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Month</label>
                   <select
                     value={formData.target_month}
                     onChange={(e) => setFormData({...formData, target_month: parseInt(e.target.value)})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
                       <option key={month} value={month}>
@@ -120,11 +145,11 @@ export default function PTTargetsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Year</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Year</label>
                   <select
                     value={formData.target_year}
                     onChange={(e) => setFormData({...formData, target_year: parseInt(e.target.value)})}
-                    className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700"
+                    className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
                   >
                     {Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i).map((year) => (
                       <option key={year} value={year}>
@@ -137,14 +162,14 @@ export default function PTTargetsPage() {
               <div className="flex space-x-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90"
+                  className="btn-glass-primary font-bold"
                 >
                   Set Target
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded-lg"
+                  className="btn-glass-secondary font-bold"
                 >
                   Cancel
                 </button>
@@ -195,7 +220,6 @@ export default function PTTargetsPage() {
             })}
           </div>
         )}
-      </div>
     </div>
   )
 }

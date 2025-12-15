@@ -5,29 +5,24 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from "sonner"
 import { frontDeskApi } from '@/lib/services/api.service';
-import { User, Mail, Phone, Calendar, Clock, TrendingUp, Users, MessageSquare, FileText, Settings } from 'lucide-react';
+import { useLocation } from '@/contexts/LocationContext';
+import { User, Mail, Phone, Calendar, Clock, TrendingUp, Users, MessageSquare, FileText, Settings, MapPin } from 'lucide-react';
 
 export default function CounsellorProfilePage() {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { userLocationName } = useLocation();
   const [profile, setProfile] = useState({
-    name: 'Alex Johnson',
-    email: 'alex.johnson@thexlgym.com',
-    phone: '+91 9876543210',
-    joinDate: '2023-01-15',
-    totalEnquiries: 124,
-    successfulConversions: 89,
-    conversionRate: 72,
-    averageRating: 4.8,
-    recentActivities: [
-      { id: 1, type: 'call', member: 'Rahul Sharma', time: '2 hours ago', status: 'completed' },
-      { id: 2, type: 'whatsapp', member: 'Priya Patel', time: '4 hours ago', status: 'pending' },
-      { id: 3, type: 'meeting', member: 'Amit Kumar', time: '1 day ago', status: 'scheduled' },
-    ],
-    upcomingTasks: [
-      { id: 1, task: 'Follow up with Priya', due: 'Today, 5:00 PM', priority: 'high' },
-      { id: 2, task: 'Send membership details to Rahul', due: 'Tomorrow, 11:00 AM', priority: 'medium' },
-    ]
+    name: session?.user?.name || '',
+    email: session?.user?.email || '',
+    phone: '',
+    joinDate: '',
+    totalEnquiries: 0,
+    successfulConversions: 0,
+    conversionRate: 0,
+    averageRating: 0,
+    recentActivities: [] as any[],
+    upcomingTasks: [] as any[]
   });
 
   useEffect(() => {
@@ -42,21 +37,61 @@ export default function CounsellorProfilePage() {
 
   const fetchCounsellorProfile = async () => {
     try {
-      const response = await frontDeskApi.getCounsellorProfile(session?.user?.id)
-      const profileData = response?.data || response
-      if (profileData) {
-        setProfile({
-          ...profile,
-          name: profileData.name || profile.name,
-          email: profileData.email || profile.email,
-          phone: profileData.phone || profile.phone,
-          joinDate: profileData.joinDate || profileData.join_date || profile.joinDate,
-          totalEnquiries: profileData.totalEnquiries || profileData.total_enquiries || profile.totalEnquiries,
-          successfulConversions: profileData.successfulConversions || profileData.successful_conversions || profile.successfulConversions,
-          conversionRate: profileData.conversionRate || profileData.conversion_rate || profile.conversionRate,
-          averageRating: profileData.averageRating || profileData.average_rating || profile.averageRating,
-        })
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await frontDeskApi.getCounsellorProfile(session?.user?.id || session?.user?.email)
+      const profileData = response?.data || response || {}
+      
+      // Fetch recent activities and tasks dynamically
+      const [enquiriesResponse, followupsResponse] = await Promise.all([
+        frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
+        frontDeskApi.getFollowUps(locationParams).catch(() => ({ data: [] }))
+      ])
+      
+      let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      let followups = Array.isArray(followupsResponse?.data) ? followupsResponse.data : (Array.isArray(followupsResponse) ? followupsResponse : [])
+      
+      // Filter by location and assigned counsellor
+      if (userLocationId) {
+        enquiries = enquiries.filter((e: any) => e.location_id === userLocationId && (e.assigned_counsellor === session?.user?.email || e.assigned_to === session?.user?.id))
+        followups = followups.filter((f: any) => f.location_id === userLocationId && (f.assigned_to === session?.user?.email || f.assigned_to === session?.user?.id))
       }
+      
+      // Build recent activities from enquiries
+      const recentActivities = enquiries
+        .slice(0, 5)
+        .map((e: any, idx: number) => ({
+          id: idx + 1,
+          type: e.enquiry_type || 'call',
+          member: e.name || 'Unknown',
+          time: e.created_at ? new Date(e.created_at).toLocaleString() : 'N/A',
+          status: e.status || 'pending'
+        }))
+      
+      // Build upcoming tasks from followups
+      const upcomingTasks = followups
+        .filter((f: any) => f.status === 'pending' || f.status === 'scheduled')
+        .slice(0, 5)
+        .map((f: any, idx: number) => ({
+          id: idx + 1,
+          task: f.notes || `Follow up with ${f.member_name || 'member'}`,
+          due: f.follow_up_date || f.preferred_call_time || 'N/A',
+          priority: f.priority || 'medium'
+        }))
+      
+      setProfile({
+        name: profileData.name || session?.user?.name || '',
+        email: profileData.email || session?.user?.email || '',
+        phone: profileData.phone || '',
+        joinDate: profileData.joinDate || profileData.join_date || '',
+        totalEnquiries: profileData.totalEnquiries || profileData.total_enquiries || enquiries.length,
+        successfulConversions: profileData.successfulConversions || profileData.successful_conversions || 0,
+        conversionRate: profileData.conversionRate || profileData.conversion_rate || (enquiries.length > 0 ? Math.round((profileData.successfulConversions || 0) / enquiries.length * 100) : 0),
+        averageRating: profileData.averageRating || profileData.average_rating || 0,
+        recentActivities,
+        upcomingTasks
+      })
     } catch (error: any) {
       console.error('Error fetching counsellor profile:', error);
       toast.error(error?.response?.data?.message || 'Failed to fetch counsellor profile');
@@ -67,7 +102,17 @@ export default function CounsellorProfilePage() {
     <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Counsellor Profile</h1>
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Counsellor Profile</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
+        </div>
         <div className="flex gap-4">
           <button className="btn-glass-primary font-bold flex items-center">
             <Settings size={18} className="mr-2" />

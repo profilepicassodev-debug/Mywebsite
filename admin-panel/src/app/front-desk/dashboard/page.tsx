@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi } from "@/lib/services/api.service"
 import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X } from "lucide-react"
-import { format, differenceInDays, isToday, parseISO, isAfter } from "date-fns"
+import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -18,6 +18,7 @@ export default function FrontDeskDashboard() {
     todayAttendance: 0
   })
   const [performance, setPerformance] = useState<any>(null)
+  const [performanceResponse, setPerformanceResponse] = useState<any>(null)
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [classes, setClasses] = useState<any[]>([])
@@ -28,6 +29,7 @@ export default function FrontDeskDashboard() {
   const [showCheckInModal, setShowCheckInModal] = useState(false)
   const [showCheckOutModal, setShowCheckOutModal] = useState(false)
   const [selectedMember, setSelectedMember] = useState<any>(null)
+  const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string }>>([])
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -70,7 +72,7 @@ export default function FrontDeskDashboard() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const [enquiriesResponse, attendanceStatsResponse, performanceResponse, membersResponse, eventsResponse, classesResponse, notificationsResponse] = await Promise.all([
+      const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse] = await Promise.all([
         frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
         frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
         frontDeskApi.getPerformanceDashboard().catch(() => null), // Optional, may not be available
@@ -79,6 +81,9 @@ export default function FrontDeskDashboard() {
         classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
         notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
       ])
+      
+      // Store performance response for later use
+      setPerformanceResponse(performanceResponseData)
       let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       const attendanceStats = attendanceStatsResponse?.data || attendanceStatsResponse || {}
       let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
@@ -102,8 +107,64 @@ export default function FrontDeskDashboard() {
         todayAttendance: attendanceStats.today_checkins || 0
       })
       
-      if (performanceResponse?.data) {
-        setPerformance(performanceResponse.data)
+      // Handle performance response - show stats even if no targets
+      console.log("Performance Response Data:", performanceResponseData) // Debug
+      console.log("Current User ID:", session?.user?.id) // Debug
+      
+      if (performanceResponseData?.data) {
+        console.log("Setting performance from data:", performanceResponseData.data) // Debug
+        setPerformance(performanceResponseData.data)
+      } else if (performanceResponseData) {
+        // Handle case where response is not wrapped in data
+        console.log("Setting performance directly:", performanceResponseData) // Debug
+        setPerformance(performanceResponseData)
+      } else {
+        // If no performance data, still try to fetch stats and targets separately
+        // This ensures the section shows even if dashboard endpoint fails
+        console.log("No performance dashboard response, fetching separately...") // Debug
+        try {
+          const [statsResponse, targetsResponse] = await Promise.all([
+            frontDeskApi.getMyPerformanceStats({
+              period_type: "monthly",
+              month: new Date().getMonth() + 1,
+              year: new Date().getFullYear()
+            }).catch((err) => {
+              console.error("Error fetching stats:", err)
+              return null
+            }),
+            frontDeskApi.getMyTargets({
+              period_type: "monthly",
+              month: new Date().getMonth() + 1,
+              year: new Date().getFullYear()
+            }).catch((err) => {
+              console.error("Error fetching targets:", err)
+              return null
+            })
+          ])
+          
+          console.log("Stats Response:", statsResponse) // Debug
+          console.log("Targets Response:", targetsResponse) // Debug
+          
+          const stats = statsResponse?.data || statsResponse || {}
+          const targets = targetsResponse?.data || targetsResponse || null
+          
+          console.log("Parsed Stats:", stats) // Debug
+          console.log("Parsed Targets:", targets) // Debug
+          
+          // Always set performance if we have stats, even if targets are null
+          // This ensures the performance section shows with actual stats
+          if (stats && (Object.keys(stats).length > 0 || stats.enquiries_created !== undefined || stats.members_registered !== undefined)) {
+            console.log("Setting performance with stats and targets") // Debug
+            setPerformance({
+              stats: stats,
+              targets: targets
+            })
+          } else {
+            console.log("No stats found, performance section will not show") // Debug
+          }
+        } catch (err) {
+          console.error("Error fetching individual performance:", err)
+        }
       }
       
       // Process upcoming events
@@ -140,11 +201,152 @@ export default function FrontDeskDashboard() {
         time: n.created_at || n.time,
         read: n.read || false,
       })))
+
+      // Fetch recent activity dynamically (async now)
+      await fetchRecentActivity(enquiries, membersData, attendanceStatsResponse?.data || {})
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchRecentActivity = async (
+    enquiries: any[],
+    members: any[],
+    attendanceData: any
+  ) => {
+    try {
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      // Fetch payments for recent activity (like superadmin)
+      const paymentsResponse = await paymentsApi.getAll({
+        dateFrom: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        ...locationParams
+      }).catch(() => ({ data: [] }))
+      
+      const payments = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      let paymentsData = payments
+      if (userLocationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId)
+      }
+      
+      const activities: Array<{ text: string; time: string; timestamp: number }> = []
+      
+      // Recent members
+      const recentMembers = [...members]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 3)
+      
+      recentMembers.forEach((member: any) => {
+        const memberName = `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || 'New Member'
+        const timeAgo = formatDistanceToNow(new Date(member.created_at || member.createdAt || Date.now()), { addSuffix: true })
+        activities.push({
+          text: `New member registered: ${memberName}`,
+          time: timeAgo,
+          timestamp: new Date(member.created_at || member.createdAt || Date.now()).getTime()
+        })
+      })
+      
+      // Recent payments (like superadmin)
+      const recentPayments = [...paymentsData]
+        .filter((p: any) => p.status === 'completed')
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.payment_date || a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 2)
+      
+      recentPayments.forEach((payment: any) => {
+        const amount = payment.amount || payment.total_amount || 0
+        const timeAgo = formatDistanceToNow(new Date(payment.payment_date || payment.created_at || payment.createdAt || Date.now()), { addSuffix: true })
+        activities.push({
+          text: `Payment received: ₹${parseFloat(amount.toString()).toLocaleString()}`,
+          time: timeAgo,
+          timestamp: new Date(payment.payment_date || payment.created_at || payment.createdAt || Date.now()).getTime()
+        })
+      })
+      
+      // Recent enquiries
+      const recentEnquiries = [...enquiries]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 2)
+      
+      recentEnquiries.forEach((enquiry: any) => {
+        const enquiryName = enquiry.name || 'New Enquiry'
+        const timeAgo = formatDistanceToNow(new Date(enquiry.created_at || enquiry.createdAt || Date.now()), { addSuffix: true })
+        activities.push({
+          text: `New enquiry: ${enquiryName}`,
+          time: timeAgo,
+          timestamp: new Date(enquiry.created_at || enquiry.createdAt || Date.now()).getTime()
+        })
+      })
+      
+      // Sort by timestamp and take top 6
+      const sortedActivities = activities
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 6)
+        .map(({ text, time }) => ({ text, time }))
+      
+      setRecentActivity(sortedActivities)
+    } catch (error: any) {
+      console.error("Error fetching recent activity:", error)
+      // Fallback to basic activity if payments fetch fails
+      const activities: Array<{ text: string; time: string; timestamp: number }> = []
+      
+      const recentMembers = [...members]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 3)
+      
+      recentMembers.forEach((member: any) => {
+        const memberName = `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || 'New Member'
+        const timeAgo = formatDistanceToNow(new Date(member.created_at || member.createdAt || Date.now()), { addSuffix: true })
+        activities.push({
+          text: `New member registered: ${memberName}`,
+          time: timeAgo,
+          timestamp: new Date(member.created_at || member.createdAt || Date.now()).getTime()
+        })
+      })
+      
+      const recentEnquiries = [...enquiries]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 3)
+      
+      recentEnquiries.forEach((enquiry: any) => {
+        const enquiryName = enquiry.name || 'New Enquiry'
+        const timeAgo = formatDistanceToNow(new Date(enquiry.created_at || enquiry.createdAt || Date.now()), { addSuffix: true })
+        activities.push({
+          text: `New enquiry: ${enquiryName}`,
+          time: timeAgo,
+          timestamp: new Date(enquiry.created_at || enquiry.createdAt || Date.now()).getTime()
+        })
+      })
+      
+      const sortedActivities = activities
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 6)
+        .map(({ text, time }) => ({ text, time }))
+      
+      setRecentActivity(sortedActivities)
     }
   }
 
@@ -166,7 +368,7 @@ export default function FrontDeskDashboard() {
       {/* Primary Action Buttons - New Member & New Enquiry */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <button
-          onClick={() => router.push("/admin/members/new")}
+          onClick={() => router.push("/front-desk/registrations/new")}
           className="action-card-premium group relative p-6"
         >
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-40"></div>
@@ -187,7 +389,7 @@ export default function FrontDeskDashboard() {
         </button>
 
         <button
-          onClick={() => router.push("/admin/enquiries/new")}
+          onClick={() => router.push("/front-desk/enquiries")}
           className="action-card-premium group relative p-6"
         >
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-40"></div>
@@ -216,45 +418,59 @@ export default function FrontDeskDashboard() {
         <StatCard title="Today's Attendance (eSSL)" value={stats.todayAttendance} icon={CheckCircle} color="purple" />
       </div>
 
-      {/* Performance & Sales Targets Section */}
-      {performance && (
+      {/* Performance & Sales Targets Section - Always show if we have any data */}
+      {(() => {
+        // Show performance section if we have any performance data
+        const hasStats = performance?.stats && (
+          performance.stats.enquiries_created !== undefined ||
+          performance.stats.members_registered !== undefined ||
+          performance.stats.total_revenue !== undefined ||
+          Object.keys(performance.stats).length > 0
+        )
+        const hasDirectStats = performance && (
+          performance.enquiries_created !== undefined ||
+          performance.members_registered !== undefined ||
+          performance.total_revenue !== undefined
+        )
+        return hasStats || hasDirectStats || (performance && Object.keys(performance).length > 0)
+      })() && (
         <div className="mb-8">
           <h2 className="text-2xl font-black text-gray-900 mb-4">My Performance This Month</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <PerformanceCard
               title="Enquiries Created"
-              current={performance.stats?.enquiries_created || 0}
-              target={performance.targets?.target_enquiries || 0}
+              current={performance?.stats?.enquiries_created || performance?.enquiries_created || 0}
+              target={performance?.targets?.target_enquiries || performance?.target_enquiries || 0}
               icon={Phone}
               color="blue"
             />
             <PerformanceCard
               title="Members Registered"
-              current={performance.stats?.members_registered || 0}
-              target={performance.targets?.target_registrations || 0}
+              current={performance?.stats?.members_registered || performance?.members_registered || 0}
+              target={performance?.targets?.target_registrations || performance?.target_registrations || 0}
               icon={UserPlus}
               color="green"
             />
             <PerformanceCard
               title="Conversions"
-              current={performance.stats?.enquiries_converted || 0}
-              target={performance.targets?.target_conversions || 0}
+              current={performance?.stats?.enquiries_converted || performance?.enquiries_converted || 0}
+              target={performance?.targets?.target_conversions || performance?.target_conversions || 0}
               icon={Target}
               color="purple"
             />
             <PerformanceCard
               title="Revenue"
-              current={performance.stats?.total_revenue || 0}
-              target={performance.targets?.target_revenue || 0}
+              current={performance?.stats?.total_revenue || performance?.total_revenue || 0}
+              target={performance?.targets?.target_revenue || performance?.target_revenue || 0}
               icon={DollarSign}
               color="orange"
               isCurrency
             />
           </div>
-          {performance.stats && (
+          {(performance?.stats || performance) && (
             <div className="mt-4 glass-card-premium p-4">
               <p className="text-sm font-bold text-gray-600">
-                Conversion Rate: <span className="text-gray-900">{performance.stats.conversion_rate || 0}%</span>
+                Conversion Rate: <span className="text-gray-900">{performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
               </p>
             </div>
           )}
@@ -531,7 +747,7 @@ export default function FrontDeskDashboard() {
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <QuickActions router={router} />
-        <RecentActivity />
+        <RecentActivity activities={recentActivity} />
       </div>
 
       {/* Check-in Modal */}
@@ -564,9 +780,24 @@ export default function FrontDeskDashboard() {
                 <button
                   type="button"
                   className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#87CEEB] transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => {
-                    toast.success("Member checked in successfully")
-                    setShowCheckInModal(false)
+                  onClick={async () => {
+                    try {
+                      const today = new Date().toISOString().split('T')[0]
+                      const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
+                      await attendanceApi.mark({
+                        memberId: selectedMember.id || selectedMember._id,
+                        date: today,
+                        checkIn: now,
+                        status: 'present'
+                      })
+                      toast.success("Member checked in successfully")
+                      setShowCheckInModal(false)
+                      setSelectedMember(null)
+                      await fetchStats() // Refresh dashboard
+                    } catch (error: any) {
+                      console.error("Error checking in:", error)
+                      toast.error(error?.response?.data?.message || "Failed to check in member")
+                    }
                   }}
                 >
                   Check In
@@ -614,9 +845,41 @@ export default function FrontDeskDashboard() {
                 <button
                   type="button"
                   className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-green-500 to-green-600 text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => {
-                    toast.success("Member checked out successfully")
-                    setShowCheckOutModal(false)
+                  onClick={async () => {
+                    try {
+                      // Find today's attendance record for this member
+                      const today = new Date().toISOString().split('T')[0]
+                      const attendanceResponse = await attendanceApi.getAll({ 
+                        date: today, 
+                        memberId: selectedMember.id || selectedMember._id 
+                      })
+                      const todayAttendance = Array.isArray(attendanceResponse) ? attendanceResponse : (attendanceResponse?.data || [])
+                      
+                      if (todayAttendance.length > 0) {
+                        // Update existing attendance record
+                        const attendanceRecord = todayAttendance[0]
+                        const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
+                        await attendanceApi.update(attendanceRecord.id, {
+                          check_out: new Date(`${today}T${now}`).toISOString()
+                        })
+                      } else {
+                        // Create new attendance record with check-out
+                        const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
+                        await attendanceApi.mark({
+                          memberId: selectedMember.id || selectedMember._id,
+                          date: today,
+                          checkOut: now,
+                          status: 'present'
+                        })
+                      }
+                      toast.success("Member checked out successfully")
+                      setShowCheckOutModal(false)
+                      setSelectedMember(null)
+                      await fetchStats() // Refresh dashboard
+                    } catch (error: any) {
+                      console.error("Error checking out:", error)
+                      toast.error(error?.response?.data?.message || "Failed to check out member")
+                    }
                   }}
                 >
                   Check Out
@@ -692,26 +955,38 @@ function QuickActions({ router }: any) {
   )
 }
 
-function RecentActivity() {
+function RecentActivity({ activities }: { activities: Array<{ text: string; time: string }> }) {
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Recent Activity</h2>
-      <div className="space-y-4">
-        <ActivityItem text="New enquiry: John Doe" time="5 min ago" />
-        <ActivityItem text="Registration completed: Jane Smith" time="15 min ago" />
-        <ActivityItem text="Follow-up call scheduled" time="1 hour ago" />
+    <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+      <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
+        <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+          <Clock3 className="h-5 w-5 text-[#87CEEB]" />
+        </div>
+        Recent Activity
+      </h2>
+      <div className="space-y-3">
+        {activities.length > 0 ? (
+          activities.map((activity, index) => (
+            <ActivityItem key={index} text={activity.text} time={activity.time} />
+          ))
+        ) : (
+          <div className="text-center py-8">
+            <Clock3 className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+            <p className="text-sm text-gray-600 font-medium">No recent activity</p>
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
-function ActivityItem({ text, time }: any) {
+function ActivityItem({ text, time }: { text: string; time: string }) {
   return (
-    <div className="glass-card-premium p-4 flex items-start space-x-3">
-      <div className="w-3 h-3 bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] rounded-full mt-1 flex-shrink-0 shadow-lg"></div>
-      <div className="flex-1">
-        <p className="text-sm font-black text-gray-900">{text}</p>
-        <p className="text-xs text-gray-600 font-semibold mt-1">{time}</p>
+    <div className="glass-card-subtle flex items-start space-x-3 p-4 rounded-2xl border border-white/50 hover:border-[#87CEEB]/50 transition-all group cursor-pointer hover:shadow-lg">
+      <div className="w-3 h-3 bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] rounded-full mt-1.5 flex-shrink-0 shadow-lg group-hover:scale-125 transition-transform"></div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm text-gray-900 font-bold group-hover:text-[#87CEEB] transition-colors">{text}</p>
+        <p className="text-xs text-gray-500 font-medium mt-0.5">{time}</p>
       </div>
     </div>
   )

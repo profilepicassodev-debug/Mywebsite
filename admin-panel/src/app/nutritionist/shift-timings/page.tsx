@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Clock, Save } from "lucide-react"
 
 export default function ShiftTimingsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [shiftTimings, setShiftTimings] = useState({
     monday: { start: "", end: "" },
     tuesday: { start: "", end: "" },
@@ -23,11 +25,13 @@ export default function ShiftTimingsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchShiftTimings()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchShiftTimings = async () => {
@@ -73,7 +77,14 @@ export default function ShiftTimingsPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Shift Timings</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Shift Timings</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage your weekly shift schedule
           </p>

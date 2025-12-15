@@ -139,12 +139,17 @@ export default function MembershipExpiryPage() {
 
   const handleCreateFollowup = async (memberId: string) => {
     try {
-      await backOfficeApi.createFollowup({
+      const userLocationId = session?.user?.location_id
+      const followupData: any = {
         member_id: memberId,
         followup_type: 'expiry',
         notes: 'Membership expired. Follow up to encourage renewal.',
         status: 'pending'
-      })
+      }
+      if (userLocationId) {
+        followupData.location_id = userLocationId
+      }
+      await backOfficeApi.createFollowup(followupData)
       toast.success("Follow-up created successfully")
       fetchData()
     } catch (error: any) {
@@ -228,9 +233,9 @@ export default function MembershipExpiryPage() {
             </div>
           ) : expiringMembers.length === 0 ? (
             <div className="text-center py-12">
-              <AlertTriangle className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No expiring members</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <AlertTriangle className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-lg font-black text-gray-900">No expiring members</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No members found for the selected period
               </p>
             </div>
@@ -256,45 +261,45 @@ export default function MembershipExpiryPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <h3 className="font-bold text-lg text-white">
+                              <h3 className="font-black text-lg text-gray-900">
                                 {member.first_name || member.firstName} {member.last_name || member.lastName}
                               </h3>
                               {hasFollowup && (
-                                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs font-bold rounded border border-blue-500/30">
+                                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-600 text-xs font-bold rounded border border-blue-500/30">
                                   FOLLOW-UP ACTIVE
                                 </span>
                               )}
                               {followup?.auto_created && (
-                                <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs font-bold rounded border border-green-500/30">
+                                <span className="px-2 py-0.5 bg-green-500/20 text-green-600 text-xs font-bold rounded border border-green-500/30">
                                   AUTO
                                 </span>
                               )}
                             </div>
-                            <p className="text-sm text-white/70 font-semibold">
+                            <p className="text-sm text-gray-600 font-semibold">
                               {member.membership_type || member.membershipType} • ID: {member.member_id || member.memberId || member.id}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-4 mt-3 text-sm flex-wrap">
-                          <span className="flex items-center gap-1 text-white/70 font-semibold">
+                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
                             <Calendar size={14} />
                             {isExpired ? 'Expired' : 'Expires'}: {format(new Date(expiryDate), 'MMM dd, yyyy')}
                           </span>
                           <span className={`flex items-center gap-1 font-bold ${
-                            isExpired ? 'text-red-400' : isUrgent ? 'text-yellow-400' : 'text-white/70'
+                            isExpired ? 'text-red-600' : isUrgent ? 'text-yellow-600' : 'text-gray-600'
                           }`}>
                             <Clock size={14} />
                             {isExpired ? `Expired ${Math.abs(daysUntil)} days ago` : `${daysUntil} days remaining`}
                           </span>
                           {member.phone && (
-                            <span className="flex items-center gap-1 text-white/70 font-semibold">
+                            <span className="flex items-center gap-1 text-gray-600 font-semibold">
                               <Phone size={14} />
                               {member.phone}
                             </span>
                           )}
                           {followup?.deadline_date && (
                             <span className={`flex items-center gap-1 font-bold ${
-                              isBefore(new Date(followup.deadline_date), new Date()) ? 'text-red-400' : 'text-yellow-400'
+                              isBefore(new Date(followup.deadline_date), new Date()) ? 'text-red-600' : 'text-yellow-600'
                             }`}>
                               <Clock size={14} />
                               Deadline: {format(new Date(followup.deadline_date), 'MMM dd, yyyy')}
@@ -302,7 +307,7 @@ export default function MembershipExpiryPage() {
                           )}
                         </div>
                         {followup?.deadline_reason && (
-                          <p className="mt-2 text-sm text-white/70 font-semibold">
+                          <p className="mt-2 text-sm text-gray-600 font-semibold">
                             Reason: {followup.deadline_reason}
                           </p>
                         )}

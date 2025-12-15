@@ -85,7 +85,14 @@ export default function StaffOnboardingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await hrmApi.createOnboardingDocument(formData)
+      // Add location_id to payload if not already set
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId && !payload.location_id) {
+        payload.location_id = userLocationId
+      }
+      
+      await hrmApi.createOnboardingDocument(payload)
       toast.success("Onboarding document created successfully")
       setShowForm(false)
       setFormData({

@@ -45,8 +45,6 @@ const TEST_USERS = [
   { email: "ptmanager.kolhapur@thexlgym.com", name: "Kolhapur PT Manager", role: "pt_manager", location: "Kolhapur" },
   { email: "cafe.sangli@thexlgym.com", name: "Sangli Cafe Manager", role: "cafe", location: "Sangli" },
   { email: "cafe.kolhapur@thexlgym.com", name: "Kolhapur Cafe Manager", role: "cafe", location: "Kolhapur" },
-  { email: "maintenance.sangli@thexlgym.com", name: "Sangli Maintenance", role: "maintenance", location: "Sangli" },
-  { email: "maintenance.kolhapur@thexlgym.com", name: "Kolhapur Maintenance", role: "maintenance", location: "Kolhapur" },
   { email: "hrm@thexlgym.com", name: "HR Manager", role: "hrm", location: "All Locations" },
   { email: "studio@thexlgym.com", name: "Studio Manager", role: "studio_manager", location: "Sangli" },
 ]
@@ -74,17 +72,15 @@ function redirectUser(email: string, router: any) {
     redirectPath = "/nutritionist/dashboard"
   } else if (emailLower.includes('ptmanager') || emailLower.includes('pt_manager')) {
     redirectPath = "/pt-manager/dashboard"
-  } else if (emailLower.includes('floorsupervisor') || emailLower.includes('floor_supervisor')) {
-    redirectPath = "/operations"
   } else if (emailLower.includes('cafe')) {
     redirectPath = "/cafe/dashboard"
-  } else if (emailLower.includes('maintenance')) {
-    redirectPath = "/maintenance/dashboard"
   } else if (emailLower.includes('hrm')) {
-    redirectPath = "/hrm/dashboard"
-  }
-  
-  router.push(redirectPath)
+        redirectPath = "/hrm/dashboard"
+      } else if (emailLower.includes('studio')) {
+        redirectPath = "/admin/classes"
+      }
+      
+      router.push(redirectPath)
 }
 
 export default function LoginPage() {
@@ -152,11 +148,11 @@ export default function LoginPage() {
         case 'cafe':
           redirectPath = "/cafe/dashboard"
           break
-        case 'maintenance':
-          redirectPath = "/maintenance/dashboard"
-          break
         case 'hrm':
           redirectPath = "/hrm/dashboard"
+          break
+        case 'studio_manager':
+          redirectPath = "/admin/classes"
           break
       }
       

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { ClipboardCheck, CheckCircle, Circle, Calendar, User } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { ClipboardCheck, CheckCircle, Circle, Calendar, User, MapPin } from "lucide-react"
 import { format } from "date-fns"
 
 type ChecklistItem = {
@@ -19,6 +20,7 @@ type ChecklistItem = {
 export default function MassageChecklistPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [appointments, setAppointments] = useState<any[]>([])
   const [selectedAppointment, setSelectedAppointment] = useState<string | null>(null)
   const [checklist, setChecklist] = useState<ChecklistItem[]>([])
@@ -38,9 +40,17 @@ export default function MassageChecklistPage() {
   const fetchAppointments = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id
       const today = format(new Date(), 'yyyy-MM-dd')
-      const response = await ptManagerApi.getAppointmentSlots({ date: today })
-      const appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const locationParams = userLocationId ? { date: today, location_id: userLocationId } : { date: today }
+      const response = await ptManagerApi.getAppointmentSlots(locationParams)
+      let appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        appointmentsData = appointmentsData.filter((a: any) => a.location_id === userLocationId)
+      }
+      
       setAppointments(appointmentsData.filter((apt: any) => apt.status !== 'completed' && apt.status !== 'cancelled'))
     } catch (error: any) {
       console.error("Error:", error)
@@ -59,6 +69,7 @@ export default function MassageChecklistPage() {
       return
     }
     fetchAppointments()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   useEffect(() => {
@@ -88,9 +99,13 @@ export default function MassageChecklistPage() {
       setChecklist(updatedChecklist)
 
       // Update appointment with checklist
-      await ptManagerApi.updateAppointmentSlot(selectedAppointment, {
-        checklist: updatedChecklist
-      })
+      const userLocationId = session?.user?.location_id
+      const payload: any = { checklist: updatedChecklist }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.updateAppointmentSlot(selectedAppointment, payload)
 
       toast.success("Checklist updated")
     } catch (error: any) {
@@ -109,8 +124,16 @@ export default function MassageChecklistPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Massage Checklist</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Massage Checklist</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Complete checklist for each massage appointment
         </p>
       </div>
@@ -119,13 +142,13 @@ export default function MassageChecklistPage() {
         {/* Appointments List */}
         <div className="lg:col-span-1">
           <div className="glass-card-premium p-6">
-            <h2 className="text-xl font-bold text-white mb-4">Today's Appointments</h2>
+            <h2 className="text-xl font-black text-gray-900 mb-4">Today's Appointments</h2>
             {loading ? (
               <div className="flex justify-center items-center h-64">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
               </div>
             ) : appointments.length === 0 ? (
-              <p className="text-center py-12 text-white/70 font-semibold">No appointments today</p>
+              <p className="text-center py-12 text-gray-600 font-semibold">No appointments today</p>
             ) : (
               <div className="space-y-2">
                 {appointments.map((appointment: any) => (

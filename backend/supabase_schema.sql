@@ -133,10 +133,13 @@ CREATE TABLE IF NOT EXISTS members (
     enquiry_id UUID REFERENCES enquiries(id) ON DELETE SET NULL, -- Link to original enquiry if converted
     profile_picture TEXT,
     id_proof TEXT,
-    documents JSONB DEFAULT '{}',
+    documents JSONB DEFAULT '{}', -- Store comprehensive registration form data (health history, PAR-Q, package details, etc.)
+    registration_form_data JSONB DEFAULT '{}', -- Store complete registration form sample/data
     tags TEXT[] DEFAULT '{}',
     notes TEXT,
     status VARCHAR(50) DEFAULT 'active',
+    sr_no VARCHAR(50), -- Serial number
+    membership_id VARCHAR(100), -- Membership ID
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -560,6 +563,7 @@ CREATE TABLE IF NOT EXISTS cafe_orders (
 CREATE TABLE IF NOT EXISTS cafe_staff_attendance (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     staff_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     date DATE DEFAULT CURRENT_DATE,
     shift VARCHAR(50),
     check_in TIMESTAMP WITH TIME ZONE,
@@ -573,6 +577,7 @@ CREATE TABLE IF NOT EXISTS cafe_asset_checklist (
     asset_name VARCHAR(255),
     condition VARCHAR(50),
     checked_by UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -582,6 +587,7 @@ CREATE TABLE IF NOT EXISTS cafe_monthly_audits (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     month INTEGER,
     year INTEGER,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     total_sales DECIMAL(10, 2),
     total_expenses DECIMAL(10, 2),
     notes TEXT,
@@ -635,6 +641,7 @@ CREATE TABLE IF NOT EXISTS nutrition_plans (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
     nutritionist_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     plan_details JSONB,
     status VARCHAR(50) DEFAULT 'pending',
     approved BOOLEAN DEFAULT false,
@@ -659,6 +666,7 @@ CREATE TABLE IF NOT EXISTS nutrition_appointments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
     nutritionist_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     appointment_date DATE,
     appointment_time VARCHAR(50),
     status VARCHAR(50) DEFAULT 'scheduled',
@@ -671,7 +679,9 @@ CREATE TABLE IF NOT EXISTS nutrition_followups (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
     nutritionist_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     follow_up_date DATE,
+    followup_type VARCHAR(50),
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -694,7 +704,12 @@ CREATE TABLE IF NOT EXISTS base_meals (
 CREATE TABLE IF NOT EXISTS nutrition_result_sheets (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     sheet_url TEXT,
+    website_url TEXT,
+    website_synced BOOLEAN DEFAULT false,
+    website_synced_at TIMESTAMP WITH TIME ZONE,
+    uploaded_by UUID REFERENCES users(id),
     notes TEXT,
     uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -716,6 +731,7 @@ CREATE TABLE IF NOT EXISTS supplement_sales (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     supplement_id UUID REFERENCES supplements(id),
     member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     quantity INTEGER NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
     sold_by UUID REFERENCES users(id),
@@ -727,6 +743,8 @@ CREATE TABLE IF NOT EXISTS nutrition_member_assignments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
     nutritionist_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    assigned_by UUID REFERENCES users(id),
     assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -938,6 +956,10 @@ CREATE TABLE IF NOT EXISTS enquiries (
     follow_up_date DATE,
     converted_to_member_id UUID REFERENCES members(id) ON DELETE SET NULL, -- Track if enquiry converted to member
     converted_at TIMESTAMP WITH TIME ZONE, -- When enquiry was converted to member
+    form_data JSONB DEFAULT '{}', -- Store comprehensive enquiry form data (PAR-Q, health history, fitness goals, etc.)
+    enquiry_type VARCHAR(50) DEFAULT 'walkin', -- walkin, phone, online
+    preferred_call_time VARCHAR(50), -- Preferred time for follow-up calls
+    assigned_counsellor VARCHAR(255), -- Email or name of assigned counsellor
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -1119,6 +1141,15 @@ CREATE TABLE IF NOT EXISTS swimming_tasks (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Add location_id to swimming_tasks if it doesn't exist (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'swimming_tasks' AND column_name = 'location_id') THEN
+        ALTER TABLE swimming_tasks ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
 -- Trainer Profiles
 CREATE TABLE IF NOT EXISTS trainer_profiles (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -1161,6 +1192,7 @@ CREATE TABLE IF NOT EXISTS enquiry_calls (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     enquiry_id UUID REFERENCES enquiries(id),
     staff_id UUID REFERENCES users(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     call_type VARCHAR(50),
     outcome VARCHAR(100),
     notes TEXT,
@@ -1172,6 +1204,7 @@ CREATE TABLE IF NOT EXISTS enquiry_calls (
 CREATE TABLE IF NOT EXISTS new_member_checklist (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     item_name VARCHAR(255),
     is_completed BOOLEAN DEFAULT false,
     completed_by UUID REFERENCES users(id),
@@ -1185,6 +1218,7 @@ CREATE TABLE IF NOT EXISTS bonus_calls (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     staff_id UUID REFERENCES users(id),
     member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     call_type VARCHAR(100),
     outcome VARCHAR(100),
     notes TEXT,
@@ -1195,6 +1229,7 @@ CREATE TABLE IF NOT EXISTS bonus_calls (
 CREATE TABLE IF NOT EXISTS whatsapp_greetings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     greeting_type VARCHAR(100),
     message TEXT,
     sent_by UUID REFERENCES users(id),
@@ -1208,6 +1243,7 @@ CREATE TABLE IF NOT EXISTS call_assignments (
     staff_id UUID REFERENCES users(id),
     member_id UUID REFERENCES members(id),
     enquiry_id UUID REFERENCES enquiries(id),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     assignment_type VARCHAR(100),
     status VARCHAR(50) DEFAULT 'pending',
     due_date DATE,
@@ -1239,8 +1275,18 @@ CREATE TABLE IF NOT EXISTS maintenance_vendors (
     service_type VARCHAR(100),
     address TEXT,
     is_active BOOLEAN DEFAULT true,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add location_id to maintenance_vendors if it doesn't exist (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'maintenance_vendors' AND column_name = 'location_id') THEN
+        ALTER TABLE maintenance_vendors ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- Maintenance Reports
 CREATE TABLE IF NOT EXISTS maintenance_reports (
@@ -1284,8 +1330,18 @@ CREATE TABLE IF NOT EXISTS transportation_routes (
     vehicle_id UUID REFERENCES transportation(id),
     status VARCHAR(50) DEFAULT 'active',
     days_of_week TEXT[],
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add location_id to transportation_routes if it doesn't exist (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'transportation_routes' AND column_name = 'location_id') THEN
+        ALTER TABLE transportation_routes ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- =====================================================
 -- NEW TABLES FOR EXTENDED FEATURES
@@ -1314,8 +1370,18 @@ CREATE TABLE IF NOT EXISTS expiry_followups (
     response VARCHAR(100), -- 'will_renew', 'considering', 'not_renewing'
     notes TEXT,
     next_followup_date DATE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add location_id to expiry_followups if it doesn't exist (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'expiry_followups' AND column_name = 'location_id') THEN
+        ALTER TABLE expiry_followups ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- Membership Accessories (Free items for yearly members)
 CREATE TABLE IF NOT EXISTS membership_accessories (
@@ -1756,6 +1822,30 @@ BEGIN
                    WHERE table_name = 'members' AND column_name = 'additional_details') THEN
         ALTER TABLE members ADD COLUMN additional_details JSONB DEFAULT '{}';
     END IF;
+    
+    -- Add registration_form_data column to store complete registration form sample/data
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'registration_form_data') THEN
+        ALTER TABLE members ADD COLUMN registration_form_data JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Add buddy_referrals JSONB array to store buddy referral data
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'buddy_referrals') THEN
+        ALTER TABLE members ADD COLUMN buddy_referrals JSONB DEFAULT '[]';
+    END IF;
+    
+    -- Add new_member_checklist JSONB array to store checklist items
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'new_member_checklist') THEN
+        ALTER TABLE members ADD COLUMN new_member_checklist JSONB DEFAULT '[]';
+    END IF;
+    
+    -- Add join_date if not exists (for filtering new members)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'join_date') THEN
+        ALTER TABLE members ADD COLUMN join_date DATE;
+    END IF;
 END $$;
 
 -- Add payment columns to payments table if they don't exist
@@ -2090,6 +2180,24 @@ BEGIN
                    WHERE table_name = 'enquiries' AND column_name = 'updated_at') THEN
         ALTER TABLE enquiries ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE;
     END IF;
+    
+    -- Add form_data column to store comprehensive enquiry form data
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'form_data') THEN
+        ALTER TABLE enquiries ADD COLUMN form_data JSONB DEFAULT '{}';
+    END IF;
+    
+    -- Add preferred_call_time if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'preferred_call_time') THEN
+        ALTER TABLE enquiries ADD COLUMN preferred_call_time VARCHAR(50);
+    END IF;
+    
+    -- Add assigned_counsellor if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'assigned_counsellor') THEN
+        ALTER TABLE enquiries ADD COLUMN assigned_counsellor VARCHAR(255);
+    END IF;
 END $$;
 
 -- Add missing columns to followups table if they don't exist
@@ -2181,6 +2289,83 @@ BEGIN
                    WHERE table_name = 'followups' AND column_name = 'updated_at') THEN
         ALTER TABLE followups ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE;
     END IF;
+END $$;
+
+-- =====================================================
+-- ENSURE ALL TABLES HAVE location_id COLUMN
+-- =====================================================
+-- Add location_id to all tables that need it (for existing databases)
+-- This ensures indexes can be created even if tables were created without location_id initially
+DO $$
+DECLARE
+    tables_to_check TEXT[] := ARRAY[
+        'swimming_tasks',
+        'maintenance_vendors',
+        'transportation_routes',
+        'expiry_followups',
+        'service_calls',
+        'users',
+        'members',
+        'attendance',
+        'bookings',
+        'payments',
+        'enquiries',
+        'staff_attendance',
+        'expenses',
+        'cash_handovers',
+        'membership_rates',
+        'pt_sessions',
+        'pt_trials',
+        'cafe_menu',
+        'cafe_orders',
+        'cafe_stock',
+        'merchandise',
+        'offer_letters',
+        'appointment_letters',
+        'studio_instructors',
+        'studio_classes',
+        'studio_class_bookings',
+        'inbody_devices',
+        'essl_devices',
+        'followups',
+        'workout_cards',
+        'nutrition_plans',
+        'nutrition_appointments',
+        'nutrition_followups',
+        'nutrition_result_sheets',
+        'supplement_sales',
+        'nutrition_member_assignments',
+        'bc_counselling',
+        'non_member_bc',
+        'supplement_orders',
+        'enquiry_calls',
+        'new_member_checklist',
+        'bonus_calls',
+        'whatsapp_greetings',
+        'call_assignments',
+        'cafe_staff_attendance',
+        'cafe_asset_checklist',
+        'cafe_monthly_audits',
+        'gym_stock',
+        'maintenance_requests'
+    ];
+    tbl_name TEXT;
+BEGIN
+    FOREACH tbl_name IN ARRAY tables_to_check
+    LOOP
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND information_schema.tables.table_name = tbl_name)
+           AND NOT EXISTS (
+               SELECT 1 FROM information_schema.columns 
+               WHERE table_schema = 'public' AND information_schema.columns.table_name = tbl_name AND information_schema.columns.column_name = 'location_id'
+           ) THEN
+            BEGIN
+                EXECUTE format('ALTER TABLE %I ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL', tbl_name);
+            EXCEPTION WHEN OTHERS THEN
+                -- Ignore errors if table doesn't exist or column already exists
+                NULL;
+            END;
+        END IF;
+    END LOOP;
 END $$;
 
 -- =====================================================
@@ -5567,6 +5752,7 @@ CREATE TABLE IF NOT EXISTS workout_cards (
 CREATE INDEX IF NOT EXISTS idx_workout_cards_member ON workout_cards(member_id);
 CREATE INDEX IF NOT EXISTS idx_workout_cards_trainer ON workout_cards(trainer_id);
 CREATE INDEX IF NOT EXISTS idx_workout_cards_status ON workout_cards(status);
+CREATE INDEX IF NOT EXISTS idx_workout_cards_location ON workout_cards(location_id);
 
 -- =====================================================
 -- FESTIVAL & NATIONAL DAYS
@@ -6474,6 +6660,116 @@ VALUES
         'completed'
     )
 ON CONFLICT (id) DO NOTHING;
+
+-- =====================================================
+-- NUTRITION TABLE INDEXES
+-- =====================================================
+
+-- Indexes for nutrition_plans
+CREATE INDEX IF NOT EXISTS idx_nutrition_plans_member ON nutrition_plans(member_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_plans_nutritionist ON nutrition_plans(nutritionist_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_plans_location ON nutrition_plans(location_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_plans_status ON nutrition_plans(status);
+CREATE INDEX IF NOT EXISTS idx_nutrition_plans_location_status ON nutrition_plans(location_id, status);
+
+-- Indexes for nutrition_appointments
+CREATE INDEX IF NOT EXISTS idx_nutrition_appointments_member ON nutrition_appointments(member_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_appointments_nutritionist ON nutrition_appointments(nutritionist_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_appointments_location ON nutrition_appointments(location_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_appointments_date ON nutrition_appointments(appointment_date);
+CREATE INDEX IF NOT EXISTS idx_nutrition_appointments_status ON nutrition_appointments(status);
+
+-- Indexes for nutrition_followups
+CREATE INDEX IF NOT EXISTS idx_nutrition_followups_member ON nutrition_followups(member_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_followups_nutritionist ON nutrition_followups(nutritionist_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_followups_location ON nutrition_followups(location_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_followups_type ON nutrition_followups(followup_type);
+CREATE INDEX IF NOT EXISTS idx_nutrition_followups_date ON nutrition_followups(follow_up_date);
+
+-- Indexes for nutrition_result_sheets
+CREATE INDEX IF NOT EXISTS idx_nutrition_result_sheets_member ON nutrition_result_sheets(member_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_result_sheets_location ON nutrition_result_sheets(location_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_result_sheets_uploaded ON nutrition_result_sheets(uploaded_at);
+
+-- Indexes for supplement_sales
+CREATE INDEX IF NOT EXISTS idx_supplement_sales_supplement ON supplement_sales(supplement_id);
+CREATE INDEX IF NOT EXISTS idx_supplement_sales_member ON supplement_sales(member_id);
+CREATE INDEX IF NOT EXISTS idx_supplement_sales_location ON supplement_sales(location_id);
+CREATE INDEX IF NOT EXISTS idx_supplement_sales_sold_by ON supplement_sales(sold_by);
+CREATE INDEX IF NOT EXISTS idx_supplement_sales_created ON supplement_sales(created_at);
+
+-- Indexes for nutrition_member_assignments
+CREATE INDEX IF NOT EXISTS idx_nutrition_assignments_member ON nutrition_member_assignments(member_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_assignments_nutritionist ON nutrition_member_assignments(nutritionist_id);
+CREATE INDEX IF NOT EXISTS idx_nutrition_assignments_location ON nutrition_member_assignments(location_id);
+
+-- Indexes for bc_counselling
+CREATE INDEX IF NOT EXISTS idx_bc_counselling_member ON bc_counselling(member_id);
+CREATE INDEX IF NOT EXISTS idx_bc_counselling_location ON bc_counselling(location_id);
+CREATE INDEX IF NOT EXISTS idx_bc_counselling_followup_date ON bc_counselling(follow_up_date);
+
+-- Indexes for non_member_bc
+CREATE INDEX IF NOT EXISTS idx_non_member_bc_location ON non_member_bc(location_id);
+CREATE INDEX IF NOT EXISTS idx_non_member_bc_created ON non_member_bc(created_at);
+
+-- Indexes for supplement_orders
+CREATE INDEX IF NOT EXISTS idx_supplement_orders_location ON supplement_orders(location_id);
+CREATE INDEX IF NOT EXISTS idx_supplement_orders_status ON supplement_orders(status);
+CREATE INDEX IF NOT EXISTS idx_supplement_orders_created ON supplement_orders(created_at);
+
+-- =====================================================
+-- FRONT-DESK TABLE INDEXES
+-- =====================================================
+
+-- Indexes for enquiry_calls
+CREATE INDEX IF NOT EXISTS idx_enquiry_calls_enquiry ON enquiry_calls(enquiry_id);
+CREATE INDEX IF NOT EXISTS idx_enquiry_calls_location ON enquiry_calls(location_id);
+CREATE INDEX IF NOT EXISTS idx_enquiry_calls_staff ON enquiry_calls(staff_id);
+CREATE INDEX IF NOT EXISTS idx_enquiry_calls_created ON enquiry_calls(created_at);
+
+-- Indexes for new_member_checklist
+CREATE INDEX IF NOT EXISTS idx_new_member_checklist_member ON new_member_checklist(member_id);
+CREATE INDEX IF NOT EXISTS idx_new_member_checklist_location ON new_member_checklist(location_id);
+CREATE INDEX IF NOT EXISTS idx_new_member_checklist_completed ON new_member_checklist(is_completed);
+
+-- Indexes for bonus_calls
+CREATE INDEX IF NOT EXISTS idx_bonus_calls_member ON bonus_calls(member_id);
+CREATE INDEX IF NOT EXISTS idx_bonus_calls_location ON bonus_calls(location_id);
+CREATE INDEX IF NOT EXISTS idx_bonus_calls_staff ON bonus_calls(staff_id);
+CREATE INDEX IF NOT EXISTS idx_bonus_calls_created ON bonus_calls(created_at);
+
+-- Indexes for whatsapp_greetings
+CREATE INDEX IF NOT EXISTS idx_whatsapp_greetings_member ON whatsapp_greetings(member_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_greetings_location ON whatsapp_greetings(location_id);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_greetings_type ON whatsapp_greetings(greeting_type);
+CREATE INDEX IF NOT EXISTS idx_whatsapp_greetings_created ON whatsapp_greetings(created_at);
+
+-- Indexes for call_assignments
+CREATE INDEX IF NOT EXISTS idx_call_assignments_staff ON call_assignments(staff_id);
+CREATE INDEX IF NOT EXISTS idx_call_assignments_member ON call_assignments(member_id);
+CREATE INDEX IF NOT EXISTS idx_call_assignments_enquiry ON call_assignments(enquiry_id);
+CREATE INDEX IF NOT EXISTS idx_call_assignments_location ON call_assignments(location_id);
+CREATE INDEX IF NOT EXISTS idx_call_assignments_status ON call_assignments(status);
+
+-- =====================================================
+-- CAFE TABLE INDEXES
+-- =====================================================
+
+-- Indexes for cafe_staff_attendance
+CREATE INDEX IF NOT EXISTS idx_cafe_staff_attendance_staff ON cafe_staff_attendance(staff_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_staff_attendance_location ON cafe_staff_attendance(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_staff_attendance_date ON cafe_staff_attendance(date);
+CREATE INDEX IF NOT EXISTS idx_cafe_staff_attendance_location_date ON cafe_staff_attendance(location_id, date);
+
+-- Indexes for cafe_asset_checklist
+CREATE INDEX IF NOT EXISTS idx_cafe_asset_checklist_location ON cafe_asset_checklist(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_asset_checklist_checked_by ON cafe_asset_checklist(checked_by);
+CREATE INDEX IF NOT EXISTS idx_cafe_asset_checklist_created ON cafe_asset_checklist(created_at);
+
+-- Indexes for cafe_monthly_audits
+CREATE INDEX IF NOT EXISTS idx_cafe_monthly_audits_location ON cafe_monthly_audits(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_monthly_audits_month_year ON cafe_monthly_audits(month, year);
+CREATE INDEX IF NOT EXISTS idx_cafe_monthly_audits_location_month_year ON cafe_monthly_audits(location_id, month, year);
 
 -- =====================================================
 -- END OF SCHEMA

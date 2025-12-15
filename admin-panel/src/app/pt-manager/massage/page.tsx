@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { Heart, Plus, Users, Calendar, MessageSquare, Package } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Heart, Plus, Users, Calendar, MessageSquare, Package, MapPin } from "lucide-react"
 
 export default function MassageManagementPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [activeTab, setActiveTab] = useState<'therapists' | 'appointments' | 'slots' | 'feedback' | 'stock'>('therapists')
   const [stats, setStats] = useState({
     therapists: 0,
@@ -25,18 +27,30 @@ export default function MassageManagementPage() {
       return
     }
     fetchStats()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchStats = async () => {
     try {
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [therapistsResponse, appointmentsResponse, feedbackResponse] = await Promise.all([
-        ptManagerApi.getMassageTherapists(),
-        ptManagerApi.getAppointmentSlots(),
-        ptManagerApi.getMassageFeedback()
+        ptManagerApi.getMassageTherapists(locationParams),
+        ptManagerApi.getAppointmentSlots(locationParams),
+        ptManagerApi.getMassageFeedback(locationParams)
       ])
-      const therapists = Array.isArray(therapistsResponse?.data) ? therapistsResponse.data : (Array.isArray(therapistsResponse) ? therapistsResponse : [])
-      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      const feedback = Array.isArray(feedbackResponse?.data) ? feedbackResponse.data : (Array.isArray(feedbackResponse) ? feedbackResponse : [])
+      let therapists = Array.isArray(therapistsResponse?.data) ? therapistsResponse.data : (Array.isArray(therapistsResponse) ? therapistsResponse : [])
+      let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
+      let feedback = Array.isArray(feedbackResponse?.data) ? feedbackResponse.data : (Array.isArray(feedbackResponse) ? feedbackResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        therapists = therapists.filter((t: any) => t.location_id === userLocationId)
+        appointments = appointments.filter((a: any) => a.location_id === userLocationId)
+        feedback = feedback.filter((f: any) => f.location_id === userLocationId)
+      }
+      
       setStats({
         therapists: therapists.length,
         appointments: appointments.length,
@@ -49,73 +63,81 @@ export default function MassageManagementPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white">Massage Management</h1>
-          <p className="text-base text-white/70 mt-2">
-            Manage massage therapists, appointments, and operations
-          </p>
+    <div className="glass-container-premium p-8">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Massage Management</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="brand-light-blue" />
-          <StatCard title="Appointments" value={stats.appointments} icon={<Calendar />} color="green" />
-          <StatCard title="Feedback" value={stats.feedback} icon={<MessageSquare />} color="purple" />
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow mb-6 border border-gray-200 dark:border-gray-700">
-          <div className="border-b border-gray-200 dark:border-gray-700">
-            <nav className="flex space-x-8 px-6">
-              {[
-                { id: 'therapists', label: 'Therapists', icon: Users },
-                { id: 'appointments', label: 'Appointments', icon: Calendar },
-                { id: 'slots', label: 'Slots', icon: Calendar },
-                { id: 'feedback', label: 'Feedback', icon: MessageSquare },
-                { id: 'stock', label: 'Stock', icon: Package }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === tab.id
-                      ? 'border-brand-light-blue text-brand-light-blue'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                >
-                  <tab.icon className="h-4 w-4 inline mr-2" />
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
-          </div>
-        </div>
-
-        {activeTab === 'therapists' && <TherapistsTab />}
-        {activeTab === 'appointments' && <AppointmentsTab />}
-        {activeTab === 'slots' && <SlotsTab />}
-        {activeTab === 'feedback' && <FeedbackTab />}
-        {activeTab === 'stock' && <StockTab />}
+        <p className="text-base text-gray-600 font-semibold">
+          Manage massage therapists, appointments, and operations
+        </p>
       </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="brand-light-blue" />
+        <StatCard title="Appointments" value={stats.appointments} icon={<Calendar />} color="green" />
+        <StatCard title="Feedback" value={stats.feedback} icon={<MessageSquare />} color="purple" />
+      </div>
+
+      <div className="glass-card-premium mb-6">
+        <div className="border-b border-white/20">
+          <nav className="flex space-x-8 px-6">
+            {[
+              { id: 'therapists', label: 'Therapists', icon: Users },
+              { id: 'appointments', label: 'Appointments', icon: Calendar },
+              { id: 'slots', label: 'Slots', icon: Calendar },
+              { id: 'feedback', label: 'Feedback', icon: MessageSquare },
+              { id: 'stock', label: 'Stock', icon: Package }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`glass-tab-button ${activeTab === tab.id ? 'glass-tab-button-active' : ''} font-bold`}
+              >
+                <tab.icon className="h-4 w-4 inline mr-2" />
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      {activeTab === 'therapists' && <TherapistsTab />}
+      {activeTab === 'appointments' && <AppointmentsTab />}
+      {activeTab === 'slots' && <SlotsTab />}
+      {activeTab === 'feedback' && <FeedbackTab />}
+      {activeTab === 'stock' && <StockTab />}
     </div>
   )
 }
 
 function StatCard({ title, value, icon, color }: any) {
-  const colors = {
-    blue: "bg-brand-light-blue",
-    green: "bg-green-500",
-    purple: "bg-purple-500"
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    'brand-light-blue': { iconColor: '#87CEEB', orb: 'gradient-orb-blue' },
+    'green': { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    'purple': { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
+    'blue': { iconColor: '#87CEEB', orb: 'gradient-orb-blue' }
   }
+  const colors = colorMap[color] || colorMap['brand-light-blue']
+  
   return (
-    <div className="glass-card-modern rounded-2xl p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-white/70">{title}</p>
-          <p className="text-2xl font-bold text-white mt-2">{value}</p>
-        </div>
-        <div className={`${colors[color as keyof typeof colors]} text-white p-3 rounded-lg`}>
-          {icon}
+    <div className="stat-card-premium group">
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-bold text-gray-600">{title}</p>
+            <p className="text-2xl font-black text-gray-900 mt-2 stat-number">{value}</p>
+          </div>
+          <div className="stat-icon" style={{ color: colors.iconColor }}>
+            {icon}
+          </div>
         </div>
       </div>
     </div>
@@ -123,6 +145,7 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function TherapistsTab() {
+  const { data: session } = useSession()
   const [therapists, setTherapists] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -156,7 +179,14 @@ function TherapistsTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await ptManagerApi.createMassageTherapist(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createMassageTherapist(payload)
       setShowForm(false)
       setFormData({ name: "", phone: "", email: "", specialization: "", experience: "" })
       fetchTherapists()
@@ -303,6 +333,7 @@ function AppointmentsTab() {
 }
 
 function SlotsTab() {
+  const { data: session } = useSession()
   const [slots, setSlots] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -336,7 +367,14 @@ function SlotsTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await ptManagerApi.createAppointmentSlot(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createAppointmentSlot(payload)
       toast.success("Appointment slot created successfully")
       setShowForm(false)
       setFormData({ therapist_id: "", date: "", start_time: "", end_time: "", available: true })

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptSessionsApi } from "@/lib/services/api.service"
-import { Calendar, Plus, Users } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Calendar, Plus, Users, MapPin } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function PTSessionsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [sessions, setSessions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -22,13 +24,22 @@ export default function PTSessionsPage() {
       return
     }
     fetchSessions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchSessions = async () => {
     try {
       setLoading(true)
-      const response = await ptSessionsApi.getAll()
-      const ptSessions = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await ptSessionsApi.getAll(locationParams)
+      let ptSessions = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        ptSessions = ptSessions.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       setSessions(ptSessions)
     } catch (error: any) {
       console.error("Error fetching sessions:", error)
@@ -40,47 +51,55 @@ export default function PTSessionsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white">PT Sessions</h1>
-          <p className="text-base text-white/70 mt-2">
-            View and manage all Personal Training sessions
-          </p>
+    <div className="glass-container-premium p-8">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Sessions</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
         </div>
+        <p className="text-base text-gray-600 font-semibold">
+          View and manage all Personal Training sessions
+        </p>
+      </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-200 dark:border-gray-700">
+      {loading ? (
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        </div>
+      ) : (
+        <div className="glass-card-premium overflow-hidden">
+          <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+              <thead className="glass-table-header">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Member ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Trainer ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Start Time</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">End Time</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Member ID</th>
+                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Trainer ID</th>
+                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Start Time</th>
+                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">End Time</th>
+                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-white/20">
                 {sessions.map((session) => (
-                  <tr key={session.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">{session.member_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{session.staff_id || "N/A"}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr key={session.id} className="glass-table-row">
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-semibold">{session.member_id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">{session.staff_id || "N/A"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
                       {session.start_time && format(new Date(session.start_time), "MMM dd, yyyy HH:mm")}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
                       {session.end_time && format(new Date(session.end_time), "MMM dd, yyyy HH:mm")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        session.status === "confirmed" ? "bg-green-100 text-green-800" :
-                        session.status === "pending" ? "bg-yellow-100 text-yellow-800" :
-                        "bg-red-100 text-red-800"
+                      <span className={`glass-badge ${
+                        session.status === "confirmed" ? "bg-green-500/20 text-green-600 border-green-500/30" :
+                        session.status === "pending" ? "bg-yellow-500/20 text-yellow-600 border-yellow-500/30" :
+                        "bg-red-500/20 text-red-600 border-red-500/30"
                       }`}>
                         {session.status}
                       </span>
@@ -90,8 +109,8 @@ export default function PTSessionsPage() {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

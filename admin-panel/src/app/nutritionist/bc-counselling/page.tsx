@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Activity, Plus, FileText } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function BCCounsellingPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [counsellings, setCounsellings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -55,14 +57,24 @@ export default function BCCounsellingPage() {
   const fetchCounsellings = async () => {
     try {
       setLoading(true)
-      const response = await nutritionistApi.getBCCounselling().catch((err: any) => {
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await nutritionistApi.getBCCounsellingList(locationParams).catch((err: any) => {
         if (err?.response?.status === 401) {
           console.warn("⚠️ [BC COUNSELLING] 401 Unauthorized - session may have expired")
           return { data: [] }
         }
         throw err
       })
-      const counsellingsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let counsellingsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        counsellingsData = counsellingsData.filter((c: any) => c.location_id === userLocationId)
+      }
+      
       setCounsellings(counsellingsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -78,10 +90,17 @@ export default function BCCounsellingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await nutritionistApi.createBCCounselling({
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         ...formData,
         bc_data: formData.bc_data ? JSON.parse(formData.bc_data) : {}
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await nutritionistApi.createBCCounselling(payload)
       setShowForm(false)
       setFormData({ member_id: "", bc_data: "", counselling_notes: "", next_appointment: "" })
       fetchCounsellings()
@@ -97,7 +116,14 @@ export default function BCCounsellingPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">BC Counselling</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">BC Counselling</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage Body Composition counselling sessions
           </p>

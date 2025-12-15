@@ -344,7 +344,7 @@ export default function PaymentsPage() {
           invoice_number: data.invoiceNumber,
           receipt_number: data.receiptNumber,
           notes: data.notes,
-          location_id: locationId || undefined,
+          location_id: session?.user?.location_id || undefined,
         }
         
         const response = await paymentsApi.create(paymentData)

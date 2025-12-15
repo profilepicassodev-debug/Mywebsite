@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { trainerApi, staffApi } from "@/lib/services/api.service"
-import { User, Clock, Calendar, Briefcase, Award, Mail, Phone, MapPin } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { User, Clock, Calendar, Briefcase, Award, Mail, Phone, MapPin as MapPinIcon } from "lucide-react"
 import { format } from "date-fns"
 
 export default function TrainerPublicProfilePage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [trainers, setTrainers] = useState<any[]>([])
   const [selectedTrainer, setSelectedTrainer] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -18,8 +20,16 @@ export default function TrainerPublicProfilePage() {
   const fetchTrainers = async () => {
     try {
       setLoading(true)
-      const response = await staffApi.getAll()
-      const staffData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await staffApi.getAll(locationParams)
+      let staffData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        staffData = staffData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       // Filter trainers
       const trainerData = staffData.filter((staff: any) => 
         staff.role?.toLowerCase().includes('trainer') || 
@@ -39,6 +49,7 @@ export default function TrainerPublicProfilePage() {
   useEffect(() => {
     if (status === "loading") return
     fetchTrainers()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status])
 
   const getShiftTimings = (trainer: any) => {
@@ -63,8 +74,16 @@ export default function TrainerPublicProfilePage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Trainer Profiles</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Trainer Profiles</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPinIcon size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           View trainer profiles with shift timings, attendance, and employment details
         </p>
       </div>
@@ -74,15 +93,15 @@ export default function TrainerPublicProfilePage() {
         <div className="lg:col-span-1">
           <div className="glass-card-premium overflow-hidden">
             <div className="p-6">
-              <h2 className="text-xl font-bold text-white mb-4">All Trainers</h2>
+              <h2 className="text-xl font-black text-gray-900 mb-4">All Trainers</h2>
               {loading ? (
                 <div className="flex justify-center items-center h-64">
                   <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
                 </div>
               ) : trainers.length === 0 ? (
                 <div className="text-center py-12">
-                  <User className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">No trainers</h3>
+                  <User className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-bold text-gray-900">No trainers</h3>
                 </div>
               ) : (
                 <div className="space-y-2">

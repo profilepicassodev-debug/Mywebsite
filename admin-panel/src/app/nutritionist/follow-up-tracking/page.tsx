@@ -5,35 +5,37 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Calendar, CheckCircle, Clock } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function FollowUpTrackingPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [followUps, setFollowUps] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
-      router.push("/login")
-      return
-    }
-    fetchFollowUps()
-  }, [session, status, router])
 
   const fetchFollowUps = async () => {
     try {
       setLoading(true)
-      const response = await nutritionistApi.getFollowUpTracking()
-      const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-      const assignedPlans = plansData.filter((p: any) => 
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await nutritionistApi.getFollowUpTracking(locationParams)
+      let plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let assignedPlans = plansData.filter((p: any) => 
         p.nutritionist_id === session?.user?.email || 
         p.nutritionist_id === session?.user?.id ||
         p.nutritionistId === session?.user?.email ||
         p.nutritionistId === session?.user?.id
       )
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        assignedPlans = assignedPlans.filter((p: any) => p.location_id === userLocationId)
+      }
       
       // Calculate follow-ups needed (2x per week)
       const followUpsList: any[] = []
@@ -75,19 +77,28 @@ export default function FollowUpTrackingPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchFollowUps()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   return (
     <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Follow-up Tracking</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Follow-up Tracking</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Track nutrition member follow-ups (2 times per week)
         </p>
       </div>
@@ -115,7 +126,7 @@ export default function FollowUpTrackingPage() {
                   </span>
                 </div>
                 {followUp.status === "pending" && (
-                  <button className="mt-4 px-4 py-2 bg-brand-light-blue text-white rounded-lg hover:bg-brand-light-blue/90">
+                  <button className="btn-glass-primary mt-4 font-bold">
                     Mark as Completed
                   </button>
                 )}

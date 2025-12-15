@@ -126,21 +126,26 @@ export default function BirthdayWishesPage() {
       }
 
       // Record wish
+      const userLocationId = session?.user?.location_id
       try {
-        await backOfficeApi.sendBirthdayWish({
+        const wishData: any = {
           member_id: member.id || member._id,
           wish_type: type,
           message,
           sent_via: 'whatsapp',
-          sent_by: session?.user?.email
-        })
+          sent_by: session?.user?.email || session?.user?.name
+        }
+        if (userLocationId) {
+          wishData.location_id = userLocationId
+        }
+        await backOfficeApi.sendBirthdayWish(wishData)
       } catch (error) {
         // If API fails, still allow sending via WhatsApp
         console.warn("Failed to record wish in database:", error)
       }
 
       toast.success(`${type === 'birthday' ? 'Birthday' : 'Anniversary'} wish sent successfully`)
-      fetchData()
+      await fetchData()
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to send wish")
@@ -164,10 +169,11 @@ export default function BirthdayWishesPage() {
   const anniversaryMembers = getMembersWithAnniversaries()
 
   return (
-    <div className="glass-container-premium p-8">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">Birthday & Anniversary Wishes</h1>
             {(session?.user as any)?.location_name && (
               <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
@@ -175,21 +181,21 @@ export default function BirthdayWishesPage() {
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
-            Send wishes to members on their special days
-          </p>
+          <button
+            onClick={fetchData}
+            className="btn-glass-premium font-bold flex items-center"
+          >
+            <RefreshCw size={18} className="mr-2" />
+            Refresh
+          </button>
         </div>
-        <button
-          onClick={fetchData}
-          className="btn-glass-secondary font-bold flex items-center"
-        >
-          <RefreshCw size={18} className="mr-2" />
-          Refresh
-        </button>
+        <p className="text-base text-gray-600 font-semibold">
+          Send wishes to members on their special days
+        </p>
       </div>
 
       {/* Filter Tabs */}
-      <div className="glass-card-premium overflow-hidden mb-6">
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 mb-6">
         <div className="border-b-2 border-white/50">
           <nav className="flex -mb-px">
             {[
@@ -202,13 +208,13 @@ export default function BirthdayWishesPage() {
                 onClick={() => setWishType(tab.id as any)}
                 className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
                   wishType === tab.id
-                    ? 'glass-tab-button-active'
-                    : 'glass-tab-button'
+                    ? 'border-[#87CEEB] text-[#87CEEB]'
+                    : 'border-transparent text-gray-600 hover:text-gray-900'
                 }`}
               >
                 {tab.label}
                 {tab.count > 0 && (
-                  <span className="ml-2 glass-badge">{tab.count}</span>
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-[#87CEEB]/20 text-[#87CEEB] text-xs font-bold">{tab.count}</span>
                 )}
               </button>
             ))}
@@ -225,10 +231,10 @@ export default function BirthdayWishesPage() {
               <button
                 key={f.id}
                 onClick={() => setFilter(f.id as any)}
-                className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
+                className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
                   filter === f.id
-                    ? 'btn-glass-primary'
-                    : 'btn-glass-secondary'
+                    ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
+                    : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
                 }`}
               >
                 {f.label}
@@ -242,12 +248,12 @@ export default function BirthdayWishesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Birthday Wishes */}
         {(wishType === 'birthday' || wishType === 'all') && (
-          <div className="glass-card-premium overflow-hidden">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
             <div className="p-6">
-              <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                <Gift className="text-pink-400" />
+              <h2 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
+                <Gift className="text-[#EC4899]" />
                 Birthdays
-                <span className="glass-badge ml-2">{birthdayMembers.length}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#EC4899]/20 text-[#EC4899] text-xs font-bold ml-2">{birthdayMembers.length}</span>
               </h2>
               {loading ? (
                 <div className="flex justify-center items-center h-64">
@@ -255,9 +261,9 @@ export default function BirthdayWishesPage() {
                 </div>
               ) : birthdayMembers.length === 0 ? (
                 <div className="text-center py-12">
-                  <Gift className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">No birthdays</h3>
-                  <p className="mt-1 text-sm font-semibold text-white/70">
+                  <Gift className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-lg font-black text-gray-900">No birthdays</h3>
+                  <p className="mt-1 text-sm text-gray-600 font-semibold">
                     No birthdays {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'this month'}
                   </p>
                 </div>
@@ -270,7 +276,7 @@ export default function BirthdayWishesPage() {
                     const sent = hasWishBeenSent(member.id || member._id, 'birthday')
                     
                     return (
-                      <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                      <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#EC4899]/50 transition-all">
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-2">
@@ -278,23 +284,23 @@ export default function BirthdayWishesPage() {
                                 <Gift size={20} className="text-[#EC4899]" />
                               </div>
                               <div>
-                                <h3 className="font-bold text-white">
+                                <h3 className="font-black text-lg text-gray-900">
                                   {member.first_name || member.firstName} {member.last_name || member.lastName}
                                 </h3>
-                                <p className="text-xs text-white/70 font-semibold">
+                                <p className="text-xs text-gray-600 font-semibold">
                                   {format(birthday, 'MMM dd, yyyy')}
                                   {daysUntil === 0 ? ' (Today!)' : daysUntil > 0 ? ` (in ${daysUntil} days)` : ''}
                                 </p>
                               </div>
                             </div>
                             {member.phone && (
-                              <div className="flex items-center gap-2 mt-2 text-xs text-white/70 font-semibold">
+                              <div className="flex items-center gap-2 mt-2 text-xs text-gray-600 font-semibold">
                                 <Phone size={12} />
                                 {member.phone}
                               </div>
                             )}
                             {sent && (
-                              <div className="mt-2 flex items-center gap-2 text-green-400 text-xs font-semibold">
+                              <div className="mt-2 flex items-center gap-2 text-green-600 text-xs font-bold">
                                 <CheckCircle size={14} />
                                 Wish sent today
                               </div>
@@ -306,7 +312,7 @@ export default function BirthdayWishesPage() {
                                 {!sent && (
                                   <button
                                     onClick={() => handleSendWish(member, 'birthday')}
-                                    className="btn-glass-success text-xs font-bold px-3 py-2"
+                                    className="btn-glass-primary text-xs font-bold px-3 py-2"
                                     title="Send WhatsApp"
                                   >
                                     <MessageCircle size={14} />
@@ -314,7 +320,7 @@ export default function BirthdayWishesPage() {
                                 )}
                                 <button
                                   onClick={() => handleCall(member.phone)}
-                                  className="btn-glass-primary text-xs font-bold px-3 py-2"
+                                  className="btn-glass-premium text-xs font-bold px-3 py-2"
                                   title="Call"
                                 >
                                   <Phone size={14} />
@@ -334,12 +340,12 @@ export default function BirthdayWishesPage() {
 
         {/* Anniversary Wishes */}
         {(wishType === 'anniversary' || wishType === 'all') && (
-          <div className="glass-card-premium overflow-hidden">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
             <div className="p-6">
-              <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                <Calendar className="text-blue-400" />
+              <h2 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
+                <Calendar className="text-[#3B82F6]" />
                 Anniversaries
-                <span className="glass-badge ml-2">{anniversaryMembers.length}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#3B82F6]/20 text-[#3B82F6] text-xs font-bold ml-2">{anniversaryMembers.length}</span>
               </h2>
               {loading ? (
                 <div className="flex justify-center items-center h-64">
@@ -347,9 +353,9 @@ export default function BirthdayWishesPage() {
                 </div>
               ) : anniversaryMembers.length === 0 ? (
                 <div className="text-center py-12">
-                  <Calendar className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">No anniversaries</h3>
-                  <p className="mt-1 text-sm font-semibold text-white/70">
+                  <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-lg font-black text-gray-900">No anniversaries</h3>
+                  <p className="mt-1 text-sm text-gray-600 font-semibold">
                     No anniversaries {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'this month'}
                   </p>
                 </div>
@@ -362,7 +368,7 @@ export default function BirthdayWishesPage() {
                     const sent = hasWishBeenSent(member.id || member._id, 'anniversary')
                     
                     return (
-                      <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
+                      <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#3B82F6]/50 transition-all">
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-2">
@@ -370,23 +376,23 @@ export default function BirthdayWishesPage() {
                                 <Calendar size={20} className="text-[#3B82F6]" />
                               </div>
                               <div>
-                                <h3 className="font-bold text-white">
+                                <h3 className="font-black text-lg text-gray-900">
                                   {member.first_name || member.firstName} {member.last_name || member.lastName}
                                 </h3>
-                                <p className="text-xs text-white/70 font-semibold">
+                                <p className="text-xs text-gray-600 font-semibold">
                                   {format(anniversary, 'MMM dd, yyyy')}
                                   {daysUntil === 0 ? ' (Today!)' : daysUntil > 0 ? ` (in ${daysUntil} days)` : ''}
                                 </p>
                               </div>
                             </div>
                             {member.phone && (
-                              <div className="flex items-center gap-2 mt-2 text-xs text-white/70 font-semibold">
+                              <div className="flex items-center gap-2 mt-2 text-xs text-gray-600 font-semibold">
                                 <Phone size={12} />
                                 {member.phone}
                               </div>
                             )}
                             {sent && (
-                              <div className="mt-2 flex items-center gap-2 text-green-400 text-xs font-semibold">
+                              <div className="mt-2 flex items-center gap-2 text-green-600 text-xs font-bold">
                                 <CheckCircle size={14} />
                                 Wish sent today
                               </div>
@@ -398,7 +404,7 @@ export default function BirthdayWishesPage() {
                                 {!sent && (
                                   <button
                                     onClick={() => handleSendWish(member, 'anniversary')}
-                                    className="btn-glass-success text-xs font-bold px-3 py-2"
+                                    className="btn-glass-primary text-xs font-bold px-3 py-2"
                                     title="Send WhatsApp"
                                   >
                                     <MessageCircle size={14} />
@@ -406,7 +412,7 @@ export default function BirthdayWishesPage() {
                                 )}
                                 <button
                                   onClick={() => handleCall(member.phone)}
-                                  className="btn-glass-primary text-xs font-bold px-3 py-2"
+                                  className="btn-glass-premium text-xs font-bold px-3 py-2"
                                   title="Call"
                                 >
                                   <Phone size={14} />

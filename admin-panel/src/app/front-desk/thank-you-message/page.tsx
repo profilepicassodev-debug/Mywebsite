@@ -71,18 +71,24 @@ export default function ThankYouMessagePage() {
   }, [session, status, router])
 
   useEffect(() => {
-    if (formData.message_type && !formData.message) {
-      setFormData({...formData, message: defaultMessages[formData.message_type as keyof typeof defaultMessages] || ""})
+    if (formData.message_type && !formData.message && showForm) {
+      const defaultMessage = defaultMessages[formData.message_type as keyof typeof defaultMessages] || ""
+      setFormData(prev => ({...prev, message: defaultMessage}))
     }
-  }, [formData.message_type])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.message_type, showForm])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const messageData = {
+      const userLocationId = session?.user?.location_id
+      const messageData: any = {
         ...formData,
-        sent_by: session?.user?.email,
+        sent_by: session?.user?.email || session?.user?.name,
         sent_at: new Date().toISOString()
+      }
+      if (userLocationId) {
+        messageData.location_id = userLocationId
       }
 
       if (formData.send_via === 'whatsapp') {
@@ -103,7 +109,7 @@ export default function ThankYouMessagePage() {
         send_via: "whatsapp",
         auto_send: true
       })
-      fetchData()
+      await fetchData()
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to send message")
@@ -116,10 +122,11 @@ export default function ThankYouMessagePage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">Thank You Messages</h1>
             {(session?.user as any)?.location_name && (
               <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
@@ -127,32 +134,32 @@ export default function ThankYouMessagePage() {
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
-            Send thank you messages after gym visit, enrollment, or renewal
-          </p>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn-glass-primary font-bold flex items-center"
+          >
+            <Plus size={20} className="mr-2" />
+            Send Message
+          </button>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn-glass-primary font-bold flex items-center"
-        >
-          <Plus size={18} className="mr-2" />
-          Send Message
-        </button>
+        <p className="text-base text-gray-600 font-semibold">
+          Send thank you messages after gym visit, enrollment, or renewal
+        </p>
       </div>
 
       {/* Send Message Form */}
       {showForm && (
-        <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Send Thank You Message</h2>
+        <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-6">Send Thank You Message</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 >
                   <option value="">Select member</option>
                   {members.map((member: any) => (
@@ -163,12 +170,12 @@ export default function ThankYouMessagePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Message Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Message Type *</label>
                 <select
                   required
                   value={formData.message_type}
                   onChange={(e) => setFormData({...formData, message_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 >
                   <option value="visit">After Gym Visit</option>
                   <option value="enrollment">After Enrollment</option>
@@ -176,12 +183,12 @@ export default function ThankYouMessagePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Send Via *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Send Via *</label>
                 <select
                   required
                   value={formData.send_via}
                   onChange={(e) => setFormData({...formData, send_via: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 >
                   <option value="whatsapp">WhatsApp</option>
                   <option value="sms">SMS</option>
@@ -190,13 +197,13 @@ export default function ThankYouMessagePage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Message *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Message *</label>
               <textarea
                 required
                 value={formData.message}
                 onChange={(e) => setFormData({...formData, message: e.target.value})}
                 rows={4}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 placeholder="Thank you message..."
               />
             </div>
@@ -205,21 +212,21 @@ export default function ThankYouMessagePage() {
                 type="checkbox"
                 checked={formData.auto_send}
                 onChange={(e) => setFormData({...formData, auto_send: e.target.checked})}
-                className="mt-1 w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
+                className="mt-1 w-4 h-4 rounded border-gray-300 text-[#87CEEB] focus:ring-[#87CEEB]"
               />
-              <label className="text-sm font-semibold text-white">
+              <label className="text-sm font-bold text-gray-900">
                 Auto-send for future {formData.message_type === 'visit' ? 'visits' : formData.message_type === 'enrollment' ? 'enrollments' : 'renewals'}
               </label>
             </div>
             <div className="flex gap-4 pt-4">
-              <button type="submit" className="btn-glass-primary font-bold">
+              <button type="submit" className="btn-glass-primary font-bold flex items-center">
                 <Send size={18} className="mr-2" />
                 Send Message
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="btn-glass-secondary font-bold"
+                className="btn-glass-premium font-bold"
               >
                 Cancel
               </button>
@@ -229,58 +236,58 @@ export default function ThankYouMessagePage() {
       )}
 
       {/* Messages History */}
-      <div className="glass-card-premium overflow-hidden">
-        <div className="p-6">
-          {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="text-center py-12">
-              <MessageSquare className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No messages</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
-                No thank you messages sent yet
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {messages.map((message: any) => (
-                <div key={message.id || message._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
-                          <MessageSquare size={24} className="text-[#10B981]" />
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-lg text-white">
-                            {getMemberName(message.member_id)}
-                          </h3>
-                          <p className="text-sm text-white/70 font-semibold">
-                            {format(new Date(message.sent_at || message.created_at), 'MMM dd, yyyy HH:mm')} • Via {message.send_via}
-                          </p>
-                        </div>
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
+        <h2 className="text-xl font-black text-gray-900 mb-6">Message History</h2>
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            <p className="ml-4 text-gray-600 font-semibold">Loading messages...</p>
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="text-center py-12">
+            <MessageSquare className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-lg font-black text-gray-900">No messages</h3>
+            <p className="mt-1 text-sm text-gray-600 font-semibold">
+              No thank you messages sent yet
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {messages.map((message: any) => (
+              <div key={message.id || message._id} className="glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                        <MessageSquare size={20} className="text-[#10B981]" />
                       </div>
-                      <div className="mt-3">
-                        <span className={`glass-badge ${
-                          message.message_type === 'visit' ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
-                          message.message_type === 'enrollment' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                          'bg-purple-500/20 text-purple-400 border-purple-500/30'
-                        }`}>
-                          {message.message_type}
-                        </span>
+                      <div>
+                        <h3 className="font-black text-lg text-gray-900">
+                          {getMemberName(message.member_id)}
+                        </h3>
+                        <p className="text-sm text-gray-600 font-semibold">
+                          {format(new Date(message.sent_at || message.created_at), 'MMM dd, yyyy HH:mm')} • Via {message.send_via}
+                        </p>
                       </div>
-                      <div className="mt-3 p-3 glass-list-item rounded-xl">
-                        <p className="text-sm text-white/90 font-semibold">{message.message}</p>
-                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <span className={`px-2 py-1 rounded text-xs font-bold ${
+                        message.message_type === 'visit' ? 'bg-blue-100 text-blue-800' :
+                        message.message_type === 'enrollment' ? 'bg-green-100 text-green-800' :
+                        'bg-purple-100 text-purple-800'
+                      }`}>
+                        {message.message_type}
+                      </span>
+                    </div>
+                    <div className="mt-3 p-3 glass-card-premium rounded-xl border border-white/50">
+                      <p className="text-sm text-gray-900 font-semibold">{message.message}</p>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

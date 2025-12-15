@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { backOfficeApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Fingerprint, Calendar, Users } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function ThumbAttendancePage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [attendance, setAttendance] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,26 +21,42 @@ export default function ThumbAttendancePage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [attendanceResponse, membersResponse] = await Promise.all([
         backOfficeApi.getThumbAttendance({ date: selectedDate }),
-        membersApi.getAll()
+        membersApi.getAll(locationParams)
       ])
-      const attendanceData = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let attendanceData = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
       // Filter by selected date - attendance now uses check_in from eSSL
-      const filtered = attendanceData.filter((record: any) => {
+      let filtered = attendanceData.filter((record: any) => {
         const checkIn = record.check_in || record.checkIn || record.ts || record.timestamp
         if (!checkIn) return false
         const recordDate = format(new Date(checkIn), "yyyy-MM-dd")
         return recordDate === selectedDate
       })
       
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        filtered = filtered.filter((record: any) => {
+          const member = membersData.find((m: any) => (m.id || m._id) === record.member_id)
+          return member?.location_id === userLocationId
+        })
+      }
+      
       setAttendance(filtered)
       setMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch attendance")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view attendance.')
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch attendance")
+      }
       setAttendance([])
       setMembers([])
     } finally {
@@ -48,11 +66,13 @@ export default function ThumbAttendancePage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "back_office") {
+    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, selectedDate])
 
   const getMemberName = (memberId: string) => {
@@ -67,8 +87,15 @@ export default function ThumbAttendancePage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Thumb Machine Attendance</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Thumb Machine Attendance</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           View attendance records from biometric thumb machine with member details
         </p>
       </div>
@@ -76,9 +103,9 @@ export default function ThumbAttendancePage() {
       {/* Date Filter */}
       <div className="glass-card-premium p-6 mb-6">
         <div className="flex items-center gap-4">
-          <Calendar className="h-5 w-5 text-white/70" />
+          <Calendar className="h-5 w-5 text-gray-600" />
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Select Date</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Select Date</label>
             <input
               type="date"
               value={selectedDate}
@@ -93,30 +120,36 @@ export default function ThumbAttendancePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Records</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Records</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <Fingerprint className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{attendance.length}</div>
+          <div className="stat-number mb-3">{attendance.length}</div>
         </div>
-        <div className="stat-card-premium">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Check-ins</p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Check-ins</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <Users className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{totalCheckIns}</div>
+            <div className="stat-number mb-3">{totalCheckIns}</div>
+          </div>
         </div>
-        <div className="stat-card-premium">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Check-outs</p>
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-orange opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Check-outs</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
               <Users className="h-6 w-6 text-[#F59E0B]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{totalCheckOuts}</div>
+            <div className="stat-number mb-3">{totalCheckOuts}</div>
+          </div>
         </div>
       </div>
 
@@ -129,9 +162,9 @@ export default function ThumbAttendancePage() {
             </div>
           ) : attendance.length === 0 ? (
             <div className="text-center py-12">
-              <Fingerprint className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No attendance records</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <Fingerprint className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No attendance records</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No attendance records found for {format(new Date(selectedDate), 'MMM dd, yyyy')}
               </p>
             </div>
@@ -140,19 +173,19 @@ export default function ThumbAttendancePage() {
               <table className="w-full">
                 <thead>
                   <tr className="glass-table-header">
-                    <th className="px-6 py-3 text-left text-sm font-bold text-white">Member</th>
-                    <th className="px-6 py-3 text-left text-sm font-bold text-white">Member ID</th>
-                    <th className="px-6 py-3 text-left text-sm font-bold text-white">Type</th>
-                    <th className="px-6 py-3 text-left text-sm font-bold text-white">Timestamp</th>
+                    <th className="px-6 py-3 text-left text-sm font-black text-gray-900">Member</th>
+                    <th className="px-6 py-3 text-left text-sm font-black text-gray-900">Member ID</th>
+                    <th className="px-6 py-3 text-left text-sm font-black text-gray-900">Type</th>
+                    <th className="px-6 py-3 text-left text-sm font-black text-gray-900">Timestamp</th>
                   </tr>
                 </thead>
                 <tbody>
                   {attendance.map((record: any) => (
                     <tr key={record.id || record._id} className="glass-table-row">
-                      <td className="px-6 py-4 whitespace-nowrap text-white font-semibold">
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-black">
                         {getMemberName(record.member_id)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-white/70 font-semibold">
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
                         {record.member_id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -171,7 +204,7 @@ export default function ThumbAttendancePage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-white/70 font-semibold">
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
                         {record.check_in && format(new Date(record.check_in), "MMM dd, yyyy HH:mm")}
                         {!record.check_in && record.ts && format(new Date(record.ts), "MMM dd, yyyy HH:mm")}
                         {!record.check_in && !record.ts && record.timestamp && format(new Date(record.timestamp), "MMM dd, yyyy HH:mm")}

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Upload, FileText, Image, CheckCircle, X } from "lucide-react"
 import { format } from "date-fns"
 
 export default function ResultSheetPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [resultSheets, setResultSheets] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -28,12 +30,26 @@ export default function ResultSheetPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [resultsResponse, membersResponse] = await Promise.all([
         nutritionistApi.getResultSheets(),
-        membersApi.getAll()
+        membersApi.getAll(locationParams)
       ])
-      const resultsData = Array.isArray(resultsResponse?.data) ? resultsResponse.data : (Array.isArray(resultsResponse) ? resultsResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let resultsData = Array.isArray(resultsResponse?.data) ? resultsResponse.data : (Array.isArray(resultsResponse) ? resultsResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        resultsData = resultsData.filter((r: any) => {
+          const member = membersData.find((m: any) => (m.id || m._id) === r.member_id)
+          return member?.location_id === userLocationId
+        })
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setResultSheets(resultsData)
       setMembers(membersData)
     } catch (error: any) {
@@ -77,11 +93,16 @@ export default function ResultSheetPage() {
         ? `https://example.com/result-sheets/${formData.member_id}/${Date.now()}.pdf`
         : URL.createObjectURL(formData.file)
 
-      const payload = {
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         member_id: formData.member_id,
         file_url: fileUrl,
         website_url: formData.upload_to_website ? fileUrl : undefined,
         notes: formData.description || formData.title
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
       }
 
       await nutritionistApi.uploadResultSheet(payload)
@@ -130,8 +151,15 @@ export default function ResultSheetPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Result Sheet Upload</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Result Sheet Upload</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Upload and manage result sheets to website
           </p>
         </div>
@@ -147,11 +175,11 @@ export default function ResultSheetPage() {
       {/* Upload Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Upload Result Sheet</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Upload Result Sheet</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   required
                   value={formData.member_id}
@@ -167,12 +195,12 @@ export default function ResultSheetPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Result Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Result Type *</label>
                 <select
                   required
                   value={formData.result_type}
                   onChange={(e) => setFormData({...formData, result_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="bc">Body Composition</option>
                   <option value="nutrition">Nutrition Results</option>
@@ -180,7 +208,7 @@ export default function ResultSheetPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Title *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Title *</label>
                 <input
                   type="text"
                   required
@@ -191,7 +219,7 @@ export default function ResultSheetPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">File *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">File *</label>
                 <input
                   type="file"
                   required
@@ -203,20 +231,20 @@ export default function ResultSheetPage() {
             </div>
             {previewUrl && (
               <div className="mt-4">
-                <p className="text-sm font-bold text-white mb-2">Preview:</p>
-                <div className="relative w-32 h-32 rounded-lg overflow-hidden border-2 border-white/30">
+                <p className="text-sm font-bold text-gray-900 mb-2">Preview:</p>
+                <div className="relative w-32 h-32 rounded-lg overflow-hidden border-2 border-gray-300">
                   {formData.file?.type.startsWith('image/') ? (
                     <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-white/10">
-                      <FileText size={32} className="text-white/70" />
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                      <FileText size={32} className="text-gray-600" />
                     </div>
                   )}
                 </div>
               </div>
             )}
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Description</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Description</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}

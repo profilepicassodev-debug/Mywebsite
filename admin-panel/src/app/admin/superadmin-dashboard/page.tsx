@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { locationsApi, membersApi, usersApi, attendanceApi, frontDeskApi, dashboardApi } from "@/lib/services/api.service"
+import { locationsApi, membersApi, usersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
 import { 
   Users, 
   MapPin, 
@@ -72,6 +72,7 @@ export default function SuperAdminDashboard() {
   const [salesStats, setSalesStats] = useState<any>(null)
   const [topPerformers, setTopPerformers] = useState<any[]>([])
   const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
+  const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string }>>([])
 
   // Get current location stats
   const currentStats = selectedLocation === 'all' 
@@ -340,9 +341,136 @@ export default function SuperAdminDashboard() {
     }
   }
   
+  const fetchRecentActivity = async () => {
+    try {
+      if (selectedLocation === 'all') return // Only show activity for specific locations
+      
+      const locationId = selectedLocation
+      const locationParams = { location_id: locationId }
+      
+      const [membersRes, paymentsRes, enquiriesRes, attendanceRes] = await Promise.allSettled([
+        membersApi.getAll(locationParams),
+        paymentsApi.getAll({ dateFrom: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], ...locationParams }),
+        frontDeskApi.getEnquiries(locationParams),
+        attendanceApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams })
+      ])
+      
+      const members = membersRes.status === 'fulfilled' 
+        ? (Array.isArray(membersRes.value?.data) ? membersRes.value.data : (Array.isArray(membersRes.value) ? membersRes.value : []))
+        : []
+      const payments = paymentsRes.status === 'fulfilled'
+        ? (Array.isArray(paymentsRes.value?.data) ? paymentsRes.value.data : (Array.isArray(paymentsRes.value) ? paymentsRes.value : []))
+        : []
+      const enquiries = enquiriesRes.status === 'fulfilled'
+        ? (Array.isArray(enquiriesRes.value?.data) ? enquiriesRes.value.data : (Array.isArray(enquiriesRes.value) ? enquiriesRes.value : []))
+        : []
+      const attendance = attendanceRes.status === 'fulfilled'
+        ? (Array.isArray(attendanceRes.value?.data) ? attendanceRes.value.data : (Array.isArray(attendanceRes.value) ? attendanceRes.value : []))
+        : []
+      
+      const activities: Array<{ text: string; time: string; timestamp: number }> = []
+      
+      // Recent members
+      const recentMembers = [...members]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 3)
+      
+      recentMembers.forEach((member: any) => {
+        const memberName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
+        const timestamp = new Date(member.created_at || member.createdAt || 0).getTime()
+        const timeAgo = formatTimeAgo(member.created_at || member.createdAt)
+        activities.push({
+          text: `New member registered: ${memberName}`,
+          time: timeAgo,
+          timestamp
+        })
+      })
+      
+      // Recent payments
+      const recentPayments = [...payments]
+        .filter((p: any) => p.status === 'completed')
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.payment_date || a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 2)
+      
+      recentPayments.forEach((payment: any) => {
+        const amount = payment.amount || payment.total_amount || 0
+        const timestamp = new Date(payment.payment_date || payment.created_at || payment.createdAt || 0).getTime()
+        const timeAgo = formatTimeAgo(payment.payment_date || payment.created_at || payment.createdAt)
+        activities.push({
+          text: `Payment received: ₹${parseFloat(amount).toLocaleString()}`,
+          time: timeAgo,
+          timestamp
+        })
+      })
+      
+      // Recent enquiries
+      const recentEnquiries = [...enquiries]
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 2)
+      
+      recentEnquiries.forEach((enquiry: any) => {
+        const timestamp = new Date(enquiry.created_at || enquiry.createdAt || 0).getTime()
+        const timeAgo = formatTimeAgo(enquiry.created_at || enquiry.createdAt)
+        activities.push({
+          text: `New enquiry created`,
+          time: timeAgo,
+          timestamp
+        })
+      })
+      
+      // Sort and limit
+      const sortedActivities = activities
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 5)
+        .map(({ text, time }) => ({ text, time }))
+      
+      setRecentActivity(sortedActivities)
+    } catch (error: any) {
+      console.error("Error fetching recent activity:", error)
+      setRecentActivity([])
+    }
+  }
+  
+  const formatTimeAgo = (dateString: string | undefined): string => {
+    if (!dateString) return 'Unknown time'
+    try {
+      const date = new Date(dateString)
+      const now = new Date()
+      const diffMs = now.getTime() - date.getTime()
+      const diffMins = Math.floor(diffMs / 60000)
+      const diffHours = Math.floor(diffMs / 3600000)
+      const diffDays = Math.floor(diffMs / 86400000)
+      
+      if (diffMins < 1) return 'Just now'
+      if (diffMins < 60) return `${diffMins} min ago`
+      if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`
+      if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`
+      return date.toLocaleDateString()
+    } catch {
+      return 'Unknown time'
+    }
+  }
+  
   useEffect(() => {
     if (hasFetchedRef.current && selectedLocation) {
       fetchSalesStats()
+      if (selectedLocation !== 'all') {
+        fetchRecentActivity()
+      } else {
+        setRecentActivity([])
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedLocation])
@@ -572,7 +700,39 @@ export default function SuperAdminDashboard() {
 
       {/* Sales Performance Section - Only for Super Admin */}
       <div className="mb-6">
-        <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-black text-gray-900">Overall Sales Performance</h2>
+          <div className="flex gap-3 flex-wrap">
+            <button
+              onClick={() => router.push('/operations/front-office-targets')}
+              className="btn-glass-primary font-bold flex items-center text-sm"
+            >
+              <Target size={16} className="mr-2" />
+              Front Office Targets
+            </button>
+            <button
+              onClick={() => router.push('/operations/front-office-performance')}
+              className="btn-glass-premium font-bold flex items-center text-sm"
+            >
+              <TrendingUp size={16} className="mr-2" />
+              Front Office Performance
+            </button>
+            <button
+              onClick={() => router.push('/operations/back-office-targets')}
+              className="btn-glass-primary font-bold flex items-center text-sm"
+            >
+              <Target size={16} className="mr-2" />
+              Back Office Targets
+            </button>
+            <button
+              onClick={() => router.push('/operations/back-office-performance')}
+              className="btn-glass-premium font-bold flex items-center text-sm"
+            >
+              <TrendingUp size={16} className="mr-2" />
+              Back Office Performance
+            </button>
+          </div>
+        </div>
         
         {/* Overall Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -918,11 +1078,13 @@ export default function SuperAdminDashboard() {
             </div>
           ) : (
             <div className="space-y-3">
-              <ActivityItem text="New member registered" time="5 min ago" />
-              <ActivityItem text="Payment received: ₹5,000" time="15 min ago" />
-              <ActivityItem text="Staff check-in: Trainer" time="1 hour ago" />
-              <ActivityItem text="Enquiry converted" time="2 hours ago" />
-              <ActivityItem text="Equipment maintenance" time="3 hours ago" />
+              {recentActivity.length > 0 ? (
+                recentActivity.map((activity, index) => (
+                  <ActivityItem key={index} text={activity.text} time={activity.time} />
+                ))
+              ) : (
+                <p className="text-gray-500 text-sm text-center py-4">No recent activity</p>
+              )}
             </div>
           )}
         </div>

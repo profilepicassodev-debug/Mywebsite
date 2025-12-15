@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { trainerApi } from "@/lib/services/api.service"
-import { User, Award, Calendar, Target, Edit } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { User, Award, Calendar, Target, Edit, MapPin } from "lucide-react"
 
 export default function TrainerProfilePage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [profile, setProfile] = useState({
     name: "",
     email: "",
@@ -30,11 +32,14 @@ export default function TrainerProfilePage() {
       return
     }
     fetchProfile()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchProfile = async () => {
     try {
-      const response = await trainerApi.getProfile()
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await trainerApi.getProfile(locationParams)
       const profileData = response?.data || response
       if (profileData) {
         setProfile({
@@ -60,7 +65,15 @@ export default function TrainerProfilePage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">My Profile</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">My Profile</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">View and manage your trainer profile</p>
       </div>
 

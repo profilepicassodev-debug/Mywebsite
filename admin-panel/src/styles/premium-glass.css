@@ -109,6 +109,31 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.9);
   position: relative;
   overflow: hidden;
+  color: #111827 !important; /* Force dark text */
+}
+
+/* Force all text inside glass-card-premium to be dark */
+.glass-card-premium h1,
+.glass-card-premium h2,
+.glass-card-premium h3,
+.glass-card-premium h4,
+.glass-card-premium h5,
+.glass-card-premium h6,
+.glass-card-premium label,
+.glass-card-premium p,
+.glass-card-premium span,
+.glass-card-premium div,
+.glass-card-premium form {
+  color: #111827 !important;
+}
+
+/* Override text-white inside glass-card-premium */
+.glass-card-premium .text-white,
+.glass-card-premium h1.text-white,
+.glass-card-premium h2.text-white,
+.glass-card-premium h3.text-white,
+.glass-card-premium label.text-white {
+  color: #111827 !important;
 }
 
 .glass-card-premium::before {
@@ -490,7 +515,7 @@
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 2px solid rgba(255, 255, 255, 0.6);
-  color: #1F2937;
+  color: #111827 !important; /* Force dark text */
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 
     0 4px 16px rgba(31, 38, 135, 0.08),
@@ -504,11 +529,30 @@
     0 6px 24px rgba(135, 206, 235, 0.15),
     inset 0 1px 0 rgba(255, 255, 255, 1);
   transform: translateY(-1px);
+  color: #111827 !important;
 }
 
 .glass-input::placeholder {
-  color: #9CA3AF;
+  color: #6B7280 !important; /* Darker placeholder */
   font-weight: 500;
+}
+
+/* Glass select override */
+.glass-select {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.7) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  color: #111827 !important; /* Force dark text */
+}
+
+.glass-select option {
+  color: #111827 !important;
+  background: #ffffff !important;
 }
 
 /* ============ UTILITY CLASSES ============ */

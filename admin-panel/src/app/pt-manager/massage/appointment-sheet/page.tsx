@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { Calendar, Clock, User, CheckCircle, XCircle } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Calendar, Clock, User, CheckCircle, XCircle, MapPin } from "lucide-react"
 import { format, startOfDay, endOfDay, isToday } from "date-fns"
 
 export default function AppointmentSheetPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [appointments, setAppointments] = useState<any[]>([])
   const [therapists, setTherapists] = useState<any[]>([])
@@ -19,9 +21,17 @@ export default function AppointmentSheetPage() {
   const fetchAppointments = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id
       const dateStr = format(selectedDate, 'yyyy-MM-dd')
-      const response = await ptManagerApi.getAppointmentSlots({ date: dateStr })
-      const appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const locationParams = userLocationId ? { date: dateStr, location_id: userLocationId } : { date: dateStr }
+      const response = await ptManagerApi.getAppointmentSlots(locationParams)
+      let appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        appointmentsData = appointmentsData.filter((a: any) => a.location_id === userLocationId)
+      }
+      
       setAppointments(appointmentsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -34,8 +44,16 @@ export default function AppointmentSheetPage() {
 
   const fetchTherapists = async () => {
     try {
-      const response = await ptManagerApi.getMassageTherapists()
-      const therapistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await ptManagerApi.getMassageTherapists(locationParams)
+      let therapistsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        therapistsData = therapistsData.filter((t: any) => t.location_id === userLocationId)
+      }
+      
       setTherapists(therapistsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -51,6 +69,7 @@ export default function AppointmentSheetPage() {
     }
     fetchAppointments()
     fetchTherapists()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, selectedDate])
 
   const getTherapistName = (therapistId: string) => {
@@ -79,8 +98,16 @@ export default function AppointmentSheetPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Appointment Sheet</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Appointment Sheet</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             View appointments and available slots for {isToday(selectedDate) ? 'today' : format(selectedDate, 'MMMM dd, yyyy')}
           </p>
         </div>
@@ -96,7 +123,7 @@ export default function AppointmentSheetPage() {
 
       {/* Available Slots Summary */}
       <div className="glass-card-premium p-6 mb-6">
-        <h2 className="text-xl font-bold text-white mb-4">Available Slots</h2>
+        <h2 className="text-xl font-black text-gray-900 mb-4">Available Slots</h2>
         <div className="grid grid-cols-6 gap-2">
           {getAvailableSlots().map((slot, index) => (
             <div

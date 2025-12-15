@@ -440,7 +440,6 @@ export default function AdminUsersPage() {
               <SelectItem value="front_desk">Front Desk</SelectItem>
               <SelectItem value="trainer">Trainer</SelectItem>
               <SelectItem value="nutritionist">Nutritionist</SelectItem>
-              <SelectItem value="assistant_manager">Assistant Manager</SelectItem>
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -538,7 +537,6 @@ export default function AdminUsersPage() {
                           <SelectItem value="front_desk">Front Desk</SelectItem>
                           <SelectItem value="trainer">Trainer</SelectItem>
                           <SelectItem value="nutritionist">Nutritionist</SelectItem>
-                          <SelectItem value="assistant_manager">Assistant Manager</SelectItem>
                           <SelectItem value="operations">Operations</SelectItem>
                           <SelectItem value="accountant">Accountant</SelectItem>
                           <SelectItem value="cafe">Cafe</SelectItem>
@@ -700,7 +698,6 @@ export default function AdminUsersPage() {
                       <SelectItem value="front_desk">Front Desk</SelectItem>
                       <SelectItem value="trainer">Trainer</SelectItem>
                       <SelectItem value="nutritionist">Nutritionist</SelectItem>
-                      <SelectItem value="assistant_manager">Assistant Manager</SelectItem>
                       <SelectItem value="operations">Operations</SelectItem>
                       <SelectItem value="accountant">Accountant</SelectItem>
                       <SelectItem value="cafe">Cafe</SelectItem>

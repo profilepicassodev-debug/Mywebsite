@@ -5,13 +5,15 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
-import { FileText, Download, Calendar, TrendingUp } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { FileText, Download, Calendar, TrendingUp, MapPin } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
 export default function PTManagerReportsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [reports, setReports] = useState<any[]>([])
   const [stats, setStats] = useState({
     totalSessions: 0,
@@ -29,19 +31,30 @@ export default function PTManagerReportsPage() {
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchData = async () => {
     try {
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [sessionsResponse, trialsResponse, reportsResponse] = await Promise.all([
-        ptManagerApi.getSessions(),
-        ptManagerApi.getTrials(),
-        ptManagerApi.getReports()
+        ptManagerApi.getSessions(locationParams),
+        ptManagerApi.getTrials(locationParams),
+        ptManagerApi.getReports(locationParams)
       ])
       
-      const sessions = Array.isArray(sessionsResponse?.data) ? sessionsResponse.data : (Array.isArray(sessionsResponse) ? sessionsResponse : [])
-      const trials = Array.isArray(trialsResponse?.data) ? trialsResponse.data : (Array.isArray(trialsResponse) ? trialsResponse : [])
-      const reports = Array.isArray(reportsResponse?.data) ? reportsResponse.data : (Array.isArray(reportsResponse) ? reportsResponse : [])
+      let sessions = Array.isArray(sessionsResponse?.data) ? sessionsResponse.data : (Array.isArray(sessionsResponse) ? sessionsResponse : [])
+      let trials = Array.isArray(trialsResponse?.data) ? trialsResponse.data : (Array.isArray(trialsResponse) ? trialsResponse : [])
+      let reports = Array.isArray(reportsResponse?.data) ? reportsResponse.data : (Array.isArray(reportsResponse) ? reportsResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        sessions = sessions.filter((s: any) => s.location_id === userLocationId)
+        trials = trials.filter((t: any) => t.location_id === userLocationId)
+        reports = reports.filter((r: any) => r.location_id === userLocationId)
+      }
       
       setStats({
         totalSessions: sessions.length,
@@ -65,10 +78,18 @@ export default function PTManagerReportsPage() {
   }
 
   return (
-    <div className="space-y-6 relative">
-      <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">PT Manager Reports</h1>
-        <p className="text-base text-muted-foreground">
+    <div className="glass-container-premium p-8">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Manager Reports</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           View and analyze PT session reports and statistics
         </p>
       </div>

@@ -47,7 +47,7 @@ export default function MembersPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist', 'assistant_manager']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push('/login');
       return;

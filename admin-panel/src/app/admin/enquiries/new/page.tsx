@@ -326,6 +326,12 @@ export default function NewEnquiryPage() {
         status: 'new',
         source: 'in_person',
         priority: 'medium',
+        
+        // Add location_id from session
+        location_id: (session?.user as any)?.location_id || null,
+        
+        // Store complete form data as sample
+        form_data: formData,
       };
 
       await enquiriesApi.create(payload);

@@ -23,14 +23,10 @@ export default function UnauthorizedPage() {
           accountant: '/accountant/dashboard',
           front_desk: '/front-desk/dashboard',
           back_office: '/back-office',
-          floor_supervisor: '/operations', // Merged into operations
           pt_manager: '/pt-manager/dashboard',
           trainer: '/trainer/dashboard',
           nutritionist: '/nutritionist/dashboard',
           cafe: '/cafe/dashboard',
-          maintenance: '/maintenance/dashboard',
-          housekeeping: '/housekeeping/dashboard',
-          assistant_manager: '/assistant-manager/dashboard',
           hrm: '/hrm/dashboard'
         }
         router.push(roleDashboards[session.user.role] || '/login')

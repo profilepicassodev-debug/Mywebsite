@@ -4,7 +4,8 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { nutritionistApi } from "@/lib/services/api.service"
+import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon, Calendar as CalendarIcon, ClipboardList } from "lucide-react"
 
 type Appointment = {
@@ -20,25 +21,47 @@ type Appointment = {
 export default function AppointmentsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [members, setMembers] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('today')
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [showNewAppointment, setShowNewAppointment] = useState(false)
   const [newAppointment, setNewAppointment] = useState({
-    memberName: '',
+    member_id: '',
     date: '',
     time: '',
     type: 'consultation',
     notes: ''
   })
 
+  const fetchMembers = async () => {
+    try {
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await membersApi.getAll(locationParams)
+      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      setMembers(membersData)
+    } catch (error: any) {
+      console.error("Error fetching members:", error)
+    }
+  }
+
   const fetchAppointments = async () => {
     try {
       setIsLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const response = await nutritionistApi.getAppointments({
         date: selectedDate ? selectedDate.toISOString().split('T')[0] : undefined,
         status: activeTab !== 'all' ? activeTab : undefined,
+        ...locationParams
       })
       
       const appointmentsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
@@ -111,6 +134,7 @@ export default function AppointmentsPage() {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
       setTimeout(() => {
+        fetchMembers()
         fetchAppointments()
       }, 100)
     }
@@ -124,28 +148,44 @@ export default function AppointmentsPage() {
     // TODO: Call API to update status
   }
 
-  const handleCreateAppointment = (e: React.FormEvent) => {
+  const handleCreateAppointment = async (e: React.FormEvent) => {
     e.preventDefault()
-    // TODO: Call API to create appointment
-    const newAppt: Appointment = {
-      id: Math.floor(Math.random() * 1000),
-      memberName: newAppointment.memberName,
-      date: newAppointment.date,
-      time: newAppointment.time,
-      type: newAppointment.type as any,
-      status: 'scheduled',
-      notes: newAppointment.notes
+    try {
+      if (!newAppointment.member_id) {
+        toast.error("Please select a member")
+        return
+      }
+      
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const appointmentDate = new Date(`${newAppointment.date}T${newAppointment.time}`)
+      const payload: any = {
+        member_id: newAppointment.member_id,
+        appointment_date: appointmentDate.toISOString(),
+        type: newAppointment.type,
+        status: 'scheduled',
+        notes: newAppointment.notes || '',
+        nutritionist_id: session?.user?.id || session?.user?.email
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await nutritionistApi.createAppointment(payload)
+      toast.success("Appointment created successfully")
+      setShowNewAppointment(false)
+      setNewAppointment({
+        member_id: '',
+        date: '',
+        time: '',
+        type: 'consultation',
+        notes: ''
+      })
+      fetchAppointments()
+    } catch (error: any) {
+      console.error("Error creating appointment:", error)
+      toast.error(error?.response?.data?.message || "Failed to create appointment")
     }
-    
-    setAppointments([...appointments, newAppt])
-    setShowNewAppointment(false)
-    setNewAppointment({
-      memberName: '',
-      date: '',
-      time: '',
-      type: 'consultation',
-      notes: ''
-    })
   }
 
   const getAppointmentTypeColor = (type: string) => {
@@ -172,8 +212,15 @@ export default function AppointmentsPage() {
     <div className="glass-container-premium p-6">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Appointments</h1>
-          <p className="text-base text-white/70 mt-2">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Appointments</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">
             Manage your nutrition appointments
           </p>
         </div>
@@ -201,10 +248,10 @@ export default function AppointmentsPage() {
           <div className="glass-dialog w-full max-w-md">
             <div className="p-6 border-b border-white/20">
               <div className="flex justify-between items-center">
-                <h3 className="text-lg font-bold text-white">New Appointment</h3>
+                <h3 className="text-lg font-black text-gray-900">New Appointment</h3>
                 <button 
                   onClick={() => setShowNewAppointment(false)}
-                  className="text-white/70 hover:text-white"
+                  className="text-gray-600 hover:text-gray-900"
                 >
                   <X size={20} />
                 </button>
@@ -213,20 +260,25 @@ export default function AppointmentsPage() {
             
             <form onSubmit={handleCreateAppointment} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member Name</label>
-                <input
-                  type="text"
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
+                <select
                   required
-                  value={newAppointment.memberName}
-                  onChange={(e) => setNewAppointment({...newAppointment, memberName: e.target.value})}
+                  value={newAppointment.member_id}
+                  onChange={(e) => setNewAppointment({...newAppointment, member_id: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                  placeholder="Enter member name"
-                />
+                >
+                  <option value="">Select member</option>
+                  {members.map((member: any) => (
+                    <option key={member.id || member._id} value={member.id || member._id}>
+                      {member.first_name || member.firstName} {member.last_name || member.lastName}
+                    </option>
+                  ))}
+                </select>
               </div>
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Date</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Date</label>
                   <div className="relative">
                     <input
                       type="date"
@@ -240,7 +292,7 @@ export default function AppointmentsPage() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-bold text-white mb-2">Time</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Time</label>
                   <div className="relative">
                     <input
                       type="time"
@@ -255,7 +307,7 @@ export default function AppointmentsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Appointment Type</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Appointment Type</label>
                 <select
                   value={newAppointment.type}
                   onChange={(e) => setNewAppointment({...newAppointment, type: e.target.value as any})}
@@ -268,7 +320,7 @@ export default function AppointmentsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Notes</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
                 <textarea
                   value={newAppointment.notes}
                   onChange={(e) => setNewAppointment({...newAppointment, notes: e.target.value})}
@@ -358,11 +410,11 @@ export default function AppointmentsPage() {
                     setSelectedDate(new Date(e.target.value))
                     setActiveTab('date')
                   }}
-                  className="py-2 px-3 focus:outline-none bg-transparent text-white font-medium"
+                  className="py-2 px-3 focus:outline-none bg-transparent text-gray-900 font-medium"
                 />
                 <button 
                   type="button"
-                  className="p-2 text-white/70 hover:text-white"
+                  className="p-2 text-gray-600 hover:text-gray-900"
                   onClick={() => {
                     const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
                     dateInput?.showPicker();
@@ -382,9 +434,9 @@ export default function AppointmentsPage() {
             </div>
           ) : appointments.length === 0 ? (
             <div className="text-center py-12">
-              <Calendar className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-black text-white">No appointments</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No appointments</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 {activeTab === 'today' 
                   ? 'No appointments scheduled for today.' 
                   : activeTab === 'upcoming' 
@@ -417,14 +469,14 @@ export default function AppointmentsPage() {
                         <div className="flex items-center space-x-3">
                           <div className="flex-shrink-0">
                             <div className="h-10 w-10 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
-                              <User className="h-5 w-5 text-white" />
+                              <User className="h-5 w-5 text-gray-900" />
                             </div>
                           </div>
                           <div>
-                            <p className="text-sm font-black text-white">
+                            <p className="text-sm font-black text-gray-900">
                               {appointment.memberName}
                             </p>
-                            <div className="flex items-center text-sm text-white/70 mt-1">
+                            <div className="flex items-center text-sm text-gray-600 mt-1">
                               <Clock className="flex-shrink-0 mr-1.5 h-4 w-4" />
                               <p className="font-semibold">
                                 {new Date(`${appointment.date}T${appointment.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -438,7 +490,7 @@ export default function AppointmentsPage() {
                       </div>
                       
                       {appointment.notes && (
-                        <div className="mt-2 text-sm text-white/70 font-semibold">
+                        <div className="mt-2 text-sm text-gray-600 font-semibold">
                           <p>{appointment.notes}</p>
                         </div>
                       )}
@@ -484,7 +536,7 @@ export default function AppointmentsPage() {
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="glass-card-premium p-6">
-          <h3 className="font-black text-white mb-4">Quick Stats</h3>
+          <h3 className="font-black text-gray-900 mb-4">Quick Stats</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-3 glass-list-item rounded-xl">
               <div>

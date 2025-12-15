@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { CheckCircle, XCircle, Clock, User, FileText } from "lucide-react"
 import { format } from "date-fns"
 
 export default function ManagerApprovalPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [pendingPlans, setPendingPlans] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'pending' | 'approved' | 'rejected'>('pending')
@@ -18,8 +20,18 @@ export default function ManagerApprovalPage() {
   const fetchPendingPlans = async () => {
     try {
       setLoading(true)
-      const response = await nutritionistApi.getPendingPlansForApproval()
-      const plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await nutritionistApi.getPendingPlansForApproval(locationParams)
+      let plansData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        plansData = plansData.filter((p: any) => p.location_id === userLocationId)
+      }
+      
       setPendingPlans(plansData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -32,11 +44,13 @@ export default function ManagerApprovalPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || (session?.user?.role !== "nutritionist" && session?.user?.role !== "nutrition_manager")) {
+    const allowedRoles = ['nutritionist', 'nutrition_manager', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchPendingPlans()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, filter])
 
   const handleApproval = async (planId: string, action: 'approve' | 'reject', notes?: string) => {
@@ -65,8 +79,15 @@ export default function ManagerApprovalPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Nutrition Plan Manager Approval</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nutrition Plan Manager Approval</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Review and approve nutrition plans before sending to members
         </p>
       </div>
@@ -105,9 +126,9 @@ export default function ManagerApprovalPage() {
             </div>
           ) : filteredPlans.length === 0 ? (
             <div className="text-center py-12">
-              <FileText className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No plans</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <FileText className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No plans</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No {filter} nutrition plans found
               </p>
             </div>
@@ -122,26 +143,26 @@ export default function ManagerApprovalPage() {
                           <FileText size={24} className="text-[#10B981]" />
                         </div>
                         <div>
-                          <h3 className="font-bold text-lg text-white">
+                          <h3 className="font-black text-lg text-gray-900">
                             {plan.member_name || `${plan.member?.first_name} ${plan.member?.last_name}`}
                           </h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <p className="text-sm text-gray-600 font-semibold">
                             Created by: {plan.created_by || plan.nutritionist_name} • {format(new Date(plan.created_at), 'MMM dd, yyyy')}
                           </p>
                         </div>
                       </div>
                       <div className="mt-3">
-                        <p className="text-sm text-white/70 font-semibold mb-2">
-                          <strong className="text-white">Plan Type:</strong> {plan.plan_type || 'Standard'}
+                        <p className="text-sm text-gray-600 font-semibold mb-2">
+                          <strong className="text-gray-900">Plan Type:</strong> {plan.plan_type || 'Standard'}
                         </p>
                         {plan.notes && (
-                          <p className="text-sm text-white/70 font-semibold mb-2">
-                            <strong className="text-white">Notes:</strong> {plan.notes}
+                          <p className="text-sm text-gray-600 font-semibold mb-2">
+                            <strong className="text-gray-900">Notes:</strong> {plan.notes}
                           </p>
                         )}
                         {plan.approved_by && (
-                          <p className="text-sm text-white/70 font-semibold">
-                            <strong className="text-white">Approved by:</strong> {plan.approved_by} on {format(new Date(plan.approved_at), 'MMM dd, yyyy')}
+                          <p className="text-sm text-gray-600 font-semibold">
+                            <strong className="text-gray-900">Approved by:</strong> {plan.approved_by} on {format(new Date(plan.approved_at), 'MMM dd, yyyy')}
                           </p>
                         )}
                         {plan.rejection_reason && (

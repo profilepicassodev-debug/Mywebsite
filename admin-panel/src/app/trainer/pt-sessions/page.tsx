@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptSessionsApi } from "@/lib/services/api.service"
-import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon, MapPin } from "lucide-react"
 
 export default function PTSessionsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [sessions, setSessions] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('upcoming')
@@ -21,17 +23,26 @@ export default function PTSessionsPage() {
       return
     }
     fetchSessions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, activeTab])
 
   const fetchSessions = async () => {
     try {
       setIsLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
       const response = await ptSessionsApi.getAll({
         trainerId: session?.user?.email,
         status: activeTab === 'upcoming' ? 'scheduled' : activeTab === 'completed' ? 'completed' : undefined,
+        ...locationParams
       })
       
-      const sessionsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      let sessionsData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        sessionsData = sessionsData.filter((s: any) => s.location_id === userLocationId)
+      }
       const mockData = sessionsData.map((s: any) => ({
         id: s.id || s._id,
         memberName: s.member_name || s.memberName || `${s.member?.first_name || ''} ${s.member?.last_name || ''}`.trim(),
@@ -174,7 +185,15 @@ export default function PTSessionsPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">PT Sessions</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Sessions</h1>
+            {userLocationName && (
+              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                <MapPin size={14} className="text-gray-600" />
+                <span className="text-gray-900">{userLocationName}</span>
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage your personal training sessions
           </p>

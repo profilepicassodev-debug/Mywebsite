@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Package, Plus, FileText, AlertTriangle, CheckCircle } from "lucide-react"
 import { format } from "date-fns"
 
 export default function MassageStockPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [stock, setStock] = useState<any[]>([])
   const [requisitions, setRequisitions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,12 +36,22 @@ export default function MassageStockPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [stockResponse, requisitionResponse] = await Promise.all([
-        ptManagerApi.getMassageStock(),
-        ptManagerApi.getStockRequisition()
+        ptManagerApi.getMassageStock(locationParams),
+        ptManagerApi.getStockRequisition(locationParams)
       ])
-      const stockData = Array.isArray(stockResponse?.data) ? stockResponse.data : (Array.isArray(stockResponse) ? stockResponse : [])
-      const requisitionData = Array.isArray(requisitionResponse?.data) ? requisitionResponse.data : (Array.isArray(requisitionResponse) ? requisitionResponse : [])
+      let stockData = Array.isArray(stockResponse?.data) ? stockResponse.data : (Array.isArray(stockResponse) ? stockResponse : [])
+      let requisitionData = Array.isArray(requisitionResponse?.data) ? requisitionResponse.data : (Array.isArray(requisitionResponse) ? requisitionResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        stockData = stockData.filter((s: any) => s.location_id === userLocationId)
+        requisitionData = requisitionData.filter((r: any) => r.location_id === userLocationId)
+      }
+      
       setStock(stockData)
       setRequisitions(requisitionData)
     } catch (error: any) {
@@ -67,12 +79,19 @@ export default function MassageStockPage() {
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleAddStock = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await ptManagerApi.createMassageStock(formData)
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createMassageStock(payload)
       toast.success("Stock item added successfully")
       setShowForm(false)
       setFormData({

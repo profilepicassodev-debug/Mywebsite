@@ -4,13 +4,15 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { frontDeskApi, attendanceApi } from "@/lib/services/api.service"
-import { FileText, Users, Calendar, TrendingUp } from "lucide-react"
+import { frontDeskApi, attendanceApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
+import { FileText, Users, Calendar, TrendingUp, MapPin } from "lucide-react"
 import { format } from 'date-fns'
 
 export default function FrontDeskReportsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [reports, setReports] = useState({
     todayEnquiries: 0,
     todayRegistrations: 0,
@@ -28,21 +30,39 @@ export default function FrontDeskReportsPage() {
       return
     }
     fetchReports()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, selectedDate])
 
   const fetchReports = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [enquiriesResponse, attendanceResponse] = await Promise.all([
-        frontDeskApi.getEnquiries(),
-        attendanceApi.getAll({ date: selectedDate })
+        frontDeskApi.getEnquiries({ ...locationParams, status: undefined, search: undefined, type: undefined }),
+        attendanceApi.getAll({ date: selectedDate, ...locationParams })
       ])
-      const enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      const attendance = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
+      let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      let attendance = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        enquiries = enquiries.filter((e: any) => e.location_id === userLocationId)
+        attendance = attendance.filter((a: any) => a.location_id === userLocationId)
+      }
+      
+      // Fetch today's registrations from members
+      const membersResponse = await membersApi.getAll(locationParams).catch(() => ({ data: [] }))
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      const todayRegistrations = membersData.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(selectedDate)).length
       
       setReports({
         todayEnquiries: enquiries.filter((e: any) => (e.created_at || e.createdAt)?.startsWith(selectedDate)).length,
-        todayRegistrations: 0, // TODO: Get from registrations API
+        todayRegistrations,
         todayAttendance: attendance.length,
         pendingFollowups: enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length
       })
@@ -58,7 +78,15 @@ export default function FrontDeskReportsPage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Daily Reports</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Daily Reports</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           View today's summary and statistics
         </p>

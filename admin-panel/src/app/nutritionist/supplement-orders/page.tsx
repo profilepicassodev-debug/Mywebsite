@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
 import { GlassButton } from "@/components/ui/GlassButton"
 import { ShoppingCart, Plus, Package, Truck, CheckCircle, Clock } from "lucide-react"
@@ -13,6 +14,7 @@ import { format } from "date-fns"
 export default function SupplementOrderFormPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -30,11 +32,22 @@ export default function SupplementOrderFormPage() {
   const fetchOrders = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       // Using supplements API - adjust endpoint as needed
-      const response = await nutritionistApi.getSupplementStock()
+      const response = await nutritionistApi.getSupplementStock(locationParams)
       // Extract orders from response or use separate endpoint
-      const ordersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-      setOrders(ordersData.filter((item: any) => item.order_date || item.type === 'order'))
+      let ordersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      ordersData = ordersData.filter((item: any) => item.order_date || item.type === 'order')
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        ordersData = ordersData.filter((o: any) => o.location_id === userLocationId)
+      }
+      
+      setOrders(ordersData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch orders")
@@ -46,23 +59,32 @@ export default function SupplementOrderFormPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchOrders()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      // Create supplement order - adjust API call as needed
-      await nutritionistApi.createSupplementStock({
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = {
         ...formData,
         quantity: parseInt(formData.quantity) || 0,
         type: 'order',
         status: 'pending'
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      // Create supplement order - adjust API call as needed
+      await nutritionistApi.createSupplementStock(payload)
       toast.success("Supplement order created successfully")
       setShowForm(false)
       setFormData({

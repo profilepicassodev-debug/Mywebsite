@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { frontDeskApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
 import { GlassButton } from "@/components/ui/GlassButton"
 import { Phone, Plus, Sun, Moon, ArrowRightLeft, Filter } from "lucide-react"
@@ -13,6 +14,7 @@ import { format } from "date-fns"
 export default function PhoneEnquiryProcessPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [enquiries, setEnquiries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -31,8 +33,16 @@ export default function PhoneEnquiryProcessPage() {
   const fetchEnquiries = async () => {
     try {
       setLoading(true)
-      const response = await frontDeskApi.getEnquiries({ type: 'phone' })
-      const enquiriesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId, type: 'phone' } : { type: 'phone' }
+      const response = await frontDeskApi.getEnquiries(locationParams)
+      let enquiriesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId)
+      }
+      
       setEnquiries(enquiriesData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -51,12 +61,20 @@ export default function PhoneEnquiryProcessPage() {
       return
     }
     fetchEnquiries()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await frontDeskApi.createEnquiry(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await frontDeskApi.createEnquiry(payload)
       toast.success("Phone enquiry created successfully")
       setShowForm(false)
       setFormData({
@@ -78,11 +96,17 @@ export default function PhoneEnquiryProcessPage() {
 
   const handleTransfer = async (enquiryId: string, toShift: 'morning' | 'evening') => {
     try {
-      await frontDeskApi.updateEnquiry(enquiryId, {
+      const userLocationId = session?.user?.location_id
+      const updateData: any = {
         shift: toShift,
         transferred: true,
         transferred_at: new Date().toISOString()
-      })
+      }
+      if (userLocationId) {
+        updateData.location_id = userLocationId
+      }
+      
+      await frontDeskApi.updateEnquiry(enquiryId, updateData)
       toast.success(`Enquiry transferred to ${toShift} shift`)
       fetchEnquiries()
     } catch (error: any) {
@@ -162,91 +186,91 @@ export default function PhoneEnquiryProcessPage() {
 
       {showForm && (
         <Section className="mb-6">
-          <div className="glass-card-strong p-6">
-            <h2 className="text-xl font-bold text-white mb-4">New Phone Enquiry</h2>
+          <div className="bg-white rounded-2xl border-2 border-gray-300 p-6 shadow-lg">
+            <h2 className="text-xl font-black text-gray-900 mb-6">New Phone Enquiry</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Name *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                     placeholder="Enter name"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Phone *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Phone *</label>
                   <input
                     type="tel"
                     required
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                     placeholder="Enter phone number"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Email</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                   placeholder="Enter email"
                 />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Shift *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Shift *</label>
                   <select
                     required
                     value={formData.shift}
                     onChange={(e) => setFormData({...formData, shift: e.target.value as 'morning' | 'evening'})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                   >
-                    <option value="morning">Morning Shift</option>
-                    <option value="evening">Evening Shift</option>
+                    <option value="morning" className="text-gray-900 bg-white">Morning Shift</option>
+                    <option value="evening" className="text-gray-900 bg-white">Evening Shift</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Enquiry Date *</label>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">Enquiry Date *</label>
                   <input
                     type="date"
                     required
                     value={formData.enquiry_date}
                     onChange={(e) => setFormData({...formData, enquiry_date: e.target.value})}
-                    className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Preferred Call Time</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
                 <input
                   type="time"
                   value={formData.preferred_call_time}
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
-                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-white/90 mb-2">Notes</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full px-4 py-2 glass-input rounded-lg text-white"
+                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
                   rows={3}
                   placeholder="Enter notes"
                 />
               </div>
               <div className="flex gap-3">
-                <GlassButton type="submit">Create</GlassButton>
-                <GlassButton type="button" variant="secondary" onClick={() => setShowForm(false)}>
+                <button type="submit" className="btn-glass-primary font-bold">Create</button>
+                <button type="button" onClick={() => setShowForm(false)} className="btn-glass-premium font-bold">
                   Cancel
-                </GlassButton>
+                </button>
               </div>
             </form>
           </div>
@@ -259,14 +283,14 @@ export default function PhoneEnquiryProcessPage() {
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
           </div>
         ) : filteredEnquiries.length === 0 ? (
-          <div className="glass-card-strong p-12 text-center">
-            <Phone className="h-16 w-16 mx-auto mb-4 text-white/50" />
-            <p className="text-white/70">No enquiries found</p>
+          <div className="glass-card-premium p-12 text-center rounded-2xl border-2 border-white/60">
+            <Phone className="h-16 w-16 mx-auto mb-4 text-gray-400" />
+            <p className="text-gray-600 font-semibold">No enquiries found</p>
           </div>
         ) : (
           <div className="grid gap-4">
             {filteredEnquiries.map((enquiry: any) => (
-              <div key={enquiry.id || enquiry._id} className="glass-card-strong p-6">
+              <div key={enquiry.id || enquiry._id} className="glass-card-premium p-6 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-4">
                     <div className={`p-3 rounded-xl ${
@@ -279,18 +303,18 @@ export default function PhoneEnquiryProcessPage() {
                       )}
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1">{enquiry.name}</h3>
-                      <p className="text-sm text-white/70 mb-2">{enquiry.phone}</p>
+                      <h3 className="text-lg font-black text-gray-900 mb-1">{enquiry.name}</h3>
+                      <p className="text-sm text-gray-600 font-semibold mb-2">{enquiry.phone}</p>
                       <div className="flex flex-wrap gap-4 text-sm">
-                        <span className="text-white/80">
+                        <span className="text-gray-900 font-bold">
                           Date: {enquiry.enquiry_date ? format(new Date(enquiry.enquiry_date), 'dd MMM yyyy') : 'N/A'}
                         </span>
                         {enquiry.preferred_call_time && (
-                          <span className="text-white/80">Preferred: {enquiry.preferred_call_time}</span>
+                          <span className="text-gray-900 font-bold">Preferred: {enquiry.preferred_call_time}</span>
                         )}
                       </div>
                       {enquiry.notes && (
-                        <p className="text-sm text-white/70 mt-2">{enquiry.notes}</p>
+                        <p className="text-sm text-gray-600 font-semibold mt-2">{enquiry.notes}</p>
                       )}
                     </div>
                   </div>

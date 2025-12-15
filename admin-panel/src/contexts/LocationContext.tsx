@@ -17,6 +17,7 @@ interface LocationContextType {
   locations: Location[]
   isLoading: boolean
   isSuperAdmin: boolean
+  userLocationName: string | null
 }
 
 const LocationContext = createContext<LocationContextType | undefined>(undefined)
@@ -89,6 +90,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // Get user's location name
+  const userLocationName = useMemo(() => {
+    if (status !== 'authenticated' || !session?.user?.location_id) return null
+    const userLocationId = session.user.location_id
+    const location = locations.find(l => l.id === userLocationId)
+    return location?.name || null
+  }, [status, session?.user?.location_id, locations])
+
   return (
     <LocationContext.Provider
       value={{
@@ -97,6 +106,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         locations,
         isLoading,
         isSuperAdmin,
+        userLocationName,
       }}
     >
       {children}

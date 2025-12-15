@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Package, Plus, ShoppingCart } from "lucide-react"
 
 export default function SupplementsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [stock, setStock] = useState<any[]>([])
   const [sales, setSales] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -56,25 +58,41 @@ export default function SupplementsPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       if (activeTab === 'stock') {
-        const response = await nutritionistApi.getSupplementStock().catch((err: any) => {
+        const response = await nutritionistApi.getSupplementStock(locationParams).catch((err: any) => {
           if (err?.response?.status === 401) {
             console.warn("⚠️ [SUPPLEMENTS] 401 Unauthorized - session may have expired")
             return { data: [] }
           }
           throw err
         })
-        const stockData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        let stockData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        
+        // Filter by location on client side as fallback
+        if (userLocationId) {
+          stockData = stockData.filter((s: any) => s.location_id === userLocationId)
+        }
+        
         setStock(stockData)
       } else {
-        const response = await nutritionistApi.getSupplementSales().catch((err: any) => {
+        const response = await nutritionistApi.getSupplementSales(locationParams).catch((err: any) => {
           if (err?.response?.status === 401) {
             console.warn("⚠️ [SUPPLEMENTS] 401 Unauthorized - session may have expired")
             return { data: [] }
           }
           throw err
         })
-        const salesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        let salesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        
+        // Filter by location on client side as fallback
+        if (userLocationId) {
+          salesData = salesData.filter((s: any) => s.location_id === userLocationId)
+        }
+        
         setSales(salesData)
       }
     } catch (error: any) {
@@ -97,7 +115,14 @@ export default function SupplementsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await nutritionistApi.createSupplementStock(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await nutritionistApi.createSupplementStock(payload)
       setShowForm(false)
       setFormData({ name: "", quantity: "", price: "", reorder_level: "" })
       fetchData()
@@ -119,7 +144,14 @@ export default function SupplementsPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Supplement Management</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Supplement Management</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">
             Manage supplement stock and sales
           </p>

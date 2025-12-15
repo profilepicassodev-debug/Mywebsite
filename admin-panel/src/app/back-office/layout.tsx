@@ -10,7 +10,8 @@ export default async function BackOfficeLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'back_office') {
+  const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin'];
+  if (!session || !allowedRoles.includes(session.user?.role || '')) {
     redirect('/unauthorized');
   }
 

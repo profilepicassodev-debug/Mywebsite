@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Bell, Send, CheckCircle, Clock, FileText } from "lucide-react"
 import { format } from "date-fns"
 
 export default function PlanNotificationsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [notifications, setNotifications] = useState<any[]>([])
   const [plans, setPlans] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
@@ -19,14 +21,26 @@ export default function PlanNotificationsPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [notificationsResponse, plansResponse, membersResponse] = await Promise.all([
-        nutritionistApi.getPlanNotifications(),
-        nutritionistApi.getNutritionPlans(),
-        membersApi.getAll()
+        nutritionistApi.getPlanNotifications(locationParams),
+        nutritionistApi.getNutritionPlans(locationParams),
+        membersApi.getAll(locationParams)
       ])
-      const notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
-      const plansData = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
+      let plansData = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        notificationsData = notificationsData.filter((n: any) => n.location_id === userLocationId)
+        plansData = plansData.filter((p: any) => p.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setNotifications(notificationsData)
       setPlans(plansData)
       setMembers(membersData)
@@ -43,11 +57,13 @@ export default function PlanNotificationsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   // Auto-send notification when plan is approved and sent to member
@@ -127,7 +143,14 @@ export default function PlanNotificationsPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Nutrition Plan Notifications</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nutrition Plan Notifications</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
         <p className="text-base text-white/70 mt-2">
           Send notifications to members after nutrition plan is sent
         </p>

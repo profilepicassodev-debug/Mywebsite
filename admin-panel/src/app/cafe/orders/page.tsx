@@ -236,12 +236,19 @@ export default function OrdersPage() {
         price: item.price
       }))
 
-      const response = await cafeApi.createOrder({
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const orderPayload: any = {
         member_id: newOrder.member_id,
         items: formattedItems,
         total_amount: totalAmount,
         status: 'pending',
-      })
+      }
+      if (userLocationId) {
+        orderPayload.location_id = userLocationId
+      }
+      
+      const response = await cafeApi.createOrder(orderPayload)
       
       const responseData = response.data || response;
       const newOrderData: Order = {

@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { FileText, Download, Users, Activity } from "lucide-react"
 
 export default function NutritionReportsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [reports, setReports] = useState({
     newMembers: 0,
     nonMemberBC: 0,
@@ -20,24 +22,37 @@ export default function NutritionReportsPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchReports()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchReports = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [newMembersResponse, plansResponse, pendingPlansResponse] = await Promise.all([
-        nutritionistApi.getReports(),
-        nutritionistApi.getNutritionPlansForFollowUp(),
-        nutritionistApi.getPendingMembers()
+        nutritionistApi.getReports(locationParams),
+        nutritionistApi.getNutritionPlansForFollowUp(locationParams),
+        nutritionistApi.getPendingMembers(locationParams)
       ])
-      const newMembers = Array.isArray(newMembersResponse?.data) ? newMembersResponse.data : (Array.isArray(newMembersResponse) ? newMembersResponse : [])
-      const plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
-      const pendingPlans = Array.isArray(pendingPlansResponse?.data) ? pendingPlansResponse.data : (Array.isArray(pendingPlansResponse) ? pendingPlansResponse : [])
+      let newMembers = Array.isArray(newMembersResponse?.new_members) ? newMembersResponse.new_members : (Array.isArray((newMembersResponse as any)?.data) ? (newMembersResponse as any).data : (Array.isArray(newMembersResponse) ? newMembersResponse : []))
+      let plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
+      let pendingPlans = Array.isArray(pendingPlansResponse?.data) ? pendingPlansResponse.data : (Array.isArray(pendingPlansResponse) ? pendingPlansResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        newMembers = newMembers.filter((m: any) => m.location_id === userLocationId)
+        plans = plans.filter((p: any) => p.location_id === userLocationId)
+        pendingPlans = pendingPlans.filter((p: any) => p.location_id === userLocationId)
+      }
       
       setReports({
         newMembers: newMembers.length,
@@ -57,7 +72,14 @@ export default function NutritionReportsPage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Department Reports</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nutrition Department Reports</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">
           View nutrition department statistics and reports
         </p>

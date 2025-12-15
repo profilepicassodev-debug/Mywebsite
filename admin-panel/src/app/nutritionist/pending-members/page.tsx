@@ -5,25 +5,37 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { User, Calendar, CheckCircle } from "lucide-react"
 
 export default function PendingMembersPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [pendingMembers, setPendingMembers] = useState<any[]>([])
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
   const fetchPendingMembers = async () => {
     try {
-      const response = await nutritionistApi.getPendingMembers().catch((err: any) => {
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await nutritionistApi.getPendingMembers(locationParams).catch((err: any) => {
         if (err?.response?.status === 401) {
           console.warn("⚠️ [PENDING MEMBERS] 401 Unauthorized - session may have expired")
           return { data: [] }
         }
         throw err
       })
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      }
+      
       setPendingMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -78,17 +90,24 @@ export default function PendingMembersPage() {
     <div className="glass-container-premium p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2">Pending Members</h1>
-        <p className="text-base text-white/70 font-semibold">Members awaiting nutrition plan assignment</p>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Pending Members</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">Members awaiting nutrition plan assignment</p>
       </div>
 
       {/* Members Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {pendingMembers.length === 0 ? (
           <div className="col-span-full text-center py-12 glass-card-premium">
-            <User className="mx-auto h-12 w-12 text-white/40 mb-4" />
-            <h3 className="mt-2 text-sm font-bold text-white">No pending members</h3>
-            <p className="mt-1 text-sm font-semibold text-white/70">No members awaiting assignment</p>
+            <User className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+            <h3 className="mt-2 text-sm font-black text-gray-900">No pending members</h3>
+            <p className="mt-1 text-sm font-semibold text-gray-600">No members awaiting assignment</p>
           </div>
         ) : (
           pendingMembers.map((member: any) => (
@@ -98,21 +117,21 @@ export default function PendingMembersPage() {
                   <User size={24} className="text-[#3B82F6]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-white">{member.name || `${member.first_name || member.firstName} ${member.last_name || member.lastName}`}</h3>
-                  <p className="text-sm text-white/70 font-semibold">{member.member_id || member.id}</p>
+                  <h3 className="font-black text-lg text-gray-900">{member.name || `${member.first_name || member.firstName} ${member.last_name || member.lastName}`}</h3>
+                  <p className="text-sm text-gray-600 font-semibold">{member.member_id || member.id}</p>
                 </div>
               </div>
 
               <div className="space-y-3 mb-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Calendar size={16} className="text-white/70" />
-                  <span className="text-white font-semibold">Joined: {member.join_date && new Date(member.join_date).toLocaleDateString()}</span>
+                  <Calendar size={16} className="text-gray-600" />
+                  <span className="text-gray-900 font-semibold">Joined: {member.join_date && new Date(member.join_date).toLocaleDateString()}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="font-bold text-white">Membership:</span> <span className="text-white/70 font-semibold">{member.membership_type || "N/A"}</span>
+                  <span className="font-black text-gray-900">Membership:</span> <span className="text-gray-600 font-semibold">{member.membership_type || "N/A"}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="font-bold text-white">Goal:</span> <span className="text-white/70 font-semibold">{member.fitness_goal || "Not specified"}</span>
+                  <span className="font-black text-gray-900">Goal:</span> <span className="text-gray-600 font-semibold">{member.fitness_goal || "Not specified"}</span>
                 </div>
               </div>
 

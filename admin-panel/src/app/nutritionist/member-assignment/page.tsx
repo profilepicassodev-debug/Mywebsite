@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Users, Plus, Search } from "lucide-react"
 
 export default function MemberAssignmentPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [members, setMembers] = useState<any[]>([])
   const [assignedMembers, setAssignedMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -17,19 +19,25 @@ export default function MemberAssignmentPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [membersRes, plansRes] = await Promise.all([
-        membersApi.getAll(),
-        nutritionistApi.getMemberAssignments()
+        membersApi.getAll(locationParams),
+        nutritionistApi.getMemberAssignments(locationParams)
       ])
       
       let membersData: any[] = []
@@ -66,7 +74,9 @@ export default function MemberAssignmentPage() {
 
   const handleAssign = async (memberId: string) => {
     try {
-      await nutritionistApi.assignMember(memberId, {
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         nutritionist_id: session?.user?.email || session?.user?.id,
         plan_type: "basic",
         location: "gym",
@@ -74,7 +84,12 @@ export default function MemberAssignmentPage() {
         start_date: new Date().toISOString().split('T')[0],
         end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         status: "pending"
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await nutritionistApi.assignMember(memberId, payload)
       setAssignedMembers([...assignedMembers, memberId])
       toast.success("Member assigned successfully")
     } catch (error: any) {
@@ -95,7 +110,14 @@ export default function MemberAssignmentPage() {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Member Assignment</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Member Assignment</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
           <p className="text-base text-gray-600 font-semibold">Assign members to nutrition plans</p>
         </div>
       </div>

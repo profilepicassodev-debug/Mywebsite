@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi, staffApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
 import { GlassButton } from "@/components/ui/GlassButton"
 import { Target, Plus, TrendingUp, User, Calendar } from "lucide-react"
@@ -13,6 +14,7 @@ import { format, startOfMonth } from "date-fns"
 export default function RenewalTargetDistributionPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [targets, setTargets] = useState<any[]>([])
   const [trainers, setTrainers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,13 +28,23 @@ export default function RenewalTargetDistributionPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id
       const monthStr = format(targetMonth, 'yyyy-MM')
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [targetsResponse, trainersResponse] = await Promise.all([
-        ptManagerApi.getTargets({ month: monthStr }),
-        staffApi.getAll({ role: 'trainer' })
+        ptManagerApi.getTargets({ month: monthStr, ...locationParams }),
+        staffApi.getAll({ role: 'trainer', ...locationParams })
       ])
-      const targetsData = Array.isArray(targetsResponse?.data) ? targetsResponse.data : (Array.isArray(targetsResponse) ? targetsResponse : [])
-      const trainersData = Array.isArray(trainersResponse?.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
+      let targetsData = Array.isArray(targetsResponse?.data) ? targetsResponse.data : (Array.isArray(targetsResponse) ? targetsResponse : [])
+      let trainersData = Array.isArray(trainersResponse?.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        targetsData = targetsData.filter((t: any) => t.location_id === userLocationId)
+        trainersData = trainersData.filter((t: any) => t.location_id === userLocationId)
+      }
+      
       setTargets(targetsData.filter((t: any) => t.target_type === 'renewal' || !t.target_type))
       setTrainers(trainersData)
     } catch (error: any) {
@@ -53,18 +65,25 @@ export default function RenewalTargetDistributionPage() {
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router, targetMonth])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      const userLocationId = session?.user?.location_id
       const monthStr = format(targetMonth, 'yyyy-MM')
-      await ptManagerApi.createTarget({
+      const payload: any = {
         ...formData,
         target_amount: parseFloat(formData.target_amount) || 0,
         target_month: monthStr,
         target_type: 'renewal'
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await ptManagerApi.createTarget(payload)
       toast.success("Renewal target assigned successfully")
       setShowForm(false)
       setFormData({

@@ -14,7 +14,7 @@ export default withAuth(
     }
 
     // Define role-based access - superadmin has access to everything
-    const allPaths = ['/admin', '/operations', '/accounting', '/accountant', '/front-desk', '/back-office', '/floor-supervisor', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/housekeeping', '/assistant-manager', '/hrm', '/vendors', '/merchandise'];
+    const allPaths = ['/admin', '/operations', '/accounting', '/accountant', '/front-desk', '/back-office', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/hrm', '/vendors', '/merchandise'];
     
     const rolePaths: Record<string, string[]> = {
       superadmin: allPaths,
@@ -22,19 +22,16 @@ export default withAuth(
       'super-admin': allPaths, // Handle hyphenated version
       admin: ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes'],
       'Admin': ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes'], // Handle capitalized
-      operations: ['/operations', '/floor-supervisor', '/trainer', '/vendors', '/admin/classes'], // Operations includes floor supervisor functions
+      operations: ['/operations', '/trainer', '/vendors', '/admin/classes'], // Operations manager handles all operations
       accountant: ['/accounting', '/accountant'],
       front_desk: ['/front-desk', '/admin/members', '/admin/enquiries', '/admin/payments', '/admin/classes'],
       back_office: ['/back-office'],
-      floor_supervisor: ['/operations', '/floor-supervisor', '/trainer'], // Redirect to operations
       pt_manager: ['/pt-manager', '/trainer', '/admin/classes'],
       trainer: ['/trainer'],
       nutritionist: ['/nutritionist', '/admin/members'],
       cafe: ['/cafe'],
-      housekeeping: ['/housekeeping'],
-      assistant_manager: ['/assistant-manager', '/admin/members'],
       hrm: ['/hrm', '/admin/staff'],
-      studio_manager: ['/admin/classes', '/studio']
+      studio_manager: ['/admin/classes', '/admin', '/studio']
     };
 
     // Normalize role - handle both original and lowercase versions
@@ -89,13 +86,10 @@ export const config = {
     '/accountant/:path*',
     '/front-desk/:path*',
     '/back-office/:path*',
-    '/floor-supervisor/:path*',
     '/pt-manager/:path*',
     '/trainer/:path*',
     '/nutritionist/:path*',
     '/cafe/:path*',
-    '/housekeeping/:path*',
-    '/assistant-manager/:path*',
     '/hrm/:path*',
     '/vendors/:path*',
     '/merchandise/:path*',

@@ -510,6 +510,20 @@ export default function NewMemberPage() {
         
         registered_by: session?.user?.id,
         status: 'active',
+        
+        // Store complete form data as sample
+        registration_form_data: formData,
+        
+        // Initialize new member checklist automatically
+        new_member_checklist: [
+          { id: 'bc', label: 'BC (Body Composition)', completed: false },
+          { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
+          { id: 'workout_card', label: 'Workout Card', completed: false },
+          { id: 'diet_plan', label: 'Diet Plan', completed: false },
+        ],
+        
+        // Set join_date for filtering new members
+        join_date: formData.membershipDuration1From || new Date().toISOString().split('T')[0],
       };
 
       // Handle photo upload if present

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Gift, Phone, Calendar, Send, CheckCircle } from "lucide-react"
 import { format, isToday, parseISO } from "date-fns"
 
 export default function BirthdayWishesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [members, setMembers] = useState<any[]>([])
   const [wishes, setWishes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,12 +21,23 @@ export default function BirthdayWishesPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [membersResponse, wishesResponse] = await Promise.all([
-        membersApi.getAll(),
-        nutritionistApi.getBirthdayWishes()
+        membersApi.getAll(locationParams),
+        nutritionistApi.getBirthdayWishes(locationParams)
       ])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
-      const wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        wishesData = wishesData.filter((w: any) => w.location_id === userLocationId)
+      }
+      
       setMembers(membersData)
       setWishes(wishesData)
     } catch (error: any) {
@@ -39,11 +52,13 @@ export default function BirthdayWishesPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const getMembersWithBirthdays = () => {
@@ -130,7 +145,14 @@ export default function BirthdayWishesPage() {
     <div className="glass-container-premium p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Birthday & Anniversary Wishes</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Birthday & Anniversary Wishes</h1>
+            {userLocationName && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {userLocationName}
+              </span>
+            )}
+          </div>
           <p className="text-base text-white/70 mt-2">
             Send birthday and anniversary wishes to members
           </p>

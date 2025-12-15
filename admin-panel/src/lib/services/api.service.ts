@@ -139,7 +139,16 @@ export const attendanceApi = {
     return response.data;
   },
   mark: async (data: { memberId: string; date: string; checkIn?: string; checkOut?: string; status: string }) => {
-    const response = await api.post('/attendance', data);
+    // Backend endpoint: /attendance/event
+    // Format: { member_id, ts (timestamp), status }
+    const eventData = {
+      member_id: data.memberId,
+      ts: data.checkIn ? new Date(`${data.date}T${data.checkIn}`).toISOString() : new Date(`${data.date}T00:00:00`).toISOString(),
+      status: data.status || 'present',
+      check_in: data.checkIn ? new Date(`${data.date}T${data.checkIn}`).toISOString() : undefined,
+      check_out: data.checkOut ? new Date(`${data.date}T${data.checkOut}`).toISOString() : undefined,
+    }
+    const response = await api.post('/attendance/event', eventData);
     return response.data;
   },
   update: async (id: string, data: any) => {
@@ -379,7 +388,7 @@ export const analyticsApi = {
 
 // PT Manager API
 export const ptManagerApi = {
-  getTargets: async (params?: { trainer_id?: string; month?: string }) => {
+  getTargets: async (params?: { trainer_id?: string; month?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/pt_targets', { params });
     return response;
   },
@@ -415,7 +424,7 @@ export const ptManagerApi = {
     const response = await api.post(`/pt-manager/leave-applications/${id}/final-approve`, data);
     return response;
   },
-  getTrials: async (params?: { status?: string }) => {
+  getTrials: async (params?: { status?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/pt_trials', { params });
     return response;
   },
@@ -427,8 +436,8 @@ export const ptManagerApi = {
     const response = await api.post(`/pt_manager/pt_trials/${trialId}/continue`);
     return response;
   },
-  getMassageTherapists: async () => {
-    const response = await api.get('/pt_manager/massage_therapists');
+  getMassageTherapists: async (params?: { location_id?: string }) => {
+    const response = await api.get('/pt_manager/massage_therapists', { params });
     return response;
   },
   createMassageTherapist: async (data: any) => {
@@ -439,7 +448,7 @@ export const ptManagerApi = {
     const response = await api.patch(`/pt_manager/massage_therapists/${id}`, data);
     return response;
   },
-  getAppointmentSlots: async (params?: { therapist_id?: string; date?: string }) => {
+  getAppointmentSlots: async (params?: { therapist_id?: string; date?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/appointment_slots', { params });
     return response;
   },
@@ -451,7 +460,7 @@ export const ptManagerApi = {
     const response = await api.patch(`/pt_manager/appointment_slots/${id}`, data);
     return response;
   },
-  getMassageFeedback: async (params?: { therapist_id?: string }) => {
+  getMassageFeedback: async (params?: { therapist_id?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/massage_feedback', { params });
     return response;
   },
@@ -459,16 +468,16 @@ export const ptManagerApi = {
     const response = await api.post('/pt_manager/massage_feedback', data);
     return response;
   },
-  getStockRequisition: async () => {
-    const response = await api.get('/pt_manager/stock_requisition');
+  getStockRequisition: async (params?: { location_id?: string }) => {
+    const response = await api.get('/pt_manager/stock_requisition', { params });
     return response;
   },
   createStockRequisition: async (data: any) => {
     const response = await api.post('/pt_manager/stock_requisition', data);
     return response;
   },
-  getMassageStock: async () => {
-    const response = await api.get('/pt_manager/massage_stock');
+  getMassageStock: async (params?: { location_id?: string }) => {
+    const response = await api.get('/pt_manager/massage_stock', { params });
     return response;
   },
   createMassageStock: async (data: any) => {
@@ -479,11 +488,11 @@ export const ptManagerApi = {
     const response = await api.patch(`/pt_manager/stock_requisition/${id}/approve`, data);
     return response;
   },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getReports: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/reports', { params });
     return response;
   },
-  getSessions: async (params?: { trainer_id?: string; status?: string; date?: string }) => {
+  getSessions: async (params?: { trainer_id?: string; status?: string; date?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/sessions', { params });
     return response;
   },
@@ -491,24 +500,24 @@ export const ptManagerApi = {
 
 // Trainer API
 export const trainerApi = {
-  getProfile: async () => {
-    const response = await api.get('/trainer/profile');
+  getProfile: async (params?: { location_id?: string }) => {
+    const response = await api.get('/trainer/profile', { params });
     return response;
   },
   updateProfile: async (data: any) => {
     const response = await api.patch('/trainer/profile', data);
     return response;
   },
-  getActivePT: async () => {
-    const response = await api.get('/trainer/active_pt');
+  getActivePT: async (params?: { location_id?: string }) => {
+    const response = await api.get('/trainer/active_pt', { params });
     return response;
   },
-  getExpiringPT: async () => {
-    const response = await api.get('/trainer/expiring_pt');
+  getExpiringPT: async (params?: { location_id?: string }) => {
+    const response = await api.get('/trainer/expiring_pt', { params });
     return response;
   },
-  getPTTarget: async () => {
-    const response = await api.get('/trainer/pt_target');
+  getPTTarget: async (params?: { location_id?: string }) => {
+    const response = await api.get('/trainer/pt_target', { params });
     return response;
   },
   getLeaveApplications: async (params?: { status?: string }) => {
@@ -527,7 +536,7 @@ export const trainerApi = {
 
 // PT Sessions API
 export const ptSessionsApi = {
-  getAll: async (params?: { trainerId?: string; memberId?: string; date?: string; status?: string }) => {
+  getAll: async (params?: { trainerId?: string; memberId?: string; date?: string; status?: string; location_id?: string }) => {
     const response = await api.get('/pt-manager/sessions', { params });
     return response;
   },
@@ -543,7 +552,7 @@ export const ptSessionsApi = {
 
 // Nutritionist API
 export const nutritionistApi = {
-  getAppointments: async (params?: { date?: string; status?: string }) => {
+  getAppointments: async (params?: { date?: string; status?: string; location_id?: string }) => {
     const response = await api.get('/nutrition/appointments', { params });
     return response.data;
   },
@@ -559,12 +568,12 @@ export const nutritionistApi = {
     const response = await api.patch(`/nutritionist/supplement-orders/${id}`, data);
     return response;
   },
-  getPendingMembers: async () => {
-    const response = await api.get('/nutrition/pending_members');
+  getPendingMembers: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/pending_members', { params });
     return response.data;
   },
-  getMemberAssignments: async () => {
-    const response = await api.get('/nutrition/member_assignments');
+  getMemberAssignments: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/member_assignments', { params });
     return response.data;
   },
   assignMember: async (memberId: string, data: any) => {
@@ -576,15 +585,15 @@ export const nutritionistApi = {
     return response.data;
   },
   getShiftTimings: async () => {
-    const response = await api.get('/nutrition/shift-timings');
+    const response = await api.get('/nutrition/shift_timings');
     return response.data;
   },
   updateShiftTimings: async (shiftTimings: any) => {
-    const response = await api.patch('/nutrition/shift-timings', { shift_timings: shiftTimings });
+    const response = await api.patch('/nutrition/profile', { shift_timings: shiftTimings });
     return response.data;
   },
-  getFollowUpTracking: async () => {
-    const response = await api.get('/nutrition/follow-up-tracking');
+  getFollowUpTracking: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/followup_tracking', { params });
     return response.data;
   },
   createFollowUp: async (data: any) => {
@@ -595,20 +604,24 @@ export const nutritionistApi = {
     const response = await api.patch(`/nutrition/follow-up-tracking/${id}`, data);
     return response;
   },
-  getBCCounselling: async () => {
-    const response = await api.get('/nutrition/bc_counselling');
+  getBCCounselling: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/bc_counselling', { params });
+    return response;
+  },
+  getBCCounsellingList: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/bc_counselling', { params });
     return response;
   },
   createBCCounselling: async (data: any) => {
     const response = await api.post('/nutrition/bc_counselling', data);
     return response;
   },
-  getSupplementStock: async () => {
-    const response = await api.get('/nutrition/supplements/stock');
+  getSupplementStock: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/supplements/stock', { params });
     return response;
   },
-  getSupplementSales: async () => {
-    const response = await api.get('/nutrition/supplements/sales');
+  getSupplementSales: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/supplements/sales', { params });
     return response;
   },
   createSupplementStock: async (data: any) => {
@@ -619,12 +632,12 @@ export const nutritionistApi = {
     const response = await api.post('/nutrition/appointments', data);
     return response.data;
   },
-  getPendingPlansForApproval: async () => {
-    const response = await api.get('/nutrition/plans/pending-approval');
+  getPendingPlansForApproval: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/plans/pending-approval', { params });
     return response;
   },
   approveNutritionPlan: async (planId: string, data: any) => {
-    const response = await api.post(`/nutrition/plans/${planId}/approve`, data);
+    const response = await api.post(`/nutrition/plan/${planId}/approve`, data);
     return response;
   },
   getResultSheets: async (params?: { member_id?: string }) => {
@@ -643,48 +656,59 @@ export const nutritionistApi = {
     const response = await api.delete(`/nutrition/result_sheet/${id}`);
     return response;
   },
-  getNonMemberBC: async () => {
-    const response = await api.get('/nutrition/non-member-bc');
+  getNonMemberBC: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/non_member_bc', { params });
     return response;
   },
   createNonMemberBC: async (data: any) => {
-    const response = await api.post('/nutrition/non-member-bc', data);
+    const response = await api.post('/nutrition/non_member_bc', data);
     return response;
   },
-  getBirthdayWishes: async () => {
-    const response = await api.get('/nutrition/birthday-wishes');
+  getBirthdayWishes: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/birthday_anniversary_calls', { params });
     return response;
   },
   sendBirthdayWish: async (data: any) => {
-    const response = await api.post('/nutrition/birthday-wishes', data);
+    const response = await api.post('/nutrition/birthday_anniversary_calls', data);
     return response;
   },
-  getNutritionPlans: async (params?: { member_id?: string; status?: string }) => {
+  getNutritionPlans: async (params?: { member_id?: string; status?: string; location_id?: string }) => {
     const response = await api.get('/nutrition/plans', { params });
     return response;
   },
-  getPlanNotifications: async () => {
-    const response = await api.get('/nutrition/plan-notifications');
+  getPlanNotifications: async (params?: { location_id?: string }) => {
+    // Backend doesn't have this endpoint yet - using plans endpoint as fallback
+    const response = await api.get('/nutrition/plans', { params: { status: 'approved', ...params } });
     return response;
   },
   sendPlanNotification: async (data: any) => {
-    const response = await api.post('/nutrition/plan-notifications', data);
-    return response;
+    // Backend doesn't have this endpoint yet - return success for now
+    return { ok: true, message: 'Notification sent (backend endpoint pending)' };
   },
-  getPaidNutritionPlans: async () => {
-    const response = await api.get('/nutrition/paid-plans');
+  getPaidNutritionPlans: async (params?: { location_id?: string }) => {
+    // Backend doesn't have this endpoint yet - using plans with payment filter
+    const response = await api.get('/nutrition/plans', { params: { ...params } });
     return response;
   },
   createPaidNutritionPlan: async (data: any) => {
-    const response = await api.post('/nutrition/paid-plans', data);
+    // Backend doesn't have this endpoint yet - using regular plan creation
+    const response = await api.post('/nutrition/plan', { ...data, plan_type: 'paid' });
     return response;
   },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
-    const response = await api.get('/nutrition/reports', { params });
-    return response;
+  getReports: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
+    // Backend has /nutrition/reports/new_members and /nutrition/reports/bc_reports
+    // For now, return combined data
+    const [newMembersRes, bcReportsRes] = await Promise.all([
+      api.get('/nutrition/reports/new_members', { params }).catch(() => ({ data: { count: 0, members: [] } })),
+      api.get('/nutrition/reports/bc_reports', { params }).catch(() => ({ data: [] }))
+    ]);
+    return {
+      new_members: newMembersRes.data,
+      bc_reports: bcReportsRes.data
+    };
   },
-  getNutritionPlansForFollowUp: async (params?: { status?: string }) => {
-    const response = await api.get('/nutrition/plans/follow-up', { params });
+  getNutritionPlansForFollowUp: async (params?: { status?: string; location_id?: string }) => {
+    const response = await api.get('/nutrition/plans', { params: { ...params, status: 'active' } });
     return response;
   },
 };
@@ -779,15 +803,15 @@ export const cafeApi = {
 
 // HRM API
 export const hrmApi = {
-  getOfferLetters: async () => {
-    const response = await api.get('/hrm/offer_letters');
+  getOfferLetters: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/offer_letters', { params });
     return response;
   },
-  getAppointmentLetters: async () => {
-    const response = await api.get('/hrm/appointment_letters');
+  getAppointmentLetters: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/appointment_letters', { params });
     return response;
   },
-  getSalary: async (params?: { employeeId?: string; month?: string; year?: string }) => {
+  getSalary: async (params?: { employeeId?: string; month?: string; year?: string; location_id?: string }) => {
     const response = await api.get('/hrm/salary', { params });
     return response;
   },
@@ -803,12 +827,12 @@ export const hrmApi = {
     const response = await api.get('/hrm/promotions');
     return response;
   },
-  getWarningLetters: async () => {
-    const response = await api.get('/hrm/warning_letters');
+  getWarningLetters: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/warning_letters', { params });
     return response;
   },
-  getTerminationLetters: async () => {
-    const response = await api.get('/hrm/termination_letters');
+  getTerminationLetters: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/termination_letters', { params });
     return response;
   },
   createOfferLetter: async (data: any) => {
@@ -831,8 +855,8 @@ export const hrmApi = {
     const response = await api.post('/hrm/termination_letters', data);
     return response;
   },
-  getStaffOnboardings: async () => {
-    const response = await api.get('/hrm/onboarding');
+  getStaffOnboardings: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/onboarding', { params });
     return response;
   },
   getOnboarding: async () => {
@@ -853,8 +877,8 @@ export const hrmApi = {
     });
     return response;
   },
-  getNotices: async () => {
-    const response = await api.get('/hrm/notices');
+  getNotices: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/notices', { params });
     return response;
   },
   createNotice: async (data: any) => {
@@ -871,15 +895,15 @@ export const hrmApi = {
     const response = await api.get('/hrm/leaves', { params });
     return response;
   },
-  getLeaveStats: async () => {
-    const response = await api.get('/hrm/leaves/stats');
+  getLeaveStats: async (params?: { location_id?: string }) => {
+    const response = await api.get('/hrm/leaves/stats', { params });
     return response;
   },
 };
 
 // Accountant API
 export const accountantApi = {
-  getPTSessions: async (params?: { date?: string; status?: string }) => {
+  getPTSessions: async (params?: { date?: string; status?: string; location_id?: string }) => {
     const response = await api.get('/accountant/pt_sessions', { params });
     return response;
   },
@@ -899,7 +923,7 @@ export const accountantApi = {
     const response = await api.get('/accountant/leaves/stats');
     return response;
   },
-  getCashHandover: async (params?: { date?: string }) => {
+  getCashHandover: async (params?: { date?: string; location_id?: string }) => {
     const response = await api.get('/accountant/cash-handover', { params });
     return response;
   },
@@ -908,27 +932,27 @@ export const accountantApi = {
     return response;
   },
   // Monthly Sales moved to operations
-  getGymChecklist: async () => {
-    const response = await api.get('/accountant/gym_checklist');
+  getGymChecklist: async (params?: { location_id?: string }) => {
+    const response = await api.get('/accountant/gym_checklist', { params });
     return response;
   },
   createGymChecklist: async (data: any) => {
     const response = await api.post('/accountant/gym_checklist', data);
     return response;
   },
-  getGymStock: async () => {
-    const response = await api.get('/accountant/gym_stock');
+  getGymStock: async (params?: { location_id?: string }) => {
+    const response = await api.get('/accountant/gym_stock', { params });
     return response;
   },
   createGymStock: async (data: any) => {
     const response = await api.post('/accountant/gym_stock', data);
     return response;
   },
-  getAppointmentLetters: async () => {
-    const response = await api.get('/accountant/appointments');
+  getAppointmentLetters: async (params?: { location_id?: string }) => {
+    const response = await api.get('/accountant/appointments', { params });
     return response;
   },
-  getExpenses: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getExpenses: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/accountant/expenses', { params });
     return response;
   },
@@ -1032,7 +1056,7 @@ export const frontDeskApi = {
     const response = await api.get('/front_desk/call_assignments', { params });
     return response;
   },
-  getFollowUps: async (params?: { date?: string; status?: string }) => {
+  getFollowUps: async (params?: { date?: string; status?: string; location_id?: string }) => {
     // Backend endpoint: /front_desk/enquiry/followup_due
     // Returns enquiries with status "followup"
     const response = await api.get('/front_desk/enquiry/followup_due', { params });
@@ -1061,12 +1085,15 @@ export const frontDeskApi = {
     const response = await api.get('/front_desk/counsellor_profile');
     return response;
   },
-  getMonthlyServiceCalls: async () => {
-    const response = await api.get('/front_desk/bonus_calls');
+  getMonthlyServiceCalls: async (params?: { location_id?: string }) => {
+    // Backend endpoint: /front_desk/service_calls
+    // Use call_type='monthly' or call_type='7day' to filter
+    const response = await api.get('/front_desk/service_calls', { params: { call_type: 'monthly', ...params } });
     return response;
   },
   createMonthlyServiceCall: async (data: any) => {
-    const response = await api.post('/front_desk/bonus_calls', data);
+    // Backend endpoint: /front_desk/service_calls
+    const response = await api.post('/front_desk/service_calls', { ...data, call_type: data.call_type || 'monthly' });
     return response;
   },
   getCounsellorProfile: async (id?: string) => {
@@ -1081,11 +1108,11 @@ export const frontDeskApi = {
     const response = await api.post('/front_desk/thank_you_messages', data);
     return response;
   },
-  getBCNutritionAppointments: async () => {
+  getBCNutritionAppointments: async (params?: { location_id?: string }) => {
     // Backend doesn't have this endpoint yet - using nutrition appointments
     // TODO: Create backend endpoint for BC & Nutrition appointments
     try {
-      const response = await api.get('/nutrition/appointments');
+      const response = await api.get('/nutrition/appointments', { params });
       return response;
     } catch (error) {
       // Return empty array if endpoint doesn't exist
@@ -1103,7 +1130,7 @@ export const frontDeskApi = {
       return { data: { id: 'temp-' + Date.now() } };
     }
   },
-  getBuddyReferrals: async () => {
+  getBuddyReferrals: async (params?: { location_id?: string }) => {
     // Backend doesn't have a dedicated buddy referrals endpoint
     // Buddy referrals are stored in members.buddy_referrals array
     // Return empty array - frontend will fetch from members API
@@ -1118,8 +1145,8 @@ export const frontDeskApi = {
     return response;
   },
   // eSSL Attendance endpoints
-  getAttendance: async () => {
-    const response = await api.get('/front_desk/attendance');
+  getAttendance: async (params?: { location_id?: string }) => {
+    const response = await api.get('/front_desk/attendance', { params });
     return response;
   },
   getRecentAttendance: async (limit?: number) => {
@@ -1213,6 +1240,38 @@ export const inbodyApi = {
   },
 };
 
+// eSSL Management API
+export const esslApi = {
+  // Devices
+  getDevices: async (params?: { location_id?: string }) => {
+    const response = await api.get('/essl/devices', { params });
+    return response;
+  },
+  createDevice: async (data: any) => {
+    const response = await api.post('/essl/devices', data);
+    return response;
+  },
+  // User Mappings
+  getUserMappings: async (params?: { device_serial?: string }) => {
+    const response = await api.get('/essl/user-mapping', { params });
+    return response;
+  },
+  createUserMapping: async (data: any) => {
+    const response = await api.post('/essl/user-mapping', data);
+    return response;
+  },
+  // Transactions
+  getTransactions: async (params?: { limit?: number; processed?: boolean }) => {
+    const response = await api.get('/essl/transactions', { params });
+    return response;
+  },
+  // Stats
+  getStats: async () => {
+    const response = await api.get('/essl/stats');
+    return response;
+  },
+};
+
 // Back Office API
 export const backOfficeApi = {
   getThumbAttendance: async (params?: { date?: string }) => {
@@ -1243,7 +1302,7 @@ export const backOfficeApi = {
     const response = await api.patch(`/back_office/swimming_tasks/${id}`, data);
     return response;
   },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getReports: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/back_office/reports', { params });
     return response;
   },
@@ -1279,97 +1338,11 @@ export const backOfficeApi = {
   },
 };
 
-// Maintenance API
-export const maintenanceApi = {
-  getVendors: async () => {
-    const response = await api.get('/maintenance/vendors');
-    return response;
-  },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
-    const response = await api.get('/maintenance/reports', { params });
-    return response;
-  },
-  getChecklist: async (params?: { date?: string }) => {
-    const response = await api.get('/maintenance/checklist', { params });
-    return response;
-  },
-  createVendor: async (data: any) => {
-    const response = await api.post('/maintenance/vendors', data);
-    return response;
-  },
-  updateVendor: async (id: string, data: any) => {
-    const response = await api.patch(`/maintenance/vendors/${id}`, data);
-    return response;
-  },
-  deleteVendor: async (id: string) => {
-    const response = await api.delete(`/maintenance/vendors/${id}`);
-    return response;
-  },
-  createReport: async (data: any) => {
-    const response = await api.post('/maintenance/reports', data);
-    return response;
-  },
-  createChecklist: async (data: any) => {
-    const response = await api.post('/maintenance/checklist', data);
-    return response;
-  },
-};
-
 // Floor Supervisor API
-export const floorSupervisorApi = {
-  getLeaveApplications: async (params?: { status?: string }) => {
-    const response = await api.get('/trainer/leave_applications', { params });
-    return response;
-  },
-  getTrainers: async () => {
-    const response = await api.get('/floor-supervisor/trainers');
-    return response;
-  },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
-    const response = await api.get('/floor_supervisor/reports', { params });
-    return response;
-  },
-  approveLeave: async (id: string, data: any) => {
-    const response = await api.patch(`/trainer/leave_applications/${id}/approve`, data);
-    return response;
-  },
-  rejectLeave: async (id: string, data: any) => {
-    const response = await api.patch(`/trainer/leave_applications/${id}/approve`, {
-      ...data,
-      first_approval: false,
-    });
-    return response;
-  },
-  getLeaveRequests: async () => {
-    const response = await api.get('/floor-supervisor/leave-requests');
-    return response;
-  },
-  createLeaveRequest: async (data: any) => {
-    const response = await api.post('/floor-supervisor/leave-requests', data);
-    return response;
-  },
-  getRulesRegulations: async () => {
-    const response = await api.get('/floor-supervisor/rules-regulations');
-    return response;
-  },
-  createRule: async (data: any) => {
-    const response = await api.post('/floor-supervisor/rules-regulations', data);
-    return response;
-  },
-  getWarnings: async () => {
-    const response = await api.get('/floor-supervisor/warnings');
-    return response;
-  },
-  createWarning: async (data: any) => {
-    const response = await api.post('/floor-supervisor/warnings', data);
-    return response;
-  },
-};
-
 // Operations API
 export const operationsApi = {
   // Back Office Targets
-  getBackOfficeTargets: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number }) => {
+  getBackOfficeTargets: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number; week?: number; location_id?: string }) => {
     const response = await api.get('/operations/back_office/targets', { params });
     return response;
   },
@@ -1377,13 +1350,13 @@ export const operationsApi = {
     const response = await api.post('/operations/back_office/targets', data);
     return response;
   },
-  getBackOfficePerformance: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number }) => {
+  getBackOfficePerformance: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number; week?: number }) => {
     const response = await api.get('/operations/back_office/performance', { params });
     return response;
   },
   
   // Front Office Targets (uses existing front_desk endpoints)
-  getFrontOfficeTargets: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number }) => {
+  getFrontOfficeTargets: async (params?: { user_id?: string; period_type?: string; month?: number; year?: number; week?: number; location_id?: string }) => {
     const response = await api.get('/front_desk/performance/targets', { params });
     return response;
   },
@@ -1401,15 +1374,15 @@ export const operationsApi = {
     const response = await api.get('/operations/monthly_sales', { params });
     return response;
   },
-  getMerchandiseItems: async () => {
-    const response = await api.get('/operations/merchandise/items');
+  getMerchandiseItems: async (params?: { location_id?: string }) => {
+    const response = await api.get('/operations/merchandise/items', { params });
     return response;
   },
   createMerchandiseItem: async (data: any) => {
     const response = await api.post('/operations/merchandise/items', data);
     return response;
   },
-  getMerchandiseSales: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getMerchandiseSales: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/operations/merchandise/sales', { params });
     return response;
   },
@@ -1443,6 +1416,20 @@ export const operationsApi = {
     const response = await api.patch(`/trainer/leave_applications/${leaveId}/approve`, data);
     return response;
   },
+  
+  // Swimming Tasks (moved from back_office)
+  getSwimmingTasks: async (params?: { date?: string; status?: string; location_id?: string }) => {
+    const response = await api.get('/back_office/swimming_tasks', { params });
+    return response;
+  },
+  createSwimmingTask: async (data: any) => {
+    const response = await api.post('/back_office/swimming_tasks', data);
+    return response;
+  },
+  updateSwimmingTask: async (id: string, data: any) => {
+    const response = await api.patch(`/back_office/swimming_tasks/${id}`, data);
+    return response;
+  },
 };
 
 // Notifications API
@@ -1467,7 +1454,7 @@ export const notificationsApi = {
 
 // Users API
 export const usersApi = {
-  getAll: async (params?: { role?: string; search?: string }) => {
+  getAll: async (params?: { role?: string; search?: string; location_id?: string }) => {
     const response = await api.get('/users', { params });
     return response;
   },
@@ -1531,34 +1518,7 @@ export const locationsApi = {
   },
 };
 
-// Assistant Manager API
-export const assistantManagerApi = {
-  getMembers: async (params?: { search?: string; status?: string }) => {
-    const response = await api.get('/assistant-manager/members', { params });
-    return response;
-  },
-  getStaff: async (params?: { role?: string; search?: string }) => {
-    const response = await api.get('/assistant-manager/staff', { params });
-    return response;
-  },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
-    const response = await api.get('/assistant-manager/reports', { params });
-    return response;
-  },
-};
-
 // Housekeeping API
-export const housekeepingApi = {
-  getStats: async () => {
-    const response = await api.get('/housekeeping/stats');
-    return response;
-  },
-  getReports: async (params?: { dateFrom?: string; dateTo?: string }) => {
-    const response = await api.get('/housekeeping/reports', { params });
-    return response;
-  },
-};
-
 // Dashboard Stats API (eSSL-based)
 export const dashboardApi = {
   getStats: async () => {

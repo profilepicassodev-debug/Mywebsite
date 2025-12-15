@@ -574,7 +574,39 @@ export default function AdminDashboard() {
 
       {/* Overall Sales Performance Section */}
       <div className="mb-6">
-        <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-black text-gray-900">Overall Sales Performance</h2>
+          <div className="flex gap-3">
+            <button
+              onClick={() => router.push('/operations/front-office-targets')}
+              className="btn-glass-primary font-bold flex items-center text-sm"
+            >
+              <Target size={16} className="mr-2" />
+              Front Office Targets
+            </button>
+            <button
+              onClick={() => router.push('/operations/front-office-performance')}
+              className="btn-glass-premium font-bold flex items-center text-sm"
+            >
+              <TrendingUp size={16} className="mr-2" />
+              Front Office Performance
+            </button>
+            <button
+              onClick={() => router.push('/operations/back-office-targets')}
+              className="btn-glass-primary font-bold flex items-center text-sm"
+            >
+              <Target size={16} className="mr-2" />
+              Back Office Targets
+            </button>
+            <button
+              onClick={() => router.push('/operations/back-office-performance')}
+              className="btn-glass-premium font-bold flex items-center text-sm"
+            >
+              <TrendingUp size={16} className="mr-2" />
+              Back Office Performance
+            </button>
+          </div>
+        </div>
         
         {/* Overall Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

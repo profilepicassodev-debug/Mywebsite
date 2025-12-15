@@ -182,9 +182,14 @@ async def get_back_office_performance(
     period_type: str = "monthly",
     month: int = None,
     year: int = None,
+    week: int = None,
     user=Depends(get_current_user)
 ):
-    """Get back office performance stats"""
+    """
+    Get back office performance stats.
+    If user_id is provided and user is admin/operations, return that user's performance.
+    If no user_id and user is admin/operations, return all users' performance for their location.
+    """
     supabase = get_client()
     current_user_id = user.get("userId") or user.get("id")
     user_role = user.get("role")
@@ -194,67 +199,165 @@ async def get_back_office_performance(
         year = today.year
     if not month:
         month = today.month
+    if not week and period_type == "weekly":
+        week = today.isocalendar()[1]
     
-    # Get target
-    target_query = supabase.table("back_office_targets").select("*")
-    if user_role in ["operations", "admin", "superadmin", "super_admin"]:
-        if user_id:
-            target_query = target_query.eq("user_id", user_id)
+    # Check if user is admin/operations manager requesting all users
+    is_admin_or_ops = user_role in ["admin", "superadmin", "super_admin", "operations"]
+    
+    if is_admin_or_ops and not user_id:
+        # Admin/Operations: Get all back office users' performance
+        location_filter = get_location_filter(user)
+        
+        # Get all back office users
+        back_office_query = supabase.table("users").select("id, name, email, location_id").eq("role", "back_office").eq("is_active", True)
+        if location_filter and user_role not in ["superadmin", "super_admin"]:
+            back_office_query = back_office_query.eq("location_id", location_filter)
+        back_office_result = back_office_query.execute()
+        back_office_users = back_office_result.data if back_office_result.data else []
+        
+        # Calculate period dates
+        if period_type == "monthly":
+            start_date = date(year, month, 1)
+            if month == 12:
+                end_date = date(year + 1, 1, 1) - timedelta(days=1)
+            else:
+                end_date = date(year, month + 1, 1) - timedelta(days=1)
+        elif period_type == "weekly":
+            days_since_monday = today.weekday()
+            start_date = today - timedelta(days=days_since_monday)
+            end_date = start_date + timedelta(days=6)
+        else:
+            start_date = date(year, 1, 1)
+            end_date = date(year, 12, 31)
+        
+        start_date_str = start_date.isoformat()
+        end_date_str = end_date.isoformat()
+        
+        # Get all followups and members for calculation
+        followups = list_docs("followups", limit=5000)
+        members = list_docs("members", limit=5000)
+        payments = list_docs("payments", limit=5000)
+        
+        all_performance = []
+        for bo_user in back_office_users:
+            user_id_val = bo_user["id"]
+            
+            # Get target
+            target_query = supabase.table("back_office_targets").select("*").eq("user_id", user_id_val).eq("target_period", period_type).eq("target_year", year)
+            if period_type in ["monthly", "quarterly", "yearly"]:
+                target_query = target_query.eq("target_month", month)
+            elif period_type == "weekly":
+                week_num = week or today.isocalendar()[1]
+                target_query = target_query.eq("target_week", week_num)
+            target_result = target_query.execute()
+            target = target_result.data[0] if target_result.data else None
+            
+            # Calculate performance for this user
+            user_followups = [f for f in followups if f.get("created_by") == user_id_val]
+            period_followups = [f for f in user_followups if start_date <= datetime.fromisoformat(f.get("created_at", "")[:10]).date() <= end_date]
+            followups_completed = len([f for f in period_followups if f.get("status") == "completed"])
+            
+            expired_members = [m for m in members if m.get("membership_expiry") and datetime.fromisoformat(str(m.get("membership_expiry"))[:10]).date() < today]
+            converted_expired = [m for m in expired_members if m.get("created_by") == user_id_val and start_date <= datetime.fromisoformat(m.get("created_at", "")[:10]).date() <= end_date]
+            expired_conversions = len(converted_expired)
+            
+            conversion_payments = [p for p in payments if p.get("member_id") in [m.get("id") for m in converted_expired] and start_date <= datetime.fromisoformat(p.get("created_at", "")[:10]).date() <= end_date]
+            total_revenue = sum(float(p.get("amount", 0)) for p in conversion_payments)
+            
+            conversion_rate = (expired_conversions / len(expired_members) * 100) if expired_members else 0
+            
+            all_performance.append({
+                "user": {
+                    "id": user_id_val,
+                    "name": bo_user.get("name"),
+                    "email": bo_user.get("email")
+                },
+                "target": target,
+                "followups_completed": followups_completed,
+                "expired_conversions": expired_conversions,
+                "total_revenue": total_revenue,
+                "conversion_rate": round(conversion_rate, 2),
+                "progress": {
+                    "followups": round((followups_completed / target.get("target_followups", 1)) * 100, 2) if target and target.get("target_followups") else 0,
+                    "conversions": round((expired_conversions / target.get("target_expired_conversions", 1)) * 100, 2) if target and target.get("target_expired_conversions") else 0,
+                    "revenue": round((total_revenue / target.get("target_revenue", 1)) * 100, 2) if target and target.get("target_revenue") else 0
+                }
+            })
+        
+        return {
+            "period": {
+                "type": period_type,
+                "month": month,
+                "year": year,
+                "start": start_date_str,
+                "end": end_date_str
+            },
+            "users_performance": all_performance
+        }
     else:
-        target_query = target_query.eq("user_id", current_user_id)
-    
-    target_query = target_query.eq("target_period", period_type).eq("target_year", year)
-    if period_type in ["monthly", "quarterly", "yearly"]:
-        target_query = target_query.eq("target_month", month)
-    elif period_type == "weekly":
-        week_num = today.isocalendar()[1]
-        target_query = target_query.eq("target_week", week_num)
-    
-    target_result = target_query.execute()
-    target = target_result.data[0] if target_result.data else None
-    
-    # Calculate actual performance
-    query_user_id = user_id if user_role in ["operations", "admin", "superadmin", "super_admin"] and user_id else current_user_id
-    
-    # Get followups completed
-    followups = list_docs("followups", limit=5000)
-    start_date = date(year, month, 1) if period_type == "monthly" else today
-    end_date = date(year, month + 1, 1) - timedelta(days=1) if period_type == "monthly" else today
-    
-    # Filter followups by user and date range
-    user_followups = [f for f in followups if f.get("created_by") == query_user_id]
-    period_followups = [f for f in user_followups if start_date <= datetime.fromisoformat(f.get("created_at", "")[:10]).date() <= end_date]
-    followups_completed = len([f for f in period_followups if f.get("status") == "completed"])
-    
-    # Get expired membership conversions
-    members = list_docs("members", limit=5000)
-    expired_members = [m for m in members if m.get("membership_expiry") and datetime.fromisoformat(str(m.get("membership_expiry"))[:10]).date() < today]
-    converted_expired = [m for m in expired_members if m.get("created_by") == query_user_id and start_date <= datetime.fromisoformat(m.get("created_at", "")[:10]).date() <= end_date]
-    expired_conversions = len(converted_expired)
-    
-    # Calculate revenue from conversions
-    payments = list_docs("payments", limit=5000)
-    conversion_payments = [p for p in payments if p.get("member_id") in [m.get("id") for m in converted_expired] and start_date <= datetime.fromisoformat(p.get("created_at", "")[:10]).date() <= end_date]
-    total_revenue = sum(float(p.get("amount", 0)) for p in conversion_payments)
-    
-    conversion_rate = (expired_conversions / len(expired_members) * 100) if expired_members else 0
-    
-    return {
-        "user_id": query_user_id,
-        "period_type": period_type,
-        "target": target,
-        "actual": {
+        # Single user performance (back office user or admin viewing specific user)
+        query_user_id = user_id if is_admin_or_ops and user_id else current_user_id
+        
+        # Get target
+        target_query = supabase.table("back_office_targets").select("*").eq("user_id", query_user_id).eq("target_period", period_type).eq("target_year", year)
+        if period_type in ["monthly", "quarterly", "yearly"]:
+            target_query = target_query.eq("target_month", month)
+        elif period_type == "weekly":
+            week_num = week or today.isocalendar()[1]
+            target_query = target_query.eq("target_week", week_num)
+        
+        target_result = target_query.execute()
+        target = target_result.data[0] if target_result.data else None
+        
+        # Calculate period dates
+        if period_type == "monthly":
+            start_date = date(year, month, 1)
+            if month == 12:
+                end_date = date(year + 1, 1, 1) - timedelta(days=1)
+            else:
+                end_date = date(year, month + 1, 1) - timedelta(days=1)
+        elif period_type == "weekly":
+            days_since_monday = today.weekday()
+            start_date = today - timedelta(days=days_since_monday)
+            end_date = start_date + timedelta(days=6)
+        else:
+            start_date = date(year, 1, 1)
+            end_date = date(year, 12, 31)
+        
+        # Get followups completed
+        followups = list_docs("followups", limit=5000)
+        user_followups = [f for f in followups if f.get("created_by") == query_user_id]
+        period_followups = [f for f in user_followups if start_date <= datetime.fromisoformat(f.get("created_at", "")[:10]).date() <= end_date]
+        followups_completed = len([f for f in period_followups if f.get("status") == "completed"])
+        
+        # Get expired membership conversions
+        members = list_docs("members", limit=5000)
+        expired_members = [m for m in members if m.get("membership_expiry") and datetime.fromisoformat(str(m.get("membership_expiry"))[:10]).date() < today]
+        converted_expired = [m for m in expired_members if m.get("created_by") == query_user_id and start_date <= datetime.fromisoformat(m.get("created_at", "")[:10]).date() <= end_date]
+        expired_conversions = len(converted_expired)
+        
+        # Calculate revenue from conversions
+        payments = list_docs("payments", limit=5000)
+        conversion_payments = [p for p in payments if p.get("member_id") in [m.get("id") for m in converted_expired] and start_date <= datetime.fromisoformat(p.get("created_at", "")[:10]).date() <= end_date]
+        total_revenue = sum(float(p.get("amount", 0)) for p in conversion_payments)
+        
+        conversion_rate = (expired_conversions / len(expired_members) * 100) if expired_members else 0
+        
+        return {
+            "user_id": query_user_id,
+            "period_type": period_type,
+            "target": target,
             "followups_completed": followups_completed,
             "expired_conversions": expired_conversions,
             "total_revenue": total_revenue,
-            "conversion_rate": round(conversion_rate, 2)
-        },
-        "progress": {
-            "followups": round((followups_completed / target.get("target_followups", 1)) * 100, 2) if target and target.get("target_followups") else 0,
-            "conversions": round((expired_conversions / target.get("target_expired_conversions", 1)) * 100, 2) if target and target.get("target_expired_conversions") else 0,
-            "revenue": round((total_revenue / target.get("target_revenue", 1)) * 100, 2) if target and target.get("target_revenue") else 0
+            "conversion_rate": round(conversion_rate, 2),
+            "progress": {
+                "followups": round((followups_completed / target.get("target_followups", 1)) * 100, 2) if target and target.get("target_followups") else 0,
+                "conversions": round((expired_conversions / target.get("target_expired_conversions", 1)) * 100, 2) if target and target.get("target_expired_conversions") else 0,
+                "revenue": round((total_revenue / target.get("target_revenue", 1)) * 100, 2) if target and target.get("target_revenue") else 0
+            }
         }
-    }
 
 
 # ============================================

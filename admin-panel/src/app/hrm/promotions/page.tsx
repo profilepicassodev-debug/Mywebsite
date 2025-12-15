@@ -22,7 +22,8 @@ export default function PromotionsPage() {
     old_salary: "",
     new_salary: "",
     promotion_date: "",
-    reason: ""
+    reason: "",
+    location_id: ""
   })
 
   useEffect(() => {
@@ -53,9 +54,16 @@ export default function PromotionsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await hrmApi.createPromotion(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await hrmApi.createPromotion(payload)
       setShowForm(false)
-      setFormData({ employee_id: "", employee_name: "", old_position: "", new_position: "", old_salary: "", new_salary: "", promotion_date: "", reason: "" })
+      setFormData({ employee_id: "", employee_name: "", old_position: "", new_position: "", old_salary: "", new_salary: "", promotion_date: "", reason: "", location_id: "" })
       fetchPromotions()
       toast.success("Promotion created successfully")
     } catch (error: any) {

@@ -26,7 +26,8 @@ export default function NoticeToStaffPage() {
     content: "",
     effective_date: format(new Date(), 'yyyy-MM-dd'),
     expiry_date: "",
-    priority: "normal" // normal, high, urgent
+    priority: "normal", // normal, high, urgent
+    location_id: ""
   })
 
   const fetchData = async () => {
@@ -84,7 +85,14 @@ export default function NoticeToStaffPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await hrmApi.createNotice(formData)
+      // Add location_id to payload
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await hrmApi.createNotice(payload)
       toast.success("Notice created successfully")
       setShowForm(false)
       setFormData({
@@ -96,7 +104,8 @@ export default function NoticeToStaffPage() {
         content: "",
         effective_date: format(new Date(), 'yyyy-MM-dd'),
         expiry_date: "",
-        priority: "normal"
+        priority: "normal",
+        location_id: ""
       })
       fetchData()
     } catch (error: any) {

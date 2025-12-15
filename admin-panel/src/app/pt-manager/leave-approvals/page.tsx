@@ -4,15 +4,17 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { floorSupervisorApi, staffApi } from "@/lib/services/api.service"
+import { operationsApi, staffApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { PageContainer, PageHeader, Section } from "@/components/layout/PageContainer"
 import { GlassButton } from "@/components/ui/GlassButton"
-import { Calendar, User, CheckCircle, XCircle, AlertCircle } from "lucide-react"
+import { Calendar, User, CheckCircle, XCircle, AlertCircle, MapPin } from "lucide-react"
 import { format } from "date-fns"
 
 export default function ManagerLeaveApprovalPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [leaveRequests, setLeaveRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [approvalReason, setApprovalReason] = useState("")
@@ -24,8 +26,16 @@ export default function ManagerLeaveApprovalPage() {
   const fetchLeaves = async () => {
     try {
       setLoading(true)
-      const response = await floorSupervisorApi.getLeaveApplications({ status: 'floor_supervisor_approved' })
-      const leavesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const response = await operationsApi.getPendingLeaves()
+      let leavesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        leavesData = leavesData.filter((l: any) => l.location_id === userLocationId)
+      }
+      
       setLeaveRequests(leavesData.filter((leave: any) => leave.floor_supervisor_approved === true && leave.manager_approved !== true))
     } catch (error: any) {
       console.error("Error:", error)
@@ -44,17 +54,23 @@ export default function ManagerLeaveApprovalPage() {
       return
     }
     fetchLeaves()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const handleFinalApproval = async (leaveId: string) => {
     try {
-      // Final approval by manager - adjust API endpoint as needed
-      await floorSupervisorApi.approveLeave(leaveId, {
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         manager_approval: true,
         manager_approval_reason: approvalReason,
         manager_approved_by: session?.user?.email,
         status: 'manager_approved'
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await operationsApi.approveLeave(leaveId, payload)
       toast.success("Leave finally approved by Manager")
       setShowApprovalDialog(false)
       setApprovalReason("")
@@ -72,12 +88,18 @@ export default function ManagerLeaveApprovalPage() {
       return
     }
     try {
-      await floorSupervisorApi.rejectLeave(leaveId, {
+      const userLocationId = session?.user?.location_id
+      const payload: any = {
         manager_rejection: true,
         manager_rejection_reason: rejectionReason,
         manager_rejected_by: session?.user?.email,
         status: 'rejected'
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await operationsApi.approveLeave(leaveId, { ...payload, approved: false })
       toast.success("Leave rejected by Manager")
       setShowRejectionDialog(false)
       setRejectionReason("")

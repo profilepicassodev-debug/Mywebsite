@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
 
 export default function NutritionistDashboard() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [stats, setStats] = useState({
     pendingMembers: 0,
     todayAppointments: 0,
@@ -49,18 +51,30 @@ export default function NutritionistDashboard() {
 
   const fetchStats = async () => {
     try {
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [pendingResponse, appointmentsResponse, supplementsResponse, inbodyStatsResponse, plansResponse] = await Promise.all([
-        nutritionistApi.getPendingMembers(),
-        nutritionistApi.getAppointments(),
-        nutritionistApi.getSupplementStock(),
+        nutritionistApi.getPendingMembers(locationParams),
+        nutritionistApi.getAppointments(locationParams),
+        nutritionistApi.getSupplementStock(locationParams),
         inbodyApi.getStats(),
-        nutritionistApi.getNutritionPlans({ status: 'pending' }).catch(() => ({ data: [] }))
+        nutritionistApi.getNutritionPlans({ status: 'pending', ...locationParams }).catch(() => ({ data: [] }))
       ])
-      const pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
-      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      const supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
+      let pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
+      let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
+      let supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
       const inbodyStats = inbodyStatsResponse?.data || inbodyStatsResponse || {}
-      const plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
+      let plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        pending = pending.filter((p: any) => p.location_id === userLocationId)
+        appointments = appointments.filter((a: any) => a.location_id === userLocationId)
+        supplements = supplements.filter((s: any) => s.location_id === userLocationId)
+        plans = plans.filter((p: any) => p.location_id === userLocationId)
+      }
       
       const today = new Date().toISOString().split('T')[0]
       setStats({
@@ -80,14 +94,16 @@ export default function NutritionistDashboard() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutritionist Dashboard</h1>
-        <p className="text-base text-gray-600 font-semibold">
-          Members, appointments, and nutrition plans overview
-          {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
-            <span className="ml-2 text-sm text-[#87CEEB] font-bold">
-              • {(session?.user as any)?.location_name}
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nutritionist Dashboard</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
             </span>
           )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
+          Members, appointments, and nutrition plans overview
         </p>
       </div>
       
@@ -160,15 +176,101 @@ function QuickActions({ router }: any) {
 }
 
 function RecentActivity() {
+  const { data: session } = useSession()
+  const [activities, setActivities] = useState<Array<{ text: string; time: string }>>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchRecentActivity()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const fetchRecentActivity = async () => {
+    try {
+      setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      // Fetch recent activities from various sources
+      const [plansResponse, appointmentsResponse, supplementsResponse] = await Promise.all([
+        nutritionistApi.getNutritionPlans({ ...locationParams }).catch(() => ({ data: [] })),
+        nutritionistApi.getAppointments({ ...locationParams }).catch(() => ({ data: [] })),
+        nutritionistApi.getSupplementStock({ ...locationParams }).catch(() => ({ data: [] }))
+      ])
+      
+      const plans = Array.isArray(plansResponse?.data) ? plansResponse.data : []
+      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : []
+      
+      const activitiesList: Array<{ text: string; time: string; timestamp: number }> = []
+      
+      // Add recent plan approvals
+      plans.filter((p: any) => p.approved || p.status === 'approved').slice(0, 2).forEach((plan: any) => {
+        const memberName = plan.member_name || plan.member?.name || 'Member'
+        activitiesList.push({
+          text: `Plan approved for ${memberName}`,
+          time: formatTimeAgo(plan.updated_at || plan.approved_at || plan.created_at),
+          timestamp: new Date(plan.updated_at || plan.approved_at || plan.created_at || 0).getTime()
+        })
+      })
+      
+      // Add recent appointments
+      appointments.slice(0, 2).forEach((apt: any) => {
+        activitiesList.push({
+          text: `New appointment scheduled`,
+          time: formatTimeAgo(apt.created_at || apt.appointment_date),
+          timestamp: new Date(apt.created_at || apt.appointment_date || 0).getTime()
+        })
+      })
+      
+      // Sort by timestamp and take most recent
+      const sortedActivities = activitiesList
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 4)
+        .map(({ text, time }) => ({ text, time }))
+      
+      setActivities(sortedActivities)
+    } catch (error: any) {
+      console.error('Error fetching recent activity:', error)
+      setActivities([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatTimeAgo = (dateString: string | undefined): string => {
+    if (!dateString) return 'Unknown time'
+    try {
+      const date = new Date(dateString)
+      const now = new Date()
+      const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+      if (diffInSeconds < 60) return 'Just now'
+      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`
+      if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`
+      if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`
+      return date.toLocaleDateString()
+    } catch {
+      return 'Unknown time'
+    }
+  }
+
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Recent Activity</h2>
-      <div className="space-y-4">
-        <ActivityItem text="Plan approved for John Doe" time="10 min ago" />
-        <ActivityItem text="BC counselling completed" time="30 min ago" />
-        <ActivityItem text="Supplement sold: Whey Protein" time="1 hour ago" />
-        <ActivityItem text="New appointment scheduled" time="2 hours ago" />
-      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        </div>
+      ) : activities.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 font-semibold text-sm">No recent activity</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {activities.map((activity, index) => (
+            <ActivityItem key={index} text={activity.text} time={activity.time} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

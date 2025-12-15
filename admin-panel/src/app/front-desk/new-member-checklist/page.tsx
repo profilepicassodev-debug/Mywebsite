@@ -72,35 +72,91 @@ export default function NewMemberChecklistPage() {
   }, [session, status, router])
 
   const getMemberChecklist = (member: any): ChecklistItem[] => {
-    return member.new_member_checklist || defaultChecklist.map(item => ({
+    // If member already has a checklist, return it
+    if (member.new_member_checklist && Array.isArray(member.new_member_checklist) && member.new_member_checklist.length > 0) {
+      return member.new_member_checklist
+    }
+    
+    // Return default checklist (will be initialized on first toggle)
+    return defaultChecklist.map(item => ({
       ...item,
       completed: false
     }))
   }
 
+  const initializeChecklistIfNeeded = async (member: any): Promise<ChecklistItem[]> => {
+    // If member already has a checklist, return it
+    if (member.new_member_checklist && Array.isArray(member.new_member_checklist) && member.new_member_checklist.length > 0) {
+      return member.new_member_checklist
+    }
+    
+    // If no checklist exists, initialize it in the database
+    const initialChecklist = defaultChecklist.map(item => ({
+      ...item,
+      completed: false
+    }))
+    
+    try {
+      const userLocationId = session?.user?.location_id
+      const updateData: any = {
+        new_member_checklist: initialChecklist
+      }
+      if (userLocationId) {
+        updateData.location_id = userLocationId
+      }
+      
+      // Initialize checklist in database
+      await membersApi.update(member.id || member._id, updateData)
+      
+      // Return the initialized checklist
+      return initialChecklist
+    } catch (error: any) {
+      console.error("Error initializing checklist:", error)
+      // Return default checklist even if save fails
+      return initialChecklist
+    }
+  }
+
   const toggleChecklistItem = async (memberId: string, itemId: string) => {
     try {
       const member = members.find(m => (m.id || m._id) === memberId)
-      if (!member) return
+      if (!member) {
+        toast.error("Member not found")
+        return
+      }
 
-      const checklist = getMemberChecklist(member)
+      // Initialize checklist if needed, then get it
+      const checklist = await initializeChecklistIfNeeded(member)
+      const itemToToggle = checklist.find(item => item.id === itemId)
+      if (!itemToToggle) {
+        toast.error("Checklist item not found")
+        return
+      }
+
+      const isCurrentlyCompleted = itemToToggle.completed
       const updatedChecklist = checklist.map(item => 
         item.id === itemId 
           ? { 
               ...item, 
-              completed: !item.completed,
-              completed_date: !item.completed ? format(new Date(), 'yyyy-MM-dd') : undefined,
-              assigned_to: !item.completed ? session?.user?.email : undefined
+              completed: !isCurrentlyCompleted,
+              completed_date: !isCurrentlyCompleted ? new Date().toISOString() : undefined,
+              assigned_to: !isCurrentlyCompleted ? (session?.user?.email || session?.user?.name) : undefined
             }
           : item
       )
 
-      await membersApi.update(memberId, {
+      const userLocationId = session?.user?.location_id
+      const updateData: any = {
         new_member_checklist: updatedChecklist
-      })
+      }
+      if (userLocationId) {
+        updateData.location_id = userLocationId
+      }
+      
+      await membersApi.update(memberId, updateData)
 
-      toast.success("Checklist updated")
-      fetchMembers()
+      toast.success(`Checklist item ${!isCurrentlyCompleted ? 'completed' : 'unchecked'}`)
+      await fetchMembers()
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to update checklist")
@@ -113,7 +169,8 @@ export default function NewMemberChecklistPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <h1 className="text-3xl font-black text-gray-900 tracking-tight">New Member Checklist</h1>
@@ -129,90 +186,93 @@ export default function NewMemberChecklistPage() {
       </div>
 
       {/* Members List */}
-      <div className="glass-card-premium overflow-hidden">
-        <div className="p-6">
-          {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
-            </div>
-          ) : members.length === 0 ? (
-            <div className="text-center py-12">
-              <ClipboardList className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No new members</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
-                No members found who joined in the last 30 days
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {members.map((member: any) => {
-                const checklist = getMemberChecklist(member)
-                const completion = getCompletionPercentage(checklist)
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
+        <h2 className="text-xl font-black text-gray-900 mb-6">Recent New Members (Last 30 Days)</h2>
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            <p className="ml-4 text-gray-600 font-semibold">Loading members...</p>
+          </div>
+        ) : members.length === 0 ? (
+          <div className="text-center py-12">
+            <ClipboardList className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-lg font-black text-gray-900">No new members</h3>
+            <p className="mt-1 text-sm text-gray-600 font-semibold">
+              No members found who joined in the last 30 days
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {members.map((member: any) => {
+              // Get checklist synchronously for display (will be initialized if needed on first click)
+              const checklist = member.new_member_checklist && Array.isArray(member.new_member_checklist) && member.new_member_checklist.length > 0
+                ? member.new_member_checklist
+                : defaultChecklist.map(item => ({ ...item, completed: false }))
+              const completion = getCompletionPercentage(checklist)
 
-                return (
-                  <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
-                          <User size={24} className="text-[#10B981]" />
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-lg text-white">
-                            {member.first_name || member.firstName} {member.last_name || member.lastName}
-                          </h3>
-                          <p className="text-sm text-white/70 font-semibold">
-                            Joined: {format(new Date(member.join_date || member.created_at), 'MMM dd, yyyy')}
-                          </p>
-                        </div>
+              return (
+                <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                        <User size={20} className="text-[#10B981]" />
                       </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-white">{completion}%</div>
-                        <div className="text-sm text-white/70 font-semibold">Complete</div>
-                      </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="mb-4">
-                      <div className="w-full bg-white/20 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-brand-light-blue to-brand-yellow h-2 rounded-full transition-all"
-                          style={{ width: `${completion}%` }}
-                        />
+                      <div>
+                        <h3 className="font-black text-lg text-gray-900">
+                          {member.first_name || member.firstName} {member.last_name || member.lastName}
+                        </h3>
+                        <p className="text-sm text-gray-600 font-semibold">
+                          Joined: {format(new Date(member.join_date || member.created_at), 'MMM dd, yyyy')}
+                        </p>
                       </div>
                     </div>
-
-                    {/* Checklist Items */}
-                    <div className="space-y-2">
-                      {checklist.map((item) => (
-                        <div 
-                          key={item.id} 
-                          className="flex items-center justify-between p-3 glass-list-item rounded-xl cursor-pointer hover:bg-white/20 transition-all"
-                          onClick={() => toggleChecklistItem(member.id || member._id, item.id)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {item.completed ? (
-                              <CheckCircle size={20} className="text-green-400" />
-                            ) : (
-                              <Circle size={20} className="text-white/40" />
-                            )}
-                            <span className={`font-semibold ${item.completed ? 'text-white line-through' : 'text-white'}`}>
-                              {item.label}
-                            </span>
-                          </div>
-                          {item.completed && item.completed_date && (
-                            <span className="text-xs text-white/70 font-semibold">
-                              {format(new Date(item.completed_date), 'MMM dd')}
-                            </span>
-                          )}
-                        </div>
-                      ))}
+                    <div className="text-right">
+                      <div className="text-2xl font-black text-gray-900">{completion}%</div>
+                      <div className="text-sm text-gray-600 font-semibold">Complete</div>
                     </div>
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
+
+                  {/* Progress Bar */}
+                  <div className="mb-4">
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                      <div 
+                        className="bg-gradient-to-r from-[#87CEEB] to-[#5BA8D3] h-2.5 rounded-full transition-all"
+                        style={{ width: `${completion}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Checklist Items */}
+                  <div className="space-y-2">
+                    {checklist.map((item: ChecklistItem) => (
+                      <div 
+                        key={item.id} 
+                        className="flex items-center justify-between p-3 bg-white border-2 border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50 transition-all"
+                        onClick={() => toggleChecklistItem(member.id || member._id, item.id)}
+                      >
+                        <div className="flex items-center gap-3">
+                          {item.completed ? (
+                            <CheckCircle size={20} className="text-green-600" />
+                          ) : (
+                            <Circle size={20} className="text-gray-400" />
+                          )}
+                          <span className={`font-bold ${item.completed ? 'text-gray-600 line-through' : 'text-gray-900'}`}>
+                            {item.label}
+                          </span>
+                        </div>
+                        {item.completed && item.completed_date && (
+                          <span className="text-xs text-gray-600 font-semibold">
+                            {format(new Date(item.completed_date), 'MMM dd')}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

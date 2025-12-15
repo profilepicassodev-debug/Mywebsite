@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { backOfficeApi, membersApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
 import { Gift, Calendar, Send, CheckCircle, Phone } from "lucide-react"
 import { format, isToday, parseISO } from "date-fns"
 
 export default function BirthdayWishesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [members, setMembers] = useState<any[]>([])
   const [wishes, setWishes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,17 +21,34 @@ export default function BirthdayWishesPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [membersResponse, wishesResponse] = await Promise.all([
-        membersApi.getAll(),
+        membersApi.getAll(locationParams),
         backOfficeApi.getBirthdayWishes()
       ])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
-      const wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        wishesData = wishesData.filter((w: any) => {
+          const member = membersData.find((m: any) => (m.id || m._id) === w.member_id)
+          return member?.location_id === userLocationId
+        })
+      }
+      
       setMembers(membersData)
       setWishes(wishesData)
     } catch (error: any) {
       console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view birthday wishes.')
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to fetch data")
+      }
       setMembers([])
       setWishes([])
     } finally {
@@ -39,11 +58,13 @@ export default function BirthdayWishesPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "back_office") {
+    const allowedRoles = ['back_office', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
   const getMembersWithBirthdays = () => {
@@ -142,8 +163,15 @@ export default function BirthdayWishesPage() {
   return (
     <div className="glass-container-premium p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">Birthday, Anniversary & Festival Wishes</h1>
-        <p className="text-base text-white/70 mt-2">
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Birthday, Anniversary & Festival Wishes</h1>
+          {userLocationName && (
+            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              {userLocationName}
+            </span>
+          )}
+        </div>
+        <p className="text-base text-gray-600 font-semibold">
           Send wishes for birthdays, anniversaries, and festivals to members
         </p>
       </div>
@@ -180,7 +208,7 @@ export default function BirthdayWishesPage() {
         {/* Birthday Wishes */}
         <div className="glass-card-premium overflow-hidden">
           <div className="p-6">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <h2 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
               <Gift className="text-pink-400" />
               Birthdays
             </h2>
@@ -190,9 +218,9 @@ export default function BirthdayWishesPage() {
               </div>
             ) : birthdayMembers.length === 0 ? (
               <div className="text-center py-12">
-                <Gift className="mx-auto h-12 w-12 text-white/40" />
-                <h3 className="mt-2 text-sm font-bold text-white">No birthdays</h3>
-                <p className="mt-1 text-sm font-semibold text-white/70">
+                <Gift className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-black text-gray-900">No birthdays</h3>
+                <p className="mt-1 text-sm font-semibold text-gray-600">
                   No birthdays {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'found'}
                 </p>
               </div>
@@ -210,10 +238,10 @@ export default function BirthdayWishesPage() {
                               <Gift size={20} className="text-[#EC4899]" />
                             </div>
                             <div>
-                              <h3 className="font-bold text-white text-sm">
+                              <h3 className="font-black text-gray-900 text-sm">
                                 {member.first_name || member.firstName} {member.last_name || member.lastName}
                               </h3>
-                              <p className="text-xs text-white/70 font-semibold">
+                              <p className="text-xs text-gray-600 font-semibold">
                                 {format(birthday, 'MMM dd')}
                               </p>
                             </div>
@@ -246,7 +274,7 @@ export default function BirthdayWishesPage() {
         {/* Anniversary Wishes */}
         <div className="glass-card-premium overflow-hidden">
           <div className="p-6">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <h2 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
               <Calendar className="text-blue-400" />
               Anniversaries
             </h2>
@@ -256,9 +284,9 @@ export default function BirthdayWishesPage() {
               </div>
             ) : anniversaryMembers.length === 0 ? (
               <div className="text-center py-12">
-                <Calendar className="mx-auto h-12 w-12 text-white/40" />
-                <h3 className="mt-2 text-sm font-bold text-white">No anniversaries</h3>
-                <p className="mt-1 text-sm font-semibold text-white/70">
+                <Calendar className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-black text-gray-900">No anniversaries</h3>
+                <p className="mt-1 text-sm font-semibold text-gray-600">
                   No anniversaries {filter === 'today' ? 'today' : filter === 'upcoming' ? 'in the next 7 days' : 'found'}
                 </p>
               </div>
@@ -276,10 +304,10 @@ export default function BirthdayWishesPage() {
                               <Calendar size={20} className="text-[#3B82F6]" />
                             </div>
                             <div>
-                              <h3 className="font-bold text-white text-sm">
+                              <h3 className="font-black text-gray-900 text-sm">
                                 {member.first_name || member.firstName} {member.last_name || member.lastName}
                               </h3>
-                              <p className="text-xs text-white/70 font-semibold">
+                              <p className="text-xs text-gray-600 font-semibold">
                                 {format(anniversary, 'MMM dd')}
                               </p>
                             </div>
@@ -312,7 +340,7 @@ export default function BirthdayWishesPage() {
         {/* Festival Wishes */}
         <div className="glass-card-premium overflow-hidden">
           <div className="p-6">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <h2 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-2">
               <Gift className="text-yellow-400" />
               Festivals
             </h2>
@@ -322,9 +350,9 @@ export default function BirthdayWishesPage() {
               </div>
             ) : festivalMembers.length === 0 ? (
               <div className="text-center py-12">
-                <Gift className="mx-auto h-12 w-12 text-white/40" />
-                <h3 className="mt-2 text-sm font-bold text-white">No festivals</h3>
-                <p className="mt-1 text-sm font-semibold text-white/70">
+                <Gift className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-black text-gray-900">No festivals</h3>
+                <p className="mt-1 text-sm font-semibold text-gray-600">
                   No upcoming festivals
                 </p>
               </div>
@@ -334,10 +362,10 @@ export default function BirthdayWishesPage() {
                   <div key={member.id || member._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <h3 className="font-bold text-white text-sm">
+                        <h3 className="font-black text-gray-900 text-sm">
                           {member.first_name || member.firstName} {member.last_name || member.lastName}
                         </h3>
-                        <p className="text-xs text-white/70 font-semibold">
+                        <p className="text-xs text-gray-600 font-semibold">
                           {member.festival_name}
                         </p>
                       </div>

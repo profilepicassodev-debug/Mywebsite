@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { ptManagerApi, classesApi } from "@/lib/services/api.service"
-import { Users, Calendar, MessageSquare, Package, Clock, ArrowRight } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Users, Calendar, MessageSquare, Package, Clock, ArrowRight, MapPin } from "lucide-react"
 import Link from "next/link"
 
 export default function PTManagerDashboard() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [stats, setStats] = useState({
     therapists: 0,
     todayAppointments: 0,
@@ -52,16 +54,27 @@ export default function PTManagerDashboard() {
 
   const fetchStats = async () => {
     try {
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [therapistsResponse, appointmentsResponse, feedbackResponse, requisitionsResponse] = await Promise.all([
-        ptManagerApi.getMassageTherapists(),
-        ptManagerApi.getAppointmentSlots(),
-        ptManagerApi.getMassageFeedback(),
-        ptManagerApi.getStockRequisition()
+        ptManagerApi.getMassageTherapists(locationParams),
+        ptManagerApi.getAppointmentSlots(locationParams),
+        ptManagerApi.getMassageFeedback(locationParams),
+        ptManagerApi.getStockRequisition(locationParams)
       ])
-      const therapists = Array.isArray(therapistsResponse?.data) ? therapistsResponse.data : (Array.isArray(therapistsResponse) ? therapistsResponse : [])
-      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      const feedback = Array.isArray(feedbackResponse?.data) ? feedbackResponse.data : (Array.isArray(feedbackResponse) ? feedbackResponse : [])
-      const requisitions = Array.isArray(requisitionsResponse?.data) ? requisitionsResponse.data : (Array.isArray(requisitionsResponse) ? requisitionsResponse : [])
+      let therapists = Array.isArray(therapistsResponse?.data) ? therapistsResponse.data : (Array.isArray(therapistsResponse) ? therapistsResponse : [])
+      let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
+      let feedback = Array.isArray(feedbackResponse?.data) ? feedbackResponse.data : (Array.isArray(feedbackResponse) ? feedbackResponse : [])
+      let requisitions = Array.isArray(requisitionsResponse?.data) ? requisitionsResponse.data : (Array.isArray(requisitionsResponse) ? requisitionsResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        therapists = therapists.filter((t: any) => t.location_id === userLocationId)
+        appointments = appointments.filter((a: any) => a.location_id === userLocationId)
+        feedback = feedback.filter((f: any) => f.location_id === userLocationId)
+        requisitions = requisitions.filter((r: any) => r.location_id === userLocationId)
+      }
       
       const today = new Date().toISOString().split('T')[0]
       setStats({
@@ -80,7 +93,9 @@ export default function PTManagerDashboard() {
     try {
       setLoadingClasses(true)
       const today = new Date().toISOString().split('T')[0]
-      const classesResponse = await classesApi.getAll({ date: today }).catch(() => ({ data: [] }))
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { date: today, location_id: userLocationId } : { date: today }
+      const classesResponse = await classesApi.getAll(locationParams).catch(() => ({ data: [] }))
       
       const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
       
@@ -107,7 +122,15 @@ export default function PTManagerDashboard() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">PT Manager Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Manager Dashboard</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">Therapists, appointments, and massage services overview</p>
       </div>
       
@@ -224,15 +247,72 @@ function UpcomingClasses({ classes, loading, router }: any) {
 }
 
 function UpcomingAppointments() {
+  const { data: session } = useSession()
+  const [appointments, setAppointments] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchAppointments()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const fetchAppointments = async () => {
+    try {
+      setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const today = new Date().toISOString().split('T')[0]
+      
+      const response = await ptManagerApi.getAppointmentSlots({ ...locationParams, date: today })
+      let appointmentsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      
+      // Filter by location and get upcoming appointments
+      if (userLocationId) {
+        appointmentsData = appointmentsData.filter((a: any) => a.location_id === userLocationId)
+      }
+      
+      // Filter for today and sort by time
+      const todayAppointments = appointmentsData
+        .filter((a: any) => (a.date || a.appointment_date) === today)
+        .sort((a: any, b: any) => {
+          const timeA = a.start_time || a.time || '00:00'
+          const timeB = b.start_time || b.time || '00:00'
+          return timeA.localeCompare(timeB)
+        })
+        .slice(0, 5)
+      
+      setAppointments(todayAppointments)
+    } catch (error: any) {
+      console.error('Error fetching appointments:', error)
+      setAppointments([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Upcoming Appointments</h2>
-      <div className="space-y-4">
-        <AppointmentItem member="John Doe" therapist="Sarah" time="10:00 AM" />
-        <AppointmentItem member="Jane Smith" therapist="Mike" time="11:30 AM" />
-        <AppointmentItem member="Bob Wilson" therapist="Sarah" time="2:00 PM" />
-        <AppointmentItem member="Alice Brown" therapist="Mike" time="4:00 PM" />
-      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        </div>
+      ) : appointments.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 font-semibold text-sm">No appointments scheduled for today</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {appointments.map((apt: any, index: number) => (
+            <AppointmentItem 
+              key={apt.id || index}
+              member={apt.member_name || apt.member?.name || 'Member'}
+              therapist={apt.therapist_name || apt.therapist?.name || 'Therapist'}
+              time={apt.start_time || apt.time || 'TBD'}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -174,14 +174,90 @@ function QuickActions({ router }: any) {
 }
 
 function RecentTransactions() {
+  const { data: session } = useSession()
+  const [transactions, setTransactions] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchRecentTransactions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const fetchRecentTransactions = async () => {
+    try {
+      setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      // Fetch recent payments and expenses
+      const [paymentsResponse, expensesResponse] = await Promise.all([
+        paymentsApi.getAll({ ...locationParams, status: 'completed' }).catch(() => ({ data: [] })),
+        accountantApi.getExpenses({ ...locationParams }).catch(() => ({ data: [] }))
+      ])
+      
+      const payments = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : []
+      const expenses = Array.isArray(expensesResponse?.data) ? expensesResponse.data : []
+      
+      const transactionsList: Array<{ desc: string; amount: string; type: string; timestamp: number }> = []
+      
+      // Add recent payments (income)
+      payments.slice(0, 3).forEach((payment: any) => {
+        const memberName = payment.member_name || payment.member?.name || 'Member'
+        transactionsList.push({
+          desc: `Membership Payment - ${memberName}`,
+          amount: `₹${(payment.amount || 0).toLocaleString()}`,
+          type: 'income',
+          timestamp: new Date(payment.payment_date || payment.created_at || 0).getTime()
+        })
+      })
+      
+      // Add recent expenses
+      expenses.slice(0, 2).forEach((expense: any) => {
+        transactionsList.push({
+          desc: expense.description || expense.category || 'Expense',
+          amount: `₹${(expense.amount || 0).toLocaleString()}`,
+          type: 'expense',
+          timestamp: new Date(expense.expense_date || expense.created_at || 0).getTime()
+        })
+      })
+      
+      // Sort by timestamp and take most recent
+      const sortedTransactions = transactionsList
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 5)
+      
+      setTransactions(sortedTransactions)
+    } catch (error: any) {
+      console.error('Error fetching recent transactions:', error)
+      setTransactions([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Recent Transactions</h2>
-      <div className="space-y-4">
-        <TransactionItem desc="Membership Payment - John Doe" amount="₹5000" type="income" />
-        <TransactionItem desc="Equipment Purchase" amount="₹15000" type="expense" />
-        <TransactionItem desc="Monthly Subscription" amount="₹8000" type="income" />
-      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        </div>
+      ) : transactions.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 font-semibold text-sm">No recent transactions</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {transactions.map((transaction, index) => (
+            <TransactionItem 
+              key={index}
+              desc={transaction.desc} 
+              amount={transaction.amount} 
+              type={transaction.type} 
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

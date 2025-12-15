@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { trainerApi } from "@/lib/services/api.service"
-import { Users, Target, Calendar, TrendingUp } from "lucide-react"
+import { useLocation } from "@/contexts/LocationContext"
+import { Users, Target, Calendar, TrendingUp, MapPin } from "lucide-react"
 
 export default function TrainerDashboard() {
   const router = useRouter()
   const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
   const [stats, setStats] = useState({
     activePT: 0,
     expiringPT: 0,
@@ -29,7 +31,7 @@ export default function TrainerDashboard() {
       return
     }
     
-    const allowedRoles = ['trainer', 'admin', 'super_admin', 'superadmin', 'pt_manager', 'operations', 'floor_supervisor']
+    const allowedRoles = ['trainer', 'admin', 'super_admin', 'superadmin', 'pt_manager', 'operations']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
@@ -48,14 +50,24 @@ export default function TrainerDashboard() {
 
   const fetchStats = async () => {
     try {
+      const userLocationId = session?.user?.location_id
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [activePTResponse, expiringPTResponse, targetsResponse] = await Promise.all([
-        trainerApi.getActivePT(),
-        trainerApi.getExpiringPT(),
-        trainerApi.getPTTarget()
+        trainerApi.getActivePT(locationParams),
+        trainerApi.getExpiringPT(locationParams),
+        trainerApi.getPTTarget(locationParams)
       ])
-      const activePT = Array.isArray(activePTResponse?.data) ? activePTResponse.data : (Array.isArray(activePTResponse) ? activePTResponse : [])
-      const expiringPT = Array.isArray(expiringPTResponse?.data) ? expiringPTResponse.data : (Array.isArray(expiringPTResponse) ? expiringPTResponse : [])
-      const targets = Array.isArray(targetsResponse?.data) ? targetsResponse.data : (Array.isArray(targetsResponse) ? targetsResponse : [])
+      let activePT = Array.isArray(activePTResponse?.data) ? activePTResponse.data : (Array.isArray(activePTResponse) ? activePTResponse : [])
+      let expiringPT = Array.isArray(expiringPTResponse?.data) ? expiringPTResponse.data : (Array.isArray(expiringPTResponse) ? expiringPTResponse : [])
+      let targets = Array.isArray(targetsResponse?.data) ? targetsResponse.data : (Array.isArray(targetsResponse) ? targetsResponse : [])
+      
+      // Client-side filtering as fallback
+      if (userLocationId) {
+        activePT = activePT.filter((pt: any) => pt.location_id === userLocationId)
+        expiringPT = expiringPT.filter((pt: any) => pt.location_id === userLocationId)
+        targets = targets.filter((t: any) => t.location_id === userLocationId)
+      }
       
       setStats({
         activePT: activePT.length,
@@ -73,7 +85,15 @@ export default function TrainerDashboard() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Trainer Dashboard</h1>
+        <div className="flex items-center gap-3 mb-2">
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Trainer Dashboard</h1>
+          {userLocationName && (
+            <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+              <MapPin size={14} className="text-gray-600" />
+              <span className="text-gray-900">{userLocationName}</span>
+            </span>
+          )}
+        </div>
         <p className="text-base text-gray-600 font-semibold">PT sessions and performance overview</p>
       </div>
       

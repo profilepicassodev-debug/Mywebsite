@@ -83,9 +83,16 @@ export default function SalaryPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      // Add location_id to payload if not already set
+      const userLocationId = session?.user?.location_id
+      const payload: any = { ...formData }
+      if (userLocationId && !payload.location_id) {
+        payload.location_id = userLocationId
+      }
+      
       const response = editingId 
-        ? await hrmApi.updateSalary(editingId, formData)
-        : await hrmApi.createSalary(formData)
+        ? await hrmApi.updateSalary(editingId, payload)
+        : await hrmApi.createSalary(payload)
       
       setShowForm(false)
       setEditingId(null)

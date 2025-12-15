@@ -11,17 +11,6 @@ export default function EnquiriesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
   const [enquiries, setEnquiries] = useState<any[]>([])
-  const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    enquiry_type: "walk-in", // walk-in, phone
-    source: "walk-in",
-    preferred_call_time: "",
-    notes: "",
-    assigned_counsellor: session?.user?.email || ""
-  })
 
   const fetchEnquiries = async () => {
     try {
@@ -56,144 +45,33 @@ export default function EnquiriesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, status, router])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    try {
-      await frontDeskApi.createEnquiry(formData)
-      setShowForm(false)
-      setFormData({ 
-        name: "", 
-        phone: "", 
-        email: "", 
-        enquiry_type: "walk-in",
-        source: "walk-in", 
-        preferred_call_time: "",
-        notes: "",
-        assigned_counsellor: session?.user?.email || ""
-      })
-      fetchEnquiries()
-      toast.success("Enquiry created successfully")
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to create enquiry")
-    }
-  }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Enquiries</h1>
-          <p className="text-base text-gray-600 font-semibold">Manage customer enquiries and follow-ups</p>
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Enquiries</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => router.push('/admin/enquiries/new?return=/front-desk/enquiries')}
+            className="btn-glass-primary font-bold flex items-center"
+          >
+            <Plus size={20} className="mr-2" />
+            New Enquiry
+          </button>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn-glass-primary font-bold flex items-center"
-        >
-          <Plus size={20} className="mr-2" />
-          New Enquiry
-        </button>
+        <p className="text-base text-gray-600 font-semibold">Manage customer enquiries and follow-ups</p>
       </div>
 
-      {/* New Enquiry Form */}
-      {showForm && (
-        <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-black text-gray-900 mb-4">Add New Enquiry</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Phone *</label>
-                <input
-                  type="tel"
-                  required
-                  value={formData.phone}
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Enquiry Type *</label>
-                <select
-                  required
-                  value={formData.enquiry_type}
-                  onChange={(e) => setFormData({...formData, enquiry_type: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                >
-                  <option value="walk-in">Walk-in</option>
-                  <option value="phone">Phone Enquiry</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Source</label>
-                <select
-                  value={formData.source}
-                  onChange={(e) => setFormData({...formData, source: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                >
-                  <option value="walk-in">Walk-in</option>
-                  <option value="phone">Phone</option>
-                  <option value="website">Website</option>
-                  <option value="referral">Referral</option>
-                  <option value="social-media">Social Media</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time (for Follow-up)</label>
-                <input
-                  type="time"
-                  value={formData.preferred_call_time}
-                  onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
-              <textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                rows={3}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-              />
-            </div>
-            <div className="flex gap-4 pt-4">
-              <button type="submit" className="btn-glass-primary font-bold">
-                Save Enquiry
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="btn-glass-premium text-gray-700 font-bold px-6"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
       {/* Enquiries List */}
-      <div className="glass-card-premium p-6">
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
         <h2 className="text-xl font-black text-gray-900 mb-6">Recent Enquiries</h2>
         <div className="space-y-4">
           {enquiries.length === 0 ? (
@@ -246,10 +124,16 @@ export default function EnquiriesPage() {
                     )}
                   </div>
                   <div className="flex gap-2 ml-4">
-                    <button className="btn-glass-premium text-green-700 font-bold text-xs">
+                    <button 
+                      onClick={() => router.push(`/front-desk/follow-up?enquiry_id=${enquiry.id || enquiry._id}`)}
+                      className="btn-glass-premium text-green-700 font-bold text-xs"
+                    >
                       Follow Up
                     </button>
-                    <button className="btn-glass-primary font-bold text-xs">
+                    <button 
+                      onClick={() => router.push(`/admin/members/new?enquiry_id=${enquiry.id || enquiry._id}&return=/front-desk/enquiries`)}
+                      className="btn-glass-primary font-bold text-xs"
+                    >
                       Convert
                     </button>
                   </div>

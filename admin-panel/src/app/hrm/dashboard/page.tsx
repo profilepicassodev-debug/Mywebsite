@@ -62,25 +62,40 @@ export default function HRMDashboard() {
   const fetchStats = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [offersResponse, appointmentsResponse, salariesResponse, warningsResponse, terminationsResponse, noticesResponse, onboardingResponse, leaveStatsResponse, leavesResponse] = await Promise.all([
-        hrmApi.getOfferLetters().catch(() => ({ data: [] })),
-        hrmApi.getAppointmentLetters().catch(() => ({ data: [] })),
-        hrmApi.getSalary().catch(() => ({ data: [] })),
-        hrmApi.getWarningLetters().catch(() => ({ data: [] })),
-        hrmApi.getTerminationLetters().catch(() => ({ data: [] })),
-        hrmApi.getNotices().catch(() => ({ data: [] })),
-        hrmApi.getStaffOnboardings().catch(() => ({ data: [] })),
-        hrmApi.getLeaveStats().catch(() => ({ data: null })),
-        hrmApi.getLeaves({ status: 'approved' }).catch(() => ({ data: [] })),
+        hrmApi.getOfferLetters(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getAppointmentLetters(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getSalary(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getWarningLetters(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getTerminationLetters(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getNotices(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getStaffOnboardings(locationParams).catch(() => ({ data: [] })),
+        hrmApi.getLeaveStats(locationParams).catch(() => ({ data: null })),
+        hrmApi.getLeaves({ status: 'approved', ...locationParams }).catch(() => ({ data: [] })),
       ])
       
-      const offers = Array.isArray(offersResponse?.data) ? offersResponse.data : (Array.isArray(offersResponse) ? offersResponse : [])
-      const appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      const salaries = Array.isArray(salariesResponse?.data) ? salariesResponse.data : (Array.isArray(salariesResponse) ? salariesResponse : [])
-      const warnings = Array.isArray(warningsResponse?.data) ? warningsResponse.data : (Array.isArray(warningsResponse) ? warningsResponse : [])
-      const terminations = Array.isArray(terminationsResponse?.data) ? terminationsResponse.data : (Array.isArray(terminationsResponse) ? terminationsResponse : [])
-      const notices = Array.isArray(noticesResponse?.data) ? noticesResponse.data : (Array.isArray(noticesResponse) ? noticesResponse : [])
-      const onboarding = Array.isArray(onboardingResponse?.data) ? onboardingResponse.data : (Array.isArray(onboardingResponse) ? onboardingResponse : [])
+      let offers = Array.isArray(offersResponse?.data) ? offersResponse.data : (Array.isArray(offersResponse) ? offersResponse : [])
+      let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
+      let salaries = Array.isArray(salariesResponse?.data) ? salariesResponse.data : (Array.isArray(salariesResponse) ? salariesResponse : [])
+      let warnings = Array.isArray(warningsResponse?.data) ? warningsResponse.data : (Array.isArray(warningsResponse) ? warningsResponse : [])
+      let terminations = Array.isArray(terminationsResponse?.data) ? terminationsResponse.data : (Array.isArray(terminationsResponse) ? terminationsResponse : [])
+      let notices = Array.isArray(noticesResponse?.data) ? noticesResponse.data : (Array.isArray(noticesResponse) ? noticesResponse : [])
+      let onboarding = Array.isArray(onboardingResponse?.data) ? onboardingResponse.data : (Array.isArray(onboardingResponse) ? onboardingResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        offers = offers.filter((item: any) => item.location_id === userLocationId)
+        appointments = appointments.filter((item: any) => item.location_id === userLocationId)
+        salaries = salaries.filter((item: any) => item.location_id === userLocationId)
+        warnings = warnings.filter((item: any) => item.location_id === userLocationId)
+        terminations = terminations.filter((item: any) => item.location_id === userLocationId)
+        notices = notices.filter((item: any) => item.location_id === userLocationId)
+        onboarding = onboarding.filter((item: any) => item.location_id === userLocationId)
+      }
       const leaveStatsData = leaveStatsResponse?.data || leaveStatsResponse || {}
       const leaves = Array.isArray(leavesResponse?.data) ? leavesResponse.data : (Array.isArray(leavesResponse) ? leavesResponse : [])
       

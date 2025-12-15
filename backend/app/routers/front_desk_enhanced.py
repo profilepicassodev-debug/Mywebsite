@@ -27,24 +27,58 @@ async def update_counsellor_profile(payload: dict, user=Depends(get_current_user
 
 @router.post("/enquiry/initial_call")
 async def create_initial_call(enquiry_id: str, notes: str, user=Depends(get_current_user)):
-    call_id = create_doc("enquiry_calls", {
+    from app.services.supabase_client import get_client
+    
+    # Get enquiry's location_id
+    supabase = get_client()
+    enquiry_result = supabase.table("enquiries").select("location_id").eq("id", enquiry_id).execute()
+    location_id = None
+    if enquiry_result.data and enquiry_result.data[0].get("location_id"):
+        location_id = enquiry_result.data[0]["location_id"]
+    else:
+        # Fallback to user's location
+        location_id = get_location_filter(user)
+    
+    call_data = {
         "enquiry_id": enquiry_id,
         "call_type": "initial",
         "notes": notes,
         "called_by": user.get("userId") or user.get("id"),
         "called_at": datetime.utcnow().isoformat()
-    })
+    }
+    
+    if location_id:
+        call_data["location_id"] = location_id
+    
+    call_id = create_doc("enquiry_calls", call_data)
     return {"id": call_id}
 
 @router.post("/enquiry/followup_call")
 async def create_followup_call(enquiry_id: str, notes: str, user=Depends(get_current_user)):
-    call_id = create_doc("enquiry_calls", {
+    from app.services.supabase_client import get_client
+    
+    # Get enquiry's location_id
+    supabase = get_client()
+    enquiry_result = supabase.table("enquiries").select("location_id").eq("id", enquiry_id).execute()
+    location_id = None
+    if enquiry_result.data and enquiry_result.data[0].get("location_id"):
+        location_id = enquiry_result.data[0]["location_id"]
+    else:
+        # Fallback to user's location
+        location_id = get_location_filter(user)
+    
+    call_data = {
         "enquiry_id": enquiry_id,
         "call_type": "followup",
         "notes": notes,
         "called_by": user.get("userId") or user.get("id"),
         "called_at": datetime.utcnow().isoformat()
-    })
+    }
+    
+    if location_id:
+        call_data["location_id"] = location_id
+    
+    call_id = create_doc("enquiry_calls", call_data)
     return {"id": call_id}
 
 @router.get("/enquiry/followup_due")
@@ -54,10 +88,26 @@ async def get_followup_due(user=Depends(get_current_user)):
 
 @router.get("/new_member_checklist")
 async def get_new_member_checklist(user=Depends(get_current_user)):
-    return list_docs("new_member_checklist", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("new_member_checklist", limit=500, where=where)
 
 @router.post("/new_member_checklist")
 async def create_new_member_checklist(payload: dict, user=Depends(get_current_user)):
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id if not provided
+    if not payload.get("location_id") and payload.get("member_id"):
+        supabase = get_client()
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            payload["location_id"] = member_result.data[0]["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                payload["location_id"] = location_id
+    
     payload["created_by"] = user.get("userId") or user.get("id")
     payload["created_at"] = datetime.utcnow().isoformat()
     checklist_id = create_doc("new_member_checklist", payload)
@@ -65,33 +115,83 @@ async def create_new_member_checklist(payload: dict, user=Depends(get_current_us
 
 @router.get("/bonus_calls")
 async def get_bonus_calls(user=Depends(get_current_user)):
-    return list_docs("bonus_calls", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("bonus_calls", limit=500, where=where)
 
 @router.post("/bonus_calls")
 async def create_bonus_call(payload: dict, user=Depends(get_current_user)):
-    payload["called_by"] = user.get("uid")
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id if not provided
+    if not payload.get("location_id") and payload.get("member_id"):
+        supabase = get_client()
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            payload["location_id"] = member_result.data[0]["location_id"]
+        else:
+            # Fallback to user's location
+            location_id = get_location_filter(user)
+            if location_id:
+                payload["location_id"] = location_id
+    
+    payload["called_by"] = user.get("uid") or user.get("userId") or user.get("id")
     payload["called_at"] = datetime.utcnow().isoformat()
     call_id = create_doc("bonus_calls", payload)
     return {"id": call_id}
 
 @router.post("/whatsapp/birthday")
 async def send_birthday_wish(member_id: str, user=Depends(get_current_user)):
-    wish_id = create_doc("whatsapp_greetings", {
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id
+    supabase = get_client()
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    location_id = None
+    if member_result.data and member_result.data[0].get("location_id"):
+        location_id = member_result.data[0]["location_id"]
+    else:
+        # Fallback to user's location
+        location_id = get_location_filter(user)
+    
+    wish_data = {
         "member_id": member_id,
         "type": "birthday",
         "sent_by": user.get("userId") or user.get("id"),
         "sent_at": datetime.utcnow().isoformat()
-    })
+    }
+    
+    if location_id:
+        wish_data["location_id"] = location_id
+    
+    wish_id = create_doc("whatsapp_greetings", wish_data)
     return {"id": wish_id}
 
 @router.post("/whatsapp/anniversary")
 async def send_anniversary_wish(member_id: str, user=Depends(get_current_user)):
-    wish_id = create_doc("whatsapp_greetings", {
+    from app.services.supabase_client import get_client
+    
+    # Get member's location_id
+    supabase = get_client()
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    location_id = None
+    if member_result.data and member_result.data[0].get("location_id"):
+        location_id = member_result.data[0]["location_id"]
+    else:
+        # Fallback to user's location
+        location_id = get_location_filter(user)
+    
+    wish_data = {
         "member_id": member_id,
         "type": "anniversary",
         "sent_by": user.get("userId") or user.get("id"),
         "sent_at": datetime.utcnow().isoformat()
-    })
+    }
+    
+    if location_id:
+        wish_data["location_id"] = location_id
+    
+    wish_id = create_doc("whatsapp_greetings", wish_data)
     return {"id": wish_id}
 
 @router.get("/attendance")
@@ -234,11 +334,33 @@ async def send_festival_wish(member_id: str, festival_name: str, user=Depends(ge
 @router.get("/call_assignments")
 async def get_call_assignments(user=Depends(get_current_user)):
     """Get call assignments for front desk staff"""
-    return list_docs("call_assignments", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("call_assignments", limit=500, where=where)
 
 @router.post("/call_assignments")
 async def create_call_assignment(payload: dict, user=Depends(get_current_user)):
     """Assign follow-up call to front desk staff"""
+    from app.services.supabase_client import get_client
+    
+    # Get location_id from member or enquiry if not provided
+    if not payload.get("location_id"):
+        supabase = get_client()
+        if payload.get("member_id"):
+            member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+            if member_result.data and member_result.data[0].get("location_id"):
+                payload["location_id"] = member_result.data[0]["location_id"]
+        elif payload.get("enquiry_id"):
+            enquiry_result = supabase.table("enquiries").select("location_id").eq("id", payload["enquiry_id"]).execute()
+            if enquiry_result.data and enquiry_result.data[0].get("location_id"):
+                payload["location_id"] = enquiry_result.data[0]["location_id"]
+        
+        # Fallback to user's location
+        if not payload.get("location_id"):
+            location_id = get_location_filter(user)
+            if location_id:
+                payload["location_id"] = location_id
+    
     payload["assigned_by"] = user.get("userId") or user.get("id")
     payload["assigned_at"] = datetime.utcnow().isoformat()
     payload["status"] = "pending"
@@ -676,31 +798,102 @@ async def get_my_targets(
     period_type: str = "monthly",
     month: int = None,
     year: int = None,
+    week: int = None,  # Optional: for weekly targets
+    user_id: str = None,  # Optional: for admins/operations to view specific user's targets
+    location_id: str = None,  # Optional: for filtering by location
     user=Depends(get_current_user)
 ):
-    """Get sales targets for current user"""
+    """
+    Get sales targets for current user, or all targets if admin/operations manager.
+    If user_id is provided and user is admin/operations, return that user's targets.
+    If no user_id and user is admin/operations, return all targets for their location.
+    """
     supabase = get_client()
-    user_id = user.get("userId") or user.get("id")
+    current_user_id = user.get("userId") or user.get("id")
+    user_role = user.get("role")
     today = datetime.utcnow().date()
     
     if not year:
         year = today.year
     if not month:
         month = today.month
+    if not week and period_type == "weekly":
+        week = today.isocalendar()[1]
     
-    # Get target for this period
-    query = supabase.table("front_desk_targets").select("*").eq("user_id", user_id).eq("target_period", period_type).eq("target_year", year)
-    if period_type in ["monthly", "quarterly", "yearly"]:
-        query = query.eq("target_month", month)
-    elif period_type == "weekly":
-        # Calculate current week number
-        week_num = today.isocalendar()[1]
-        query = query.eq("target_week", week_num)
+    # Check if user is admin/operations manager requesting all targets
+    is_admin_or_ops = user_role in ["admin", "superadmin", "super_admin", "operations"]
     
-    result = query.execute()
-    targets = result.data if result.data else []
-    
-    return targets[0] if targets else None
+    if is_admin_or_ops and not user_id:
+        # Admin/Operations: Get all targets for their location
+        location_filter = get_location_filter(user)
+        query = supabase.table("front_desk_targets").select("*").eq("target_period", period_type).eq("target_year", year)
+        
+        if period_type in ["monthly", "quarterly", "yearly"]:
+            query = query.eq("target_month", month)
+        elif period_type == "weekly":
+            # Use provided week or current week
+            week_num = week or today.isocalendar()[1]
+            query = query.eq("target_week", week_num)
+        
+        # Filter by location if not superadmin
+        if location_filter and user_role not in ["superadmin", "super_admin"]:
+            # Get all front desk users for this location
+            fd_users_query = supabase.table("users").select("id").eq("role", "front_desk").eq("location_id", location_filter)
+            fd_users_result = fd_users_query.execute()
+            fd_user_ids = [u["id"] for u in (fd_users_result.data or [])]
+            if fd_user_ids:
+                query = query.in_("user_id", fd_user_ids)
+            else:
+                return []
+        
+        # Also filter by location_id parameter if provided
+        if location_id:
+            fd_users_query = supabase.table("users").select("id").eq("role", "front_desk").eq("location_id", location_id)
+            fd_users_result = fd_users_query.execute()
+            fd_user_ids = [u["id"] for u in (fd_users_result.data or [])]
+            if fd_user_ids:
+                query = query.in_("user_id", fd_user_ids)
+            else:
+                return []
+        
+        result = query.execute()
+        return result.data if result.data else []
+    elif is_admin_or_ops and user_id:
+        # Admin/Operations: Get specific user's targets
+        query = supabase.table("front_desk_targets").select("*").eq("user_id", user_id).eq("target_period", period_type).eq("target_year", year)
+        if period_type in ["monthly", "quarterly", "yearly"]:
+            query = query.eq("target_month", month)
+        elif period_type == "weekly":
+            week_num = week or today.isocalendar()[1]
+            query = query.eq("target_week", week_num)
+        result = query.execute()
+        targets = result.data if result.data else []
+        return targets[0] if targets else None
+    else:
+        # Regular user: Get only their own targets
+        # Try multiple ID formats to ensure we find the target
+        # First try with current_user_id
+        query = supabase.table("front_desk_targets").select("*").eq("user_id", current_user_id).eq("target_period", period_type).eq("target_year", year)
+        if period_type in ["monthly", "quarterly", "yearly"]:
+            query = query.eq("target_month", month)
+        elif period_type == "weekly":
+            week_num = week or today.isocalendar()[1]
+            query = query.eq("target_week", week_num)
+        result = query.execute()
+        targets = result.data if result.data else []
+        
+        # If no target found, try with uid (for backward compatibility)
+        if not targets and user.get("uid"):
+            query2 = supabase.table("front_desk_targets").select("*").eq("user_id", user.get("uid")).eq("target_period", period_type).eq("target_year", year)
+            if period_type in ["monthly", "quarterly", "yearly"]:
+                query2 = query2.eq("target_month", month)
+            elif period_type == "weekly":
+                week_num = week or today.isocalendar()[1]
+                query2 = query2.eq("target_week", week_num)
+            result2 = query2.execute()
+            targets = result2.data if result2.data else []
+        
+        return targets[0] if targets else None
 
 
 @router.post("/performance/targets")
@@ -766,10 +959,10 @@ async def get_performance_dashboard(user=Depends(get_current_user)):
     # Get current period stats
     current_stats = await get_my_performance_stats("monthly", current_month, current_year, user)
     
-    # Get current month target
+    # Get current month target - always try to fetch, even if it might be None
     current_target = await get_my_targets("monthly", current_month, current_year, user)
     
-    # Calculate progress percentages
+    # Calculate progress percentages (only if target exists)
     target_enquiries = current_target.get("target_enquiries", 0) if current_target else 0
     target_registrations = current_target.get("target_registrations", 0) if current_target else 0
     target_revenue = float(current_target.get("target_revenue", 0)) if current_target else 0
@@ -778,6 +971,7 @@ async def get_performance_dashboard(user=Depends(get_current_user)):
     progress_registrations = (current_stats["members_registered"] / target_registrations * 100) if target_registrations > 0 else 0
     progress_revenue = (current_stats["total_revenue"] / target_revenue * 100) if target_revenue > 0 else 0
     
+    # Always return stats, even if targets are None
     return {
         "current_period": {
             "type": "monthly",
@@ -785,7 +979,7 @@ async def get_performance_dashboard(user=Depends(get_current_user)):
             "year": current_year
         },
         "stats": current_stats,
-        "targets": current_target,
+        "targets": current_target,  # Can be None if no targets set
         "progress": {
             "enquiries": round(progress_enquiries, 1),
             "registrations": round(progress_registrations, 1),

@@ -39,14 +39,25 @@ export default function MonthlyServiceCallPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       const [callsResponse, membersResponse, staffResponse] = await Promise.all([
-        frontDeskApi.getMonthlyServiceCalls(),
-        membersApi.getAll(),
-        staffApi.getAll({ role: 'front_desk', status: 'active' })
+        frontDeskApi.getMonthlyServiceCalls(locationParams),
+        membersApi.getAll(locationParams),
+        staffApi.getAll({ role: 'front_desk', status: 'active', ...locationParams })
       ])
-      const callsData = Array.isArray(callsResponse?.data) ? callsResponse.data : (Array.isArray(callsResponse) ? callsResponse : [])
-      const membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
-      const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      let callsData = Array.isArray(callsResponse?.data) ? callsResponse.data : (Array.isArray(callsResponse) ? callsResponse : [])
+      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        callsData = callsData.filter((c: any) => c.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        staffData = staffData.filter((s: any) => s.location_id === userLocationId)
+      }
+      
       setCalls(callsData)
       setMembers(membersData)
       setFrontDeskEmployees(staffData)
@@ -69,12 +80,19 @@ export default function MonthlyServiceCallPage() {
         return
       }
       
-      await frontDeskApi.createMonthlyServiceCall({
+      // Add location_id to payload
+      const userLocationId = (session?.user as any)?.location_id
+      const payload: any = {
         ...formData,
         call_type: "monthly_service",
         assigned_by: session?.user?.id,
         assigned_at: new Date().toISOString()
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      
+      await frontDeskApi.createMonthlyServiceCall(payload)
       setShowForm(false)
       setFormData({ 
         member_id: "", 
