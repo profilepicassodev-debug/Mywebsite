@@ -18,12 +18,19 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(({
   helperText,
   suffix,
   className,
+  id,
   ...props
 }, ref) => {
+  // Generate an ID if not provided (for label association)
+  const inputId = id || (label ? `glass-input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
+  
   return (
     <div className="w-full">
       {label && (
-        <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+        <label 
+          htmlFor={inputId}
+          className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
+        >
           {label}
         </label>
       )}
@@ -35,6 +42,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(({
         )}
         <input
           ref={ref}
+          id={inputId}
           className={cn(
             'input-glass w-full',
             icon && iconPosition === 'left' && 'pl-12',

@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { accountantApi, paymentsApi } from "@/lib/services/api.service"
 import { DollarSign, FileText, Package, TrendingUp } from "lucide-react"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function AccountantDashboard() {
   const router = useRouter()
@@ -16,6 +17,7 @@ export default function AccountantDashboard() {
     pendingPayments: 0,
     cashBalance: 0
   })
+  const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -48,6 +50,7 @@ export default function AccountantDashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true)
       // Get user's location_id for filtering (accountants are assigned to a location)
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
@@ -91,11 +94,14 @@ export default function AccountantDashboard() {
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -122,7 +128,8 @@ export default function AccountantDashboard() {
         <QuickActions router={router} />
         <RecentTransactions />
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

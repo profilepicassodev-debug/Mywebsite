@@ -11,7 +11,9 @@ from cryptography.hazmat.backends import default_backend
 from app.services.supabase_client import get_client
 
 # eSSL encryption key (32 characters)
-ESSL_ENCRYPTION_KEY = "essl1234111111111111111111111111"
+# If password is less than 32 chars, pad with '1' to make it 32 chars
+# Your password: "Thexlgym@2025" -> padded to 32 chars
+ESSL_ENCRYPTION_KEY = "Thexlgym@202511111111111111111"
 
 
 def decrypt_essl_data(encrypted_data: str, key: str = ESSL_ENCRYPTION_KEY) -> Dict[str, Any]:

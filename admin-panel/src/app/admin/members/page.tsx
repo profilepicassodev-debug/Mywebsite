@@ -277,6 +277,8 @@ export default function MembersPage() {
             </div>
             <input
               type="search"
+              id="member-search"
+              name="member-search"
               placeholder="Search members..."
               className="w-full pl-12 pr-4 h-12 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
               value={searchTerm}

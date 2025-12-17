@@ -14,7 +14,7 @@ const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['admin', 'operations', 'accountant', 'front_desk', 'back_office'])
+  role: z.enum(['admin', 'accountant', 'front_desk', 'back_office']) // Operations manager removed
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -198,7 +198,6 @@ export default function RegisterPage() {
                     {...register('role')}
                   >
                     <option value="admin">Administrator</option>
-                    <option value="operations">Operations Manager</option>
                     <option value="accountant">Accountant</option>
                     <option value="front_desk">Front Desk</option>
                     <option value="back_office">Back Office</option>

@@ -130,32 +130,32 @@ export default function DepartmentSalesReportPage() {
       <div className="glass-card-premium p-6 mb-6">
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Start Date</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Start Date</label>
             <input
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
             />
           </div>
           <div>
-            <label className="block text-sm font-bold text-white mb-2">End Date</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">End Date</label>
             <input
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
             />
           </div>
           <div>
-            <label className="block text-sm font-bold text-white mb-2">Department</label>
+            <label className="block text-sm font-bold text-gray-900 mb-2">Department</label>
             <select
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+              className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
             >
               {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>{dept.label}</option>
+                <option key={dept.id} value={dept.id} className="text-gray-900">{dept.label}</option>
               ))}
             </select>
           </div>
@@ -165,18 +165,18 @@ export default function DepartmentSalesReportPage() {
       {/* Total Revenue */}
       <div className="stat-card-premium mb-6">
         <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Revenue</p>
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
           <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
             <DollarSign className="h-6 w-6 text-[#10B981]" />
           </div>
         </div>
-        <div className="text-4xl font-bold text-white">₹{totalRevenue.toLocaleString()}</div>
+        <div className="text-4xl font-bold text-gray-900">₹{totalRevenue.toLocaleString()}</div>
       </div>
 
       {/* Chart */}
       {chartData.length > 0 && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Sales by Department</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Sales by Department</h2>
           <ResponsiveContainer width="100%" height={400}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
@@ -209,9 +209,9 @@ export default function DepartmentSalesReportPage() {
             </div>
           ) : Object.keys(reportData.departments || {}).length === 0 ? (
             <div className="text-center py-12">
-              <BarChart3 className="mx-auto h-12 w-12 text-white/40" />
-              <h3 className="mt-2 text-sm font-bold text-white">No sales data</h3>
-              <p className="mt-1 text-sm font-semibold text-white/70">
+              <BarChart3 className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No sales data</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">
                 No sales data found for the selected period
               </p>
             </div>
@@ -220,34 +220,34 @@ export default function DepartmentSalesReportPage() {
               {Object.entries(reportData.departments || {}).map(([dept, data]: [string, any]) => (
                 <div key={dept} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-bold text-xl text-white">
+                    <h3 className="font-black text-xl text-gray-900">
                       {dept.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
                     </h3>
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-white">₹{(data.total || 0).toLocaleString()}</div>
-                      <div className="text-sm text-white/70 font-semibold">Total</div>
+                      <div className="text-2xl font-black text-gray-900">₹{(data.total || 0).toLocaleString()}</div>
+                      <div className="text-sm text-gray-600 font-semibold">Total</div>
                     </div>
                   </div>
                   <div className="grid grid-cols-5 gap-4">
                     <div>
-                      <p className="text-sm text-white/70 font-semibold mb-1">New Sales</p>
-                      <p className="text-lg font-bold text-white">₹{(data.new_sales || 0).toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 font-semibold mb-1">New Sales</p>
+                      <p className="text-lg font-black text-gray-900">₹{(data.new_sales || 0).toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-white/70 font-semibold mb-1">Renewals</p>
-                      <p className="text-lg font-bold text-white">₹{(data.renewals || 0).toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 font-semibold mb-1">Renewals</p>
+                      <p className="text-lg font-black text-gray-900">₹{(data.renewals || 0).toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-white/70 font-semibold mb-1">Nutrition</p>
-                      <p className="text-lg font-bold text-white">₹{(data.nutrition_sales || 0).toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 font-semibold mb-1">Nutrition</p>
+                      <p className="text-lg font-black text-gray-900">₹{(data.nutrition_sales || 0).toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-white/70 font-semibold mb-1">Merchandise</p>
-                      <p className="text-lg font-bold text-white">₹{(data.merchandise || 0).toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 font-semibold mb-1">Merchandise</p>
+                      <p className="text-lg font-black text-gray-900">₹{(data.merchandise || 0).toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-white/70 font-semibold mb-1">Miscellaneous</p>
-                      <p className="text-lg font-bold text-white">₹{(data.miscellaneous || 0).toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 font-semibold mb-1">Miscellaneous</p>
+                      <p className="text-lg font-black text-gray-900">₹{(data.miscellaneous || 0).toLocaleString()}</p>
                     </div>
                   </div>
                 </div>

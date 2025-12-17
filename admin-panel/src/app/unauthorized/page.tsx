@@ -27,7 +27,6 @@ export default function UnauthorizedPage() {
           trainer: '/trainer/dashboard',
           nutritionist: '/nutritionist/dashboard',
           cafe: '/cafe/dashboard',
-          hrm: '/hrm/dashboard'
         }
         router.push(roleDashboards[session.user.role] || '/login')
       } else {

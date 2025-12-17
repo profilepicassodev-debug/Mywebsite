@@ -14,15 +14,14 @@ export default withAuth(
     }
 
     // Define role-based access - superadmin has access to everything
-    const allPaths = ['/admin', '/operations', '/accounting', '/accountant', '/front-desk', '/back-office', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/hrm', '/vendors', '/merchandise'];
+    const allPaths = ['/admin', '/operations', '/accounting', '/accountant', '/front-desk', '/back-office', '/pt-manager', '/trainer', '/nutritionist', '/cafe', '/vendors', '/merchandise']; // Operations manager removed - admin has access
     
     const rolePaths: Record<string, string[]> = {
       superadmin: allPaths,
       'super_admin': allPaths,
       'super-admin': allPaths, // Handle hyphenated version
-      admin: ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes'],
-      'Admin': ['/admin', '/operations', '/front-desk', '/hrm', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes'], // Handle capitalized
-      operations: ['/operations', '/trainer', '/vendors', '/admin/classes'], // Operations manager handles all operations
+      admin: ['/admin', '/operations', '/front-desk', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes', '/trainer'], // Operations manager removed - admin has all operations access
+      'Admin': ['/admin', '/operations', '/front-desk', '/vendors', '/merchandise', '/nutritionist', '/cafe', '/admin/classes', '/trainer'], // Handle capitalized, operations manager removed
       accountant: ['/accounting', '/accountant'],
       front_desk: ['/front-desk', '/admin/members', '/admin/enquiries', '/admin/payments', '/admin/classes'],
       back_office: ['/back-office'],
@@ -30,7 +29,7 @@ export default withAuth(
       trainer: ['/trainer'],
       nutritionist: ['/nutritionist', '/admin/members'],
       cafe: ['/cafe'],
-      hrm: ['/hrm', '/admin/staff'],
+      // hrm: ['/hrm', '/admin/staff'], // HRM disabled
       studio_manager: ['/admin/classes', '/admin', '/studio']
     };
 
@@ -90,7 +89,6 @@ export const config = {
     '/trainer/:path*',
     '/nutritionist/:path*',
     '/cafe/:path*',
-    '/hrm/:path*',
     '/vendors/:path*',
     '/merchandise/:path*',
     '/studio/:path*',

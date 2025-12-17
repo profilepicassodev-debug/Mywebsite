@@ -132,7 +132,8 @@ export default function PTSessionsPage() {
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  placeholder="Member ID"
                 />
               </div>
               <div>
@@ -142,7 +143,8 @@ export default function PTSessionsPage() {
                   required
                   value={formData.trainer_id}
                   onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  placeholder="Trainer ID"
                 />
               </div>
               <div>
@@ -152,7 +154,7 @@ export default function PTSessionsPage() {
                   required
                   value={formData.session_date}
                   onChange={(e) => setFormData({...formData, session_date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 />
               </div>
               <div>
@@ -162,7 +164,7 @@ export default function PTSessionsPage() {
                   required
                   value={formData.session_time}
                   onChange={(e) => setFormData({...formData, session_time: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 />
               </div>
               <div>
@@ -172,7 +174,8 @@ export default function PTSessionsPage() {
                   required
                   value={formData.amount}
                   onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  placeholder="Enter amount"
                 />
               </div>
               <div>
@@ -180,11 +183,11 @@ export default function PTSessionsPage() {
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({...formData, status: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="active">Active</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="active" className="text-gray-900 bg-white">Active</option>
+                  <option value="completed" className="text-gray-900 bg-white">Completed</option>
+                  <option value="cancelled" className="text-gray-900 bg-white">Cancelled</option>
                 </select>
               </div>
             </div>

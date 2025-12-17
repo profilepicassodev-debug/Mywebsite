@@ -47,7 +47,7 @@ export default function DepartmentSalesReportPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin'] // Operations manager removed
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return

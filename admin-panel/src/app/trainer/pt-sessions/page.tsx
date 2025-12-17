@@ -202,7 +202,9 @@ export default function PTSessionsPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input 
-              type="text" 
+              type="text"
+              id="member-search-trainer-pt-sessions"
+              name="member-search-trainer-pt-sessions"
               placeholder="Search members..." 
               className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
             />

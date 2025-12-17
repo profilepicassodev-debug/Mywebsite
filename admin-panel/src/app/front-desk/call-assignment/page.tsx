@@ -23,8 +23,8 @@ export default function CallAssignmentPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    // Only operations manager, admin, and superadmin can assign calls
-    const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin']
+    // Only admin and superadmin can assign calls (operations manager removed)
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return

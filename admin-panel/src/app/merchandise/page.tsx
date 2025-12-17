@@ -39,7 +39,7 @@ export default function MerchandisePage() {
       return
     }
     
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'operations', 'accountant']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'accountant'] // Operations manager removed
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
@@ -68,13 +68,25 @@ export default function MerchandisePage() {
   const fetchData = async () => {
     try {
       setLoading(true)
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
       if (activeTab === 'products' || activeTab === 'inventory') {
-        const response = await merchandiseApi.getProducts()
-        const productsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        const response = await merchandiseApi.getProducts(locationParams)
+        let productsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        // Filter by location on client side as fallback
+        if (userLocationId) {
+          productsData = productsData.filter((p: any) => p.location_id === userLocationId)
+        }
         setProducts(productsData)
       } else {
-        const response = await merchandiseApi.getSales()
-        const salesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        const response = await merchandiseApi.getSales(locationParams)
+        let salesData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        // Filter by location on client side as fallback
+        if (userLocationId) {
+          salesData = salesData.filter((s: any) => s.location_id === userLocationId)
+        }
         setSales(salesData)
       }
     } catch (error: any) {
@@ -92,10 +104,15 @@ export default function MerchandisePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const payload = {
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = {
         ...formData,
         price: parseFloat(formData.price),
         stock_quantity: parseInt(formData.stock_quantity)
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
       }
       
       if (editingId) {

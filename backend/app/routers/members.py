@@ -43,19 +43,14 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
         elif user.get("role") not in ("superadmin", "super_admin"):
             raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     
-    # Set created_by from user context
+    # Set created_by from user context (consistent with enquiries endpoint)
     if not payload.get("created_by") and not payload.get("registered_by"):
-        user_id = user.get("uid") or user.get("id") or user.get("userId")
+        user_id = user.get("userId") or user.get("id")
         if user_id:
             payload["created_by"] = user_id
             payload["registered_by"] = user_id
     
-    # Set timestamps
-    from datetime import datetime
-    if not payload.get("created_at"):
-        payload["created_at"] = datetime.utcnow().isoformat()
-    if not payload.get("updated_at"):
-        payload["updated_at"] = datetime.utcnow().isoformat()
+    # Don't set timestamps - let database defaults handle them (created_at, updated_at)
     
     new_id = create_doc("members", payload)
     return {"id": new_id}

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { classesApi, frontDeskApi, operationsApi } from "@/lib/services/api.service"
+import { classesApi, frontDeskApi, operationsApi, membersApi, attendanceApi } from "@/lib/services/api.service"
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Users, Calendar, Clock, AlertCircle, BarChart2, Settings, CheckCircle, ArrowRight, Phone, UserPlus, Target, DollarSign, TrendingUp, Waves } from 'lucide-react'
@@ -18,6 +18,12 @@ export function OperationsDashboard() {
   const [salesStats, setSalesStats] = useState<any>(null)
   const [topPerformers, setTopPerformers] = useState<any[]>([])
   const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
+  const [maintenanceIssues, setMaintenanceIssues] = useState<any[]>([])
+  const [quickStats, setQuickStats] = useState({
+    activeMembers: 0,
+    openIssues: 0,
+    avgCheckins: 0
+  })
   const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
@@ -25,7 +31,7 @@ export function OperationsDashboard() {
   useEffect(() => {
     if (status === "loading" || hasCheckedRef.current) return
     
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'operations']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin'] // Operations manager removed
     if (status === "unauthenticated" || !session || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
@@ -38,6 +44,7 @@ export function OperationsDashboard() {
         hasFetchedRef.current = true
         fetchClasses()
         fetchMaintenanceIssues()
+        fetchQuickStats()
         const userLocationId = session?.user?.location_id || null
         if (userLocationId) {
           fetchSalesStats(userLocationId)
@@ -123,8 +130,6 @@ export function OperationsDashboard() {
     }
   }
 
-  const [maintenanceIssues, setMaintenanceIssues] = useState<any[]>([])
-  
   const fetchMaintenanceIssues = async () => {
     try {
       const userLocationId = session?.user?.location_id || null
@@ -142,6 +147,55 @@ export function OperationsDashboard() {
     } catch (error: any) {
       console.error("Error fetching maintenance issues:", error)
       setMaintenanceIssues([])
+    }
+  }
+
+  const fetchQuickStats = async () => {
+    try {
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      // Calculate date range for last 7 days
+      const today = new Date()
+      const sevenDaysAgo = new Date()
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+      const dateFrom = sevenDaysAgo.toISOString().split('T')[0]
+      const dateTo = today.toISOString().split('T')[0]
+      
+      // Fetch members and attendance dynamically
+      const [membersResponse, weeklyAttendanceResponse] = await Promise.all([
+        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
+        attendanceApi.getAll({ dateFrom, dateTo, ...locationParams }).catch(() => ({ data: [] }))
+      ])
+      
+      const members = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const weeklyAttendance = Array.isArray(weeklyAttendanceResponse?.data) ? weeklyAttendanceResponse.data : (Array.isArray(weeklyAttendanceResponse) ? weeklyAttendanceResponse : [])
+      
+      // Filter by location on client side as fallback
+      const filteredMembers = userLocationId 
+        ? members.filter((m: any) => m.location_id === userLocationId && (m.status === 'active' || m.membership_status === 'active'))
+        : members.filter((m: any) => m.status === 'active' || m.membership_status === 'active')
+      
+      const filteredWeeklyAttendance = userLocationId
+        ? weeklyAttendance.filter((a: any) => a.location_id === userLocationId)
+        : weeklyAttendance
+      
+      // Calculate average check-ins per day (last 7 days)
+      const avgCheckins = Math.round(filteredWeeklyAttendance.length / 7)
+      
+      setQuickStats({
+        activeMembers: filteredMembers.length,
+        openIssues: maintenanceIssues.length,
+        avgCheckins: avgCheckins || 0
+      })
+    } catch (error: any) {
+      console.error("Error fetching quick stats:", error)
+      // Set defaults on error
+      setQuickStats({
+        activeMembers: 0,
+        openIssues: maintenanceIssues.length,
+        avgCheckins: 0
+      })
     }
   }
 
@@ -294,7 +348,7 @@ export function OperationsDashboard() {
               </div>
               <div>
                 <p className="text-sm text-gray-600 font-semibold">Active Members</p>
-                <p className="text-xl font-black text-gray-900">1,245</p>
+                <p className="text-xl font-black text-gray-900">{quickStats.activeMembers}</p>
               </div>
             </div>
             <div className="flex items-center space-x-4 p-4 rounded-lg bg-white/30 backdrop-blur-sm">
@@ -312,7 +366,7 @@ export function OperationsDashboard() {
               </div>
               <div>
                 <p className="text-sm text-gray-600 font-semibold">Open Issues</p>
-                <p className="text-xl font-black text-gray-900">8</p>
+                <p className="text-xl font-black text-gray-900">{quickStats.openIssues}</p>
               </div>
             </div>
             <div className="flex items-center space-x-4 p-4 rounded-lg bg-white/30 backdrop-blur-sm">
@@ -321,7 +375,7 @@ export function OperationsDashboard() {
               </div>
               <div>
                 <p className="text-sm text-gray-600 font-semibold">Avg. Check-ins</p>
-                <p className="text-xl font-black text-gray-900">342/day</p>
+                <p className="text-xl font-black text-gray-900">{quickStats.avgCheckins}/day</p>
               </div>
             </div>
           </div>

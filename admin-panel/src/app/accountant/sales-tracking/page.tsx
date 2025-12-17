@@ -81,7 +81,13 @@ export default function SalesTrackingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await operationsApi.createSale(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      await operationsApi.createSale(payload)
       toast.success("Sale recorded successfully")
       setShowForm(false)
       setFormData({
@@ -148,39 +154,39 @@ export default function SalesTrackingPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Revenue</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{totalRevenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{totalRevenue.toLocaleString()}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">New Sales</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New Sales</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <TrendingUp className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{newSalesRevenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{newSalesRevenue.toLocaleString()}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Renewals</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Renewals</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
               <TrendingUp className="h-6 w-6 text-[#8B5CF6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{renewalsRevenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{renewalsRevenue.toLocaleString()}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Nutrition Sales</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Nutrition Sales</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
               <TrendingUp className="h-6 w-6 text-[#F59E0B]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{nutritionRevenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{nutritionRevenue.toLocaleString()}</div>
         </div>
       </div>
 
@@ -188,21 +194,21 @@ export default function SalesTrackingPage() {
       <div className="glass-card-premium p-4 mb-6">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <Calendar size={18} className="text-white/70" />
-            <span className="text-sm font-bold text-white">Date Range:</span>
+            <Calendar size={18} className="text-gray-600" />
+            <span className="text-sm font-bold text-gray-900">Date Range:</span>
           </div>
           <input
             type="date"
             value={dateRange.start}
             onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
-            className="glass-input px-4 py-2 rounded-xl font-medium"
+            className="glass-input px-4 py-2 rounded-xl font-medium text-gray-900"
           />
-          <span className="text-white/70 font-semibold">to</span>
+          <span className="text-gray-600 font-semibold">to</span>
           <input
             type="date"
             value={dateRange.end}
             onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
-            className="glass-input px-4 py-2 rounded-xl font-medium"
+            className="glass-input px-4 py-2 rounded-xl font-medium text-gray-900"
           />
         </div>
       </div>
@@ -210,82 +216,82 @@ export default function SalesTrackingPage() {
       {/* Record Sale Form */}
       {showForm && (
         <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-bold text-white mb-4">Record Sale</h2>
+          <h2 className="text-xl font-black text-gray-900 mb-4">Record Sale</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Sale Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Sale Type *</label>
                 <select
                   required
                   value={formData.sale_type}
                   onChange={(e) => setFormData({...formData, sale_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
                 >
-                  <option value="new">New Sale</option>
-                  <option value="renewal">Renewal</option>
-                  <option value="nutrition">Nutrition Sale</option>
+                  <option value="new" className="text-gray-900">New Sale</option>
+                  <option value="renewal" className="text-gray-900">Renewal</option>
+                  <option value="nutrition" className="text-gray-900">Nutrition Sale</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Member *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
                 >
-                  <option value="">Select member</option>
+                  <option value="" className="text-gray-900">Select member</option>
                   {members.map((member: any) => (
-                    <option key={member.id || member._id} value={member.id || member._id}>
+                    <option key={member.id || member._id} value={member.id || member._id} className="text-gray-900">
                       {member.first_name || member.firstName} {member.last_name || member.lastName}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Amount *</label>
                 <input
                   type="number"
                   required
                   step="0.01"
                   value={formData.amount}
                   onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                   placeholder="Enter amount"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Sale Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Sale Date *</label>
                 <input
                   type="date"
                   required
                   value={formData.sale_date}
                   onChange={(e) => setFormData({...formData, sale_date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Payment Method *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Payment Method *</label>
                 <select
                   required
                   value={formData.payment_method}
                   onChange={(e) => setFormData({...formData, payment_method: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
                 >
-                  <option value="cash">Cash</option>
-                  <option value="card">Card</option>
-                  <option value="upi">UPI</option>
-                  <option value="online">Online</option>
+                  <option value="cash" className="text-gray-900">Cash</option>
+                  <option value="card" className="text-gray-900">Card</option>
+                  <option value="upi" className="text-gray-900">UPI</option>
+                  <option value="online" className="text-gray-900">Online</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 rows={3}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 placeholder="Sale notes..."
               />
             </div>
@@ -343,8 +349,8 @@ export default function SalesTrackingPage() {
                 <div>
                   {newSales.length === 0 ? (
                     <div className="text-center py-12">
-                      <DollarSign className="mx-auto h-12 w-12 text-white/40" />
-                      <h3 className="mt-2 text-sm font-bold text-white">No new sales</h3>
+                      <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+                      <h3 className="mt-2 text-sm font-black text-gray-900">No new sales</h3>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -352,13 +358,13 @@ export default function SalesTrackingPage() {
                         <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
                           <div className="flex items-center justify-between">
                             <div>
-                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
-                              <p className="text-sm text-white/70 font-semibold">
+                              <h3 className="font-black text-lg text-gray-900">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-gray-600 font-semibold">
                                 {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                              <p className="text-2xl font-black text-gray-900">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
                             </div>
                           </div>
                         </div>
@@ -372,8 +378,8 @@ export default function SalesTrackingPage() {
                 <div>
                   {renewals.length === 0 ? (
                     <div className="text-center py-12">
-                      <TrendingUp className="mx-auto h-12 w-12 text-white/40" />
-                      <h3 className="mt-2 text-sm font-bold text-white">No renewals</h3>
+                      <TrendingUp className="mx-auto h-12 w-12 text-gray-400" />
+                      <h3 className="mt-2 text-sm font-black text-gray-900">No renewals</h3>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -381,13 +387,13 @@ export default function SalesTrackingPage() {
                         <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
                           <div className="flex items-center justify-between">
                             <div>
-                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
-                              <p className="text-sm text-white/70 font-semibold">
+                              <h3 className="font-black text-lg text-gray-900">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-gray-600 font-semibold">
                                 {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                              <p className="text-2xl font-black text-gray-900">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
                             </div>
                           </div>
                         </div>
@@ -401,8 +407,8 @@ export default function SalesTrackingPage() {
                 <div>
                   {nutritionSales.length === 0 ? (
                     <div className="text-center py-12">
-                      <DollarSign className="mx-auto h-12 w-12 text-white/40" />
-                      <h3 className="mt-2 text-sm font-bold text-white">No nutrition sales</h3>
+                      <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+                      <h3 className="mt-2 text-sm font-black text-gray-900">No nutrition sales</h3>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -410,13 +416,13 @@ export default function SalesTrackingPage() {
                         <div key={sale.id || sale._id} className="glass-card-premium p-4 hover:bg-white/30 transition-all">
                           <div className="flex items-center justify-between">
                             <div>
-                              <h3 className="font-bold text-lg text-white">{getMemberName(sale.member_id)}</h3>
-                              <p className="text-sm text-white/70 font-semibold">
+                              <h3 className="font-black text-lg text-gray-900">{getMemberName(sale.member_id)}</h3>
+                              <p className="text-sm text-gray-600 font-semibold">
                                 {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • {sale.payment_method}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-2xl font-bold text-white">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
+                              <p className="text-2xl font-black text-gray-900">₹{parseFloat(sale.amount || 0).toLocaleString()}</p>
                             </div>
                           </div>
                         </div>

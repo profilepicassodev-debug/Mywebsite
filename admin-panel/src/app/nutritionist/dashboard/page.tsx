@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function NutritionistDashboard() {
   const router = useRouter()
@@ -19,6 +20,7 @@ export default function NutritionistDashboard() {
     lowStock: 0,
     todayInBodyMeasurements: 0
   })
+  const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -51,6 +53,7 @@ export default function NutritionistDashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true)
       // Get user's location_id for filtering
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
@@ -87,11 +90,14 @@ export default function NutritionistDashboard() {
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -121,7 +127,8 @@ export default function NutritionistDashboard() {
         <QuickActions router={router} />
         <RecentActivity />
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

@@ -10,7 +10,9 @@ export default async function OperationsLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'operations') {
+  // Operations manager removed - allow admin and superadmin
+  const allowedRoles = ['admin', 'super_admin', 'superadmin'];
+  if (!session || !allowedRoles.includes(session.user?.role || '')) {
     redirect('/unauthorized');
   }
 

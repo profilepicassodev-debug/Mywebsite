@@ -509,7 +509,11 @@ export default function NewMemberPage() {
         },
         
         registered_by: session?.user?.id,
+        created_by: session?.user?.id, // Also set created_by for backend compatibility
         status: 'active',
+        
+        // Add location_id from session
+        location_id: (session?.user as any)?.location_id || null,
         
         // Store complete form data as sample
         registration_form_data: formData,

@@ -415,6 +415,8 @@ export default function AttendancePage() {
             </div>
             <input
               type="text"
+              id="member-search-attendance"
+              name="member-search-attendance"
               placeholder="Search members..."
               className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
               value={searchTerm}

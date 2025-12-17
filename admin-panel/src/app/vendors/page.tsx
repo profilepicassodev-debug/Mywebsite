@@ -37,7 +37,7 @@ export default function VendorsPage() {
       return
     }
     
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'operations', 'maintenance']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'maintenance'] // Operations manager removed
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
@@ -59,8 +59,16 @@ export default function VendorsPage() {
   const fetchVendors = async () => {
     try {
       setLoading(true)
-      const response = await vendorsApi.getAll()
-      const vendorsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Get user's location_id for filtering
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const response = await vendorsApi.getAll(locationParams)
+      let vendorsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        vendorsData = vendorsData.filter((v: any) => v.location_id === userLocationId)
+      }
       setVendors(vendorsData)
     } catch (error: any) {
       console.error("Error:", error)
@@ -76,13 +84,18 @@ export default function VendorsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
       // Map service_type to category for backend (database uses 'category' field)
-      const payload = {
+      const payload: any = {
         ...formData,
         category: formData.service_type || undefined,
       }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
       // Remove service_type from payload if it exists (backend expects 'category')
-      const { service_type, ...cleanPayload } = payload as any
+      const { service_type, ...cleanPayload } = payload
       
       if (editingId) {
         await vendorsApi.update(editingId, payload)

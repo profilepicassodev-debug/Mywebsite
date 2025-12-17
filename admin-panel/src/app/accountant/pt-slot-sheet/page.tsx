@@ -194,21 +194,21 @@ export default function PTSlotSheetPage() {
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Completed</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Completed</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <CheckCircle className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{completedSessions}</div>
+          <div className="text-3xl font-bold text-gray-900">{completedSessions}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Revenue</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Revenue</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
               <Clock className="h-6 w-6 text-[#F59E0B]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{revenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{revenue.toLocaleString()}</div>
         </div>
       </div>
 
@@ -224,51 +224,51 @@ export default function PTSlotSheetPage() {
                   required
                   value={formData.trainer_id}
                   onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="">Select trainer</option>
+                  <option value="" className="text-gray-900 bg-white">Select trainer</option>
                   {trainers.map((trainer: any) => (
-                    <option key={trainer.id || trainer._id} value={trainer.id || trainer._id}>
+                    <option key={trainer.id || trainer._id} value={trainer.id || trainer._id} className="text-gray-900 bg-white">
                       {trainer.first_name || trainer.firstName} {trainer.last_name || trainer.lastName}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Date *</label>
                 <input
                   type="date"
                   required
                   value={formData.date}
                   onChange={(e) => setFormData({...formData, date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Time Slot *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Time Slot *</label>
                 <select
                   required
                   value={formData.time_slot}
                   onChange={(e) => setFormData({...formData, time_slot: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="">Select time</option>
+                  <option value="" className="text-gray-900 bg-white">Select time</option>
                   {timeSlots.map((time) => (
-                    <option key={time} value={time}>{time}</option>
+                    <option key={time} value={time} className="text-gray-900 bg-white">{time}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Session Type *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Session Type *</label>
                 <select
                   required
                   value={formData.session_type}
                   onChange={(e) => setFormData({...formData, session_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="regular">Regular</option>
-                  <option value="trial">Trial</option>
-                  <option value="renewal">Renewal</option>
+                  <option value="regular" className="text-gray-900 bg-white">Regular</option>
+                  <option value="trial" className="text-gray-900 bg-white">Trial</option>
+                  <option value="renewal" className="text-gray-900 bg-white">Renewal</option>
                 </select>
               </div>
             </div>

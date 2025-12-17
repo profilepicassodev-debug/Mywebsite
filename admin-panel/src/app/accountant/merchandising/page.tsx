@@ -76,7 +76,13 @@ export default function MerchandisingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await operationsApi.createMerchandiseItem(formData)
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = { ...formData }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      await operationsApi.createMerchandiseItem(payload)
       toast.success("Item created successfully")
       setShowForm(false)
       setFormData({
@@ -101,12 +107,18 @@ export default function MerchandisingPage() {
 
   const handleRecordSale = async (itemId: string, quantity: number, memberId?: string) => {
     try {
-      await operationsApi.createMerchandiseSale({
+      // Get user's location_id to include in the payload
+      const userLocationId = session?.user?.location_id || null
+      const payload: any = {
         item_id: itemId,
         quantity,
         member_id: memberId,
         sale_date: format(new Date(), 'yyyy-MM-dd')
-      })
+      }
+      if (userLocationId) {
+        payload.location_id = userLocationId
+      }
+      await operationsApi.createMerchandiseSale(payload)
       toast.success("Sale recorded successfully")
       fetchData()
     } catch (error: any) {
@@ -152,30 +164,30 @@ export default function MerchandisingPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Items</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Items</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
               <Package className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{totalItems}</div>
+          <div className="text-3xl font-bold text-gray-900">{totalItems}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Total Revenue</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
               <DollarSign className="h-6 w-6 text-[#10B981]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">₹{totalRevenue.toLocaleString()}</div>
+          <div className="text-3xl font-bold text-gray-900">₹{totalRevenue.toLocaleString()}</div>
         </div>
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-white/70 uppercase tracking-wider">Low Stock</p>
+            <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Low Stock</p>
             <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
               <TrendingUp className="h-6 w-6 text-[#EF4444]" />
             </div>
           </div>
-          <div className="text-3xl font-bold text-white">{lowStockItems.length}</div>
+          <div className="text-3xl font-bold text-gray-900">{lowStockItems.length}</div>
         </div>
       </div>
 
@@ -210,7 +222,7 @@ export default function MerchandisingPage() {
           {activeTab === 'items' && (
             <>
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-white">Merchandise Items</h2>
+                <h2 className="text-xl font-black text-gray-900">Merchandise Items</h2>
                 <button
                   onClick={() => setShowForm(!showForm)}
                   className="btn-glass-primary font-bold flex items-center"
@@ -222,61 +234,61 @@ export default function MerchandisingPage() {
 
               {showForm && (
                 <div className="glass-card-premium p-6 mb-6">
-                  <h3 className="text-lg font-bold text-white mb-4">Add New Item</h3>
+                  <h3 className="text-lg font-black text-gray-900 mb-4">Add New Item</h3>
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-bold text-white mb-2">Item Name *</label>
+                        <label className="block text-sm font-bold text-gray-900 mb-2">Item Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.item_name}
                           onChange={(e) => setFormData({...formData, item_name: e.target.value})}
-                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-white mb-2">Item Type *</label>
+                        <label className="block text-sm font-bold text-gray-900 mb-2">Item Type *</label>
                         <select
                           required
                           value={formData.item_type}
                           onChange={(e) => setFormData({...formData, item_type: e.target.value})}
-                          className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                          className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
                         >
-                          <option value="t-shirt">T-Shirt</option>
-                          <option value="bag">Bag</option>
-                          <option value="water_bottle">Water Bottle</option>
-                          <option value="supplement">Supplement</option>
+                          <option value="t-shirt" className="text-gray-900">T-Shirt</option>
+                          <option value="bag" className="text-gray-900">Bag</option>
+                          <option value="water_bottle" className="text-gray-900">Water Bottle</option>
+                          <option value="supplement" className="text-gray-900">Supplement</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-white mb-2">Price *</label>
+                        <label className="block text-sm font-bold text-gray-900 mb-2">Price *</label>
                         <input
                           type="number"
                           required
                           value={formData.price}
                           onChange={(e) => setFormData({...formData, price: e.target.value})}
-                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-bold text-white mb-2">Stock Quantity *</label>
+                        <label className="block text-sm font-bold text-gray-900 mb-2">Stock Quantity *</label>
                         <input
                           type="number"
                           required
                           value={formData.stock_quantity}
                           onChange={(e) => setFormData({...formData, stock_quantity: e.target.value})}
-                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-white mb-2">Description</label>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">Description</label>
                       <textarea
                         value={formData.description}
                         onChange={(e) => setFormData({...formData, description: e.target.value})}
                         rows={3}
-                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                       />
                     </div>
                     <div className="flex gap-4 pt-4">
@@ -301,9 +313,9 @@ export default function MerchandisingPage() {
                 </div>
               ) : items.length === 0 ? (
                 <div className="text-center py-12">
-                  <ShoppingBag className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">No items</h3>
-                  <p className="mt-1 text-sm font-semibold text-white/70">
+                  <ShoppingBag className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-black text-gray-900">No items</h3>
+                  <p className="mt-1 text-sm font-semibold text-gray-600">
                     No merchandise items found
                   </p>
                 </div>
@@ -316,18 +328,18 @@ export default function MerchandisingPage() {
                           <ShoppingBag size={24} className="text-[#8B5CF6]" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-bold text-lg text-white">{item.item_name}</h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <h3 className="font-black text-lg text-gray-900">{item.item_name}</h3>
+                          <p className="text-sm text-gray-600 font-semibold">
                             {itemTypeLabels[item.item_type] || item.item_type}
                           </p>
                         </div>
                       </div>
                       <div className="mt-3 space-y-2">
-                        <p className="text-sm text-white/70 font-semibold">
-                          Price: <span className="text-white font-bold">₹{item.price}</span>
+                        <p className="text-sm text-gray-600 font-semibold">
+                          Price: <span className="text-gray-900 font-black">₹{item.price}</span>
                         </p>
-                        <p className="text-sm text-white/70 font-semibold">
-                          Stock: <span className={`font-bold ${(item.stock_quantity || 0) < 10 ? 'text-red-400' : 'text-white'}`}>
+                        <p className="text-sm text-gray-600 font-semibold">
+                          Stock: <span className={`font-black ${(item.stock_quantity || 0) < 10 ? 'text-red-600' : 'text-gray-900'}`}>
                             {item.stock_quantity || 0}
                           </span>
                         </p>
@@ -352,16 +364,16 @@ export default function MerchandisingPage() {
 
           {activeTab === 'sales' && (
             <div>
-              <h2 className="text-xl font-bold text-white mb-4">Sales History</h2>
+              <h2 className="text-xl font-black text-gray-900 mb-4">Sales History</h2>
               {loading ? (
                 <div className="flex justify-center items-center h-64">
                   <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
                 </div>
               ) : sales.length === 0 ? (
                 <div className="text-center py-12">
-                  <ShoppingBag className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">No sales</h3>
-                  <p className="mt-1 text-sm font-semibold text-white/70">
+                  <ShoppingBag className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-black text-gray-900">No sales</h3>
+                  <p className="mt-1 text-sm font-semibold text-gray-600">
                     No sales recorded yet
                   </p>
                 </div>
@@ -371,13 +383,13 @@ export default function MerchandisingPage() {
                     <div key={sale.id || sale._id} className="glass-card-premium p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="font-bold text-white">{sale.item_name || 'Item'}</h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <h3 className="font-black text-gray-900">{sale.item_name || 'Item'}</h3>
+                          <p className="text-sm text-gray-600 font-semibold">
                             {format(new Date(sale.sale_date || sale.created_at), 'MMM dd, yyyy')} • Qty: {sale.quantity}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-white">₹{sale.amount || sale.price * sale.quantity || 0}</p>
+                          <p className="font-black text-gray-900">₹{sale.amount || sale.price * sale.quantity || 0}</p>
                         </div>
                       </div>
                     </div>
@@ -389,11 +401,11 @@ export default function MerchandisingPage() {
 
           {activeTab === 'stock' && (
             <div>
-              <h2 className="text-xl font-bold text-white mb-4">Low Stock Items</h2>
+              <h2 className="text-xl font-black text-gray-900 mb-4">Low Stock Items</h2>
               {lowStockItems.length === 0 ? (
                 <div className="text-center py-12">
-                  <Package className="mx-auto h-12 w-12 text-white/40" />
-                  <h3 className="mt-2 text-sm font-bold text-white">All items in stock</h3>
+                  <Package className="mx-auto h-12 w-12 text-gray-400" />
+                  <h3 className="mt-2 text-sm font-black text-gray-900">All items in stock</h3>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -401,14 +413,14 @@ export default function MerchandisingPage() {
                     <div key={item.id || item._id} className="glass-card-premium p-4 border-2 border-red-500/50">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="font-bold text-white">{item.item_name}</h3>
-                          <p className="text-sm text-white/70 font-semibold">
+                          <h3 className="font-black text-gray-900">{item.item_name}</h3>
+                          <p className="text-sm text-gray-600 font-semibold">
                             {itemTypeLabels[item.item_type] || item.item_type}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-red-400 font-bold">Stock: {item.stock_quantity || 0}</p>
-                          <p className="text-sm text-white/70 font-semibold">Reorder needed</p>
+                          <p className="text-red-600 font-black">Stock: {item.stock_quantity || 0}</p>
+                          <p className="text-sm text-gray-600 font-semibold">Reorder needed</p>
                         </div>
                       </div>
                     </div>

@@ -23,7 +23,8 @@ export default function GymExpensesPage() {
     vendor: "",
     payment_method: "cash", // cash, card, upi, online, cheque
     receipt_number: "",
-    notes: ""
+    notes: "",
+    amount_type: "expense" // to distinguish from other expense types
   })
 
   const fetchExpenses = async () => {
@@ -92,7 +93,8 @@ export default function GymExpensesPage() {
         vendor: "",
         payment_method: "cash",
         receipt_number: "",
-        notes: ""
+        notes: "",
+        amount_type: "expense"
       })
       fetchExpenses()
     } catch (error: any) {
@@ -192,92 +194,92 @@ export default function GymExpensesPage() {
                   required
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="maintenance">Maintenance</option>
-                  <option value="utilities">Utilities</option>
-                  <option value="supplies">Supplies</option>
-                  <option value="equipment">Equipment</option>
-                  <option value="staff">Staff</option>
-                  <option value="other">Other</option>
+                  <option value="maintenance" className="text-gray-900 bg-white">Maintenance</option>
+                  <option value="utilities" className="text-gray-900 bg-white">Utilities</option>
+                  <option value="supplies" className="text-gray-900 bg-white">Supplies</option>
+                  <option value="equipment" className="text-gray-900 bg-white">Equipment</option>
+                  <option value="staff" className="text-gray-900 bg-white">Staff</option>
+                  <option value="other" className="text-gray-900 bg-white">Other</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Amount *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Amount *</label>
                 <input
                   type="number"
                   required
                   step="0.01"
                   value={formData.amount}
                   onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                   placeholder="Enter amount"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Expense Date *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Expense Date *</label>
                 <input
                   type="date"
                   required
                   value={formData.expense_date}
                   onChange={(e) => setFormData({...formData, expense_date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Payment Method *</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Payment Method *</label>
                 <select
                   required
                   value={formData.payment_method}
                   onChange={(e) => setFormData({...formData, payment_method: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
                 >
-                  <option value="cash">Cash</option>
-                  <option value="card">Card</option>
-                  <option value="upi">UPI</option>
-                  <option value="online">Online</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="cash" className="text-gray-900">Cash</option>
+                  <option value="card" className="text-gray-900">Card</option>
+                  <option value="upi" className="text-gray-900">UPI</option>
+                  <option value="online" className="text-gray-900">Online</option>
+                  <option value="cheque" className="text-gray-900">Cheque</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Vendor</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Vendor</label>
                 <input
                   type="text"
                   value={formData.vendor}
                   onChange={(e) => setFormData({...formData, vendor: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                   placeholder="Vendor name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-white mb-2">Receipt Number</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Receipt Number</label>
                 <input
                   type="text"
                   value={formData.receipt_number}
                   onChange={(e) => setFormData({...formData, receipt_number: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                   placeholder="Receipt number"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Description *</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Description *</label>
               <textarea
                 required
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
                 rows={3}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 placeholder="Expense description..."
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-white mb-2">Notes</label>
+              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 rows={2}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900"
                 placeholder="Additional notes..."
               />
             </div>

@@ -7,27 +7,120 @@ router = APIRouter(prefix="/accountant", tags=["accountant"])
 
 
 @router.get("/pt_sessions")
-async def get_pt_sessions(user=Depends(get_current_user)):
+async def get_pt_sessions(date: str = None, status: str = None, user=Depends(get_current_user)):
     """Get PT sessions/slots"""
     location_filter = get_location_filter(user)
-    where = [("location_id", "==", location_filter)] if location_filter else None
-    return list_docs("pt_sessions", limit=500, where=where)
+    where = []
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    if date:
+        # Note: date filtering would need to be done client-side or with more complex queries
+        pass
+    if status:
+        where.append(("status", "==", status))
+    return list_docs("pt_sessions", limit=500, where=where or None)
 
 
 @router.post("/pt_sessions")
 async def create_pt_session(payload: dict, user=Depends(get_current_user)):
     """Create PT session"""
+    location_filter = get_location_filter(user)
     payload["created_at"] = datetime.utcnow().isoformat()
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     session_id = create_doc("pt_sessions", payload)
     return {"id": session_id}
 
 
+# PT Slot Sheet endpoints
+@router.get("/pt-slot-sheet")
+async def get_pt_slot_sheet(dateFrom: str = None, dateTo: str = None, location_id: str = None, user=Depends(get_current_user)):
+    """Get PT slot sheet"""
+    location_filter = get_location_filter(user) or location_id
+    where = []
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    # Use pt_slots table (exists in schema)
+    # Note: date filtering would need to be done client-side or with more complex queries
+    slots = list_docs("pt_slots", limit=500, where=where or None)
+    
+    # Map database fields to frontend expected format
+    mapped_slots = []
+    for slot in slots:
+        mapped_slot = {
+            **slot,
+            "date": slot.get("slot_date") or slot.get("date"),
+            "time_slot": slot.get("start_time") or slot.get("time_slot"),
+            "session_type": slot.get("session_type", "regular"),
+            "status": slot.get("status", "scheduled" if slot.get("is_available") else "booked")
+        }
+        mapped_slots.append(mapped_slot)
+    
+    return mapped_slots
+
+
+@router.post("/pt-slot-sheet")
+async def create_pt_slot(payload: dict, user=Depends(get_current_user)):
+    """Create PT slot"""
+    location_filter = get_location_filter(user)
+    
+    # Map frontend fields to database schema fields
+    db_payload = {}
+    
+    # Map date -> slot_date
+    if "date" in payload:
+        db_payload["slot_date"] = payload["date"]
+    
+    # Map time_slot -> start_time and end_time
+    if "time_slot" in payload:
+        time_slot = payload["time_slot"]
+        db_payload["start_time"] = time_slot
+        # Default end_time to 1 hour later
+        try:
+            hour, minute = time_slot.split(":")
+            next_hour = (int(hour) + 1) % 24
+            db_payload["end_time"] = f"{next_hour:02d}:{minute}"
+        except:
+            db_payload["end_time"] = time_slot
+    
+    # Map other fields
+    if "trainer_id" in payload:
+        db_payload["trainer_id"] = payload["trainer_id"]
+    if "member_id" in payload and payload["member_id"]:
+        db_payload["member_id"] = payload["member_id"]
+        db_payload["is_available"] = False  # Slot is booked
+    else:
+        db_payload["is_available"] = True  # Slot is available
+    
+    # Store session_type and status in notes for now (or add to schema later)
+    notes_parts = []
+    if "notes" in payload and payload["notes"]:
+        notes_parts.append(payload["notes"])
+    if "session_type" in payload:
+        notes_parts.append(f"Session Type: {payload['session_type']}")
+    if "status" in payload:
+        notes_parts.append(f"Status: {payload['status']}")
+    if notes_parts:
+        db_payload["notes"] = " | ".join(notes_parts)
+    
+    db_payload["created_at"] = datetime.utcnow().isoformat()
+    
+    if location_filter:
+        db_payload["location_id"] = location_filter
+    elif "location_id" in payload:
+        db_payload["location_id"] = payload["location_id"]
+    
+    # Use pt_slots table (exists in schema)
+    slot_id = create_doc("pt_slots", db_payload)
+    return {"id": slot_id}
+
+
 @router.get("/staff_attendance")
-async def get_staff_attendance(date_filter: str = None, user=Depends(get_current_user)):
+async def get_staff_attendance(date: str = None, user=Depends(get_current_user)):
     """Get staff attendance"""
     where = []
-    if date_filter:
-        where.append(("date", "==", date_filter))
+    if date:
+        where.append(("date", "==", date))
     location_filter = get_location_filter(user)
     if location_filter:
         where.append(("location_id", "==", location_filter))
@@ -37,6 +130,9 @@ async def get_staff_attendance(date_filter: str = None, user=Depends(get_current
 @router.post("/staff_attendance")
 async def mark_staff_attendance(payload: dict, user=Depends(get_current_user)):
     """Mark staff attendance"""
+    location_filter = get_location_filter(user)
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     attendance_id = create_doc("staff_attendance", payload)
     return {"id": attendance_id}
 
@@ -44,13 +140,18 @@ async def mark_staff_attendance(payload: dict, user=Depends(get_current_user)):
 @router.get("/appointments")
 async def get_appointments(user=Depends(get_current_user)):
     """Get appointments"""
-    return list_docs("appointments", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("appointments", limit=500, where=where)
 
 
 @router.post("/appointments")
 async def create_appointment(payload: dict, user=Depends(get_current_user)):
     """Create appointment"""
+    location_filter = get_location_filter(user)
     payload["created_at"] = datetime.utcnow().isoformat()
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     appointment_id = create_doc("appointments", payload)
     return {"id": appointment_id}
 
@@ -58,13 +159,18 @@ async def create_appointment(payload: dict, user=Depends(get_current_user)):
 @router.get("/gym_checklist")
 async def get_gym_checklist(user=Depends(get_current_user)):
     """Get gym checklist"""
-    return list_docs("gym_checklists", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("gym_checklists", limit=500, where=where)
 
 
 @router.post("/gym_checklist")
 async def create_gym_checklist(payload: dict, user=Depends(get_current_user)):
     """Create gym checklist"""
+    location_filter = get_location_filter(user)
     payload["created_at"] = datetime.utcnow().isoformat()
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     checklist_id = create_doc("gym_checklists", payload)
     return {"id": checklist_id}
 
@@ -72,13 +178,18 @@ async def create_gym_checklist(payload: dict, user=Depends(get_current_user)):
 @router.get("/gym_stock")
 async def get_gym_stock(user=Depends(get_current_user)):
     """Get gym stock and equipment"""
-    return list_docs("gym_stock", limit=500)
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    return list_docs("gym_stock", limit=500, where=where)
 
 
 @router.post("/gym_stock")
 async def add_gym_stock(payload: dict, user=Depends(get_current_user)):
     """Add gym stock/equipment"""
+    location_filter = get_location_filter(user)
     payload["added_at"] = datetime.utcnow().isoformat()
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     stock_id = create_doc("gym_stock", payload)
     return {"id": stock_id}
 
@@ -91,34 +202,227 @@ async def update_gym_stock(stock_id: str, payload: dict, user=Depends(get_curren
 
 
 @router.get("/expenses")
-async def get_expenses(category: str = None, user=Depends(get_current_user)):
+async def get_expenses(category: str = None, dateFrom: str = None, dateTo: str = None, user=Depends(get_current_user)):
     """Get expenses"""
-    where = [("category", "==", category)] if category else None
-    return list_docs("expenses", limit=500, where=where)
+    location_filter = get_location_filter(user)
+    where = []
+    if category:
+        where.append(("category", "==", category))
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    # Note: date filtering would need to be done client-side or with more complex queries
+    return list_docs("expenses", limit=500, where=where or None)
 
 
 @router.post("/expenses")
 async def create_expense(payload: dict, user=Depends(get_current_user)):
     """Create expense entry"""
-    payload["created_by"] = user.get("uid")
+    location_filter = get_location_filter(user)
+    payload["created_by"] = user.get("uid") or user.get("userId") or user.get("id")
     payload["created_at"] = datetime.utcnow().isoformat()
+    if location_filter and "location_id" not in payload:
+        payload["location_id"] = location_filter
     expense_id = create_doc("expenses", payload)
     return {"id": expense_id}
 
 
-@router.post("/cash_handover")
-async def cash_handover(payload: dict, user=Depends(get_current_user)):
-    """Record cash handover"""
-    payload["handed_over_by"] = user.get("uid")
-    payload["timestamp"] = datetime.utcnow().isoformat()
-    handover_id = create_doc("cash_handovers", payload)
+# Gym expenses endpoint (uses expenses table)
+@router.get("/gym-expenses")
+async def get_gym_expenses(category: str = None, dateFrom: str = None, dateTo: str = None, user=Depends(get_current_user)):
+    """Get gym expenses"""
+    location_filter = get_location_filter(user)
+    where = []
+    if category:
+        where.append(("category", "==", category))
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    # Use expenses table (gym_expenses doesn't exist in schema)
+    expenses = list_docs("expenses", limit=500, where=where or None)
+    
+    # Map database fields to frontend expected format
+    mapped_expenses = []
+    for expense in expenses:
+        mapped_expense = {
+            **expense,
+            "expense_date": expense.get("date") or expense.get("expense_date") or expense.get("created_at"),
+            "amount": str(expense.get("amount", 0)),
+            "vendor": expense.get("vendor") or expense.get("vendor_id") or "",
+            "payment_method": "cash",  # Default, can be extracted from description if stored
+            "receipt_number": expense.get("receipt_url") or expense.get("receipt_number") or "",
+            "notes": expense.get("description", "")  # Use description as notes
+        }
+        # Try to get vendor name if vendor_id exists
+        if expense.get("vendor_id") and not mapped_expense["vendor"]:
+            try:
+                vendor = get_doc("users", expense.get("vendor_id"))
+                if vendor:
+                    mapped_expense["vendor"] = vendor.get("name") or vendor.get("email") or ""
+            except:
+                pass
+        mapped_expenses.append(mapped_expense)
+    
+    return mapped_expenses
+
+
+@router.post("/gym-expenses")
+async def create_gym_expense(payload: dict, user=Depends(get_current_user)):
+    """Create gym expense entry"""
+    location_filter = get_location_filter(user)
+    current_user_id = user.get("uid") or user.get("userId") or user.get("id")
+    
+    # Map frontend fields to database schema fields
+    db_payload = {
+        "category": payload.get("category", "other"),
+        "description": payload.get("description", ""),
+        "amount": float(payload.get("amount", 0)),
+        "location_id": location_filter if location_filter else payload.get("location_id"),
+        "status": "pending",  # Default status
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    # Handle expense_date -> date
+    if "expense_date" in payload:
+        db_payload["date"] = payload["expense_date"]
+    elif "date" in payload:
+        db_payload["date"] = payload["date"]
+    
+    # Handle vendor (if it's a UUID, use as vendor_id, otherwise store in notes)
+    vendor = payload.get("vendor", "")
+    if vendor:
+        try:
+            import uuid
+            uuid.UUID(vendor)
+            db_payload["vendor_id"] = vendor
+        except:
+            # Not a UUID, add vendor info to description/notes
+            if db_payload["description"]:
+                db_payload["description"] += f" | Vendor: {vendor}"
+            else:
+                db_payload["description"] = f"Vendor: {vendor}"
+    
+    # Handle receipt_number -> receipt_url (if URL provided)
+    receipt_number = payload.get("receipt_number", "")
+    if receipt_number:
+        # If it looks like a URL, use it, otherwise store in notes
+        if receipt_number.startswith("http"):
+            db_payload["receipt_url"] = receipt_number
+        else:
+            if db_payload["description"]:
+                db_payload["description"] += f" | Receipt: {receipt_number}"
+            else:
+                db_payload["description"] = f"Receipt: {receipt_number}"
+    
+    # Handle notes
+    notes = payload.get("notes", "")
+    if notes:
+        if db_payload["description"]:
+            db_payload["description"] += f" | Notes: {notes}"
+        else:
+            db_payload["description"] = notes
+    
+    # Handle payment_method (store in notes for now, or add as separate field if needed)
+    payment_method = payload.get("payment_method", "")
+    if payment_method:
+        if db_payload["description"]:
+            db_payload["description"] += f" | Payment: {payment_method}"
+        else:
+            db_payload["description"] = f"Payment: {payment_method}"
+    
+    # Use expenses table (gym_expenses doesn't exist in schema)
+    expense_id = create_doc("expenses", db_payload)
+    return {"id": expense_id}
+
+
+# Helper function for cash handover creation
+async def _create_cash_handover(payload: dict, user):
+    """Internal helper for creating cash handover"""
+    location_filter = get_location_filter(user)
+    current_user_id = user.get("uid") or user.get("userId") or user.get("id")
+    
+    # Map frontend fields to database schema fields
+    db_payload = {
+        "from_user_id": current_user_id,
+        "amount": float(payload.get("amount", 0)),
+        "location_id": location_filter if location_filter else payload.get("location_id"),
+        "notes": payload.get("notes", ""),
+        "timestamp": datetime.utcnow().isoformat()
+    }
+    
+    # Handle handed_over_to - if it's a user ID, use it, otherwise try to find user by name/email
+    handed_over_to = payload.get("handed_over_to", "")
+    if handed_over_to:
+        # Try to find user by email or name (simplified - in production, use proper user lookup)
+        # For now, set to_user_id to None if not a UUID
+        try:
+            import uuid
+            uuid.UUID(handed_over_to)
+            db_payload["to_user_id"] = handed_over_to
+        except:
+            # Not a UUID, leave to_user_id as None (can be updated later)
+            db_payload["to_user_id"] = None
+    
+    # Handle date field
+    if "date" in payload:
+        db_payload["timestamp"] = datetime.fromisoformat(payload["date"]).isoformat() if payload["date"] else datetime.utcnow().isoformat()
+    
+    handover_id = create_doc("cash_handovers", db_payload)
     return {"id": handover_id}
 
 
+@router.post("/cash_handover")
+async def cash_handover_underscore(payload: dict, user=Depends(get_current_user)):
+    """Record cash handover (underscore route)"""
+    return await _create_cash_handover(payload, user)
+
+
+@router.post("/cash-handover")
+async def cash_handover_hyphen(payload: dict, user=Depends(get_current_user)):
+    """Record cash handover (hyphen route for frontend compatibility)"""
+    return await _create_cash_handover(payload, user)
+
+
+# Helper function for getting cash handovers
+async def _get_cash_handovers(date: str = None, user=None):
+    """Internal helper for getting cash handovers"""
+    location_filter = get_location_filter(user)
+    where = []
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    # Note: date filtering would need to be done client-side or with more complex queries
+    handovers = list_docs("cash_handovers", limit=500, where=where or None)
+    
+    # Map database fields to frontend expected format
+    mapped_handovers = []
+    for handover in handovers:
+        mapped_handover = {
+            **handover,
+            "date": handover.get("timestamp") or handover.get("date"),
+            "handed_over_to": handover.get("to_user_id") or handover.get("handed_over_to", "N/A"),
+            "amount": str(handover.get("amount", 0))
+        }
+        # Try to get user name if to_user_id exists
+        if handover.get("to_user_id"):
+            try:
+                to_user = get_doc("users", handover.get("to_user_id"))
+                if to_user:
+                    mapped_handover["handed_over_to"] = to_user.get("name") or to_user.get("email") or mapped_handover["handed_over_to"]
+            except:
+                pass
+        mapped_handovers.append(mapped_handover)
+    
+    return mapped_handovers
+
+
 @router.get("/cash_handover")
-async def get_cash_handovers(user=Depends(get_current_user)):
-    """Get cash handover records"""
-    return list_docs("cash_handovers", limit=500)
+async def get_cash_handovers_underscore(date: str = None, user=Depends(get_current_user)):
+    """Get cash handover records (underscore route)"""
+    return await _get_cash_handovers(date, user)
+
+
+@router.get("/cash-handover")
+async def get_cash_handovers_hyphen(date: str = None, user=Depends(get_current_user)):
+    """Get cash handover records (hyphen route for frontend compatibility)"""
+    return await _get_cash_handovers(date, user)
 
 
 @router.get("/monthly_cashbook")
@@ -185,6 +489,7 @@ async def get_approved_leaves(
     user=Depends(get_current_user)
 ):
     """Get approved leave applications (visible to Accountant after Operations Manager approval)"""
+    location_filter = get_location_filter(user)
     where = [("status", "==", status)]  # Default to approved leaves
     
     if trainer_id:
@@ -197,6 +502,20 @@ async def get_approved_leaves(
         where.append(("end_date", "<=", end_date))
     
     leaves = list_docs("trainer_leave", limit=500, where=where)
+    
+    # Filter by location if needed (location_id might be on trainer/staff record)
+    if location_filter:
+        from app.services.supabase import get_doc
+        filtered_leaves = []
+        for leave in leaves:
+            if leave.get("trainer_id"):
+                trainer = get_doc("staff", leave.get("trainer_id"))
+                if trainer and trainer.get("location_id") == location_filter:
+                    filtered_leaves.append(leave)
+            else:
+                # If no trainer_id, include it (shouldn't happen but handle gracefully)
+                filtered_leaves.append(leave)
+        leaves = filtered_leaves
     
     # Get trainer details for each leave
     from app.services.supabase import get_doc

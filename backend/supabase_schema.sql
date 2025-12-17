@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255), -- Used by auth system
     password_hash VARCHAR(255), -- Legacy field, kept for compatibility
     name VARCHAR(255),
+    phone VARCHAR(50), -- Staff contact phone number
     role VARCHAR(50) DEFAULT 'staff',
     location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     permissions JSONB DEFAULT '[]',
@@ -105,6 +106,20 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_users_location ON users(location_id);
 CREATE INDEX IF NOT EXISTS idx_users_is_active ON users(is_active);
 CREATE INDEX IF NOT EXISTS idx_users_role_location ON users(role, location_id);
+
+-- Ensure phone column exists (explicit ALTER for PostgREST schema cache)
+-- This ensures PostgREST recognizes the column even if it was added via migration
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'phone') THEN
+        ALTER TABLE users ADD COLUMN phone VARCHAR(50);
+    END IF;
+END $$;
+
+-- Note: After running this schema, you may need to refresh PostgREST schema cache
+-- In Supabase Dashboard: Go to Settings > API > Reload Schema
+-- Or via SQL: SELECT pg_notify('pgrst', 'reload schema');
 
 -- Members
 CREATE TABLE IF NOT EXISTS members (
@@ -2970,21 +2985,9 @@ ON CONFLICT (id) DO UPDATE SET
     is_active = EXCLUDED.is_active;
 
 -- Insert front desk users for each location
--- Also add a generic frontdesk@thexlgym.com for testing (defaults to Sangli location)
+-- Keep only: frontdesk.sangli, frontdesk.kolhapur, and anjali (Anjali Kulkarni)
 INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
 VALUES 
-    (
-        'f6a7b8c9-d0e1-2345-fabc-456789012345',
-        'frontdesk@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu', -- TheXL@Gym2024!Secure
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Front Desk',
-        'front_desk',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        '["enquiries", "registrations", "members"]',
-        true,
-        NOW()
-    ),
     (
         'f7a8b9c0-d1e2-3456-fbcd-567890123456',
         'frontdesk.sangli@thexlgym.com',
@@ -3048,19 +3051,19 @@ VALUES
         true,
         NOW()
     ),
-    -- Operations Manager - Sangli
-    (
-        'd0e1f2a3-b4c5-6789-defa-890123456789',
-        'operations.sangli@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Sangli Operations Manager',
-        'operations',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        '["floor", "trainers", "leaves", "members", "targets", "sales"]',
-        true,
-        NOW()
-    ),
+    -- Operations Manager - Sangli (removed - functionality moved to admin)
+    -- (
+    --     'd0e1f2a3-b4c5-6789-defa-890123456789',
+    --     'operations.sangli@thexlgym.com',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     'Sangli Operations Manager',
+    --     'operations',
+    --     'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    --     '["floor", "trainers", "leaves", "members", "targets", "sales"]',
+    --     true,
+    --     NOW()
+    -- ),
     -- Nutritionist
     (
         'e1f2a3b4-c5d6-7890-efab-901234567890',
@@ -3087,19 +3090,19 @@ VALUES
         true,
         NOW()
     ),
-    -- HRM
-    (
-        'a3b4c5d6-e7f8-9012-abcd-123456789012',
-        'hrm@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'HR Manager',
-        'hrm',
-        NULL,
-        '["staff", "leaves", "notices", "onboarding", "salary"]',
-        true,
-        NOW()
-    ),
+    -- HRM (disabled - commented out)
+    -- (
+    --     'a3b4c5d6-e7f8-9012-abcd-123456789012',
+    --     'hrm@thexlgym.com',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     'HR Manager',
+    --     'hrm',
+    --     NULL,
+    --     '["staff", "leaves", "notices", "onboarding", "salary"]',
+    --     true,
+    --     NOW()
+    -- ),
     -- Cafe Manager
     (
         'b4c5d6e7-f8a9-0123-bcde-234567890123',
@@ -3126,19 +3129,19 @@ VALUES
         true,
         NOW()
     ),
-    -- Operations Manager - Kolhapur
-    (
-        'd6e7f8a9-b0c1-2345-defa-456789012345',
-        'operations.kolhapur@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Kolhapur Operations Manager',
-        'operations',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        '["call_assignments", "service_calls", "targets", "performance", "all"]',
-        true,
-        NOW()
-    ),
+    -- Operations Manager - Kolhapur (removed - functionality moved to admin)
+    -- (
+    --     'd6e7f8a9-b0c1-2345-defa-456789012345',
+    --     'operations.kolhapur@thexlgym.com',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+    --     'Kolhapur Operations Manager',
+    --     'operations',
+    --     'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+    --     '["call_assignments", "service_calls", "targets", "performance", "all"]',
+    --     true,
+    --     NOW()
+    -- ),
     -- Back Office - Sangli
     (
         'e7f8a9b0-c1d2-3456-efab-567890123456',
@@ -3286,7 +3289,7 @@ VALUES (
     NULL,
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
     'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Created by Front Desk
+    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Created by Front Desk (frontdesk.sangli@thexlgym.com)
     NULL, -- No enquiry_id (direct registration)
     '{
         "membership_id": "XL25001",
@@ -3324,7 +3327,7 @@ VALUES (
     'referral',
     'Weight loss and fitness',
     'new',
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Assigned to Front Desk
+    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Assigned to Front Desk (frontdesk.sangli@thexlgym.com)
     'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Created by Front Desk
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
     'Interested in weight loss program. Referred by member. Height: 165cm, Weight: 65kg, BMI: 23.9. Works out 1-3 days per week.',
@@ -3348,7 +3351,7 @@ VALUES (
     'REC-2025-001',
     '12 Month Premium Membership',
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Front desk user (Sangli - frontdesk.sangli@thexlgym.com)
     'completed'
 )
 ON CONFLICT (id) DO NOTHING;
@@ -3558,7 +3561,7 @@ VALUES (
     '4a1b2c3d-e5f6-7890-abcd-ef123456789a',
     'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Sample member
     '7day',
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Front desk user (Sangli - frontdesk.sangli@thexlgym.com)
     NOW(),
     'First service call after 7 days',
     'Member satisfied with services, no issues reported',
@@ -3685,7 +3688,7 @@ VALUES (
     'New dumbbells purchase',
     '2025-12-01',
     'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front desk user (Sangli)
+    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Front desk user (Sangli - frontdesk.sangli@thexlgym.com)
     'approved',
     NOW()
 )
@@ -3905,7 +3908,7 @@ VALUES
         '2025-02-01',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Created by Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Created by Front Desk
         NULL, -- No enquiry_id
         '{"membership_id": "XL25003", "pin_code": "416416"}'::jsonb,
         ARRAY['premium'],
@@ -3965,7 +3968,7 @@ VALUES
     ),
     (
         'a1b2c3d4-e5f6-7890-abcd-ef123456789e',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         '2025-12-05',
         '2025-12-05 09:00:00+00',
@@ -4156,7 +4159,7 @@ VALUES
         2,
         1198.00,
         'cash',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW()
     )
 ON CONFLICT (id) DO NOTHING;
@@ -4302,7 +4305,7 @@ VALUES
         'Belt needs adjustment',
         'medium',
         'pending',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         NOW()
     )
@@ -4453,7 +4456,7 @@ VALUES
         'REC-2025-003',
         'PT Package - 10 Sessions',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'completed'
     )
 ON CONFLICT (id) DO NOTHING;
@@ -4478,7 +4481,7 @@ INSERT INTO cash_handovers (id, from_user_id, to_user_id, amount, location_id, n
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678c5',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk Morning
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk Morning
         'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Front Desk Evening
         5000.00,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
@@ -4494,7 +4497,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678c6',
         '9a1b2c3d-e5f6-7890-abcd-ef12345678a9', -- Chicken Breast stock
         5,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'Used for daily menu',
         NOW()
     )
@@ -4505,7 +4508,7 @@ INSERT INTO cafe_staff_attendance (id, staff_id, date, shift, check_in, check_ou
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678c7',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         '2025-12-05',
         'morning',
         '2025-12-05 08:00:00+00',
@@ -4521,7 +4524,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678c8',
         'Coffee Machine',
         'good',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'Regular maintenance done',
         NOW()
     ),
@@ -4529,7 +4532,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678c9',
         'Refrigerator',
         'good',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'Working properly',
         NOW()
     )
@@ -4647,7 +4650,7 @@ VALUES
         'c1b2c3d4-e5f6-7890-abcd-ef1234567893', -- Amit Patel
         1,
         3500.00,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW()
     )
 ON CONFLICT (id) DO NOTHING;
@@ -4691,7 +4694,7 @@ VALUES
         'Massage Oil - Eucalyptus',
         5,
         'Running low on stock',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'pending',
         NOW()
     )
@@ -4765,7 +4768,7 @@ INSERT INTO warning_letters (id, employee_id, reason, severity, issued_by, docum
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678d9',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'Late arrival on multiple occasions',
         'low',
         'd4e5f6a7-b8c9-0123-defa-234567890123', -- Admin
@@ -4779,7 +4782,7 @@ INSERT INTO termination_letters (id, employee_id, reason, last_working_date, set
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678da',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'Resignation',
         '2025-10-01',
         50000.00,
@@ -4796,7 +4799,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678db',
         'opening',
         '["Check all equipment", "Verify air conditioning", "Check water supply", "Verify security systems"]'::jsonb,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         'completed',
         NOW()
@@ -4884,7 +4887,7 @@ VALUES
         '[{"item": "Dumbbells 10kg", "quantity": 20, "price": 50000}]'::jsonb,
         50000.00,
         'delivered',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         '2025-11-20',
         NOW()
@@ -4928,7 +4931,7 @@ VALUES
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678e3',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'visit',
         'Member visited gym today, had good workout session',
         'completed',
@@ -4962,7 +4965,7 @@ VALUES
         'pool_maintenance',
         'Clean and maintain swimming pool',
         'pending',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         '2025-12-06',
         NOW()
@@ -5017,7 +5020,7 @@ VALUES
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678e9',
         'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Enquiry ID
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'follow_up', -- call_type
         'interested', -- outcome
         'Called to follow up on enquiry, member interested in visiting',
@@ -5034,7 +5037,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
         'ID verification',
         true,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW(),
         'All documents verified',
         NOW()
@@ -5046,7 +5049,7 @@ INSERT INTO bonus_calls (id, staff_id, member_id, call_type, outcome, notes, cre
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678eb',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
         'birthday',
         'completed',
@@ -5063,7 +5066,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
         'birthday',
         'Happy Birthday! Wishing you a healthy and fit year ahead!',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'sent',
         NOW()
     )
@@ -5074,7 +5077,7 @@ INSERT INTO call_assignments (id, staff_id, member_id, enquiry_id, assignment_ty
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678ed',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk (staff_id)
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk (staff_id)
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Member (member_id)
         'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Enquiry (enquiry_id)
         'follow_up', -- assignment_type
@@ -5128,7 +5131,7 @@ VALUES
         'Treadmill belt adjusted and calibrated',
         'completed',
         'medium',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         2000.00,
         '2025-12-06',
@@ -5146,7 +5149,7 @@ VALUES
         'weekly',
         '2025-12-01',
         '2025-12-08',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'completed',
         'All equipment checked and maintained',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
@@ -5179,7 +5182,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678f3',
         'b1b2c3d4-e5f6-7890-abcd-ef1234567892', -- Priya Sharma
         'monthly',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         '2025-12-03',
         'Member called to inquire about membership renewal options',
         'Member interested in renewing for another year',
@@ -5195,7 +5198,7 @@ VALUES
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678f4',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW(),
         'will_renew',
         'Called member to remind about membership expiry, interested in renewal',
@@ -5212,7 +5215,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
         'locker_key',
         'standard',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk user
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk user
         '2025-01-01 10:00:00+00',
         'Locker key issued to member',
         NOW()
@@ -5332,7 +5335,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef12345678fc',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567891', -- Rajesh Kumar
         'b8c9d0e1-f2a3-4567-bcde-678901234567', -- Trainer
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW(),
         'will_renew',
         'Called member regarding membership renewal, very interested',
@@ -5382,7 +5385,7 @@ VALUES
         '{"weight": 75, "height": 175, "body_fat": 18, "muscle_mass": 60}'::jsonb,
         500.00,
         'paid',
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         NOW()
     )
@@ -5395,7 +5398,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef1234567900',
         '[{"supplement_id": "a1b2c3d4-e5f6-7890-abcd-ef12345678ce", "quantity": 10, "price": 3500}]'::jsonb,
         35000.00,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         '2025-11-20',
         'delivered',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
@@ -5453,7 +5456,7 @@ VALUES
     (
         'a1b2c3d4-e5f6-7890-abcd-ef1234567904',
         '[{"item": "Chicken Breast", "expected": 20, "counted": 18}]'::jsonb,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         NOW(),
         '{"Chicken Breast": -2}'::jsonb,
         'Stock count discrepancy found',
@@ -5470,7 +5473,7 @@ VALUES
         '2025-12-05',
         'opening',
         '["Check all equipment", "Verify sound system", "Check lighting", "Clean studio floor"]'::jsonb,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
         NOW()
     )
@@ -5528,7 +5531,7 @@ VALUES
         'a1b2c3d4-e5f6-7890-abcd-ef1234567909',
         '1256', -- eSSL UserId from device
         NULL,
-        'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Front Desk Staff
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk Staff
         'staff',
         'AEXY182960104', -- Sangli device
         true,
@@ -5894,45 +5897,10 @@ GRANT SELECT ON locations TO anon;
 -- SALES PERFORMANCE SAMPLE DATA
 -- =====================================================
 
--- Additional Front Desk Users for Top Performers
+-- Additional Front Desk Users - Keep only Anjali (Anjali Kulkarni)
+-- Other sample users removed - only anjali, frontdesk.sangli, and frontdesk.kolhapur remain
 INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
 VALUES 
-    (
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'frontdesk1.sangli@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Rahul Desai',
-        'front_desk',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        '["enquiries", "registrations", "members"]',
-        true,
-        NOW() - INTERVAL '2 months'
-    ),
-    (
-        'fd002345-6789-01bc-def2-23456789abcd',
-        'frontdesk2.sangli@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Sneha Patil',
-        'front_desk',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        '["enquiries", "registrations", "members"]',
-        true,
-        NOW() - INTERVAL '3 months'
-    ),
-    (
-        'fd003456-7890-12cd-ef23-3456789abcde',
-        'frontdesk1.kolhapur@thexlgym.com',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
-        'Vikram Jadhav',
-        'front_desk',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
-        '["enquiries", "registrations", "members"]',
-        true,
-        NOW() - INTERVAL '2 months'
-    ),
     (
         'fd004567-8901-23de-f234-456789abcdef',
         'frontdesk2.kolhapur@thexlgym.com',
@@ -5960,7 +5928,7 @@ INSERT INTO enquiries (
     id, name, email, phone, source, interest, status, assigned_to, created_by, location_id, notes, follow_up_date, created_at
 )
 VALUES 
-    -- Sangli Location - Created by Rahul Desai (Top Performer)
+    -- Sangli Location - Created by frontdesk.sangli@thexlgym.com
     (
         'e0e01234-5678-90ab-cdef-123456789abc',
         'Arjun Singh',
@@ -5969,8 +5937,8 @@ VALUES
         'walk_in',
         'Muscle building and strength training',
         'converted',
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Interested in premium membership with PT',
         '2025-12-15',
@@ -5984,8 +5952,8 @@ VALUES
         'online',
         'Weight loss and cardio',
         'converted',
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Looking for 6-month membership',
         '2025-12-18',
@@ -5999,8 +5967,8 @@ VALUES
         'referral',
         'General fitness',
         'converted',
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Referred by existing member',
         '2025-12-20',
@@ -6014,8 +5982,8 @@ VALUES
         'walk_in',
         'Yoga and flexibility',
         'new',
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Interested in classes',
         '2025-12-22',
@@ -6029,14 +5997,14 @@ VALUES
         'online',
         'Body transformation',
         'converted',
-        'fd001234-5678-90ab-cdef-123456789abc',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Premium membership with nutrition',
         '2025-12-25',
         '2025-12-07 16:30:00'
     ),
-    -- Sangli Location - Created by Sneha Patil
+    -- Sangli Location - Created by frontdesk.sangli@thexlgym.com
     (
         'e0e06789-0123-45f0-f456-6789abcdef01',
         'Anita Deshmukh',
@@ -6045,8 +6013,8 @@ VALUES
         'walk_in',
         'Weight loss',
         'converted',
-        'fd002345-6789-01bc-def2-23456789abcd',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Standard membership',
         '2025-12-28',
@@ -6060,8 +6028,8 @@ VALUES
         'referral',
         'Muscle building',
         'converted',
-        'fd002345-6789-01bc-def2-23456789abcd',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Premium membership',
         '2025-12-30',
@@ -6075,14 +6043,14 @@ VALUES
         'online',
         'Cardio and fitness',
         'new',
-        'fd002345-6789-01bc-def2-23456789abcd',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         'Pending follow-up',
         '2025-12-31',
         '2025-12-12 15:45:00'
     ),
-    -- Kolhapur Location - Created by Vikram Jadhav
+    -- Kolhapur Location - Created by Anjali Kulkarni (anjali - frontdesk2.kolhapur@thexlgym.com)
     (
         'e0e09012-3456-7823-f789-9abcdef01234',
         'Rajesh Pawar',
@@ -6091,8 +6059,8 @@ VALUES
         'walk_in',
         'Strength training',
         'converted',
-        'fd003456-7890-12cd-ef23-3456789abcde',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
         'Premium membership',
         '2026-01-02',
@@ -6106,8 +6074,8 @@ VALUES
         'referral',
         'Weight loss',
         'converted',
-        'fd003456-7890-12cd-ef23-3456789abcde',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
         'Standard membership',
         '2026-01-05',
@@ -6121,8 +6089,8 @@ VALUES
         'online',
         'Body transformation',
         'converted',
-        'fd003456-7890-12cd-ef23-3456789abcde',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
         'Premium with PT',
         '2026-01-08',
@@ -6136,8 +6104,8 @@ VALUES
         'walk_in',
         'Yoga and wellness',
         'new',
-        'fd003456-7890-12cd-ef23-3456789abcde',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
         'Pending',
         '2026-01-10',
@@ -6185,7 +6153,7 @@ INSERT INTO members (
     location_id, created_by, enquiry_id, documents, tags, notes, status, created_at, updated_at
 )
 VALUES 
-    -- Converted by Rahul Desai (Top Performer - Sangli)
+    -- Converted by frontdesk.sangli@thexlgym.com (Sangli)
     (
         'a0a01234-5678-90ab-cdef-123456789abc',
         'Arjun',
@@ -6206,7 +6174,7 @@ VALUES
         '2025-12-02',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'e0e01234-5678-90ab-cdef-123456789abc',
         '{"membership_id": "XL30001"}'::jsonb,
         ARRAY['premium', 'pt_member'],
@@ -6235,7 +6203,7 @@ VALUES
         '2025-12-03',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'e0e02345-6789-01bc-def2-23456789abcd',
         '{"membership_id": "XL30002"}'::jsonb,
         ARRAY['standard'],
@@ -6264,7 +6232,7 @@ VALUES
         '2025-12-04',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'e0e03456-7890-12cd-ef23-3456789abcde',
         '{"membership_id": "XL30003"}'::jsonb,
         ARRAY['premium'],
@@ -6293,7 +6261,7 @@ VALUES
         '2025-12-08',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'e0e05678-9012-34ef-f345-56789abcdef0',
         '{"membership_id": "XL30005"}'::jsonb,
         ARRAY['premium', 'nutrition'],
@@ -6302,7 +6270,7 @@ VALUES
         '2025-12-08 17:00:00',
         '2025-12-08 17:00:00'
     ),
-    -- Converted by Sneha Patil (Sangli)
+    -- Converted by frontdesk.sangli@thexlgym.com (Sangli)
     (
         'a0a06789-0123-45f0-f456-6789abcdef01',
         'Anita',
@@ -6323,7 +6291,7 @@ VALUES
         '2025-12-09',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'e0e06789-0123-45f0-f456-6789abcdef01',
         '{"membership_id": "XL30006"}'::jsonb,
         ARRAY['standard'],
@@ -6352,7 +6320,7 @@ VALUES
         '2025-12-11',
         NULL,
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'e0e07890-1234-5601-f567-789abcdef012',
         '{"membership_id": "XL30007"}'::jsonb,
         ARRAY['premium'],
@@ -6361,7 +6329,7 @@ VALUES
         '2025-12-11 11:00:00',
         '2025-12-11 11:00:00'
     ),
-    -- Converted by Vikram Jadhav (Kolhapur)
+    -- Converted by Anjali Kulkarni (anjali - Kolhapur)
     (
         'a0a09012-3456-7823-f789-9abcdef01234',
         'Rajesh',
@@ -6382,7 +6350,7 @@ VALUES
         '2025-12-02',
         NULL,
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'e0e09012-3456-7823-f789-9abcdef01234',
         '{"membership_id": "XL30009"}'::jsonb,
         ARRAY['premium'],
@@ -6411,7 +6379,7 @@ VALUES
         '2025-12-04',
         NULL,
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'e0e10123-4567-8934-f890-abcdef012345',
         '{"membership_id": "XL30010"}'::jsonb,
         ARRAY['standard'],
@@ -6440,7 +6408,7 @@ VALUES
         '2025-12-06',
         NULL,
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'e0e11234-5678-9045-f901-bcdef0123456',
         '{"membership_id": "XL30011"}'::jsonb,
         ARRAY['premium', 'pt_member'],
@@ -6526,7 +6494,7 @@ VALUES
         'RCP-2025-12001',
         'Premium 12 Month Membership',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6539,7 +6507,7 @@ VALUES
         'RCP-2025-12002',
         'Standard 6 Month Membership',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6552,7 +6520,7 @@ VALUES
         'RCP-2025-12003',
         'Premium 12 Month Membership',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6565,7 +6533,7 @@ VALUES
         'RCP-2025-12005',
         'Premium 12 Month Membership with Nutrition',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd001234-5678-90ab-cdef-123456789abc',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6578,7 +6546,7 @@ VALUES
         'RCP-2025-12006',
         'Standard 6 Month Membership',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6591,7 +6559,7 @@ VALUES
         'RCP-2025-12007',
         'Premium 12 Month Membership',
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'fd002345-6789-01bc-def2-23456789abcd',
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
         'completed'
     ),
     (
@@ -6604,7 +6572,7 @@ VALUES
         'RCP-2025-12009',
         'Premium 12 Month Membership',
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'completed'
     ),
     (
@@ -6617,7 +6585,7 @@ VALUES
         'RCP-2025-12010',
         'Standard 6 Month Membership',
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'completed'
     ),
     (
@@ -6630,7 +6598,7 @@ VALUES
         'RCP-2025-12011',
         'Premium 12 Month Membership with PT',
         'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd003456-7890-12cd-ef23-3456789abcde',
+        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
         'completed'
     ),
     (

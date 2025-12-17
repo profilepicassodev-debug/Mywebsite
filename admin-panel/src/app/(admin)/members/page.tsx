@@ -36,6 +36,8 @@ export default function MembersPage() {
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
+                id="member-search-admin"
+                name="member-search-admin"
                 placeholder="Search members..."
                 className="pl-8 sm:w-[300px]"
               />

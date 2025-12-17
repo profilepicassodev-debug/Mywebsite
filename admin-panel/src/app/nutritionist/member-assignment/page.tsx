@@ -128,6 +128,8 @@ export default function MemberAssignmentPage() {
           <Search className="h-5 w-5 text-gray-400" />
           <input
             type="text"
+            id="member-search-nutritionist-assignment"
+            name="member-search-nutritionist-assignment"
             placeholder="Search members..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

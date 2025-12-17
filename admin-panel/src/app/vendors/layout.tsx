@@ -14,7 +14,7 @@ export default async function VendorsLayout({
     redirect('/login');
   }
 
-  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'operations', 'maintenance'];
+  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'maintenance']; // Operations manager removed
   const userRole = session.user?.role?.toLowerCase() || '';
   
   if (!allowedRoles.includes(userRole)) {

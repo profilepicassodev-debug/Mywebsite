@@ -10,7 +10,7 @@ export default async function OperationsLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  const allowedRoles = ['operations', 'admin', 'super_admin', 'superadmin'];
+  const allowedRoles = ['admin', 'super_admin', 'superadmin']; // Operations manager removed
   const userRole = session?.user?.role?.toLowerCase() || '';
   
   if (!session || !allowedRoles.includes(userRole)) {

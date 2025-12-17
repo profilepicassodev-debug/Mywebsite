@@ -801,105 +801,6 @@ export const cafeApi = {
   },
 };
 
-// HRM API
-export const hrmApi = {
-  getOfferLetters: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/offer_letters', { params });
-    return response;
-  },
-  getAppointmentLetters: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/appointment_letters', { params });
-    return response;
-  },
-  getSalary: async (params?: { employeeId?: string; month?: string; year?: string; location_id?: string }) => {
-    const response = await api.get('/hrm/salary', { params });
-    return response;
-  },
-  createSalary: async (data: any) => {
-    const response = await api.post('/hrm/salary', data);
-    return response;
-  },
-  updateSalary: async (id: string, data: any) => {
-    const response = await api.patch(`/hrm/salary/${id}`, data);
-    return response;
-  },
-  getPromotions: async () => {
-    const response = await api.get('/hrm/promotions');
-    return response;
-  },
-  getWarningLetters: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/warning_letters', { params });
-    return response;
-  },
-  getTerminationLetters: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/termination_letters', { params });
-    return response;
-  },
-  createOfferLetter: async (data: any) => {
-    const response = await api.post('/hrm/offer_letters', data);
-    return response;
-  },
-  createAppointmentLetter: async (data: any) => {
-    const response = await api.post('/hrm/appointment_letters', data);
-    return response;
-  },
-  createPromotion: async (data: any) => {
-    const response = await api.post('/hrm/promotions', data);
-    return response;
-  },
-  createWarningLetter: async (data: any) => {
-    const response = await api.post('/hrm/warning_letters', data);
-    return response;
-  },
-  createTerminationLetter: async (data: any) => {
-    const response = await api.post('/hrm/termination_letters', data);
-    return response;
-  },
-  getStaffOnboardings: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/onboarding', { params });
-    return response;
-  },
-  getOnboarding: async () => {
-    const response = await api.get('/hrm/onboarding');
-    return response;
-  },
-  createOnboardingDocument: async (data: any) => {
-    const response = await api.post('/hrm/onboarding', data);
-    return response;
-  },
-  updateOnboarding: async (onboardingId: string, data: any) => {
-    const response = await api.patch(`/hrm/onboarding/${onboardingId}`, data);
-    return response;
-  },
-  generateLetter: async (onboardingId: string, letterType: string) => {
-    const response = await api.get(`/hrm/onboarding/${onboardingId}/generate-letter/${letterType}`, {
-      responseType: 'blob'
-    });
-    return response;
-  },
-  getNotices: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/notices', { params });
-    return response;
-  },
-  createNotice: async (data: any) => {
-    const response = await api.post('/hrm/notices', data);
-    return response;
-  },
-  downloadNotice: async (noticeId: string) => {
-    const response = await api.get(`/hrm/notices/${noticeId}/download`, {
-      responseType: 'blob'
-    });
-    return response;
-  },
-  getLeaves: async (params?: { status?: string; trainer_id?: string; start_date?: string; end_date?: string }) => {
-    const response = await api.get('/hrm/leaves', { params });
-    return response;
-  },
-  getLeaveStats: async (params?: { location_id?: string }) => {
-    const response = await api.get('/hrm/leaves/stats', { params });
-    return response;
-  },
-};
 
 // Accountant API
 export const accountantApi = {
@@ -911,11 +812,11 @@ export const accountantApi = {
     const response = await api.post('/accountant/pt_sessions', data);
     return response;
   },
-  getStaffAttendance: async (params?: { date?: string }) => {
+  getStaffAttendance: async (params?: { date?: string; location_id?: string }) => {
     const response = await api.get('/accountant/staff_attendance', { params });
     return response;
   },
-  getLeaves: async (params?: { status?: string; trainer_id?: string; start_date?: string; end_date?: string }) => {
+  getLeaves: async (params?: { status?: string; trainer_id?: string; start_date?: string; end_date?: string; location_id?: string }) => {
     const response = await api.get('/accountant/leaves', { params });
     return response;
   },
@@ -965,7 +866,7 @@ export const accountantApi = {
     return response;
   },
   // Sales methods moved to operationsApi
-  getPTSlotSheet: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getPTSlotSheet: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/accountant/pt-slot-sheet', { params });
     return response;
   },
@@ -1537,8 +1438,8 @@ export const dashboardApi = {
 
 // Vendors API
 export const vendorsApi = {
-  getAll: async () => {
-    const response = await api.get('/vendors');
+  getAll: async (params?: { location_id?: string }) => {
+    const response = await api.get('/vendors', { params });
     return response;
   },
   create: async (data: any) => {
@@ -1557,11 +1458,11 @@ export const vendorsApi = {
 
 // Merchandise API
 export const merchandiseApi = {
-  getProducts: async () => {
-    const response = await api.get('/merchandise/products');
+  getProducts: async (params?: { location_id?: string }) => {
+    const response = await api.get('/merchandise/products', { params });
     return response;
   },
-  getSales: async (params?: { dateFrom?: string; dateTo?: string }) => {
+  getSales: async (params?: { dateFrom?: string; dateTo?: string; location_id?: string }) => {
     const response = await api.get('/merchandise/sales', { params });
     return response;
   },

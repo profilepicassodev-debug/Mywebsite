@@ -11,10 +11,7 @@ router = APIRouter(prefix="/locations", tags=["locations"])
 async def create_location(payload: LocationCreate, user=Depends(require_roles("superadmin", "admin"))):
     """Create a new gym location. Only superadmin and admin can create locations."""
     data = payload.model_dump()
-    data.update({
-        "created_at": datetime.utcnow().isoformat(),
-        "updated_at": datetime.utcnow().isoformat()
-    })
+    # Don't set created_at/updated_at - let database defaults handle them
     new_id = create_doc("locations", data)
     return {"id": new_id}
 

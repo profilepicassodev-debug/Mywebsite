@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi } from "@/lib/services/api.service"
 import { ShoppingCart, Package, Users, DollarSign, Coffee } from "lucide-react"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function CafeDashboard() {
   const router = useRouter()
@@ -105,7 +106,8 @@ export default function CafeDashboard() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -137,7 +139,8 @@ export default function CafeDashboard() {
         <QuickActions router={router} />
         <RecentOrders orders={recentOrders} loading={loading} />
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

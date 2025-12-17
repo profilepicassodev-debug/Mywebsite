@@ -35,8 +35,8 @@ const TEST_USERS = [
   { email: "accountant@thexlgym.com", name: "Accountant", role: "accountant", location: "All Locations" },
   { email: "backoffice.sangli@thexlgym.com", name: "Sangli Back Office", role: "back_office", location: "Sangli" },
   { email: "backoffice.kolhapur@thexlgym.com", name: "Kolhapur Back Office", role: "back_office", location: "Kolhapur" },
-  { email: "operations.sangli@thexlgym.com", name: "Sangli Operations Manager", role: "operations", location: "Sangli" },
-  { email: "operations.kolhapur@thexlgym.com", name: "Kolhapur Operations Manager", role: "operations", location: "Kolhapur" },
+  // { email: "operations.sangli@thexlgym.com", name: "Sangli Operations Manager", role: "operations", location: "Sangli" }, // Operations manager removed - use admin instead
+  // { email: "operations.kolhapur@thexlgym.com", name: "Kolhapur Operations Manager", role: "operations", location: "Kolhapur" }, // Operations manager removed - use admin instead
   { email: "trainer.sangli@thexlgym.com", name: "Sangli Trainer", role: "trainer", location: "Sangli" },
   { email: "trainer.kolhapur@thexlgym.com", name: "Kolhapur Trainer", role: "trainer", location: "Kolhapur" },
   { email: "nutritionist.sangli@thexlgym.com", name: "Sangli Nutritionist", role: "nutritionist", location: "Sangli" },
@@ -45,7 +45,7 @@ const TEST_USERS = [
   { email: "ptmanager.kolhapur@thexlgym.com", name: "Kolhapur PT Manager", role: "pt_manager", location: "Kolhapur" },
   { email: "cafe.sangli@thexlgym.com", name: "Sangli Cafe Manager", role: "cafe", location: "Sangli" },
   { email: "cafe.kolhapur@thexlgym.com", name: "Kolhapur Cafe Manager", role: "cafe", location: "Kolhapur" },
-  { email: "hrm@thexlgym.com", name: "HR Manager", role: "hrm", location: "All Locations" },
+  // { email: "hrm@thexlgym.com", name: "HR Manager", role: "hrm", location: "All Locations" }, // HRM disabled
   { email: "studio@thexlgym.com", name: "Studio Manager", role: "studio_manager", location: "Sangli" },
 ]
 
@@ -74,9 +74,7 @@ function redirectUser(email: string, router: any) {
     redirectPath = "/pt-manager/dashboard"
   } else if (emailLower.includes('cafe')) {
     redirectPath = "/cafe/dashboard"
-  } else if (emailLower.includes('hrm')) {
-        redirectPath = "/hrm/dashboard"
-      } else if (emailLower.includes('studio')) {
+  } else if (emailLower.includes('studio')) {
         redirectPath = "/admin/classes"
       }
       
@@ -148,9 +146,9 @@ export default function LoginPage() {
         case 'cafe':
           redirectPath = "/cafe/dashboard"
           break
-        case 'hrm':
-          redirectPath = "/hrm/dashboard"
-          break
+        // case 'hrm': // HRM disabled
+        //   redirectPath = "/hrm/dashboard"
+        //   break
         case 'studio_manager':
           redirectPath = "/admin/classes"
           break
@@ -308,11 +306,15 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               {/* Quick User Select Dropdown */}
               <div className="user-dropdown-container relative">
-                <label className="block text-sm font-bold text-gray-900 mb-2">
+                <label 
+                  htmlFor="quick-select-user-button"
+                  className="block text-sm font-bold text-gray-900 mb-2"
+                >
                   Quick Select User
                 </label>
                 <div className="relative">
                   <button
+                    id="quick-select-user-button"
                     type="button"
                     onClick={() => setShowUserDropdown(!showUserDropdown)}
                     className="w-full glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 px-4 py-3 text-left flex items-center justify-between hover:border-[#87CEEB]/40 transition-all duration-300 bg-white/30 backdrop-blur-sm"

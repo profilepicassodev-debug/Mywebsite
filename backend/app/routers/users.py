@@ -47,35 +47,50 @@ async def create_user(
         # Hash password
         password_hash = bcrypt.hashpw(user_data.password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         
+        # Validate role (ensure it's not the removed 'operations' role)
+        valid_roles = ['admin', 'super_admin', 'superadmin', 'accountant', 'front_desk', 'back_office', 
+                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'studio_manager']
+        if user_data.role not in valid_roles:
+            raise HTTPException(status_code=400, detail=f"Invalid role: {user_data.role}. Valid roles: {', '.join(valid_roles)}")
+        
         # Prepare user data
         new_user_data = {
             "name": user_data.name,
             "email": user_data.email.lower(),  # Store email in lowercase
             "password": password_hash,
-            "phone": user_data.phone,
             "role": user_data.role,
-            "location_id": location_id,
             "is_active": user_data.is_active,
-            "permissions": [],
-            "created_at": datetime.utcnow().isoformat(),
-            "updated_at": datetime.utcnow().isoformat(),
+            # permissions will use database default '[]'
         }
+        
+        # Add optional fields only if they have values
+        if user_data.phone:
+            new_user_data["phone"] = user_data.phone
+        if location_id:
+            new_user_data["location_id"] = location_id
+        
+        # Don't set created_at/updated_at - let database defaults handle them
         
         # Create user
         new_user_id = create_doc("users", new_user_data)
         
         logger.info(f"Created new user: {new_user_id} ({user_data.email})")
         
+        # Fetch the created user to return complete data
+        created_user = get_doc("users", new_user_id)
+        if not created_user:
+            raise HTTPException(status_code=500, detail="User created but could not be retrieved")
+        
         # Return created user (without password)
         return {
-            "id": new_user_id,
-            "name": new_user_data["name"],
-            "email": new_user_data["email"],
-            "phone": new_user_data["phone"],
-            "role": new_user_data["role"],
-            "location_id": new_user_data["location_id"],
-            "is_active": new_user_data["is_active"],
-            "created_at": new_user_data["created_at"],
+            "id": created_user.get("id"),
+            "name": created_user.get("name"),
+            "email": created_user.get("email"),
+            "phone": created_user.get("phone"),
+            "role": created_user.get("role"),
+            "location_id": created_user.get("location_id"),
+            "is_active": created_user.get("is_active", True),
+            "created_at": created_user.get("created_at"),
         }
     except HTTPException:
         raise

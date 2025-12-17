@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { trainerApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Target, Calendar, TrendingUp, MapPin } from "lucide-react"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function TrainerDashboard() {
   const router = useRouter()
@@ -18,6 +19,7 @@ export default function TrainerDashboard() {
     monthlyTarget: 0,
     achieved: 0
   })
+  const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -31,7 +33,7 @@ export default function TrainerDashboard() {
       return
     }
     
-    const allowedRoles = ['trainer', 'admin', 'super_admin', 'superadmin', 'pt_manager', 'operations']
+    const allowedRoles = ['trainer', 'admin', 'super_admin', 'superadmin', 'pt_manager'] // Operations manager removed
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true
@@ -50,6 +52,7 @@ export default function TrainerDashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true)
       const userLocationId = session?.user?.location_id
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
@@ -78,11 +81,14 @@ export default function TrainerDashboard() {
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -110,7 +116,8 @@ export default function TrainerDashboard() {
         <QuickActions router={router} />
         <TargetProgress stats={stats} />
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

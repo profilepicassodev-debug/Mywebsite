@@ -195,25 +195,48 @@ async def send_anniversary_wish(member_id: str, user=Depends(get_current_user)):
     return {"id": wish_id}
 
 @router.get("/attendance")
-async def get_attendance_today(user=Depends(get_current_user)):
+async def get_attendance_today(location_id: str | None = None, user=Depends(get_current_user)):
     """Get today's attendance data from eSSL devices"""
-    supabase = get_client()
-    location_filter = get_location_filter(user)
+    import logging
+    logger = logging.getLogger(__name__)
     
-    today = datetime.utcnow().date().isoformat()
-    today_start = f"{today} 00:00:00"
-    today_end = f"{today} 23:59:59"
-    
-    # Get member attendance with eSSL transaction data
-    query = supabase.table("attendance").select(
-        "*, members(first_name, last_name, email, phone, membership_status), essl_transactions(log_date_time, transaction_mode, serial_number, direction)"
-    ).gte("check_in", today_start).lte("check_in", today_end).order("check_in", desc=True)
-    
-    if location_filter:
-        query = query.eq("location_id", location_filter)
-    
-    result = query.execute()
-    return result.data if result.data else []
+    try:
+        supabase = get_client()
+        location_filter = location_id or get_location_filter(user)
+        
+        today = datetime.utcnow().date().isoformat()
+        today_start = f"{today} 00:00:00"
+        today_end = f"{today} 23:59:59"
+        
+        # Get member attendance with eSSL transaction data
+        # Use simpler query to avoid relationship issues
+        query = supabase.table("attendance").select("*").gte("check_in", today_start).lte("check_in", today_end)
+        
+        if location_filter:
+            query = query.eq("location_id", location_filter)
+        
+        query = query.order("check_in", desc=True)
+        result = query.execute()
+        
+        attendance_list = result.data if result.data else []
+        
+        # Fetch member and transaction data separately if needed
+        if attendance_list:
+            member_ids = [a.get("member_id") for a in attendance_list if a.get("member_id")]
+            if member_ids:
+                members_result = supabase.table("members").select("id, first_name, last_name, email, phone, membership_status").in_("id", member_ids).execute()
+                members_dict = {m["id"]: m for m in (members_result.data or [])}
+                
+                # Add member data to attendance records
+                for attendance in attendance_list:
+                    member_id = attendance.get("member_id")
+                    if member_id and member_id in members_dict:
+                        attendance["members"] = members_dict[member_id]
+        
+        return attendance_list
+    except Exception as e:
+        logger.error(f"Error fetching attendance: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch attendance: {str(e)}")
 
 
 @router.get("/attendance/recent")
@@ -952,40 +975,51 @@ async def create_or_update_target(payload: dict, user=Depends(get_current_user))
 @router.get("/performance/dashboard")
 async def get_performance_dashboard(user=Depends(get_current_user)):
     """Get comprehensive performance dashboard data for current user"""
-    today = datetime.utcnow().date()
-    current_month = today.month
-    current_year = today.year
+    import logging
+    logger = logging.getLogger(__name__)
     
-    # Get current period stats
-    current_stats = await get_my_performance_stats("monthly", current_month, current_year, user)
-    
-    # Get current month target - always try to fetch, even if it might be None
-    current_target = await get_my_targets("monthly", current_month, current_year, user)
-    
-    # Calculate progress percentages (only if target exists)
-    target_enquiries = current_target.get("target_enquiries", 0) if current_target else 0
-    target_registrations = current_target.get("target_registrations", 0) if current_target else 0
-    target_revenue = float(current_target.get("target_revenue", 0)) if current_target else 0
-    
-    progress_enquiries = (current_stats["enquiries_created"] / target_enquiries * 100) if target_enquiries > 0 else 0
-    progress_registrations = (current_stats["members_registered"] / target_registrations * 100) if target_registrations > 0 else 0
-    progress_revenue = (current_stats["total_revenue"] / target_revenue * 100) if target_revenue > 0 else 0
-    
-    # Always return stats, even if targets are None
-    return {
-        "current_period": {
-            "type": "monthly",
-            "month": current_month,
-            "year": current_year
-        },
-        "stats": current_stats,
-        "targets": current_target,  # Can be None if no targets set
-        "progress": {
-            "enquiries": round(progress_enquiries, 1),
-            "registrations": round(progress_registrations, 1),
-            "revenue": round(progress_revenue, 1)
+    try:
+        today = datetime.utcnow().date()
+        current_month = today.month
+        current_year = today.year
+        
+        # Get current period stats
+        current_stats = await get_my_performance_stats("monthly", current_month, current_year, user)
+        
+        # Get current month target - always try to fetch, even if it might be None
+        try:
+            current_target = await get_my_targets("monthly", current_month, current_year, user)
+        except Exception as e:
+            logger.warning(f"Error fetching targets: {str(e)}, continuing without targets")
+            current_target = None
+        
+        # Calculate progress percentages (only if target exists)
+        target_enquiries = current_target.get("target_enquiries", 0) if current_target else 0
+        target_registrations = current_target.get("target_registrations", 0) if current_target else 0
+        target_revenue = float(current_target.get("target_revenue", 0)) if current_target else 0
+        
+        progress_enquiries = (current_stats["enquiries_created"] / target_enquiries * 100) if target_enquiries > 0 else 0
+        progress_registrations = (current_stats["members_registered"] / target_registrations * 100) if target_registrations > 0 else 0
+        progress_revenue = (current_stats["total_revenue"] / target_revenue * 100) if target_revenue > 0 else 0
+        
+        # Always return stats, even if targets are None
+        return {
+            "current_period": {
+                "type": "monthly",
+                "month": current_month,
+                "year": current_year
+            },
+            "stats": current_stats,
+            "targets": current_target,  # Can be None if no targets set
+            "progress": {
+                "enquiries": round(progress_enquiries, 1),
+                "registrations": round(progress_registrations, 1),
+                "revenue": round(progress_revenue, 1)
+            }
         }
-    }
+    except Exception as e:
+        logger.error(f"Error fetching performance dashboard: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch performance dashboard: {str(e)}")
 
 
 # ============================================

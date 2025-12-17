@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
+import { DashboardLoader } from "@/components/dashboard-loader"
 import { 
   Users, 
   Calendar, 
@@ -370,14 +371,6 @@ export default function AdminDashboard() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
-      </div>
-    )
-  }
-
   const quickActions = [
     {
       id: 'new-member',
@@ -422,9 +415,10 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
             Welcome back, {session?.user?.name?.split(' ')[0] || 'Admin'}
@@ -852,7 +846,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

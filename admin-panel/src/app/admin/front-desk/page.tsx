@@ -496,6 +496,8 @@ export default function FrontDeskDashboard() {
           </div>
           <input
             type="text"
+            id="member-search-front-desk"
+            name="member-search-front-desk"
             placeholder="Search members..."
             className="glass-input block w-full pl-12 pr-4 py-3 h-12 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20 font-medium transition-all"
             value={searchTerm}
@@ -921,6 +923,8 @@ export default function FrontDeskDashboard() {
                   <div className="mb-4">
                     <input
                       type="text"
+                      id="member-search-check-in"
+                      name="member-search-check-in"
                       placeholder="Search members to check in..."
                       className="glass-input block w-full h-11 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20 text-sm font-medium transition-all"
                       value={searchTerm}
@@ -1001,6 +1005,8 @@ export default function FrontDeskDashboard() {
                   <div className="mb-4">
                     <input
                       type="text"
+                      id="member-search-check-out"
+                      name="member-search-check-out"
                       placeholder="Search members to check out..."
                       className="glass-input block w-full h-11 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20 text-sm font-medium transition-all"
                       value={searchTerm}

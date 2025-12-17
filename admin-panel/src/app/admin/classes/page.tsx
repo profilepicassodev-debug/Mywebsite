@@ -113,7 +113,7 @@ export default function ClassesPage() {
   useEffect(() => {
     if (status === "loading" || hasCheckedRef.current) return
     
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'studio_manager', 'operations', 'pt_manager', 'front_desk']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'studio_manager', 'pt_manager', 'front_desk'] // Operations manager removed
     if (status === "unauthenticated" || !session || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
@@ -468,7 +468,7 @@ export default function ClassesPage() {
     return <div className="p-6">Loading...</div>
   }
   
-  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'studio_manager', 'operations', 'pt_manager', 'front_desk']
+  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'studio_manager', 'pt_manager', 'front_desk'] // Operations manager removed
   if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
     return null
   }
@@ -1158,6 +1158,8 @@ export default function ClassesPage() {
                               </div>
                               <input
                                 type="text"
+                                id="member-search-classes"
+                                name="member-search-classes"
                                 className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm"
                                 placeholder="Search members..."
                                 value={newMember}

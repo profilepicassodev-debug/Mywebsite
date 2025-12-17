@@ -27,7 +27,7 @@ routers_to_load = [
     ('cafe', 'cafe'),
     ('nutrition', 'nutrition'),
     ('accountant', 'accountant'),
-    ('hrm', 'hrm'),
+    # ('hrm', 'hrm'),  # HRM disabled
     ('pt_manager', 'pt_manager'),
     ('trainer', 'trainer'),
     ('maintenance', 'maintenance'),
@@ -82,7 +82,7 @@ def create_app() -> FastAPI:
         {"name": "cafe", "description": "Cafe management"},
         {"name": "nutrition", "description": "Nutrition and diet plans"},
         {"name": "accountant", "description": "Accounting and finance"},
-        {"name": "hrm", "description": "Human resource management"},
+        # {"name": "hrm", "description": "Human resource management"},  # HRM disabled
         {"name": "pt_manager", "description": "PT and massage management"},
         {"name": "trainer", "description": "Trainer operations"},
         {"name": "floor_supervisor", "description": "Floor supervisor operations (deprecated - merged into operations)"},
@@ -98,29 +98,107 @@ def create_app() -> FastAPI:
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
     
-    # Handle CORS origins - support both string and list formats
-    origins = settings.allow_origins
-    if isinstance(origins, str):
-        if origins == "*":
-            allow_origins = ["*"]
-        else:
-            allow_origins = [o.strip() for o in origins.split(",") if o.strip()]
-            # Always add localhost for development
-            if "http://localhost:3000" not in allow_origins:
-                allow_origins.append("http://localhost:3000")
-    else:
-        allow_origins = origins if origins else ["*"]
-        if isinstance(allow_origins, list) and "http://localhost:3000" not in allow_origins:
-            allow_origins.append("http://localhost:3000")
+    # CORS Configuration - Simplified and robust
+    # Always include localhost for local development and production frontend
+    default_origins = [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://localhost:3000",
+        "https://localhost:3001",
+        "https://thexlgym-frontend.vercel.app",  # Production frontend
+    ]
     
+    # Get configured origins from settings
+    configured_origins = settings.allow_origins
+    allow_origins = []
+    
+    if isinstance(configured_origins, str):
+        if configured_origins == "*":
+            # Can't use "*" with credentials=True, so use explicit origins
+            allow_origins = default_origins.copy()
+        else:
+            # Parse comma-separated list
+            allow_origins = [o.strip() for o in configured_origins.split(",") if o.strip()]
+    elif isinstance(configured_origins, list):
+        allow_origins = [o for o in configured_origins if o != "*"]  # Remove "*" if present
+    
+    # Always add default origins if not already present
+    for default_origin in default_origins:
+        if default_origin not in allow_origins:
+            allow_origins.append(default_origin)
+    
+    # Remove duplicates
+    allow_origins = list(dict.fromkeys(allow_origins))  # Preserves order while removing duplicates
+    
+    logger.info(f"CORS configured with {len(allow_origins)} origins, including: {', '.join(allow_origins[:3])}{'...' if len(allow_origins) > 3 else ''}")
+    
+    # Add CORS middleware - MUST be added before routers
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allow_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"]
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+        allow_headers=["*"],
+        expose_headers=["*"],
+        max_age=3600,
     )
-
+    
+    # Store allow_origins in app state for OPTIONS handler and exception handler
+    app.state.cors_origins = allow_origins
+    
+    @app.options("/{full_path:path}")
+    async def options_handler(request: Request):
+        """Handle CORS preflight requests - ensures headers are sent for all OPTIONS requests"""
+        from fastapi.responses import Response
+        origin = request.headers.get("origin")
+        cors_origins = getattr(request.app.state, "cors_origins", allow_origins)
+        if origin in cors_origins:
+            return Response(
+                status_code=200,
+                headers={
+                    "Access-Control-Allow-Origin": origin,
+                    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD",
+                    "Access-Control-Allow-Headers": "*",
+                    "Access-Control-Allow-Credentials": "true",
+                    "Access-Control-Max-Age": "3600",
+                }
+            )
+        return Response(status_code=403)
+    
+    # Add exception handler to ensure CORS headers are added to error responses (401, 500, etc.)
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception):
+        """Ensure CORS headers are added to all error responses"""
+        from fastapi import HTTPException
+        from fastapi.responses import JSONResponse
+        
+        origin = request.headers.get("origin")
+        cors_origins = getattr(request.app.state, "cors_origins", allow_origins)
+        
+        # Build CORS headers
+        cors_headers = {}
+        if origin in cors_origins:
+            cors_headers = {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Credentials": "true",
+            }
+        
+        # Handle HTTPException (401, 403, 404, etc.)
+        if isinstance(exc, HTTPException):
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": exc.detail},
+                headers=cors_headers
+            )
+        
+        # Handle other exceptions
+        logger.error(f"Unhandled exception: {str(exc)}", exc_info=True)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error"},
+            headers=cors_headers
+        )
+    
     @app.get("/")
     async def root():
         """Root endpoint."""

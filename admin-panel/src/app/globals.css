@@ -195,3 +195,78 @@
   background-size: 200% 200%;
   animation: gradient-shift 5s ease infinite;
 }
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s ease-out forwards;
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.6s ease-out forwards;
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.5s ease-out forwards;
+}
+
+/* Force icon visibility in circular drawer */
+.circular-drawer-icon svg,
+.circular-drawer-icon svg path,
+.circular-drawer-icon svg line,
+.circular-drawer-icon svg circle,
+.circular-drawer-icon svg polyline,
+.circular-drawer-icon svg polygon,
+[data-drawer-toggle] ~ * svg,
+[data-drawer-toggle] ~ * svg path,
+[data-drawer-toggle] ~ * svg line,
+[data-drawer-toggle] ~ * svg circle,
+[data-drawer-toggle] ~ * svg polyline,
+[data-drawer-toggle] ~ * svg polygon {
+  stroke: currentColor !important;
+  color: inherit !important;
+  fill: none !important;
+}
+
+/* Ensure all SVG icons in circular drawer navigation items are visible */
+.fixed.z-\[9999\] svg,
+.fixed.z-\[9999\] svg path,
+.fixed.z-\[9999\] svg line,
+.fixed.z-\[9999\] svg circle,
+.fixed.z-\[9999\] svg polyline,
+.fixed.z-\[9999\] svg polygon {
+  stroke: currentColor !important;
+  color: inherit !important;
+  fill: none !important;
+}

@@ -23,7 +23,10 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
             raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     # Track which front desk user created this enquiry
     user_id = user.get("userId") or user.get("id")
-    data.update({"status": "new", "created_by": user_id})
+    if user_id:
+        data["created_by"] = user_id
+    data["status"] = "new"
+    # Don't set created_at - let database default handle it
     eid = create_doc("enquiries", data)
     
     # If it's a phone enquiry, create phone enquiry transfer tracking

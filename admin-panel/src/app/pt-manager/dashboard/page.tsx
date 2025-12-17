@@ -8,6 +8,7 @@ import { ptManagerApi, classesApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, MessageSquare, Package, Clock, ArrowRight, MapPin } from "lucide-react"
 import Link from "next/link"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function PTManagerDashboard() {
   const router = useRouter()
@@ -21,6 +22,7 @@ export default function PTManagerDashboard() {
   })
   const [classes, setClasses] = useState<any[]>([])
   const [loadingClasses, setLoadingClasses] = useState(true)
+  const [loading, setLoading] = useState(true)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -54,6 +56,7 @@ export default function PTManagerDashboard() {
 
   const fetchStats = async () => {
     try {
+      setLoading(true)
       const userLocationId = session?.user?.location_id
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
@@ -86,6 +89,8 @@ export default function PTManagerDashboard() {
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -119,7 +124,8 @@ export default function PTManagerDashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading || loadingClasses}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -148,7 +154,8 @@ export default function PTManagerDashboard() {
         <UpcomingClasses classes={classes} loading={loadingClasses} router={router} />
         <UpcomingAppointments />
       </div>
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

@@ -115,7 +115,8 @@ export default function GymStockPage() {
                   required
                   value={formData.item_name}
                   onChange={(e) => setFormData({...formData, item_name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  placeholder="Enter item name"
                 />
               </div>
               <div>
@@ -123,14 +124,14 @@ export default function GymStockPage() {
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
                 >
-                  <option value="">Select Category</option>
-                  <option value="weights">Weights</option>
-                  <option value="machines">Machines</option>
-                  <option value="cardio">Cardio Equipment</option>
-                  <option value="accessories">Accessories</option>
-                  <option value="other">Other</option>
+                  <option value="" className="text-gray-900 bg-white">Select Category</option>
+                  <option value="weights" className="text-gray-900 bg-white">Weights</option>
+                  <option value="machines" className="text-gray-900 bg-white">Machines</option>
+                  <option value="cardio" className="text-gray-900 bg-white">Cardio Equipment</option>
+                  <option value="accessories" className="text-gray-900 bg-white">Accessories</option>
+                  <option value="other" className="text-gray-900 bg-white">Other</option>
                 </select>
               </div>
               <div>

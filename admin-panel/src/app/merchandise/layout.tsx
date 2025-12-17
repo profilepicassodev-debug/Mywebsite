@@ -14,7 +14,7 @@ export default async function MerchandiseLayout({
     redirect('/login');
   }
 
-  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'operations', 'accountant'];
+  const allowedRoles = ['admin', 'super_admin', 'superadmin', 'accountant']; // Operations manager removed
   const userRole = session.user?.role?.toLowerCase() || '';
   
   if (!allowedRoles.includes(userRole)) {

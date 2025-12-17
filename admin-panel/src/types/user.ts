@@ -1,8 +1,7 @@
 export type UserRole = 
   | 'super_admin'    // Full access
   | 'superadmin'     // Full access (alias)
-  | 'admin'          // Admin access
-  | 'operations'     // Operations Manager
+  | 'admin'          // Admin access (includes operations manager functionality)
   | 'accountant'     // Accountant
   | 'front_desk'     // Front Office
   | 'back_office'    // Back Office
@@ -10,8 +9,7 @@ export type UserRole =
   | 'trainer'         // Trainer
   | 'nutritionist'    // Nutritionist
   | 'cafe'           // Cafe Staff
-  | 'studio_manager' // CrossFit/Spinning Studio Manager
-  | 'hrm';           // Human Resource Management
+  | 'studio_manager'; // CrossFit/Spinning Studio Manager
 
 export interface User {
   id: string;
@@ -56,7 +54,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'staff:create', 'staff:read', 'staff:update', 'staff:delete',
     'payment:create', 'payment:read', 'payment:update',
     'report:view',
-    'settings:manage'
+    'settings:manage',
+    'targets:create', 'targets:read', 'targets:update', // Operations manager functionality
+    'sale:manage', // Operations manager functionality
+    'class:read' // Operations manager functionality
   ],
   superadmin: [
     'user:create', 'user:read', 'user:update', 'user:delete',
@@ -64,22 +65,20 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'staff:create', 'staff:read', 'staff:update', 'staff:delete',
     'payment:create', 'payment:read', 'payment:update',
     'report:view',
-    'settings:manage'
+    'settings:manage',
+    'targets:create', 'targets:read', 'targets:update', // Operations manager functionality
+    'sale:manage', // Operations manager functionality
+    'class:read' // Operations manager functionality
   ],
   admin: [
     'user:read', 'user:update',
     'member:create', 'member:read', 'member:update',
-    'staff:read',
+    'staff:read', 'staff:update', // Can approve trainer leaves and manage trainers (from operations)
     'payment:create', 'payment:read',
-    'report:view'
-  ],
-  operations: [
-    'staff:read', 'staff:update', // Can approve trainer leaves and manage trainers
-    'member:read', 'member:update',
     'report:view',
-    'targets:create', 'targets:read', 'targets:update', // Can set sales targets for front desk, back office, and PT targets
-    'sale:manage', // Can manage sales, merchandising, and sales reports
-    'payment:read' // Can view sales data
+    'targets:create', 'targets:read', 'targets:update', // Can set sales targets for front desk, back office, and PT targets (from operations)
+    'sale:manage', // Can manage sales, merchandising, and sales reports (from operations)
+    'class:read' // Can view classes
   ],
   accountant: [
     'payment:create', 'payment:read', 'payment:update',
@@ -108,10 +107,6 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ],
   cafe: [
     'member:read',
-    'report:view'
-  ],
-  hrm: [
-    'staff:create', 'staff:read', 'staff:update', 'staff:delete',
     'report:view'
   ],
   studio_manager: [
@@ -145,14 +140,22 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
-    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
+    // { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] }, // HRM disabled
     { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
     { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
     { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
     
-    // Operations
+    // Operations (formerly operations manager)
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
+    { title: 'Swimming Tasks', href: '/operations/swimming-tasks', icon: 'Waves', permissions: ['staff:read'] },
+    { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Monthly Sales', href: '/operations/monthly-sales', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Sales Tracking', href: '/operations/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Department Sales Report', href: '/operations/department-sales-report', icon: 'BarChart3', permissions: ['report:view'] },
     
     // Reports & Analytics
     { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
@@ -177,14 +180,21 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
-    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
     { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
     { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
     { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
     
-    // Operations
+    // Operations (formerly operations manager)
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
+    { title: 'Swimming Tasks', href: '/operations/swimming-tasks', icon: 'Waves', permissions: ['staff:read'] },
+    { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Monthly Sales', href: '/operations/monthly-sales', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Sales Tracking', href: '/operations/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Department Sales Report', href: '/operations/department-sales-report', icon: 'BarChart3', permissions: ['report:view'] },
     
     // Reports & Analytics
     { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },
@@ -193,23 +203,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
   ],
-  operations: [
-    { title: 'Dashboard', href: '/operations', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
-    { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['sale:manage'] },
-    { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
-    { title: 'Staff', href: '/operations/staff', icon: 'Briefcase', permissions: ['staff:read'] },
-    { title: 'Call Assignment', href: '/front-desk/call-assignment', icon: 'Phone', permissions: ['member:read'] },
-    { title: 'Monthly Service Call', href: '/front-desk/monthly-service-call', icon: 'Phone', permissions: ['member:read'] },
-    { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:create'] },
-    { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
-    { title: 'Trainer Profiles', href: '/trainer/public-profile', icon: 'User', permissions: ['staff:read'] },
-    { title: 'Monthly Sales', href: '/operations/monthly-sales', icon: 'TrendingUp', permissions: ['sale:manage'] },
-    { title: 'Merchandising', href: '/operations/merchandising', icon: 'ShoppingBag', permissions: ['sale:manage'] },
-    { title: 'Sales Tracking', href: '/operations/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
-    { title: 'Department Sales Report', href: '/operations/department-sales-report', icon: 'BarChart3', permissions: ['report:view'] },
-    { title: 'Reports', href: '/operations/reports', icon: 'FileText', permissions: ['report:view'] },
-  ],
+  // operations: removed - functionality moved to admin/superadmin
   accountant: [
     { title: 'Dashboard', href: '/accountant/dashboard', icon: 'LayoutDashboard', permissions: [] },
     { title: 'PT Sessions', href: '/accountant/pt-sessions', icon: 'Calendar', permissions: ['payment:read'] },
@@ -300,17 +294,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Monthly Audit', href: '/cafe/monthly-audit', icon: 'FileText', permissions: [] },
     { title: 'Member Nutrition Plans', href: '/cafe/member-nutrition-plans', icon: 'Utensils', permissions: ['member:read'] },
   ],
-  hrm: [
-    { title: 'Dashboard', href: '/hrm/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Staff Onboarding', href: '/hrm/staff-onboarding', icon: 'UserPlus', permissions: ['staff:read'] },
-    { title: 'Appointment Letters', href: '/hrm/appointment-letters', icon: 'FileText', permissions: ['staff:read'] },
-    { title: 'Offer Letters', href: '/hrm/offer-letters', icon: 'FileText', permissions: ['staff:read'] },
-    { title: 'Promotions', href: '/hrm/promotions', icon: 'TrendingUp', permissions: ['staff:read'] },
-    { title: 'Warning Letters', href: '/hrm/warning-letters', icon: 'AlertTriangle', permissions: ['staff:read'] },
-    { title: 'Termination Letters', href: '/hrm/termination-letters', icon: 'XCircle', permissions: ['staff:read'] },
-    { title: 'Notice to Staff', href: '/hrm/notice-to-staff', icon: 'Bell', permissions: ['staff:read'] },
-    { title: 'Salary', href: '/hrm/salary', icon: 'DollarSign', permissions: ['staff:read'] },
-  ],
   // Superadmin (lowercase alias) - same as super_admin
   superadmin: [
     // Main Dashboard
@@ -329,14 +312,22 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
-    { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] },
+    // { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] }, // HRM disabled
     { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
     { title: 'Classes', href: '/admin/classes', icon: 'Dumbbell', permissions: ['member:read'] },
     { title: 'Cafe', href: '/cafe/dashboard', icon: 'Coffee', permissions: ['member:read'] },
     
-    // Operations
+    // Operations (formerly operations manager)
     { title: 'Vendors', href: '/vendors', icon: 'Truck', permissions: ['staff:read'] },
     { title: 'Merchandise', href: '/merchandise', icon: 'ShoppingBag', permissions: ['staff:read'] },
+    { title: 'Swimming Tasks', href: '/operations/swimming-tasks', icon: 'Waves', permissions: ['staff:read'] },
+    { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
+    { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
+    { title: 'Monthly Sales', href: '/operations/monthly-sales', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Sales Tracking', href: '/operations/sales-tracking', icon: 'TrendingUp', permissions: ['sale:manage'] },
+    { title: 'Department Sales Report', href: '/operations/department-sales-report', icon: 'BarChart3', permissions: ['report:view'] },
     
     // Reports & Analytics
     { title: 'Reports', href: '/admin/reports', icon: 'BarChart3', permissions: ['report:view'] },

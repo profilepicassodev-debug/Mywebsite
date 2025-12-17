@@ -17,7 +17,7 @@ export default function LeavesPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['accountant', 'admin', 'super_admin', 'superadmin', 'hrm']
+    const allowedRoles = ['accountant', 'admin', 'super_admin', 'superadmin'] // HRM disabled
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return

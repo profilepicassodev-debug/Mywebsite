@@ -8,8 +8,10 @@ This system integrates eSSL biometric punch machines to automatically track atte
 
 ### Configuration in eBioserver
 1. Go to Master Settings in eBioserver Application
-2. Set Web URL: `https://your-backend-url.vercel.app/webhook/essl/punch`
-3. (Optional) Set Password: `essl1234111111111111111111111111` (32 characters)
+2. Set Web URL: `https://thexlgymapi.agsapplications.com/webhook/essl/punch`
+   (or your deployed backend URL + `/webhook/essl/punch`)
+3. (Optional) Set Password: `Thexlgym@2025`
+   - eSSL will automatically pad this to 32 characters: `Thexlgym@202511111111111111111`
    - If password is set, data will be encrypted
    - If password is not set, data will be sent unencrypted
 

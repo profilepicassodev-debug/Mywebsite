@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi } from "@/lib/services/api.service"
 import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
+import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -351,7 +352,8 @@ export default function FrontDeskDashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <DashboardLoader isLoading={loading}>
+      <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -593,6 +595,8 @@ export default function FrontDeskDashboard() {
                 </div>
                 <input
                   type="text"
+                  id="member-search-dashboard"
+                  name="member-search-dashboard"
                   placeholder="Search members..."
                   className="block w-full pl-10 pr-4 py-2.5 h-11 border-2 border-gray-800 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 text-sm font-medium transition-all"
                   value={searchTerm}
@@ -896,7 +900,8 @@ export default function FrontDeskDashboard() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </DashboardLoader>
   )
 }
 

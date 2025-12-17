@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from app.services.supabase import create_doc, list_docs
 from app.deps import get_current_user, get_location_filter
 from app.services.notifications import send_fcm, send_whatsapp_stub
@@ -21,16 +21,42 @@ async def list_notifications(
     user=Depends(get_current_user)
 ):
     """List notifications with optional filters for status and read status."""
-    where = []
-    if status:
-        where.append(("status", "==", status))
-    if read is not None:
-        where.append(("read", "==", read))
-    # Apply location filter (unless superadmin)
-    location_filter = get_location_filter(user)
-    if location_filter:
-        where.append(("location_id", "==", location_filter))
-    return list_docs("notifications", limit=500, where=where or None)
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        from app.services.supabase_client import get_client
+        supabase = get_client()
+        user_id = user.get("userId") or user.get("id")
+        
+        # Build query
+        query = supabase.table("notifications").select("*")
+        
+        # Filter by user_id (notifications are user-specific)
+        if user_id:
+            query = query.eq("user_id", user_id)
+        
+        # Filter by status
+        if status:
+            query = query.eq("status", status)
+        
+        # Filter by read status - check if read_at is null (not read) or not null (read)
+        if read is not None:
+            if read:
+                query = query.not_.is_("read_at", "null")
+            else:
+                query = query.is_("read_at", "null")
+        
+        # Apply location filter (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter:
+            query = query.eq("location_id", location_filter)
+        
+        result = query.order("created_at", desc=True).limit(500).execute()
+        return result.data if result.data else []
+    except Exception as e:
+        logger.error(f"Error fetching notifications: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch notifications: {str(e)}")
 
 
 @router.post("/{notification_id}/dispatch")
