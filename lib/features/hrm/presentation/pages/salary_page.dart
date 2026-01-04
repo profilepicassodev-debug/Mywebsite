@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class SalaryPage extends StatefulWidget {
   const SalaryPage({super.key});
@@ -14,34 +12,72 @@ class SalaryPage extends StatefulWidget {
 }
 
 class _SalaryPageState extends State<SalaryPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _salaries = [];
   List<Map<String, dynamic>> _filteredSalaries = [];
   bool _loading = true;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchSalaries();
+    _searchController.addListener(() {
+      _onSearchChanged(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchSalaries() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/hrm/salary');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final salariesList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      final response = await api.hrmApi.getSalary();
+      List<Map<String, dynamic>> salariesList = [];
+      if (response is List) {
+        salariesList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        if (data != null && data is List) {
+          salariesList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+      setState(() {
+        _salaries = salariesList;
+        _filteredSalaries = salariesList;
+      });
+    } catch (e) {
+      print('❌ Error fetching salaries: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch salaries. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _salaries = salariesList;
-          _filteredSalaries = salariesList;
+          _salaries = [];
+          _filteredSalaries = [];
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch salaries');
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -64,53 +100,62 @@ class _SalaryPageState extends State<SalaryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Salary Management',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
           : Column(
               children: [
                 Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search salaries...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(100.r),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
+                      decoration: InputDecoration(
+                        hintText: 'Search salaries...',
+                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
+                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredSalaries.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
+                          child: Container(
                             padding: EdgeInsets.all(40.w),
+                            decoration: NeonTheme.modernCard(),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.attach_money_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                                Icon(Icons.attach_money_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
                                 Text(
                                   'No salary records found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    color: NeonTheme.textSecondary,
                                   ),
                                 ),
                               ],
@@ -119,7 +164,8 @@ class _SalaryPageState extends State<SalaryPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchSalaries,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonGreen,
+                          backgroundColor: NeonTheme.bgCard,
                           child: ListView.builder(
                             itemCount: _filteredSalaries.length,
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -135,24 +181,17 @@ class _SalaryPageState extends State<SalaryPage> {
   }
 
   Widget _buildSalaryCard(Map<String, dynamic> salary) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
       child: Row(
         children: [
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.success.withValues(alpha: 0.3),
-                  AppTheme.success.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.attach_money, color: AppTheme.success, size: 24.sp),
+            decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
+            child: Icon(Icons.attach_money_rounded, color: NeonTheme.neonGreen, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -161,25 +200,27 @@ class _SalaryPageState extends State<SalaryPage> {
               children: [
                 Text(
                   salary['staff_name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
                   'Position: ${salary['position'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   'Salary: ₹${salary['amount'] ?? '0'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
+                  style: TextStyle(
+                    color: NeonTheme.neonGreen,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],

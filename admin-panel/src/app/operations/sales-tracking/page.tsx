@@ -39,15 +39,26 @@ export default function SalesTrackingPage() {
       
       const [salesResponse, membersResponse] = await Promise.all([
         operationsApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end, ...locationParams }),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Filter by location on client side as fallback
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        salesData = salesData.filter((s: any) => s.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        salesData = salesData.filter((s: any) => !s.location_id || s.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setSales(salesData)

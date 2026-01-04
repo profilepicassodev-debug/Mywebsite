@@ -6,8 +6,9 @@ import '../models/user_role.dart';
 
 class AuthMiddleware extends GetMiddleware {
   final UserRole? allowedRole;
+  final List<UserRole>? allowedRoles;
 
-  AuthMiddleware({this.allowedRole});
+  AuthMiddleware({this.allowedRole, this.allowedRoles});
 
   @override
   RouteSettings? redirect(String? route) {
@@ -18,9 +19,23 @@ class AuthMiddleware extends GetMiddleware {
       return const RouteSettings(name: AppRoutes.login);
     }
 
+    final userRole = authController.currentUser?.role;
+    
+    // Superadmin has access to all routes
+    if (userRole == UserRole.superadmin) {
+      return null;
+    }
+
+    // Check if role is in allowed roles list
+    if (allowedRoles != null && allowedRoles!.isNotEmpty) {
+      if (!allowedRoles!.contains(userRole)) {
+        return const RouteSettings(name: AppRoutes.unauthorized);
+      }
+      return null;
+    }
+
     // If role is specified and user doesn't have required role, redirect to unauthorized
-    if (allowedRole != null && 
-        authController.currentUser?.role != allowedRole) {
+    if (allowedRole != null && userRole != allowedRole) {
       return const RouteSettings(name: AppRoutes.unauthorized);
     }
 

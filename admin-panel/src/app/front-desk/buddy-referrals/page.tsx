@@ -32,12 +32,23 @@ export default function BuddyReferralsPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       // Fetch referrals from members who have buddy referrals
-      const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       
-      // Filter by location on client side as fallback
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setMembers(membersData)
@@ -270,7 +281,7 @@ export default function BuddyReferralsPage() {
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="" className="text-gray-900 bg-white">Select member</option>
                   {members.map((member: any) => (
@@ -287,7 +298,7 @@ export default function BuddyReferralsPage() {
                   required
                   value={formData.referral_name}
                   onChange={(e) => setFormData({...formData, referral_name: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter referral name"
                 />
               </div>
@@ -298,7 +309,7 @@ export default function BuddyReferralsPage() {
                   required
                   value={formData.referral_phone}
                   onChange={(e) => setFormData({...formData, referral_phone: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter phone number"
                 />
               </div>
@@ -308,7 +319,7 @@ export default function BuddyReferralsPage() {
                   type="email"
                   value={formData.referral_email}
                   onChange={(e) => setFormData({...formData, referral_email: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter email address"
                 />
               </div>
@@ -318,7 +329,7 @@ export default function BuddyReferralsPage() {
                   type="time"
                   value={formData.preferred_call_time}
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
             </div>
@@ -328,7 +339,7 @@ export default function BuddyReferralsPage() {
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 rows={3}
-                className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 placeholder="Referral notes..."
               />
             </div>

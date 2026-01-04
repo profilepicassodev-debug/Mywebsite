@@ -130,7 +130,7 @@ export default function CashHandoverPage() {
                   required
                   value={formData.amount}
                   onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter amount"
                 />
               </div>
@@ -141,7 +141,7 @@ export default function CashHandoverPage() {
                   required
                   value={formData.handed_over_to}
                   onChange={(e) => setFormData({...formData, handed_over_to: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter recipient"
                 />
               </div>
@@ -152,7 +152,7 @@ export default function CashHandoverPage() {
                   required
                   value={formData.date}
                   onChange={(e) => setFormData({...formData, date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -161,7 +161,7 @@ export default function CashHandoverPage() {
                   type="text"
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Optional notes"
                 />
               </div>

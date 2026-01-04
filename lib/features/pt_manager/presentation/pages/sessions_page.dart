@@ -1,24 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/services/api_service.dart' as api;
+import 'package:intl/intl.dart';
 
-class PTSessionsPage extends StatefulWidget {
-  const PTSessionsPage({super.key});
+class PTManagerSessionsPage extends StatefulWidget {
+  const PTManagerSessionsPage({super.key});
 
   @override
-  State<PTSessionsPage> createState() => _PTSessionsPageState();
+  State<PTManagerSessionsPage> createState() => _PTManagerSessionsPageState();
 }
 
-class _PTSessionsPageState extends State<PTSessionsPage> {
-  final ApiService _apiService = ApiService();
+class _PTManagerSessionsPageState extends State<PTManagerSessionsPage> {
   List<Map<String, dynamic>> _sessions = [];
-  List<Map<String, dynamic>> _filteredSessions = [];
   bool _loading = true;
-  String _searchQuery = '';
+  String _statusFilter = 'all';
 
   @override
   void initState() {
@@ -29,181 +27,185 @@ class _PTSessionsPageState extends State<PTSessionsPage> {
   Future<void> _fetchSessions() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/pt_manager/sessions');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final sessionsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      print('📡 Fetching PT sessions...');
+      final response = await api.ptManagerApi.getSessions(params: {
+        if (_statusFilter != 'all') 'status': _statusFilter,
+      });
+      
+      print('✅ PT sessions response: ${response.runtimeType}');
+      List<Map<String, dynamic>> sessionsList = [];
+      if (response is List) {
+        sessionsList = List<Map<String, dynamic>>.from(response);
+      } else {
+        try {
+          final mapResponse = response as Map;
+          final data = mapResponse['data'];
+          if (data != null && data is List) {
+            sessionsList = List<Map<String, dynamic>>.from((data as List).map((e) => e as Map<String, dynamic>));
+          }
+        } catch (e) {
+          sessionsList = [];
+        }
+      }
+      
+      print('✅ Found ${sessionsList.length} sessions');
+      setState(() {
+        _sessions = sessionsList;
+        _loading = false;
+      });
+    } catch (e) {
+      print('❌ Error fetching sessions: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to load sessions. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _sessions = sessionsList;
-          _filteredSessions = sessionsList;
+          _sessions = [];
+          _loading = false;
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch PT sessions');
-    } finally {
-      setState(() => _loading = false);
     }
   }
 
-  void _onSearchChanged(String query) {
-    setState(() {
-      _searchQuery = query;
-      if (query.isEmpty) {
-        _filteredSessions = _sessions;
-      } else {
-        _filteredSessions = _sessions.where((session) {
-          final memberName = (session['member_name'] ?? '').toString().toLowerCase();
-          final trainerName = (session['trainer_name'] ?? '').toString().toLowerCase();
-          final date = (session['date'] ?? '').toString().toLowerCase();
-          final status = (session['status'] ?? '').toString().toLowerCase();
-          final searchLower = query.toLowerCase();
-          return memberName.contains(searchLower) || trainerName.contains(searchLower) || date.contains(searchLower) || status.contains(searchLower);
-        }).toList();
-      }
-    });
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return NeonTheme.neonGreen;
+      case 'confirmed':
+        return NeonTheme.neonBlue;
+      case 'cancelled':
+        return NeonTheme.neonRed;
+      default:
+        return NeonTheme.neonYellow;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'PT Sessions',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('PT Sessions', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () {
-              // TODO: Navigate to add session
-            },
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchSessions,
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search PT sessions...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
+          : RefreshIndicator(
+              onRefresh: _fetchSessions,
+              color: NeonTheme.neonPurple,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(NeonTheme.spacingLG),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingMD),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: _statusFilter,
+                        decoration: InputDecoration(
+                          labelText: 'Filter by Status',
+                          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                          border: InputBorder.none,
+                          prefixIcon: Icon(Icons.filter_list_rounded, color: NeonTheme.textSecondary),
+                        ),
+                        dropdownColor: Colors.white,
+                        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                        items: ['all', 'scheduled', 'confirmed', 'completed', 'cancelled']
+                            .map((status) => DropdownMenuItem(
+                                  value: status,
+                                  child: Text(status.toUpperCase()),
+                                ))
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() => _statusFilter = value ?? 'all');
+                          _fetchSessions();
+                        },
+                      ),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _filteredSessions.isEmpty
-                      ? Center(
-                          child: GlassCard.strong(
-                            padding: EdgeInsets.all(40.w),
+                  Expanded(
+                    child: _sessions.isEmpty
+                        ? Center(
                             child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.fitness_center_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No PT sessions found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
-                                ),
+                                Icon(Icons.fitness_center_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                SizedBox(height: NeonTheme.spacingLG),
+                                Text('No sessions found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
                               ],
                             ),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchSessions,
-                          color: AppTheme.primaryBlue,
-                          child: ListView.builder(
-                            itemCount: _filteredSessions.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          )
+                        : ListView.builder(
+                            padding: EdgeInsets.all(NeonTheme.spacingLG),
+                            itemCount: _sessions.length,
                             itemBuilder: (context, index) {
-                              return _buildSessionCard(_filteredSessions[index]);
+                              final session = _sessions[index];
+                              final memberName = session['member_name'] ?? session['member']?['name'] ?? 'Unknown';
+                              final trainerName = session['trainer_name'] ?? session['trainer']?['name'] ?? 'Unknown';
+                              final status = (session['status'] ?? 'scheduled').toString().toLowerCase();
+                              final statusColor = _getStatusColor(status);
+                              final startTime = session['start_time'];
+
+                              // Get initials for member avatar
+                              final initials = memberName.isNotEmpty
+                                  ? memberName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+                                  : '?';
+
+                              IconData statusIcon = Icons.event_rounded;
+                              switch (status) {
+                                case 'completed':
+                                  statusIcon = Icons.check_circle_rounded;
+                                  break;
+                                case 'cancelled':
+                                  statusIcon = Icons.close_rounded;
+                                  break;
+                                case 'confirmed':
+                                  statusIcon = Icons.event_available_rounded;
+                                  break;
+                                default:
+                                  statusIcon = Icons.event_rounded;
+                              }
+
+                              String subtitle = 'Trainer: $trainerName';
+                              if (startTime != null) {
+                                subtitle += '\n${DateFormat('MMM dd, yyyy HH:mm').format(DateTime.parse(startTime.toString()))}';
+                              }
+
+                              return Padding(
+                                padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
+                                child: PremiumListCard(
+                                  title: memberName,
+                                  subtitle: subtitle,
+                                  trailing: status.toUpperCase(),
+                                  leadingIcon: statusIcon,
+                                  accentColor: statusColor,
+                                  padding: EdgeInsets.all(NeonTheme.spacingLG),
+                                ),
+                              );
                             },
                           ),
-                        ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _buildSessionCard(Map<String, dynamic> session) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  ),
                 ],
               ),
-              shape: BoxShape.circle,
             ),
-            child: Icon(Icons.fitness_center, color: AppTheme.primaryBlue, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Member: ${session['member_name'] ?? 'N/A'}',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Trainer: ${session['trainer_name'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  'Date: ${session['date'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GlassBadge(
-            label: session['status'] ?? 'active',
-            variant: session['status'] == 'completed'
-                ? BadgeVariant.success
-                : session['status'] == 'cancelled'
-                    ? BadgeVariant.error
-                    : BadgeVariant.info,
-          ),
-        ],
-      ),
     );
   }
 }

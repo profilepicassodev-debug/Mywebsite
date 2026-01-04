@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class MemberNutritionPlansPage extends StatefulWidget {
   const MemberNutritionPlansPage({super.key});
@@ -14,30 +12,52 @@ class MemberNutritionPlansPage extends StatefulWidget {
 }
 
 class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _plans = [];
   List<Map<String, dynamic>> _filteredPlans = [];
   bool _loading = true;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchPlans();
+    _searchController.addListener(() {
+      _onSearchChanged(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchPlans() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/cafe/member_nutrition_plans');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final plansList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      final apiService = api.ApiService();
+      final response = await apiService.get('/cafe/member-nutrition-plans');
+      final data = apiService.handleResponse(response);
+      List<Map<String, dynamic>> plansList = [];
+      if (data is Map<String, dynamic>) {
+        final plansData = data['data'];
+        if (plansData is List) {
+          plansList = (plansData as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      } else if (data is List) {
+        plansList = (data as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      }
         setState(() {
           _plans = plansList;
           _filteredPlans = plansList;
         });
-      }
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch plans');
     } finally {
@@ -63,53 +83,62 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Member Nutrition Plans',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
           : Column(
               children: [
                 Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(100.r),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
+                      decoration: InputDecoration(
                     hintText: 'Search plans...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
+                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredPlans.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
+                          child: Container(
                             padding: EdgeInsets.all(40.w),
+                            decoration: NeonTheme.modernCard(),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.restaurant_menu_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                                Icon(Icons.restaurant_menu_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
                                 Text(
                                   'No plans found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    color: NeonTheme.textSecondary,
                                   ),
                                 ),
                               ],
@@ -118,7 +147,8 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchPlans,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonGreen,
+                          backgroundColor: NeonTheme.bgCard,
                           child: ListView.builder(
                             itemCount: _filteredPlans.length,
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -134,24 +164,17 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
   }
 
   Widget _buildPlanCard(Map<String, dynamic> plan) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonPurple),
       child: Row(
         children: [
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.restaurant_menu, color: AppTheme.primaryBlue, size: 24.sp),
+            decoration: NeonTheme.iconContainer(NeonTheme.neonPurple),
+            child: Icon(Icons.restaurant_menu_rounded, color: NeonTheme.neonPurple, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -160,16 +183,17 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
               children: [
                 Text(
                   'Member: ${plan['member_name'] ?? 'N/A'}',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
                   'Plan: ${plan['plan_name'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),

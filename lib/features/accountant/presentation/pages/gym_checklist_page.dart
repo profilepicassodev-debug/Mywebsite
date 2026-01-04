@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import 'package:intl/intl.dart';
 
 class GymChecklistPage extends StatefulWidget {
   const GymChecklistPage({super.key});
@@ -14,7 +14,6 @@ class GymChecklistPage extends StatefulWidget {
 }
 
 class _GymChecklistPageState extends State<GymChecklistPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _checklistItems = [];
   List<Map<String, dynamic>> _filteredItems = [];
   bool _loading = true;
@@ -29,19 +28,45 @@ class _GymChecklistPageState extends State<GymChecklistPage> {
   Future<void> _fetchChecklist() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/accountant/gym_checklist');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final itemsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      print('📡 Fetching gym checklist...');
+      final response = await api.accountantApi.getGymChecklist();
+      print('✅ Gym checklist response: ${response.runtimeType}');
+      
+      List<Map<String, dynamic>> itemsList = [];
+      if (response is List) {
+        itemsList = List<Map<String, dynamic>>.from(response.map((e) => e as Map<String, dynamic>));
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        if (data is List) {
+          itemsList = List<Map<String, dynamic>>.from(data.map((e) => e as Map<String, dynamic>));
+        }
+      }
+      
+      print('✅ Parsed ${itemsList.length} checklist items');
+      setState(() {
+        _checklistItems = itemsList;
+        _filteredItems = itemsList;
+        _loading = false;
+      });
+    } catch (e) {
+      print('❌ Error fetching gym checklist: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch checklist. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _checklistItems = itemsList;
-          _filteredItems = itemsList;
+          _checklistItems = [];
+          _filteredItems = [];
+          _loading = false;
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch checklist');
-    } finally {
-      setState(() => _loading = false);
     }
   }
 
@@ -52,8 +77,8 @@ class _GymChecklistPageState extends State<GymChecklistPage> {
         _filteredItems = _checklistItems;
       } else {
         _filteredItems = _checklistItems.where((item) {
-          final task = (item['task'] ?? '').toString().toLowerCase();
-          final date = (item['date'] ?? '').toString().toLowerCase();
+          final task = (item['task'] ?? item['task_name'] ?? '').toString().toLowerCase();
+          final date = (item['date'] ?? item['checklist_date'] ?? '').toString().toLowerCase();
           final searchLower = query.toLowerCase();
           return task.contains(searchLower) || date.contains(searchLower);
         }).toList();
@@ -61,64 +86,78 @@ class _GymChecklistPageState extends State<GymChecklistPage> {
     });
   }
 
+  String _formatDate(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return 'N/A';
+    try {
+      final parsedDate = DateTime.tryParse(dateStr);
+      if (parsedDate != null) {
+        return DateFormat('MMM dd, yyyy').format(parsedDate);
+      }
+      return dateStr;
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Gym Checklist',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Gym Checklist', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () {
-        // TODO: Add checklist item
-      },
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchChecklist,
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showChecklistDialog(),
+        backgroundColor: NeonTheme.neonGreen,
+        child: Icon(Icons.add_rounded, color: Colors.black, size: 28.sp),
+      ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
           : Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search checklist...',
-                    prefixIcon: Icons.search,
+                  padding: EdgeInsets.all(NeonTheme.spacingLG),
+                  child: TextField(
                     onChanged: _onSearchChanged,
+                    style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                    decoration: InputDecoration(
+                      hintText: 'Search checklist...',
+                      hintStyle: TextStyle(color: NeonTheme.textSecondary.withOpacity(0.6)),
+                      prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonBlue, size: 22.sp),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.95),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
+                      contentPadding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL, vertical: NeonTheme.spacingLG),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredItems.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
-                            padding: EdgeInsets.all(40.w),
+                          child: Container(
+                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCard,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.checklist_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                                SizedBox(height: 16.h),
+                                Icon(Icons.checklist_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                SizedBox(height: NeonTheme.spacingLG),
                                 Text(
                                   'No checklist items found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
+                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
                                 ),
                               ],
                             ),
@@ -126,10 +165,10 @@ class _GymChecklistPageState extends State<GymChecklistPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchChecklist,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonGreen,
                           child: ListView.builder(
                             itemCount: _filteredItems.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
+                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
                             itemBuilder: (context, index) {
                               return _buildChecklistCard(_filteredItems[index]);
                             },
@@ -142,55 +181,291 @@ class _GymChecklistPageState extends State<GymChecklistPage> {
   }
 
   Widget _buildChecklistCard(Map<String, dynamic> item) {
-    final isCompleted = item['completed'] == true;
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  (isCompleted ? AppTheme.success : AppTheme.primaryBlue).withValues(alpha: 0.3),
-                  (isCompleted ? AppTheme.success : AppTheme.primaryBlue).withValues(alpha: 0.1),
-                ],
+    final isCompleted = item['completed'] == true || item['status'] == 'completed';
+    final statusColor = isCompleted ? NeonTheme.neonGreen : NeonTheme.neonBlue;
+    final taskName = item['task'] ?? item['task_name'] ?? 'Unknown';
+    final dateStr = _formatDate(item['date'] ?? item['checklist_date'] ?? item['created_at']);
+    
+    return Padding(
+      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
+      child: PremiumListCard(
+        title: taskName,
+        subtitle: dateStr,
+        trailing: isCompleted ? 'DONE' : 'PENDING',
+        leadingIcon: isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+        accentColor: statusColor,
+        onTap: () => _showChecklistDialog(checklistItem: item),
+        padding: EdgeInsets.all(NeonTheme.spacingLG),
+        customTrailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingSM, vertical: NeonTheme.spacingXS),
+              decoration: BoxDecoration(
+                color: statusColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8.r),
               ),
-              shape: BoxShape.circle,
+              child: Text(
+                isCompleted ? 'DONE' : 'PENDING',
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w700,
+                  color: statusColor,
+                ),
+              ),
             ),
-            child: Icon(
-              isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: isCompleted ? AppTheme.success : AppTheme.primaryBlue,
-              size: 24.sp,
+            SizedBox(width: NeonTheme.spacingSM),
+            GestureDetector(
+              onTap: () => _deleteChecklistItem(item),
+              child: Container(
+                padding: EdgeInsets.all(NeonTheme.spacingSM),
+                decoration: BoxDecoration(
+                  color: NeonTheme.neonRed.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(Icons.delete_rounded, color: NeonTheme.neonRed, size: 18.sp),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteChecklistItem(Map<String, dynamic> item) async {
+    final confirm = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        title: Text(
+          'DELETE CHECKLIST ITEM',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+        ),
+        content: Text(
+          'Are you sure you want to delete ${item['task'] ?? item['task_name'] ?? 'this item'}? This action cannot be undone.',
+          style: TextStyle(color: NeonTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text(
+              'CANCEL',
+              style: TextStyle(color: NeonTheme.textSecondary, fontWeight: FontWeight.w700),
             ),
           ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item['task'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Date: ${item['date'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: Text(
+              'DELETE',
+              style: TextStyle(color: NeonTheme.neonRed, fontWeight: FontWeight.w700),
             ),
           ),
         ],
       ),
+    );
+
+    if (confirm == true) {
+      try {
+        await api.accountantApi.deleteGymChecklist(item['id']?.toString() ?? item['_id']?.toString() ?? '');
+        Get.snackbar('Success', 'Checklist item deleted successfully', backgroundColor: NeonTheme.success, colorText: Colors.white);
+        _fetchChecklist();
+      } catch (e) {
+        Get.snackbar('Error', 'Failed to delete checklist item: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+      }
+    }
+  }
+
+  void _showChecklistDialog({Map<String, dynamic>? checklistItem}) {
+    final taskController = TextEditingController(text: checklistItem?['task'] ?? checklistItem?['task_name'] ?? '');
+    final dateController = TextEditingController(text: checklistItem?['date'] ?? checklistItem?['checklist_date'] ?? DateFormat('yyyy-MM-dd').format(DateTime.now()));
+    bool isCompleted = checklistItem?['completed'] == true || checklistItem?['status'] == 'completed' || false;
+    bool isSaving = false;
+
+    Get.bottomSheet(
+      StatefulBuilder(
+        builder: (context, setState) => Container(
+          padding: EdgeInsets.all(NeonTheme.spacing2XL),
+          decoration: BoxDecoration(
+            color: NeonTheme.bgCard,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        checklistItem == null ? 'ADD CHECKLIST ITEM' : 'EDIT CHECKLIST ITEM',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 20.sp,
+                          color: Colors.white,
+                          letterSpacing: 2.0,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: NeonTheme.textSecondary),
+                      onPressed: () => Get.back(),
+                    ),
+                  ],
+                ),
+                SizedBox(height: NeonTheme.spacing2XL),
+                
+                // Task Name
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.95),
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  child: TextField(
+                    controller: taskController,
+                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                    decoration: InputDecoration(
+                      labelText: 'Task Name *',
+                      labelStyle: TextStyle(color: Colors.black54),
+                      prefixIcon: Icon(Icons.checklist_rounded, color: Colors.black54),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16.r),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.95),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                
+                // Date
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.95),
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  child: TextField(
+                    controller: dateController,
+                    readOnly: true,
+                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                    decoration: InputDecoration(
+                      labelText: 'Date *',
+                      labelStyle: TextStyle(color: Colors.black54),
+                      prefixIcon: Icon(Icons.calendar_today_rounded, color: Colors.black54),
+                      suffixIcon: IconButton(
+                        icon: Icon(Icons.event_rounded, color: Colors.black54),
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime.now(),
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                          );
+                          if (picked != null) {
+                            dateController.text = DateFormat('yyyy-MM-dd').format(picked);
+                          }
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16.r),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.95),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                
+                // Completed Status
+                Container(
+                  padding: EdgeInsets.all(NeonTheme.spacingLG),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCardLight,
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: isCompleted,
+                        onChanged: (val) => setState(() => isCompleted = val ?? false),
+                        activeColor: NeonTheme.neonGreen,
+                      ),
+                      Text('Completed', style: TextStyle(fontSize: 14.sp, color: Colors.white)),
+                    ],
+                  ),
+                ),
+                SizedBox(height: NeonTheme.spacing2XL),
+                
+                // Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: isSaving ? null : () => Get.back(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NeonTheme.bgCardLight,
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                        ),
+                        child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                    SizedBox(width: NeonTheme.spacingMD),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: isSaving ? null : () async {
+                          if (taskController.text.trim().isEmpty || dateController.text.trim().isEmpty) {
+                            Get.snackbar('Error', 'Task name and date are required', backgroundColor: NeonTheme.error, colorText: Colors.white);
+                            return;
+                          }
+                          
+                          setState(() => isSaving = true);
+                          try {
+                            final data = {
+                              'task': taskController.text.trim(),
+                              'date': dateController.text.trim(),
+                              'completed': isCompleted,
+                              'status': isCompleted ? 'completed' : 'pending',
+                            };
+                            
+                            if (checklistItem == null) {
+                              await api.accountantApi.createGymChecklist(data);
+                              Get.snackbar('Success', 'Checklist item created successfully', backgroundColor: NeonTheme.success, colorText: Colors.white);
+                            } else {
+                              await api.accountantApi.updateGymChecklist(checklistItem['id'].toString(), data);
+                              Get.snackbar('Success', 'Checklist item updated successfully', backgroundColor: NeonTheme.success, colorText: Colors.white);
+                            }
+                            Get.back();
+                            _fetchChecklist();
+                          } catch (e) {
+                            Get.snackbar('Error', 'Failed to save checklist item: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+                          } finally {
+                            if (mounted) setState(() => isSaving = false);
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NeonTheme.neonGreen,
+                          foregroundColor: Colors.black,
+                          padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                        ),
+                        child: isSaving
+                            ? SizedBox(width: 20.w, height: 20.w, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.black)))
+                            : Text(checklistItem == null ? 'Create' : 'Update', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: NeonTheme.spacingXL),
+              ],
+            ),
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
     );
   }
 }

@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { cafeApi } from "@/lib/services/api.service"
 import { ShoppingCart, Package, Users, DollarSign, Coffee } from "lucide-react"
 import { DashboardLoader } from "@/components/dashboard-loader"
@@ -17,46 +19,22 @@ export default function CafeDashboard() {
     lowStock: 0,
     todayRevenue: 0
   })
-  const [recentOrders, setRecentOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const hasCheckedRef = useRef(false)
-  const hasFetchedRef = useRef(false)
+  const [recentOrders, setRecentOrders] = useState<any[]>([])
+  const queryClient = useQueryClient()
 
-  useEffect(() => {
-    // Only run once when component mounts or when status changes from loading to authenticated
-    if (status === "loading") {
-      hasCheckedRef.current = false
-      return
-    }
-    
-    // If we've already checked, don't check again unless status changed
-    if (hasCheckedRef.current && status === "authenticated") {
-      return
-    }
-    
-    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
-    
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      if (!hasCheckedRef.current) {
-        hasCheckedRef.current = true
-      router.push("/login")
-      }
-      return
-    }
-    
-    // Only fetch stats once when authenticated
-    if (status === "authenticated" && !hasFetchedRef.current) {
-      hasCheckedRef.current = true
-      hasFetchedRef.current = true
-    fetchStats()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]) // Only depend on status, not session or router
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true)
-      // Backend automatically filters by user's location_id from session
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useRealtimeQuery<{
+    stats: {
+      todayOrders: number;
+      pendingOrders: number;
+      lowStock: number;
+      todayRevenue: number;
+    };
+    recentOrders: any[];
+  }>(
+    ['cafe-dashboard'],
+    async () => {
       const [ordersResponse, stockResponse] = await Promise.all([
         cafeApi.getOrders().catch(() => ({ data: [] })),
         cafeApi.getStock().catch(() => ({ data: [] }))
@@ -70,7 +48,6 @@ export default function CafeDashboard() {
         (o.created_at?.startsWith(today) || o.createdAt?.startsWith(today) || o.order_time?.startsWith(today))
       )
       
-      // Get recent orders (last 5)
       const sortedOrders = ordersData
         .sort((a: any, b: any) => {
           const dateA = new Date(a.created_at || a.createdAt || a.order_time || 0).getTime()
@@ -84,24 +61,52 @@ export default function CafeDashboard() {
           status: o.status || "pending"
         }))
       
-      setRecentOrders(sortedOrders)
-      
-      setStats({
-        todayOrders: todayOrders.length,
-        pendingOrders: ordersData.filter((o: any) => o.status === "pending" || o.status === "Pending").length,
-        lowStock: stockData.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
-        todayRevenue: todayOrders.reduce((sum: number, o: any) => sum + (o.total_amount || o.totalAmount || o.total || 0), 0)
-      })
-    } catch (error: any) {
+      return {
+        stats: {
+          todayOrders: todayOrders.length,
+          pendingOrders: ordersData.filter((o: any) => o.status === "pending" || o.status === "Pending").length,
+          lowStock: stockData.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
+          todayRevenue: todayOrders.reduce((sum: number, o: any) => sum + (o.total_amount || o.totalAmount || o.total || 0), 0)
+        },
+        recentOrders: sortedOrders
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (dashboardData) {
+      setStats(dashboardData.stats)
+      setRecentOrders(dashboardData.recentOrders)
+    }
+  }, [dashboardData])
+
+  // Set loading state
+  useEffect(() => {
+    setLoading(dashboardLoading)
+  }, [dashboardLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      const error: any = dashboardError
       console.error("Error:", error)
       if (error?.response?.status !== 401) {
         toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
       }
-      setRecentOrders([])
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [dashboardError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['cafe', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+  }, [status, session, router])
 
   const userLocationName = (session?.user as any)?.location_name
 

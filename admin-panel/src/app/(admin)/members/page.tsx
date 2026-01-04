@@ -1,15 +1,46 @@
+'use client';
+
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, Plus, Download } from 'lucide-react';
+import { Search, Plus, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function MembersPage() {
   // Mock data - replace with actual data fetching
-  const members = [
+  const allMembers = [
     { id: '1', name: 'John Doe', email: 'john@example.com', phone: '123-456-7890', membershipType: 'Premium', joinDate: '2023-01-15' },
     { id: '2', name: 'Jane Smith', email: 'jane@example.com', phone: '123-456-7891', membershipType: 'Standard', joinDate: '2023-02-20' },
   ];
+  
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const pageSize = 50;
+  
+  // Filter members based on search
+  const filteredMembers = useMemo(() => {
+    if (!searchTerm) return allMembers;
+    const lowerSearch = searchTerm.toLowerCase();
+    return allMembers.filter(m => 
+      m.name.toLowerCase().includes(lowerSearch) ||
+      m.email.toLowerCase().includes(lowerSearch) ||
+      m.phone.includes(searchTerm)
+    );
+  }, [searchTerm, allMembers]);
+  
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredMembers.length / pageSize) || 1;
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const members = filteredMembers.slice(startIndex, endIndex);
+  const totalCount = filteredMembers.length;
+  
+  // Reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="space-y-6 relative">
@@ -40,6 +71,8 @@ export default function MembersPage() {
                 name="member-search-admin"
                 placeholder="Search members..."
                 className="pl-8 sm:w-[300px]"
+                value={searchTerm}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
             <Button variant="outline" size="sm" className="h-9">
@@ -89,6 +122,66 @@ export default function MembersPage() {
             </div>
           </div>
         </CardContent>
+        
+        {/* Pagination */}
+        {totalCount > 0 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t">
+            <div className="text-sm text-muted-foreground">
+              Showing {startIndex + 1} to {Math.min(endIndex, totalCount)} of {totalCount} members
+              {totalPages > 1 && ` (Page ${currentPage} of ${totalPages})`}
+            </div>
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </Button>
+                
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={currentPage === pageNum ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNum)}
+                        className="min-w-[40px]"
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </Card>
     </div>
   );

@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { enquiriesApi } from '@/lib/services/api.service';
+import { useLocation } from '@/contexts/LocationContext';
 import { 
-  User, Phone, Mail, MapPin, Calendar, Heart, Activity,
+  User, Phone, Mail, MapPin, Calendar, Activity,
   Scale, Target, Megaphone, Pill, FileText, 
-  Save, X, Printer, ChevronDown, ChevronUp, AlertTriangle
+  Save, X, Printer, ChevronDown, ChevronUp
 } from 'lucide-react';
 
 interface EnquiryFormData {
@@ -68,38 +69,6 @@ interface EnquiryFormData {
   medications: string;
   ailments: string;
   
-  // Medical History - Physical Activity Questions (PAR-Q)
-  parQ: {
-    doctorHeartCondition: { year1: boolean; year2: boolean; year3: boolean };
-    chestPainActivity: { year1: boolean; year2: boolean; year3: boolean };
-    chestPainPastMonth: { year1: boolean; year2: boolean; year3: boolean };
-    dizziness: { year1: boolean; year2: boolean; year3: boolean };
-    boneJointProblem: { year1: boolean; year2: boolean; year3: boolean };
-  };
-  exercisedBefore: boolean;
-  purposeOfJoining: string;
-  
-  // Health History Form
-  healthHistory: {
-    heartProblems: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    bloodPressure: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    diabetes: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    chronicIllness: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    recentSurgery: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    pregnancy: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    thyroid: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    pcod: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    cholesterol: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    hernia: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    cancer: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-    corona: { year1Yes: boolean; year1No: boolean; year2Yes: boolean; year2No: boolean; year3Yes: boolean; year3No: boolean };
-  };
-  vaccinationFirst: boolean;
-  vaccinationSecond: boolean;
-  vaccinationBooster: boolean;
-  habits: string;
-  otherMedicalConditions: string;
-  
   // Services Interested
   servicesInterested: string[];
   
@@ -154,34 +123,6 @@ const initialFormData: EnquiryFormData = {
   otherSourceDetails: '',
   medications: '',
   ailments: '',
-  parQ: {
-    doctorHeartCondition: { year1: false, year2: false, year3: false },
-    chestPainActivity: { year1: false, year2: false, year3: false },
-    chestPainPastMonth: { year1: false, year2: false, year3: false },
-    dizziness: { year1: false, year2: false, year3: false },
-    boneJointProblem: { year1: false, year2: false, year3: false },
-  },
-  exercisedBefore: false,
-  purposeOfJoining: '',
-  healthHistory: {
-    heartProblems: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    bloodPressure: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    diabetes: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    chronicIllness: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    recentSurgery: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    pregnancy: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    thyroid: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    pcod: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    cholesterol: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    hernia: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    cancer: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-    corona: { year1Yes: false, year1No: false, year2Yes: false, year2No: false, year3Yes: false, year3No: false },
-  },
-  vaccinationFirst: false,
-  vaccinationSecond: false,
-  vaccinationBooster: false,
-  habits: '',
-  otherMedicalConditions: '',
   servicesInterested: [],
   consentGiven: false,
   attendantName: '',
@@ -189,7 +130,9 @@ const initialFormData: EnquiryFormData = {
 
 export default function NewEnquiryPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session } = useSession();
+  const { selectedLocation, isSuperAdmin } = useLocation();
   
   // Get return URL from query params or default to enquiries page
   const getReturnUrl = () => {
@@ -201,9 +144,90 @@ export default function NewEnquiryPage() {
   };
   const [formData, setFormData] = useState<EnquiryFormData>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showMedicalHistory, setShowMedicalHistory] = useState(true);
   const [showDisclaimer, setShowDisclaimer] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [enquiryId, setEnquiryId] = useState<string | null>(null);
+
+  // Load enquiry data when editing
+  useEffect(() => {
+    const loadEnquiryData = async () => {
+      const id = searchParams?.get('id');
+      const isEdit = searchParams?.get('edit') === 'true';
+      
+      if (id && isEdit) {
+        setIsLoading(true);
+        setEnquiryId(id);
+        try {
+          const response = await enquiriesApi.getById(id);
+          const enquiry = response?.data || response;
+          
+          console.log('📋 [ENQUIRY FORM] Loading enquiry data:', enquiry);
+          
+          // Map enquiry data to form data
+          setFormData({
+            srNo: enquiry.sr_no || '',
+            date: enquiry.date || enquiry.created_at?.split('T')[0] || new Date().toISOString().split('T')[0],
+            firstName: enquiry.first_name || enquiry.name?.split(' ')[0] || '',
+            middleName: enquiry.middle_name || '',
+            surname: enquiry.surname || enquiry.name?.split(' ').slice(1).join(' ') || '',
+            address: enquiry.address || '',
+            pinCode: enquiry.pin_code || '',
+            contactDetails: enquiry.phone || enquiry.contact_details || '',
+            email: enquiry.email || '',
+            dateOfBirth: enquiry.date_of_birth || '',
+            occupation: enquiry.occupation || '',
+            maritalStatus: (enquiry.marital_status || 'single') as 'married' | 'single',
+            gender: (enquiry.gender || 'male') as 'male' | 'female',
+            height: enquiry.height?.toString() || '',
+            weight: enquiry.weight?.toString() || '',
+            bmi: enquiry.bmi?.toString() || '',
+            workoutFrequency: (enquiry.workout_frequency || 'no_workout') as 'one_to_three' | 'more_than_three' | 'no_workout',
+            monthsNotWorkedOut: enquiry.months_not_worked_out?.toString() || '',
+            currentMember: (enquiry.current_member_status || 'no') as 'no' | 'planning' | 'yes',
+            currentClubName: enquiry.current_club_name || '',
+            fitnessGoals: enquiry.fitness_goals || {
+              gainMuscle: false,
+              toneUp: false,
+              improveFitness: false,
+              loseWeight: false,
+            },
+            otherFitnessGoal: enquiry.other_fitness_goal || '',
+            source: enquiry.enquiry_source || {
+              newspaper: false,
+              hoarding: false,
+              online: false,
+              googleSearch: false,
+              telemarketing: false,
+              referredByMember: false,
+              referredByStaff: false,
+              other: false,
+            },
+            telemarketingDetails: enquiry.telemarketing_details || '',
+            referredByMemberName: enquiry.referred_by_member || '',
+            referredByStaffName: enquiry.referred_by_staff || '',
+            otherSourceDetails: enquiry.other_source_details || '',
+            medications: enquiry.medications || '',
+            ailments: enquiry.ailments || '',
+            servicesInterested: Array.isArray(enquiry.services_interested) ? enquiry.services_interested : [],
+            consentGiven: enquiry.consent_given || false,
+            attendantName: enquiry.attendant_name || '',
+          });
+          
+          toast.success('Enquiry data loaded successfully');
+        } catch (error: any) {
+          console.error('Failed to load enquiry:', error);
+          toast.error('Failed to load enquiry data');
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    if (searchParams) {
+      loadEnquiryData();
+    }
+  }, [searchParams]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -221,19 +245,6 @@ export default function NewEnquiryPage() {
       [section]: {
         ...(prev as any)[section],
         [field]: value,
-      },
-    }));
-  };
-
-  const handleHealthHistoryChange = (condition: string, field: string, value: boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      healthHistory: {
-        ...prev.healthHistory,
-        [condition]: {
-          ...(prev.healthHistory as any)[condition],
-          [field]: value,
-        },
       },
     }));
   };
@@ -260,89 +271,97 @@ export default function NewEnquiryPage() {
     try {
       const fullName = `${formData.firstName} ${formData.middleName} ${formData.surname}`.trim();
       
-      const payload = {
+      // Helper function to clean object values - returns null for empty objects instead of undefined
+      const cleanObject = (obj: any): any => {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+        const cleaned = Object.fromEntries(
+          Object.entries(obj).filter(([_, v]) => v !== '' && v !== undefined && v !== null)
+        );
+        return Object.keys(cleaned).length > 0 ? cleaned : null;
+      };
+
+      const payload: any = {
         name: fullName,
-        first_name: formData.firstName,
-        middle_name: formData.middleName,
-        surname: formData.surname,
-        email: formData.email,
         phone: formData.contactDetails,
-        address: formData.address,
-        pin_code: formData.pinCode,
-        date_of_birth: formData.dateOfBirth || null,
-        occupation: formData.occupation,
-        gender: formData.gender,
-        marital_status: formData.maritalStatus,
-        height: formData.height ? parseFloat(formData.height) : null,
-        weight: formData.weight ? parseFloat(formData.weight) : null,
-        bmi: formData.bmi ? parseFloat(formData.bmi) : null,
-        
-        // Workout history
-        workout_frequency: formData.workoutFrequency,
-        months_not_worked_out: formData.monthsNotWorkedOut ? parseInt(formData.monthsNotWorkedOut) : null,
-        
-        // Current membership
-        current_member_status: formData.currentMember,
-        current_club_name: formData.currentClubName || null,
-        
-        // Fitness goals
-        fitness_goals: formData.fitnessGoals,
-        other_fitness_goal: formData.otherFitnessGoal || null,
-        
-        // Source
-        enquiry_source: formData.source,
-        telemarketing_details: formData.telemarketingDetails || null,
-        referred_by_member: formData.referredByMemberName || null,
-        referred_by_staff: formData.referredByStaffName || null,
-        other_source_details: formData.otherSourceDetails || null,
-        
-        // Medical
-        medications: formData.medications || null,
-        ailments: formData.ailments || null,
-        
-        // PAR-Q
-        par_q_responses: formData.parQ,
-        exercised_before: formData.exercisedBefore,
-        purpose_of_joining: formData.purposeOfJoining || null,
-        
-        // Health history
-        health_history: formData.healthHistory,
-        vaccination_first: formData.vaccinationFirst,
-        vaccination_second: formData.vaccinationSecond,
-        vaccination_booster: formData.vaccinationBooster,
-        habits: formData.habits || null,
-        other_medical_conditions: formData.otherMedicalConditions || null,
-        
-        // Services
-        services_interested: formData.servicesInterested,
-        
-        // Consent & Meta
+        first_name: formData.firstName || undefined,
+        middle_name: formData.middleName || undefined,
+        surname: formData.surname || undefined,
+        email: formData.email || undefined,
+        address: formData.address || undefined,
+        pin_code: formData.pinCode || undefined,
+        date_of_birth: formData.dateOfBirth || undefined,
+        occupation: formData.occupation || undefined,
+        gender: formData.gender || undefined,
+        marital_status: formData.maritalStatus || undefined,
+        height: formData.height ? parseFloat(formData.height) : undefined,
+        weight: formData.weight ? parseFloat(formData.weight) : undefined,
+        bmi: formData.bmi ? parseFloat(formData.bmi) : undefined,
+        workout_frequency: formData.workoutFrequency || undefined,
+        months_not_worked_out: formData.monthsNotWorkedOut ? parseInt(formData.monthsNotWorkedOut) : undefined,
+        current_member_status: formData.currentMember || undefined,
+        current_club_name: formData.currentClubName || undefined,
+        fitness_goals: cleanObject(formData.fitnessGoals) || undefined,
+        other_fitness_goal: formData.otherFitnessGoal || undefined,
+        enquiry_source: cleanObject(formData.source) || undefined,
+        telemarketing_details: formData.telemarketingDetails || undefined,
+        referred_by_member: formData.referredByMemberName || undefined,
+        referred_by_staff: formData.referredByStaffName || undefined,
+        other_source_details: formData.otherSourceDetails || undefined,
+        medications: formData.medications || undefined,
+        ailments: formData.ailments || undefined,
+        services_interested: Array.isArray(formData.servicesInterested) && formData.servicesInterested.length > 0 
+          ? formData.servicesInterested 
+          : undefined,
         consent_given: formData.consentGiven,
-        attendant_name: formData.attendantName || session?.user?.name,
-        
-        // Type and status
+        attendant_name: formData.attendantName || session?.user?.name || undefined,
         type: 'walkin',
         enquiry_type: 'walkin',
         status: 'new',
         source: 'in_person',
         priority: 'medium',
-        
-        // Add location_id from session
-        location_id: (session?.user as any)?.location_id || null,
-        
-        // Store complete form data as sample
-        form_data: formData,
+        location_id: isSuperAdmin && selectedLocation && selectedLocation !== 'all' 
+          ? selectedLocation 
+          : (session?.user as any)?.location_id || undefined,
       };
 
-      await enquiriesApi.create(payload);
-      toast.success('Enquiry submitted successfully!');
+      // Remove undefined values to make payload dynamic (backend will handle missing fields)
+      Object.keys(payload).forEach(key => {
+        if (payload[key] === undefined) {
+          delete payload[key];
+        }
+      });
+
+      console.log('📝 [ENQUIRY FORM] Submitting payload:', { 
+        ...payload, 
+        location_id: payload.location_id,
+        userLocationId: (session?.user as any)?.location_id,
+        selectedLocation,
+        isSuperAdmin,
+        userRole: session?.user?.role
+      });
+      // If editing, update existing enquiry; otherwise create new
+      if (enquiryId) {
+        await enquiriesApi.update(enquiryId, payload);
+        console.log('✅ [ENQUIRY FORM] Enquiry updated successfully');
+        toast.success('Enquiry updated successfully!');
+      } else {
+        const response = await enquiriesApi.create(payload);
+        console.log('✅ [ENQUIRY FORM] Enquiry created successfully:', response);
+        toast.success('Enquiry submitted successfully!');
+      }
       
       // Get return URL from query params or default to enquiries page
       const returnUrl = getReturnUrl();
-      router.push(returnUrl);
+      // Add a timestamp query param to force refresh, then navigate
+      const separator = returnUrl.includes('?') ? '&' : '?';
+      router.push(`${returnUrl}${separator}refresh=${Date.now()}`);
+      // Also force a router refresh to ensure data is refetched
+      router.refresh();
     } catch (error: any) {
       console.error('Error submitting enquiry:', error);
-      toast.error(error?.response?.data?.message || 'Failed to submit enquiry');
+      console.error('Error response:', error?.response?.data);
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to submit enquiry';
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -351,8 +370,6 @@ export default function NewEnquiryPage() {
   const handlePrint = () => {
     window.print();
   };
-
-  const hasParQYes = Object.values(formData.parQ).some(q => q.year1 || q.year2 || q.year3);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 print:bg-white print:min-h-0">
@@ -405,6 +422,8 @@ export default function NewEnquiryPage() {
                       src="/TheXlGymlogo.png"
                       alt="TheXL Gym Logo"
                       fill
+                      sizes="96px"
+                      priority
                       className="object-contain"
                     />
                   </div>
@@ -954,226 +973,6 @@ export default function NewEnquiryPage() {
                   placeholder="List any ailments..."
                 />
               </div>
-            </div>
-
-            {/* Medical History Section (Collapsible) */}
-            <div className="border-t border-gray-200">
-              <button
-                type="button"
-                onClick={() => setShowMedicalHistory(!showMedicalHistory)}
-                className="w-full p-6 flex items-center justify-between bg-red-50 hover:bg-red-100 transition-colors"
-              >
-                <h3 className="text-sm font-bold text-red-700 uppercase tracking-wide flex items-center gap-2">
-                  <Heart className="w-4 h-4" />
-                  Medical History
-                </h3>
-                {showMedicalHistory ? <ChevronUp className="w-5 h-5 text-red-600" /> : <ChevronDown className="w-5 h-5 text-red-600" />}
-              </button>
-
-              {showMedicalHistory && (
-                <div className="p-6 bg-red-50/50 space-y-6">
-                  <p className="text-xs text-gray-500 italic">
-                    This information is confidential. This history will not be shared with anyone without your written consent but if the XL gym is required to disclose information by any statute or by any court or any Govt. Agency the above condition shall not be applicable.
-                  </p>
-
-                  {/* Exercised Before */}
-                  <div className="flex items-center gap-6">
-                    <span className="text-sm">• Did you engage in physical exercise before?</span>
-                    <div className="flex gap-4">
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          checked={formData.exercisedBefore === true}
-                          onChange={() => setFormData(prev => ({ ...prev, exercisedBefore: true }))}
-                          className="w-4 h-4 text-blue-600"
-                        />
-                        <span className="text-sm">YES</span>
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          checked={formData.exercisedBefore === false}
-                          onChange={() => setFormData(prev => ({ ...prev, exercisedBefore: false }))}
-                          className="w-4 h-4 text-blue-600"
-                        />
-                        <span className="text-sm">NO</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Purpose of Joining */}
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm">• What is the purpose of joining gym?</span>
-                    <input
-                      type="text"
-                      name="purposeOfJoining"
-                      value={formData.purposeOfJoining}
-                      onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                      placeholder="Your purpose..."
-                    />
-                  </div>
-
-                  {/* PAR-Q Questions */}
-                  <div className="bg-white rounded-xl p-4 border border-red-200">
-                    <div className="grid grid-cols-4 gap-2 text-xs font-medium text-gray-600 mb-3 text-center">
-                      <div></div>
-                      <div>1st Year<br/><span className="text-[10px]">YES / NO</span></div>
-                      <div>2nd Year<br/><span className="text-[10px]">YES / NO</span></div>
-                      <div>3rd Year<br/><span className="text-[10px]">YES / NO</span></div>
-                    </div>
-
-                    {[
-                      { key: 'doctorHeartCondition', label: '1. Has your doctor said that you have a heart condition and you should only do activity recommended by a doctor' },
-                      { key: 'chestPainActivity', label: '2. Do you experience chest pain when you do physical activity?' },
-                      { key: 'chestPainPastMonth', label: '3. Have you had chest pain while doing physical activity in past 1 month?' },
-                      { key: 'dizziness', label: '4. Do you experience unconsciousness or loss of balance due to dizziness?' },
-                      { key: 'boneJointProblem', label: '5. Do you have bone or joint problem (e.g. Back, Knee or hip) that could become worse when doing physical activity?' },
-                    ].map(question => (
-                      <div key={question.key} className="grid grid-cols-4 gap-2 py-2 border-b border-gray-100 items-center">
-                        <div className="text-xs text-gray-700">{question.label}</div>
-                        {['year1', 'year2', 'year3'].map(year => (
-                          <div key={year} className="flex justify-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={(formData.parQ as any)[question.key][year]}
-                              onChange={(e) => {
-                                const newParQ = { ...formData.parQ };
-                                (newParQ as any)[question.key][year] = e.target.checked;
-                                setFormData(prev => ({ ...prev, parQ: newParQ }));
-                              }}
-                              className="w-4 h-4 text-red-600 rounded"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Warning Message */}
-                  {hasParQYes && (
-                    <div className="flex items-start gap-3 p-4 bg-amber-50 rounded-xl border border-amber-200">
-                      <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-amber-800">If you answered yes to any question</p>
-                        <p className="text-xs text-amber-700 mt-1">You will have to get a clearance letter from your doctor before you begin an exercise program.</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Health History Form */}
-                  <div className="bg-white rounded-xl p-4 border border-red-200">
-                    <h4 className="text-sm font-bold text-gray-700 mb-4">HEALTH HISTORY FORM</h4>
-                    <p className="text-xs text-gray-500 mb-3">DO YOU NOW OR HAVE YOU HAD IN THE PAST</p>
-
-                    <div className="grid grid-cols-4 gap-2 text-xs font-medium text-gray-600 mb-3 text-center">
-                      <div></div>
-                      <div>1st Year<br/><span className="text-[10px]">YES / NO</span></div>
-                      <div>2nd Year<br/><span className="text-[10px]">YES / NO</span></div>
-                      <div>3rd Year<br/><span className="text-[10px]">YES / NO</span></div>
-                    </div>
-
-                    {[
-                      { key: 'heartProblems', label: '1. History of heart problems.' },
-                      { key: 'bloodPressure', label: '2. Increased blood pressure.' },
-                      { key: 'diabetes', label: '3. Diabetes.' },
-                      { key: 'chronicIllness', label: '4. Any chronic illness or condition.' },
-                      { key: 'recentSurgery', label: '5. Recent surgery.' },
-                      { key: 'pregnancy', label: '6. Pregnancy.' },
-                      { key: 'thyroid', label: '7. Thyroid condition.' },
-                      { key: 'pcod', label: '8. P.C.O.D.' },
-                      { key: 'cholesterol', label: '9. Increased blood cholesterol.' },
-                      { key: 'hernia', label: '10. Hernia.' },
-                      { key: 'cancer', label: '11. Do you deal with any cancer disease.' },
-                      { key: 'corona', label: '12. Corona.' },
-                    ].map(condition => (
-                      <div key={condition.key} className="grid grid-cols-4 gap-2 py-2 border-b border-gray-100 items-center">
-                        <div className="text-xs text-gray-700">{condition.label}</div>
-                        {['year1', 'year2', 'year3'].map(year => (
-                          <div key={year} className="flex justify-center gap-2">
-                            <label className="flex items-center gap-1 text-[10px]">
-                              <input
-                                type="checkbox"
-                                checked={(formData.healthHistory as any)[condition.key][`${year}Yes`]}
-                                onChange={(e) => handleHealthHistoryChange(condition.key, `${year}Yes`, e.target.checked)}
-                                className="w-3 h-3 text-green-600 rounded"
-                              />
-                              Y
-                            </label>
-                            <label className="flex items-center gap-1 text-[10px]">
-                              <input
-                                type="checkbox"
-                                checked={(formData.healthHistory as any)[condition.key][`${year}No`]}
-                                onChange={(e) => handleHealthHistoryChange(condition.key, `${year}No`, e.target.checked)}
-                                className="w-3 h-3 text-red-600 rounded"
-                              />
-                              N
-                            </label>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-
-                    {/* Vaccination */}
-                    <div className="mt-4 flex items-center gap-4">
-                      <span className="text-xs text-gray-700">13. Vaccination Details:</span>
-                      <label className="flex items-center gap-1 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={formData.vaccinationFirst}
-                          onChange={(e) => setFormData(prev => ({ ...prev, vaccinationFirst: e.target.checked }))}
-                          className="w-3 h-3 rounded"
-                        />
-                        1st
-                      </label>
-                      <label className="flex items-center gap-1 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={formData.vaccinationSecond}
-                          onChange={(e) => setFormData(prev => ({ ...prev, vaccinationSecond: e.target.checked }))}
-                          className="w-3 h-3 rounded"
-                        />
-                        2nd
-                      </label>
-                      <label className="flex items-center gap-1 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={formData.vaccinationBooster}
-                          onChange={(e) => setFormData(prev => ({ ...prev, vaccinationBooster: e.target.checked }))}
-                          className="w-3 h-3 rounded"
-                        />
-                        Booster
-                      </label>
-                    </div>
-
-                    {/* Habits */}
-                    <div className="mt-4 flex items-center gap-2">
-                      <span className="text-xs text-gray-700">14. Any Habits:</span>
-                      <input
-                        type="text"
-                        name="habits"
-                        value={formData.habits}
-                        onChange={handleChange}
-                        className="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
-                        placeholder="Smoking, drinking, etc."
-                      />
-                    </div>
-
-                    {/* Other Medical Conditions */}
-                    <div className="mt-4">
-                      <span className="text-xs text-gray-700">Do you have any other medical conditions that should be known, If Yes:</span>
-                      <textarea
-                        name="otherMedicalConditions"
-                        value={formData.otherMedicalConditions}
-                        onChange={handleChange}
-                        rows={2}
-                        className="w-full mt-2 px-3 py-2 border border-gray-300 rounded-lg text-sm resize-none"
-                        placeholder="Please specify..."
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Consent Section */}

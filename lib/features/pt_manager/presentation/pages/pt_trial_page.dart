@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class PTTrialPage extends StatefulWidget {
   const PTTrialPage({super.key});
@@ -14,11 +12,10 @@ class PTTrialPage extends StatefulWidget {
 }
 
 class _PTTrialPageState extends State<PTTrialPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _trials = [];
   List<Map<String, dynamic>> _filteredTrials = [];
   bool _loading = true;
-  String _searchQuery = '';
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -26,28 +23,72 @@ class _PTTrialPageState extends State<PTTrialPage> {
     _fetchTrials();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchTrials() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/pt_manager/pt_trials');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final trialsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      print('📡 Fetching PT trials...');
+      final response = await api.ApiService().get('/pt_manager/pt_trials');
+      final data = api.ApiService().handleResponse(response);
+      print('✅ PT trials response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> trialsList = [];
+      if (data is List) {
+        trialsList = (data as List).map((item) {
+          if (item is Map<String, dynamic>) {
+            return item;
+          }
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (data is Map) {
+        final listData = data['data'];
+        if (listData is List) {
+          trialsList = (listData as List).map((item) {
+            if (item is Map<String, dynamic>) {
+              return item;
+            }
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+      
+      print('✅ Found ${trialsList.length} trials');
+      setState(() {
+        _trials = trialsList;
+        _filteredTrials = trialsList;
+      });
+    } catch (e) {
+      print('❌ Error fetching trials: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch PT trials. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _trials = trialsList;
-          _filteredTrials = trialsList;
+          _trials = [];
+          _filteredTrials = [];
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch PT trials');
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   void _onSearchChanged(String query) {
     setState(() {
-      _searchQuery = query;
       if (query.isEmpty) {
         _filteredTrials = _trials;
       } else {
@@ -62,64 +103,86 @@ class _PTTrialPageState extends State<PTTrialPage> {
     });
   }
 
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return NeonTheme.neonGreen;
+      case 'completed':
+        return NeonTheme.neonBlue;
+      case 'cancelled':
+        return NeonTheme.neonRed;
+      default:
+        return NeonTheme.neonYellow;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'PT Trials',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('PT Trials', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchTrials,
+          ),
+        ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
           : Column(
               children: [
                 Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search PT trials...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: TextFormField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                      decoration: InputDecoration(
+                        hintText: 'Search PT trials...',
+                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
+                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.95),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredTrials.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
+                          child: Container(
                             padding: EdgeInsets.all(40.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCard,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.play_circle_outline, size: 64.sp, color: AppTheme.mediumGray),
+                                Icon(Icons.play_circle_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
-                                Text(
-                                  'No PT trials found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
-                                ),
+                                Text('No PT trials found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
                               ],
                             ),
                           ),
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchTrials,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonOrange,
                           child: ListView.builder(
                             itemCount: _filteredTrials.length,
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -135,63 +198,84 @@ class _PTTrialPageState extends State<PTTrialPage> {
   }
 
   Widget _buildTrialCard(Map<String, dynamic> trial) {
-    final isActive = trial['status'] == 'active';
-    return GlassCard.strong(
+    final memberName = trial['member_name'] ?? 'N/A';
+    final trainerName = trial['trainer_name'] ?? 'N/A';
+    final status = (trial['status'] ?? 'active').toString().toLowerCase();
+    final isActive = status == 'active';
+    final statusColor = _getStatusColor(status);
+
+    // Get initials for avatar
+    final initials = memberName.isNotEmpty && memberName != 'N/A'
+        ? memberName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: statusColor.withOpacity(0.2), width: 1),
+      ),
       child: Row(
         children: [
           Container(
-            width: 48.w,
-            height: 48.w,
+            width: 56.w,
+            height: 56.w,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
-                ],
+                colors: [NeonTheme.neonOrange, NeonTheme.neonOrange.withOpacity(0.8)],
               ),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(28.r),
+              border: Border.all(color: NeonTheme.neonOrange.withOpacity(0.3), width: 2),
             ),
-            child: Icon(Icons.play_circle, color: AppTheme.primaryBlue, size: 24.sp),
+            child: Center(
+              child: Text(
+                initials,
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
-          SizedBox(width: 12.w),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Member: ${trial['member_name'] ?? 'N/A'}',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
+                Text('Member: $memberName', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.sp, color: Colors.white)),
                 SizedBox(height: 4.h),
-                Text(
-                  'Trainer: ${trial['trainer_name'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
+                Text('Trainer: $trainerName', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
+                SizedBox(height: 4.h),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8.r),
                   ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  'Status: ${trial['status'] ?? 'active'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
+                  child: Text(
+                    status.toUpperCase(),
+                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: statusColor),
                   ),
                 ),
               ],
             ),
           ),
           if (isActive)
-            GlassButton.primary(
-              label: 'Continue',
+            ElevatedButton(
               onPressed: () {
                 // TODO: Continue trial
+                Get.snackbar('Info', 'Continue trial functionality coming soon');
               },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.neonOrange,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+              ),
+              child: Text('Continue', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
             ),
         ],
       ),

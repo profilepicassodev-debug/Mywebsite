@@ -152,7 +152,7 @@ export default function DepartmentSalesReportPage() {
             <select
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
             >
               {departments.map((dept) => (
                 <option key={dept.id} value={dept.id} className="text-gray-900">{dept.label}</option>

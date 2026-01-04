@@ -99,7 +99,7 @@ export default function MonthlySalesPage() {
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                className="glass-input px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
                   <option key={month} value={month} className="text-gray-900">
@@ -113,7 +113,7 @@ export default function MonthlySalesPage() {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                className="glass-input px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                className="glass-input px-4 py-2.5 rounded-xl font-medium"
               >
                 {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
                   <option key={year} value={year} className="text-gray-900">

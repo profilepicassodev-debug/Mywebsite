@@ -133,7 +133,7 @@ export default function CallAssignmentPage() {
               </div>
 
               {selectedEnquiry === enquiry.id && (
-                <div className="mt-4 p-4 bg-white rounded-xl border-2 border-gray-300 shadow-lg">
+                <div className="mt-4 p-4 glass-card-subtle rounded-xl">
                   <h4 className="font-black text-gray-900 mb-4">Assign to Front Desk Employee</h4>
                   <div className="space-y-4">
                     <div>
@@ -141,12 +141,12 @@ export default function CallAssignmentPage() {
                       <select
                         value={assignmentData.front_desk_employee_id}
                         onChange={(e) => setAssignmentData({...assignmentData, front_desk_employee_id: e.target.value})}
-                        className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                         required
                       >
-                        <option value="" className="text-gray-900 bg-white">Select Front Desk Employee</option>
+                        <option value="">Select Front Desk Employee</option>
                         {frontDeskEmployees.map((emp) => (
-                          <option key={emp.id || emp._id} value={emp.id || emp._id} className="text-gray-900 bg-white">
+                          <option key={emp.id || emp._id} value={emp.id || emp._id}>
                             {emp.name || emp.first_name} {emp.last_name || ''} ({emp.email || emp.phone || 'N/A'})
                           </option>
                         ))}
@@ -158,7 +158,7 @@ export default function CallAssignmentPage() {
                         type="time"
                         value={assignmentData.preferred_time}
                         onChange={(e) => setAssignmentData({...assignmentData, preferred_time: e.target.value})}
-                        className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                       />
                     </div>
                     <div>
@@ -166,7 +166,7 @@ export default function CallAssignmentPage() {
                       <textarea
                         value={assignmentData.notes}
                         onChange={(e) => setAssignmentData({...assignmentData, notes: e.target.value})}
-                        className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                         rows={2}
                         placeholder="Assignment notes..."
                       />

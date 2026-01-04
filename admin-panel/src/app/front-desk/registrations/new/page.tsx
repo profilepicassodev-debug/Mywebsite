@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useForm, Controller } from 'react-hook-form';
@@ -11,7 +11,8 @@ import {
   ArrowLeft, ArrowRight, Check, Loader2 
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { membersApi } from '@/lib/services/api.service';
+import { membersApi, paymentsApi, enquiriesApi } from '@/lib/services/api.service';
+import { useLocation } from '@/contexts/LocationContext';
 
 // Form schemas
 const personalInfoSchema = z.object({
@@ -58,12 +59,51 @@ type FormData = z.infer<typeof formSchema>;
 export default function NewRegistrationPage() {
   const router = useRouter();
   const { data: session } = useSession();
+  const { selectedLocation, isSuperAdmin } = useLocation();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [aadharFile, setAadharFile] = useState<File | null>(null);
   const [aadharPreviewUrl, setAadharPreviewUrl] = useState<string | null>(null);
+  const [enquiryData, setEnquiryData] = useState<any>(null);
+  const [enquiryId, setEnquiryId] = useState<string | null>(null);
+
+  // Get return URL from query params or default to registrations page
+  const getReturnUrl = () => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('return') || '/front-desk/registrations';
+    }
+    return '/front-desk/registrations';
+  };
+
+  // Authentication check
+  useEffect(() => {
+    if (status === "loading") return;
+    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin'];
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login");
+      return;
+    }
+  }, [session, status, router]);
+
+  // Load enquiry data from query params if present
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const enquiryParam = params.get('enquiry');
+      if (enquiryParam) {
+        try {
+          const data = JSON.parse(decodeURIComponent(enquiryParam));
+          setEnquiryData(data);
+          setEnquiryId(data.enquiryId || null);
+        } catch (e) {
+          console.error('Failed to parse enquiry data:', e);
+        }
+      }
+    }
+  }, []);
 
   const {
     register,
@@ -72,9 +112,18 @@ export default function NewRegistrationPage() {
     watch,
     formState: { errors },
     trigger,
+    setValue,
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      firstName: enquiryData?.firstName || '',
+      lastName: enquiryData?.lastName || '',
+      email: enquiryData?.email || '',
+      phone: enquiryData?.phone || '',
+      dateOfBirth: enquiryData?.dateOfBirth || '',
+      gender: enquiryData?.gender || 'male',
+      address: enquiryData?.address || '',
+      zipCode: enquiryData?.pinCode || '',
       membershipType: '',
       paymentPlan: 'monthly',
       paymentMethod: 'credit_card',
@@ -82,6 +131,20 @@ export default function NewRegistrationPage() {
       hasMedicalCondition: false,
     },
   });
+
+  // Auto-fill form when enquiry data is loaded
+  useEffect(() => {
+    if (enquiryData) {
+      if (enquiryData.firstName) setValue('firstName', enquiryData.firstName);
+      if (enquiryData.lastName) setValue('lastName', enquiryData.lastName);
+      if (enquiryData.email) setValue('email', enquiryData.email);
+      if (enquiryData.phone) setValue('phone', enquiryData.phone);
+      if (enquiryData.dateOfBirth) setValue('dateOfBirth', enquiryData.dateOfBirth);
+      if (enquiryData.gender) setValue('gender', enquiryData.gender);
+      if (enquiryData.address) setValue('address', enquiryData.address);
+      if (enquiryData.pinCode) setValue('zipCode', enquiryData.pinCode);
+    }
+  }, [enquiryData, setValue]);
 
   const membershipType = watch('membershipType');
   const hasMedicalCondition = watch('hasMedicalCondition');
@@ -175,10 +238,19 @@ export default function NewRegistrationPage() {
         };
       }
 
-      // Add location_id from session
-      const userLocationId = (session?.user as any)?.location_id;
-      if (userLocationId) {
-        payload.location_id = userLocationId;
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = (session?.user as any)?.location_id || null;
+      const locationId = isSuperAdmin && selectedLocation && selectedLocation !== 'all' 
+        ? selectedLocation 
+        : userLocationId;
+      
+      if (locationId) {
+        payload.location_id = locationId;
+      }
+
+      // Link to enquiry if converting from enquiry
+      if (enquiryId) {
+        payload.enquiry_id = enquiryId;
       }
 
       // Initialize new member checklist automatically
@@ -223,14 +295,111 @@ export default function NewRegistrationPage() {
         }
       }
 
-      await membersApi.create(payload);
-      toast.success('Member has been registered successfully.');
+      console.log('📝 [REGISTRATION FORM] Submitting payload:', { 
+        ...payload, 
+        location_id: payload.location_id,
+        userLocationId: (session?.user as any)?.location_id,
+        selectedLocation,
+        isSuperAdmin,
+        userRole: session?.user?.role
+      });
       
-      // Redirect to members list or dashboard
-      router.push('/front-desk/registrations');
+      const response = await membersApi.create(payload);
+      console.log('✅ [REGISTRATION FORM] Member registered successfully:', response);
+      
+      const memberId = response?.id || response?.data?.id || response?._id;
+      
+      if (!memberId) {
+        console.error('❌ [REGISTRATION FORM] No member ID in response:', response);
+        throw new Error('Failed to get member ID from server response. Please check the console for details.');
+      }
+      
+      // If converting from enquiry, update enquiry status
+      if (enquiryId && memberId) {
+        try {
+          await enquiriesApi.update(enquiryId, {
+            converted_to_member_id: memberId,
+            converted_at: new Date().toISOString(),
+            status: 'resolved'
+          });
+          console.log('✅ [REGISTRATION FORM] Enquiry converted successfully');
+        } catch (error: any) {
+          console.error('Failed to update enquiry:', error);
+          toast.warning('Member registered but failed to update enquiry status');
+        }
+      }
+      
+      // Create payment record
+      if (memberId && data.amount) {
+        try {
+          const paymentPayload: any = {
+            member_id: memberId,
+            amount: data.amount,
+            payment_date: data.startDate || new Date().toISOString().split('T')[0],
+            status: 'completed',
+            payment_method: data.paymentMethod,
+            description: `Membership registration - ${data.membershipType}`,
+            membership_type: data.membershipType,
+            processed_by: session?.user?.id,
+          };
+          
+          if (locationId) {
+            paymentPayload.location_id = locationId;
+          }
+          
+          await paymentsApi.create(paymentPayload);
+          console.log('✅ [REGISTRATION FORM] Payment record created successfully');
+          
+          // TODO: Backend should send receipt and rules PDF via email after payment creation
+          // This would be handled by the backend email service
+        } catch (error: any) {
+          console.error('Failed to create payment record:', error);
+          toast.warning('Member registered but failed to create payment record');
+        }
+      }
+      
+      toast.success('Member has been registered successfully!');
+      
+      // Get return URL from query params or default to registrations page
+      const returnUrl = getReturnUrl();
+      // Add a timestamp query param to force refresh, then navigate
+      const separator = returnUrl.includes('?') ? '&' : '?';
+      router.push(`${returnUrl}${separator}refresh=${Date.now()}`);
+      // Also force a router refresh to ensure data is refetched
+      router.refresh();
     } catch (error: any) {
-      console.error('Registration error:', error);
-      toast.error(error?.response?.data?.message || 'There was an error registering the member. Please try again.');
+      console.error('❌ [REGISTRATION FORM] Registration error:', error);
+      console.error('Error details:', {
+        message: error?.message,
+        response: error?.response,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        data: error?.response?.data,
+        stack: error?.stack,
+      });
+      
+      let errorMessage = 'There was an error registering the member. Please try again.';
+      
+      if (error?.response?.data?.detail) {
+        errorMessage = error.response.data.detail;
+      } else if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.response?.status === 422) {
+        errorMessage = 'Validation error: Please check all required fields are filled correctly.';
+      } else if (error?.response?.status === 401) {
+        errorMessage = 'Authentication error: Please log in again.';
+        setTimeout(() => router.push('/login'), 2000);
+      } else if (error?.response?.status === 403) {
+        errorMessage = 'Permission denied: You do not have access to register members.';
+      } else if (error?.response?.status === 500) {
+        errorMessage = 'Server error: Please try again later or contact support.';
+      }
+      
+      toast.error(errorMessage, {
+        duration: 5000,
+      });
     } finally {
       setIsSubmitting(false);
     }

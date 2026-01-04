@@ -5,21 +5,24 @@
 
 /**
  * Generate a unique membership ID
- * Format: XL{YY}{XXXX} where YY is last 2 digits of year, XXXX is sequential number
+ * Format: TG0000XXXX where XXXX is sequential number (4 digits)
+ * Database uses TG prefix with 4 leading zeros followed by 4-digit sequence number
+ * Example: TG00001858 (highest in DB), TG00000002 (lowest in DB)
  */
 export function generateMembershipId(sequenceNumber?: number): string {
-  const prefix = 'XL';
-  const year = new Date().getFullYear().toString().slice(-2);
+  const prefix = 'TG';
   
   // If sequence number is provided, use it; otherwise generate random
   if (sequenceNumber !== undefined) {
+    // Format: TG + 0000 + 4-digit sequence number
+    // e.g., TG00001859 (next after TG00001858)
     const seq = sequenceNumber.toString().padStart(4, '0');
-    return `${prefix}${year}${seq}`;
+    return `${prefix}0000${seq}`;
   }
   
   // Fallback: use timestamp-based random number
   const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-  return `${prefix}${year}${random}`;
+  return `${prefix}0000${random}`;
 }
 
 /**

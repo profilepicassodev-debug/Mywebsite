@@ -36,15 +36,29 @@ export default function FrontDeskPaymentsPage() {
       
       const [paymentsResponse, membersResponse] = await Promise.all([
         paymentsApi.getAll(locationParams),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
-      let paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Filter by location on client side as fallback
+      // Handle payments response (array format)
+      let paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          // Paginated format: { data: [...], pagination: {...} }
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter, but ensure consistency)
       if (userLocationId) {
-        paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        paymentsData = paymentsData.filter((p: any) => !p.location_id || p.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setPayments(paymentsData)
@@ -126,7 +140,9 @@ export default function FrontDeskPaymentsPage() {
                   const member = members.find(m => m.id === payment.member_id)
                   return (
                     <tr key={payment.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{member?.name || member?.full_name || payment.member_id}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">
+                        {member?.full_name || `${member?.first_name || ''} ${member?.last_name || ''}`.trim() || member?.name || payment.member_id}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">${payment.amount || 0}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{payment.payment_method || payment.paymentMethod || 'N/A'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">

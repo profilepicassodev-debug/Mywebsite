@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi } from "@/lib/services/api.service"
-import { UserPlus, Phone, Mail, Calendar, Plus, User, CreditCard, CheckCircle } from "lucide-react"
+import { UserPlus, Phone, Mail, Calendar, Plus, User, CreditCard, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react"
 import { format } from "date-fns"
 
 export default function RegistrationsPage() {
@@ -13,32 +13,75 @@ export default function RegistrationsPage() {
   const { data: session, status } = useSession()
   const [registrations, setRegistrations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+  const pageSize = 50
 
   const fetchRegistrations = async () => {
     try {
       setLoading(true)
       // Get user's location_id for filtering (front desk users are assigned to a location)
       const userLocationId = session?.user?.location_id || null
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const locationParams: any = userLocationId ? { location_id: userLocationId } : {}
+      locationParams.page = currentPage
+      locationParams.limit = pageSize
       
       const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
-      // Filter by location on client side as fallback
-      if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+      // Handle paginated response
+      let membersData: any[] = []
+      let paginationInfo = null
+      
+      if (response?.data?.data) {
+        // New paginated format: { data: [...], pagination: {...} }
+        membersData = Array.isArray(response.data.data) ? response.data.data : []
+        paginationInfo = response.data.pagination
+      } else if (Array.isArray(response?.data)) {
+        // Old format: direct array
+        membersData = response.data
+      } else if (Array.isArray(response)) {
+        membersData = response
       }
       
-      // Sort by created_at (most recent first) and limit to recent 50
-      const sortedRegistrations = membersData
-        .sort((a: any, b: any) => {
-          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
-          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
-          return dateB - dateA
-        })
-        .slice(0, 50)
+      // Filter by location on client side as fallback (backend should already filter)
+      if (userLocationId) {
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+      }
+      
+      // Sort by created_at (most recent first)
+      const sortedRegistrations = membersData.sort((a: any, b: any) => {
+        const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+        const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+        return dateB - dateA
+      })
       
       setRegistrations(sortedRegistrations)
+      
+      // Set pagination info
+      if (paginationInfo) {
+        setTotalPages(paginationInfo.total_pages || 1)
+        setTotalCount(paginationInfo.total || sortedRegistrations.length)
+      } else {
+        // Fallback: fetch actual count from API when no pagination info
+        let totalCount = sortedRegistrations.length;
+        try {
+          const countParams: any = {};
+          if (userLocationId) {
+            countParams.location_id = userLocationId;
+          }
+          const countResponse = await membersApi.getCount(countParams);
+          const actualCount = countResponse?.count;
+          if (actualCount !== undefined && actualCount !== null) {
+            totalCount = actualCount;
+          }
+        } catch (countError) {
+          console.warn('Failed to fetch count, using received count:', countError);
+        }
+        const totalPages = Math.ceil(totalCount / pageSize) || 1;
+        setTotalPages(totalPages);
+        setTotalCount(totalCount);
+      }
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch registrations")
@@ -55,9 +98,34 @@ export default function RegistrationsPage() {
       router.push("/login")
       return
     }
+
+    // Check if we're returning from form submission (has refresh param)
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search)
+      const refreshParam = urlParams.get('refresh')
+      if (refreshParam) {
+        // Small delay to ensure backend has processed the new registration, then refetch
+        const timer = setTimeout(() => {
+          fetchRegistrations()
+          // Clean up the URL by removing the refresh parameter
+          const url = new URL(window.location.href)
+          url.searchParams.delete('refresh')
+          window.history.replaceState({}, '', url.toString())
+        }, 800)
+        return () => clearTimeout(timer)
+      }
+    }
+
     fetchRegistrations()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, status, router])
+  }, [session, status, router, currentPage])
+
+  // Reset to page 1 when location changes
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1)
+    }
+  }, [session?.user?.location_id])
 
   const getStatusBadge = (status: string) => {
     const statusMap: Record<string, { bg: string; text: string }> = {
@@ -194,6 +262,58 @@ export default function RegistrationsPage() {
                 </div>
               )
             })}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && registrations.length > 0 && totalPages > 1 && (
+          <div className="mt-6 flex items-center justify-between border-t border-white/20 pt-6">
+            <div className="text-sm text-gray-600 font-semibold">
+              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} registrations
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNum: number
+                  if (totalPages <= 5) {
+                    pageNum = i + 1
+                  } else if (currentPage <= 3) {
+                    pageNum = i + 1
+                  } else if (currentPage >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i
+                  } else {
+                    pageNum = currentPage - 2 + i
+                  }
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`px-4 py-2 rounded-xl font-bold transition-all ${
+                        currentPage === pageNum
+                          ? 'bg-[#87CEEB] text-white shadow-lg'
+                          : 'glass-card-subtle hover:bg-white/30 border border-white/50'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
       </div>

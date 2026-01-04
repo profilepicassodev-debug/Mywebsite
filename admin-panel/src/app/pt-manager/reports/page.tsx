@@ -7,8 +7,6 @@ import { toast } from "sonner"
 import { ptManagerApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { FileText, Download, Calendar, TrendingUp, MapPin } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 
 export default function PTManagerReportsPage() {
   const router = useRouter()
@@ -94,75 +92,89 @@ export default function PTManagerReportsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.totalSessions}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.completedSessions}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">₹{stats.totalRevenue.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Trials</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-white">{stats.activeTrials}</div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Sessions</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Calendar className="h-6 w-6 text-[#3B82F6]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.totalSessions}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Completed</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <FileText className="h-6 w-6 text-[#10B981]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.completedSessions}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <TrendingUp className="h-6 w-6 text-[#F59E0B]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">₹{stats.totalRevenue.toLocaleString()}</div>
+          </div>
+        </div>
+        <div className="stat-card-premium">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Active Trials</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <TrendingUp className="h-6 w-6 text-[#8B5CF6]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3">{stats.activeTrials}</div>
+          </div>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Available Reports</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4 relative">
-            {reports.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No reports available
-              </div>
-            ) : (
-              reports.map((report) => (
-                <div key={report.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <p className="font-medium">{report.title}</p>
-                    <p className="text-sm text-muted-foreground">{report.description}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
+      <div className="glass-card-premium p-6">
+        <h2 className="text-xl font-black text-gray-900 mb-6">Available Reports</h2>
+        <div className="space-y-4">
+          {reports.length === 0 ? (
+            <div className="text-center py-12">
+              <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="mt-2 text-sm font-black text-gray-900">No reports available</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-600">No reports found</p>
+            </div>
+          ) : (
+            reports.map((report) => (
+              <div key={report.id || report._id} className="glass-card-subtle p-4 flex items-center justify-between hover:bg-white/30 transition-all">
+                <div>
+                  <p className="font-black text-gray-900">{report.title || report.name || 'Report'}</p>
+                  {report.description && (
+                    <p className="text-sm text-gray-600 font-semibold mt-1">{report.description}</p>
+                  )}
+                  {report.createdAt && (
+                    <p className="text-xs text-gray-500 font-semibold mt-1">
                       {new Date(report.createdAt).toLocaleDateString()}
                     </p>
-                  </div>
-                  <Button variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
+                  )}
                 </div>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
+                <button className="btn-glass-primary font-bold text-sm flex items-center px-4 py-2">
+                  <Download className="h-4 w-4 mr-2" />
+                  Download
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
     </div>
   )
 }

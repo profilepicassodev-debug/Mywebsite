@@ -54,6 +54,7 @@ dependencies:
   
   # Storage & Persistence
   shared_preferences: ^2.2.2
+  get_storage: ^2.1.1
   
   # Utils
   uuid: ^4.2.1

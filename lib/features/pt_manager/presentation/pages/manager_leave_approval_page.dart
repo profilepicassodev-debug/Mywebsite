@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
+import 'package:intl/intl.dart';
 
 class ManagerLeaveApprovalPage extends StatefulWidget {
   const ManagerLeaveApprovalPage({super.key});
@@ -14,11 +13,10 @@ class ManagerLeaveApprovalPage extends StatefulWidget {
 }
 
 class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _leaves = [];
   List<Map<String, dynamic>> _filteredLeaves = [];
   bool _loading = true;
-  String _searchQuery = '';
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -26,22 +24,40 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     _fetchLeaves();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchLeaves() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/pt-manager/leave-applications', queryParams: {
+      print('📡 Fetching manager leave approvals...');
+      final response = await api.ApiService().get('/pt-manager/leave-applications', queryParams: {
         'status': 'floor_supervisor_approved',
       });
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final leavesList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
-        setState(() {
-          _leaves = leavesList;
-          _filteredLeaves = leavesList;
-        });
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Manager leave approvals response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> leavesList = [];
+      if (data is List) {
+        leavesList = List<Map<String, dynamic>>.from(data);
+      } else if (data is Map) {
+        final listData = data['data'];
+        if (listData is List) {
+          leavesList = List<Map<String, dynamic>>.from(listData);
+        }
       }
+      
+      print('✅ Found ${leavesList.length} leaves');
+      setState(() {
+        _leaves = leavesList;
+        _filteredLeaves = leavesList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch leave applications');
+      print('❌ Error fetching leaves: $e');
+      Get.snackbar('Error', 'Failed to fetch leave applications: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
@@ -49,7 +65,6 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
 
   void _onSearchChanged(String query) {
     setState(() {
-      _searchQuery = query;
       if (query.isEmpty) {
         _filteredLeaves = _leaves;
       } else {
@@ -69,40 +84,68 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     final reasonController = TextEditingController();
     final result = await Get.dialog<bool>(
       Dialog(
-        child: GlassCard.strong(
+        backgroundColor: Colors.transparent,
+        child: Container(
           padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: NeonTheme.bgCard,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Final Approval',
-                style: AppTheme.titleLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text('Final Approval', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
               SizedBox(height: 16.h),
-              GlassTextField(
-                label: 'Approval Reason (Optional)',
-                controller: reasonController,
-                hintText: 'Enter reason for final approval',
-                prefixIcon: Icons.note,
-                maxLines: 3,
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.95),
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: TextFormField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                  decoration: InputDecoration(
+                    labelText: 'Approval Reason (Optional)',
+                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                    prefixIcon: Icon(Icons.note_rounded, color: NeonTheme.textSecondary),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16.r),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.95),
+                  ),
+                ),
               ),
               SizedBox(height: 20.h),
               Row(
                 children: [
                   Expanded(
-                    child: GlassButton.primary(
-                      label: 'Approve',
+                    child: ElevatedButton(
                       onPressed: () => Get.back(result: true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonGreen,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      ),
+                      child: Text('Approve', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
-                    child: GlassButton.secondary(
-                      label: 'Cancel',
+                    child: ElevatedButton(
                       onPressed: () => Get.back(result: false),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.bgCardLight,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      ),
+                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -115,20 +158,18 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
 
     if (result == true) {
       try {
-        final leaveId = leave['id']?.toString() ?? leave['_id']?.toString() ?? '';
-        final response = await _apiService.post(
+        final leaveId = (leave['id'] ?? leave['_id'] ?? '').toString();
+        await api.ApiService().post(
           '/pt-manager/leave-applications/$leaveId/final-approve',
           body: {
             'approval_level': 'manager',
             'approval_reason': reasonController.text,
           },
         );
-        if (response.statusCode == 200) {
-          Get.snackbar('Success', 'Leave finally approved by Manager');
-          _fetchLeaves();
-        }
+        Get.snackbar('Success', 'Leave finally approved by Manager!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+        _fetchLeaves();
       } catch (e) {
-        Get.snackbar('Error', 'Failed to approve leave');
+        Get.snackbar('Error', 'Failed to approve leave: ${e.toString()}');
       }
     }
     reasonController.dispose();
@@ -138,32 +179,47 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     final reasonController = TextEditingController();
     final result = await Get.dialog<bool>(
       Dialog(
-        child: GlassCard.strong(
+        backgroundColor: Colors.transparent,
+        child: Container(
           padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: NeonTheme.bgCard,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Reject Leave',
-                style: AppTheme.titleLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text('Reject Leave', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
               SizedBox(height: 16.h),
-              GlassTextField(
-                label: 'Rejection Reason *',
-                controller: reasonController,
-                hintText: 'Enter reason for rejection',
-                prefixIcon: Icons.cancel,
-                maxLines: 3,
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.95),
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: TextFormField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                  decoration: InputDecoration(
+                    labelText: 'Rejection Reason *',
+                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                    prefixIcon: Icon(Icons.cancel_rounded, color: NeonTheme.textSecondary),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16.r),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.95),
+                  ),
+                ),
               ),
               SizedBox(height: 20.h),
               Row(
                 children: [
                   Expanded(
-                    child: GlassButton.primary(
-                      label: 'Reject',
+                    child: ElevatedButton(
                       onPressed: () {
                         if (reasonController.text.isEmpty) {
                           Get.snackbar('Error', 'Please enter rejection reason');
@@ -171,13 +227,26 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
                         }
                         Get.back(result: true);
                       },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonRed,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      ),
+                      child: Text('Reject', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
-                    child: GlassButton.secondary(
-                      label: 'Cancel',
+                    child: ElevatedButton(
                       onPressed: () => Get.back(result: false),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.bgCardLight,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      ),
+                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -190,75 +259,95 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
 
     if (result == true) {
       try {
-        final leaveId = leave['id']?.toString() ?? leave['_id']?.toString() ?? '';
-        final response = await _apiService.post(
+        final leaveId = (leave['id'] ?? leave['_id'] ?? '').toString();
+        await api.ApiService().post(
           '/pt-manager/leave-applications/$leaveId/reject',
           body: {
             'rejection_reason': reasonController.text,
             'rejected_by': 'manager',
           },
         );
-        if (response.statusCode == 200) {
-          Get.snackbar('Success', 'Leave rejected by Manager');
-          _fetchLeaves();
-        }
+        Get.snackbar('Success', 'Leave rejected by Manager!', backgroundColor: NeonTheme.neonRed, colorText: Colors.white);
+        _fetchLeaves();
       } catch (e) {
-        Get.snackbar('Error', 'Failed to reject leave');
+        Get.snackbar('Error', 'Failed to reject leave: ${e.toString()}');
       }
     }
     reasonController.dispose();
   }
 
+  String _formatDate(dynamic date) {
+    if (date == null) return 'N/A';
+    try {
+      return DateFormat('MMM dd, yyyy').format(DateTime.parse(date.toString()));
+    } catch (e) {
+      return date.toString();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Manager Leave Approval',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Manager Leave Approval', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchLeaves,
+          ),
+        ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
           : Column(
               children: [
                 Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search leave applications...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: TextFormField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                      decoration: InputDecoration(
+                        hintText: 'Search leave applications...',
+                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
+                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.95),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredLeaves.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
+                          child: Container(
                             padding: EdgeInsets.all(40.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCard,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.calendar_today_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                                Icon(Icons.calendar_today_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
                                 Text(
                                   'No leave applications pending manager approval',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
+                                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                                  textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
@@ -266,7 +355,7 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchLeaves,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonPurple,
                           child: ListView.builder(
                             itemCount: _filteredLeaves.length,
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -282,101 +371,110 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
   }
 
   Widget _buildLeaveCard(Map<String, dynamic> leave) {
-    return GlassCard.strong(
+    final trainerName = leave['trainer_name'] ?? 'Unknown';
+    final startDate = _formatDate(leave['start_date']);
+    final endDate = _formatDate(leave['end_date']);
+    final reason = leave['reason'] ?? 'No reason provided';
+    final supervisorReason = leave['floor_supervisor_approval_reason'];
+
+    // Get initials for avatar
+    final initials = trainerName.isNotEmpty
+        ? trainerName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.2), width: 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 56.w,
+                height: 56.w,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.warning.withValues(alpha: 0.3),
-                      AppTheme.warning.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
+                  color: NeonTheme.neonYellow.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.3), width: 2),
                 ),
-                child: Icon(Icons.calendar_today, color: AppTheme.warning, size: 24.sp),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: NeonTheme.neonYellow,
+                    ),
+                  ),
+                ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      leave['trainer_name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
+                    Text(trainerName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.sp, color: Colors.white)),
                     SizedBox(height: 4.h),
-                    Text(
-                      '${leave['start_date'] ?? ''} to ${leave['end_date'] ?? ''}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
+                    Text('$startDate to $endDate', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
                     SizedBox(height: 2.h),
-                    Text(
-                      'Reason: ${leave['reason'] ?? ''}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
+                    Text('Reason: $reason', style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary)),
                   ],
                 ),
               ),
             ],
           ),
+          SizedBox(height: 16.h),
+          Container(height: 1, color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 8.h),
           Row(
             children: [
-              Icon(Icons.check_circle, color: AppTheme.success, size: 16.sp),
+              Icon(Icons.check_circle_rounded, color: NeonTheme.neonGreen, size: 16.sp),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
                   'Approved by Floor Supervisor',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.success,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.neonGreen, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
           ),
-          if (leave['floor_supervisor_approval_reason'] != null) ...[
-            SizedBox(height: 4.h),
+          if (supervisorReason != null) ...[
+            SizedBox(height: 8.h),
             Text(
-              'Supervisor Reason: ${leave['floor_supervisor_approval_reason']}',
-              style: AppTheme.bodySmall.copyWith(
-                color: AppTheme.darkGray,
-                fontSize: 11.sp,
-              ),
+              'Supervisor Reason: $supervisorReason',
+              style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
             ),
           ],
-          SizedBox(height: 12.h),
+          SizedBox(height: 16.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              GlassButton.secondary(
-                label: 'Reject',
+              ElevatedButton(
                 onPressed: () => _rejectLeave(leave),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: NeonTheme.bgCardLight,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                ),
+                child: Text('Reject', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
               ),
-              SizedBox(width: 8.w),
-              GlassButton.primary(
-                label: 'Final Approve',
+              SizedBox(width: 12.w),
+              ElevatedButton(
                 onPressed: () => _approveLeave(leave),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: NeonTheme.neonGreen,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                ),
+                child: Text('Final Approve', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -385,4 +483,3 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     );
   }
 }
-

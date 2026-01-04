@@ -35,18 +35,30 @@ export default function BCNutritionAppointmentPage() {
       
       const [appointmentsResponse, membersResponse, nutritionistsResponse] = await Promise.all([
         frontDeskApi.getBCNutritionAppointments(locationParams),
-        membersApi.getAll(locationParams),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
         nutritionistApi.getMemberAssignments(locationParams)
       ])
       let appointmentsData = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
       let nutritionistsData = Array.isArray(nutritionistsResponse?.data) ? nutritionistsResponse.data : (Array.isArray(nutritionistsResponse) ? nutritionistsResponse : [])
       
-      // Client-side filtering as fallback
+      // Client-side filtering as fallback (backend should already filter)
       if (userLocationId) {
-        appointmentsData = appointmentsData.filter((a: any) => a.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
-        nutritionistsData = nutritionistsData.filter((n: any) => n.location_id === userLocationId)
+        appointmentsData = appointmentsData.filter((a: any) => !a.location_id || a.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+        nutritionistsData = nutritionistsData.filter((n: any) => !n.location_id || n.location_id === userLocationId)
       }
       
       setAppointments(appointmentsData)

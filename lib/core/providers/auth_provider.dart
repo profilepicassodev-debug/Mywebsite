@@ -21,7 +21,7 @@ class AuthProvider extends ChangeNotifier {
   final LocalAuthentication _localAuth = LocalAuthentication();
   bool _isBiometricAvailable = false;
   bool _isBiometricEnabled = false;
-  late final SharedPreferences _prefs;
+  SharedPreferences? _prefs;
 
   // Getters
   bool get isAuthenticated => _accessToken != null;
@@ -41,17 +41,18 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _accessToken = _prefs.getString('auth_token');
-      _refreshToken = _prefs.getString('refresh_token');
-      _userRole = _prefs.getString('user_role');
-      _isBiometricEnabled = _prefs.getBool('biometric_enabled') ?? false;
+      _prefs ??= await SharedPreferences.getInstance();
+      _accessToken = _prefs!.getString('auth_token');
+      _refreshToken = _prefs!.getString('refresh_token');
+      _userRole = _prefs!.getString('user_role');
+      _isBiometricEnabled = _prefs!.getBool('biometric_enabled') ?? false;
 
-      final expiry = _prefs.getString('token_expiry');
+      final expiry = _prefs!.getString('token_expiry');
       if (expiry != null) {
         _tokenExpiry = DateTime.parse(expiry);
       }
 
-      final userData = _prefs.getString('user_data');
+      final userData = _prefs!.getString('user_data');
       if (userData != null) {
         _user = UserModel.fromJson(json.decode(userData));
       }
@@ -92,32 +93,40 @@ class AuthProvider extends ChangeNotifier {
 
   // Save auth data to shared preferences
   Future<void> _saveAuthData() async {
+    _prefs ??= await SharedPreferences.getInstance();
     if (_accessToken != null) {
-      await _prefs.setString('auth_token', _accessToken!);
+      // Save with both keys for compatibility
+      await _prefs!.setString('auth_token', _accessToken!);
+      await _prefs!.setString(AppConstants.userTokenKey, _accessToken!); // For AuthController
     }
     if (_refreshToken != null) {
-      await _prefs.setString('refresh_token', _refreshToken!);
+      await _prefs!.setString('refresh_token', _refreshToken!);
     }
     if (_user != null) {
-      await _prefs.setString('user_data', json.encode(_user!.toJson()));
+      final userJson = json.encode(_user!.toJson());
+      // Save with both keys for compatibility
+      await _prefs!.setString('user_data', userJson);
+      await _prefs!.setString(AppConstants.userDataKey, userJson); // For AuthController
     }
     if (_userRole != null) {
-      await _prefs.setString('user_role', _userRole!);
+      await _prefs!.setString('user_role', _userRole!);
+      await _prefs!.setString(AppConstants.userRoleKey, _userRole!); // For AuthController
     }
     if (_tokenExpiry != null) {
-      await _prefs.setString('token_expiry', _tokenExpiry!.toIso8601String());
+      await _prefs!.setString('token_expiry', _tokenExpiry!.toIso8601String());
     }
-    await _prefs.setBool('biometric_enabled', _isBiometricEnabled);
+    await _prefs!.setBool('biometric_enabled', _isBiometricEnabled);
   }
 
   // Clear auth data from shared preferences
   Future<void> _clearAuthData() async {
-    await _prefs.remove('auth_token');
-    await _prefs.remove('refresh_token');
-    await _prefs.remove('user_data');
-    await _prefs.remove('user_role');
-    await _prefs.remove('token_expiry');
-    await _prefs.remove('biometric_enabled');
+    if (_prefs == null) return;
+    await _prefs!.remove('auth_token');
+    await _prefs!.remove('refresh_token');
+    await _prefs!.remove('user_data');
+    await _prefs!.remove('user_role');
+    await _prefs!.remove('token_expiry');
+    await _prefs!.remove('biometric_enabled');
 
     _accessToken = null;
     _refreshToken = null;
@@ -203,10 +212,26 @@ class AuthProvider extends ChangeNotifier {
         if (responseData['user'] != null) {
           _user = UserModel.fromJson(responseData['user']);
           _userRole = _user?.role.toString();
+        } else {
+          // If no user in response, try to extract from root
+          _user = UserModel.fromJson(responseData);
+          _userRole = _user?.role.toString();
         }
 
-        // Save auth data
+        // Save auth data (uses 'auth_token' key for AuthProvider)
         await _saveAuthData();
+        
+        // Also save in format AuthController expects (uses 'user_token' key)
+        _prefs ??= await SharedPreferences.getInstance();
+        if (_accessToken != null) {
+          await _prefs!.setString(AppConstants.userTokenKey, _accessToken!);
+        }
+        if (_user != null) {
+          await _prefs!.setString(AppConstants.userDataKey, json.encode(_user!.toJson()));
+        }
+        if (_userRole != null) {
+          await _prefs!.setString(AppConstants.userRoleKey, _userRole!);
+        }
 
         // Set up auto-logout and token refresh
         _setAuthTimer();
@@ -385,7 +410,8 @@ class AuthProvider extends ChangeNotifier {
 
       if (authenticated) {
         _isBiometricEnabled = true;
-        await _prefs.setBool('biometric_enabled', true);
+        _prefs ??= await SharedPreferences.getInstance();
+        await _prefs!.setBool('biometric_enabled', true);
         notifyListeners();
         return true;
       }
@@ -420,9 +446,9 @@ class AuthProvider extends ChangeNotifier {
         _tokenExpiry = DateTime.now().add(const Duration(hours: 24));
 
         // Save to shared preferences
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(AppConstants.userTokenKey, _accessToken!);
-        await prefs.setString(AppConstants.userRoleKey, _userRole!);
+        _prefs ??= await SharedPreferences.getInstance();
+        await _prefs!.setString(AppConstants.userTokenKey, _accessToken!);
+        await _prefs!.setString(AppConstants.userRoleKey, _userRole!);
 
         _isLoading = false;
         notifyListeners();

@@ -118,7 +118,7 @@ export default function GeneralSettingsPage() {
               required
               value={settings.gym_name}
               onChange={(e) => setSettings({...settings, gym_name: e.target.value})}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               placeholder="TheXL Gym"
             />
           </div>
@@ -128,7 +128,7 @@ export default function GeneralSettingsPage() {
             <textarea
               value={settings.address}
               onChange={(e) => setSettings({...settings, address: e.target.value})}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               rows={3}
               placeholder="123 Main Street, City, State, ZIP"
             />
@@ -141,7 +141,7 @@ export default function GeneralSettingsPage() {
                 type="tel"
                 value={settings.phone}
                 onChange={(e) => setSettings({...settings, phone: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 placeholder="+91 1234567890"
               />
             </div>
@@ -152,7 +152,7 @@ export default function GeneralSettingsPage() {
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({...settings, email: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 placeholder="info@thexlgym.com"
               />
             </div>
@@ -164,7 +164,7 @@ export default function GeneralSettingsPage() {
               <select
                 value={settings.timezone}
                 onChange={(e) => setSettings({...settings, timezone: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12 appearance-none"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium appearance-none"
               >
                 <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
                 <option value="UTC">UTC</option>
@@ -180,7 +180,7 @@ export default function GeneralSettingsPage() {
               <select
                 value={settings.currency}
                 onChange={(e) => setSettings({...settings, currency: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12 appearance-none"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium appearance-none"
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -197,7 +197,7 @@ export default function GeneralSettingsPage() {
               step="0.01"
               value={settings.tax_rate}
               onChange={(e) => setSettings({...settings, tax_rate: e.target.value})}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               placeholder="0.00"
             />
           </div>
@@ -209,7 +209,7 @@ export default function GeneralSettingsPage() {
                 type="time"
                 value={settings.working_hours_start}
                 onChange={(e) => setSettings({...settings, working_hours_start: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
 
@@ -219,7 +219,7 @@ export default function GeneralSettingsPage() {
                 type="time"
                 value={settings.working_hours_end}
                 onChange={(e) => setSettings({...settings, working_hours_end: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
           </div>

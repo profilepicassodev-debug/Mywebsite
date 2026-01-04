@@ -174,7 +174,7 @@ function InputField({ label, value, onChange, type = "text" }: any) {
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+        className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
       />
     </div>
   )

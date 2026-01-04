@@ -26,17 +26,28 @@ export default function BirthdayWishesPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       const [membersResponse, wishesResponse] = await Promise.all([
-        membersApi.getAll(locationParams),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
         backOfficeApi.getBirthdayWishes()
       ])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
       let wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
       
-      // Filter by location on client side as fallback
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
         wishesData = wishesData.filter((w: any) => {
           const member = membersData.find((m: any) => (m.id || m._id) === w.member_id)
-          return member?.location_id === userLocationId
+          return member && (!member.location_id || member.location_id === userLocationId)
         })
       }
       

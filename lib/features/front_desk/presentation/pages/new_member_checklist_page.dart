@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class NewMemberChecklistPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class NewMemberChecklistPage extends StatefulWidget {
 }
 
 class _NewMemberChecklistPageState extends State<NewMemberChecklistPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   List<Map<String, dynamic>> _members = [];
   String? _selectedMemberId;
@@ -36,36 +33,47 @@ class _NewMemberChecklistPageState extends State<NewMemberChecklistPage> {
   Future<void> _fetchMembers() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/members');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final allMembers = List<Map<String, dynamic>>.from(
-          data['data'] ?? data ?? [],
-        );
-        // Filter members who joined in last 30 days
-        final now = DateTime.now();
-        setState(() {
-          _members = allMembers.where((m) {
-            final joinDate = m['join_date'] != null
-                ? DateTime.tryParse(m['join_date'].toString())
-                : m['created_at'] != null
-                    ? DateTime.tryParse(m['created_at'].toString())
-                    : null;
-            if (joinDate == null) return false;
-            final daysSinceJoin = now.difference(joinDate).inDays;
-            return daysSinceJoin <= 30;
-          }).toList();
-        });
+      print('📡 Fetching new members...');
+      final response = await api.membersApi.getAll(params: {'limit': '10000', 'page': '1'});
+      print('✅ Members response: ${response.runtimeType}');
+      
+      List<Map<String, dynamic>> membersList = [];
+      if (response is List) {
+        membersList = List<Map<String, dynamic>>.from(response);
+      } else if (response is Map) {
+        final listData = response['data'];
+        if (listData is List) {
+          membersList = List<Map<String, dynamic>>.from(listData);
+        }
       }
+      
+      // Filter members who joined in last 30 days
+      final now = DateTime.now();
+      final filtered = membersList.where((m) {
+        final joinDate = m['join_date'] != null
+            ? DateTime.tryParse(m['join_date'].toString())
+            : m['created_at'] != null
+                ? DateTime.tryParse(m['created_at'].toString())
+                : null;
+        if (joinDate == null) return false;
+        final daysSinceJoin = now.difference(joinDate).inDays;
+        return daysSinceJoin <= 30;
+      }).toList();
+      
+      print('✅ Found ${filtered.length} new members');
+      setState(() {
+        _members = filtered;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch members');
+      print('❌ Error fetching members: $e');
+      Get.snackbar('Error', 'Failed to fetch members: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
   }
 
   List<Map<String, dynamic>> _getMemberChecklist(Map<String, dynamic> member) {
-    if (member['new_member_checklist'] != null) {
+    if (member['new_member_checklist'] != null && member['new_member_checklist'] is List) {
       return List<Map<String, dynamic>>.from(member['new_member_checklist']);
     }
     return _defaultChecklist.map((item) => {
@@ -83,7 +91,7 @@ class _NewMemberChecklistPageState extends State<NewMemberChecklistPage> {
 
   Future<void> _toggleChecklistItem(String memberId, String itemId) async {
     try {
-      final member = _members.firstWhere((m) => (m['id'] ?? m['_id']) == memberId);
+      final member = _members.firstWhere((m) => (m['id'] ?? m['_id']).toString() == memberId);
       final checklist = _getMemberChecklist(member);
       final updatedChecklist = checklist.map((item) {
         if (item['id'] == itemId) {
@@ -98,212 +106,239 @@ class _NewMemberChecklistPageState extends State<NewMemberChecklistPage> {
         return item;
       }).toList();
 
-      final response = await _apiService.patch(
-        '/members/$memberId',
-        body: {'new_member_checklist': updatedChecklist},
-      );
+      // Update member's checklist via API
+      await api.membersApi.update(memberId, {
+        'new_member_checklist': updatedChecklist,
+      });
 
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Checklist updated');
-        _fetchMembers();
-      }
+      // Update local state
+      setState(() {
+        final index = _members.indexWhere((m) => (m['id'] ?? m['_id']).toString() == memberId);
+        if (index != -1) {
+          _members[index]['new_member_checklist'] = updatedChecklist;
+        }
+      });
+
+      Get.snackbar('Success', 'Checklist updated!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update checklist');
+      print('❌ Error updating checklist: $e');
+      Get.snackbar('Error', 'Failed to update checklist: ${e.toString()}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'New Member Checklist',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('New Member Checklist', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchMembers,
+          ),
+        ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : _members.isEmpty
-              ? Center(
-                  child: GlassCard.strong(
-                    padding: EdgeInsets.all(40.w),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.checklist, size: 64.sp, color: AppTheme.mediumGray),
-                        SizedBox(height: 16.h),
-                        Text(
-                          'No new members',
-                          style: AppTheme.titleMedium.copyWith(
-                            color: AppTheme.darkGray,
-                          ),
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+          : RefreshIndicator(
+              onRefresh: _fetchMembers,
+              color: NeonTheme.neonBlue,
+              child: _members.isEmpty
+                  ? Center(
+                      child: Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
                         ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          'No members found who joined in the last 30 days',
-                          style: AppTheme.bodySmall.copyWith(
-                            color: AppTheme.mediumGray,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : SingleChildScrollView(
-                  padding: EdgeInsets.all(16.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'New Members (Last 30 Days)',
-                        style: AppTheme.titleMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18.sp,
+                        child: Column(
+                          children: [
+                            Icon(Icons.checklist_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text('No new members found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 16.h),
-                      ..._members.map((member) => _buildMemberCard(member)),
-                    ],
-                  ),
-                ),
+                    )
+                  : ListView.builder(
+                      padding: EdgeInsets.all(16.w),
+                      itemCount: _members.length,
+                      itemBuilder: (context, index) {
+                        final member = _members[index];
+                        return _buildMemberCard(member);
+                      },
+                    ),
+            ),
     );
   }
 
   Widget _buildMemberCard(Map<String, dynamic> member) {
+    final name = member['name'] ?? member['first_name'] ?? member['full_name'] ?? 'Unknown';
+    final joinDate = member['join_date'] != null
+        ? DateTime.tryParse(member['join_date'].toString())
+        : member['created_at'] != null
+            ? DateTime.tryParse(member['created_at'].toString())
+            : null;
+    
     final checklist = _getMemberChecklist(member);
-    final completionPercentage = _getCompletionPercentage(checklist);
-    final memberId = member['id'] ?? member['_id'] ?? '';
+    final completion = _getCompletionPercentage(checklist);
+    final memberId = (member['id'] ?? member['_id']).toString();
 
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
+    // Get initials for avatar
+    final initials = name.isNotEmpty
+        ? name.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 16.h),
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 56.w,
+                height: 56.w,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
+                  color: NeonTheme.neonBlue.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3), width: 2),
                 ),
-                child: Icon(Icons.person, color: AppTheme.primaryBlue, size: 24.sp),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: NeonTheme.neonBlue,
+                    ),
+                  ),
+                ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                    if (joinDate != null) ...[
+                      SizedBox(height: 4.h),
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_today_rounded, size: 12.sp, color: NeonTheme.textSecondary),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'Joined: ${DateFormat('MMM dd, yyyy').format(joinDate)}',
+                            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: completion == 100 ? NeonTheme.neonGreen.withOpacity(0.15) : NeonTheme.neonOrange.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Column(
+                  children: [
                     Text(
-                      member['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
+                      '${completion.toInt()}%',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: completion == 100 ? NeonTheme.neonGreen : NeonTheme.neonOrange,
                       ),
                     ),
-                    SizedBox(height: 4.h),
                     Text(
-                      'ID: ${member['member_id'] ?? memberId}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
+                      'Complete',
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        color: NeonTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  '${completionPercentage.toInt()}%',
-                  style: AppTheme.labelMedium.copyWith(
-                    color: AppTheme.primaryBlue,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14.sp,
-                  ),
-                ),
-              ),
             ],
           ),
+          SizedBox(height: 20.h),
+          Container(height: 1, color: NeonTheme.bgCardLight),
           SizedBox(height: 16.h),
-          Divider(),
-          SizedBox(height: 16.h),
-          ...checklist.map((item) => _buildChecklistItem(memberId, item)),
+          ...checklist.map((item) => _buildChecklistItem(memberId, item)).toList(),
         ],
       ),
     );
   }
 
   Widget _buildChecklistItem(String memberId, Map<String, dynamic> item) {
-    final isCompleted = item['completed'] == true;
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: GestureDetector(
-        onTap: () => _toggleChecklistItem(memberId, item['id']),
+    final isCompleted = item['completed'] ?? false;
+    final label = item['label'] ?? item['id'] ?? 'Unknown';
+    final completedDate = item['completed_date'];
+
+    return InkWell(
+      onTap: () => _toggleChecklistItem(memberId, item['id']),
+      borderRadius: BorderRadius.circular(12.r),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: isCompleted ? NeonTheme.neonGreen.withOpacity(0.1) : NeonTheme.bgCardLight,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isCompleted ? NeonTheme.neonGreen.withOpacity(0.3) : NeonTheme.bgCardLight,
+            width: 1,
+          ),
+        ),
         child: Row(
           children: [
             Container(
               width: 24.w,
               height: 24.w,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                color: isCompleted ? NeonTheme.neonGreen : Colors.transparent,
                 border: Border.all(
-                  color: isCompleted ? AppTheme.success : AppTheme.mediumGray,
+                  color: isCompleted ? NeonTheme.neonGreen : NeonTheme.textSecondary,
                   width: 2,
                 ),
-                color: isCompleted ? AppTheme.success : Colors.transparent,
+                borderRadius: BorderRadius.circular(6.r),
               ),
               child: isCompleted
-                  ? Icon(Icons.check, color: AppTheme.pureWhite, size: 16.sp)
+                  ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.black)
                   : null,
             ),
-            SizedBox(width: 12.w),
+            SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item['label'] ?? '',
-                    style: AppTheme.bodyMedium.copyWith(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15.sp,
                       fontWeight: FontWeight.w600,
-                      fontSize: 14.sp,
+                      color: isCompleted ? NeonTheme.neonGreen : Colors.white,
                       decoration: isCompleted ? TextDecoration.lineThrough : null,
-                      color: isCompleted ? AppTheme.mediumGray : AppTheme.pureBlack,
                     ),
                   ),
-                  if (isCompleted && item['completed_date'] != null) ...[
+                  if (completedDate != null) ...[
                     SizedBox(height: 4.h),
                     Text(
-                      'Completed: ${item['completed_date']}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.mediumGray,
-                        fontSize: 11.sp,
-                      ),
+                      'Completed: ${DateFormat('MMM dd, yyyy').format(DateTime.parse(completedDate))}',
+                      style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary),
                     ),
                   ],
                 ],
@@ -315,4 +350,3 @@ class _NewMemberChecklistPageState extends State<NewMemberChecklistPage> {
     );
   }
 }
-

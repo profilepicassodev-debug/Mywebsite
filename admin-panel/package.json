@@ -8,6 +8,9 @@
     "build:firebase": "next build && next export",
     "start": "next start",
     "lint": "next lint",
+    "clean": "npx rimraf .next",
+    "clean:all": "npx rimraf .next node_modules/.cache",
+    "dev:clean": "npm run clean && npm run dev",
     "firebase:deploy": "npm run build:firebase && firebase deploy --only hosting:admin-panel"
   },
   "dependencies": {

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/providers/auth_controller.dart';
 
 class ParametersFitnessPage extends StatefulWidget {
@@ -41,22 +40,23 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
     
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         title: Text(
           'Fitness Parameters',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => Get.back(),
+        ),
         actions: [
           IconButton(
-            icon: Icon(Icons.history),
+            icon: Icon(Icons.history_rounded, color: NeonTheme.neonBlue),
             onPressed: _showHistory,
             tooltip: 'View History',
           ),
@@ -68,44 +68,42 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Member Info Card
-            Card(
-              elevation: 2,
-              child: Padding(
-                padding: EdgeInsets.all(16.w),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: AppTheme.primary,
-                      child: Text(
-                        user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                        style: TextStyle(fontSize: 24.sp, color: Colors.white),
-                      ),
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: NeonTheme.neonBlue,
+                    child: Text(
+                      user?.name.substring(0, 1).toUpperCase() ?? 'M',
+                      style: TextStyle(fontSize: 24.sp, color: Colors.black, fontWeight: FontWeight.bold),
                     ),
-                    SizedBox(width: 16.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.name ?? 'Member',
-                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'ID: ${user?.id ?? 'N/A'}',
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'Last Updated: ${DateFormat('MMM d, yyyy').format(_currentParameters['lastUpdated'])}',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-                          ),
-                        ],
-                      ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Member',
+                          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          'ID: ${user?.id ?? 'N/A'}',
+                          style: TextStyle(color: NeonTheme.textSecondary),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          'Last Updated: ${DateFormat('MMM d, yyyy').format(_currentParameters['lastUpdated'])}',
+                          style: TextStyle(color: NeonTheme.textSecondary, fontSize: 12.sp),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             
@@ -201,11 +199,11 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: _updateParameters,
-                icon: const Icon(Icons.edit),
-                label: const Text('Update Parameters'),
+                icon: Icon(Icons.edit_rounded),
+                label: Text('Update Parameters'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: NeonTheme.neonGreen,
+                  foregroundColor: Colors.black,
                   padding: EdgeInsets.all(16.w),
                 ),
               ),
@@ -219,11 +217,11 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
   Widget _buildSectionHeader(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: AppTheme.primary, size: 24.sp),
+        Icon(icon, color: NeonTheme.neonGreen, size: 24.sp),
         SizedBox(width: 12.w),
         Text(
           title,
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
       ],
     );
@@ -232,19 +230,19 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
   Widget _buildParameterCard(String label, String value, IconData icon, Color color, {String? subtitle}) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+      decoration: NeonTheme.modernCard(accentColor: color),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 24.sp),
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: NeonTheme.iconContainer(color),
+            child: Icon(icon, color: color, size: 20.sp),
+          ),
           SizedBox(height: 12.h),
           Text(
             label,
-            style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp),
+            style: TextStyle(color: NeonTheme.textSecondary, fontSize: 12.sp),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -259,7 +257,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
             SizedBox(height: 4.h),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 11.sp, color: Colors.black87),
+              style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary),
             ),
           ],
         ],
@@ -272,11 +270,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
     
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+      decoration: NeonTheme.modernCard(accentColor: color),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -285,7 +279,7 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white),
               ),
               Text(
                 '$score / $maxScore',
@@ -300,13 +294,14 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
           SizedBox(height: 8.h),
           LinearProgressIndicator(
             value: score / maxScore,
-            backgroundColor: Colors.grey.shade200,
+            backgroundColor: NeonTheme.bgCardLight,
             valueColor: AlwaysStoppedAnimation(color),
+            minHeight: 6.h,
           ),
           SizedBox(height: 4.h),
           Text(
             '$percentage% of maximum',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 11.sp),
+            style: TextStyle(color: NeonTheme.textSecondary, fontSize: 11.sp),
           ),
         ],
       ),
@@ -324,12 +319,13 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
   void _updateParameters() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Update Parameters'),
-        content: const Text('This feature allows you to update your fitness parameters. Your nutritionist will review and validate the changes.'),
+        backgroundColor: NeonTheme.bgCard,
+        title: Text('Update Parameters', style: TextStyle(color: Colors.white)),
+        content: Text('This feature allows you to update your fitness parameters. Your nutritionist will review and validate the changes.', style: TextStyle(color: NeonTheme.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: NeonTheme.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -337,14 +333,15 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
               Get.snackbar(
                 'Coming Soon',
                 'Parameter update feature will be available soon',
-                backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
+                backgroundColor: NeonTheme.neonYellow.withOpacity(0.2),
+                colorText: Colors.white,
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: NeonTheme.neonGreen,
+              foregroundColor: Colors.black,
             ),
-            child: const Text('OK'),
+            child: Text('OK'),
           ),
         ],
       ),
@@ -355,25 +352,24 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
     Get.bottomSheet(
       Container(
         height: MediaQuery.of(context).size.height * 0.7,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: NeonTheme.bgCard,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
         ),
         child: Column(
           children: [
             Container(
               padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                color: NeonTheme.bgCardLight,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Parameter History', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-                  ),
+                  Text('Parameter History', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close_rounded, color: Colors.white),
                     onPressed: () => Get.back(),
                   ),
                 ],
@@ -385,18 +381,19 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
                 itemCount: 5,
                 itemBuilder: (context, index) {
                   final date = DateTime.now().subtract(Duration(days: (index + 1) * 30));
-                  return Card(
-                    margin: EdgeInsets.only(bottom: 12),
+                  return Container(
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-                        child: Text('${index + 1}', style: const TextStyle(color: AppTheme.primary)),
+                        backgroundColor: NeonTheme.neonBlue.withOpacity(0.2),
+                        child: Text('${index + 1}', style: TextStyle(color: NeonTheme.neonBlue, fontWeight: FontWeight.bold)),
                       ),
-                      title: Text(DateFormat('MMMM d, yyyy').format(date)),
-                      subtitle: const Text('Tap to view details'),
-                      trailing: Icon(Icons.arrow_forward_ios, size: 16.sp),
+                      title: Text(DateFormat('MMMM d, yyyy').format(date), style: TextStyle(color: Colors.white)),
+                      subtitle: Text('Tap to view details', style: TextStyle(color: NeonTheme.textSecondary)),
+                      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: NeonTheme.neonBlue),
                       onTap: () {
-                        Get.snackbar('History', 'Showing parameters from ${DateFormat('MMMM d, yyyy').format(date)}');
+                        Get.snackbar('History', 'Showing parameters from ${DateFormat('MMMM d, yyyy').format(date)}', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
                       },
                     ),
                   );

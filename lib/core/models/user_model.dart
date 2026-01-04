@@ -36,25 +36,83 @@ class UserModel {
   /// Check if user is superadmin with access to all locations
   bool get isSuperAdmin => role == UserRole.superadmin;
 
+  // Helper to parse role from various formats
+  static UserRole _parseRole(dynamic roleData) {
+    if (roleData == null) return UserRole.member;
+    
+    String roleStr = roleData.toString().toLowerCase().trim();
+    
+    // Map common role string variations to enum values
+    final roleMap = {
+      'superadmin': UserRole.superadmin,
+      'super_admin': UserRole.superadmin,
+      'admin': UserRole.admin,
+      'trainer': UserRole.trainer,
+      'nutritionist': UserRole.nutritionist,
+      'member': UserRole.member,
+      'cafe': UserRole.caffe,
+      'caffe': UserRole.caffe,
+      'front_desk': UserRole.frontDesk,
+      'frontdesk': UserRole.frontDesk,
+      'pt_manager': UserRole.ptManager,
+      'ptmanager': UserRole.ptManager,
+      'floor_supervisor': UserRole.floorSupervisor,
+      'floorsupervisor': UserRole.floorSupervisor,
+      'operations': UserRole.operations,
+      'back_office': UserRole.backOffice,
+      'backoffice': UserRole.backOffice,
+      'accountant': UserRole.accountant,
+      'maintenance': UserRole.maintenance,
+      'housekeeping': UserRole.housekeeping,
+      'assistant_manager': UserRole.assistantManager,
+      'assistantmanager': UserRole.assistantManager,
+      'hrm': UserRole.hrm,
+    };
+    
+    // Try direct match first
+    if (roleMap.containsKey(roleStr)) {
+      return roleMap[roleStr]!;
+    }
+    
+    // Try to find by enum name
+    try {
+      return UserRole.values.firstWhere(
+        (role) => role.name.toLowerCase() == roleStr,
+        orElse: () => UserRole.member,
+      );
+    } catch (e) {
+      return UserRole.member;
+    }
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    // Parse dates safely
+    DateTime? parseDate(String? dateStr) {
+      if (dateStr == null) return null;
+      try {
+        return DateTime.parse(dateStr);
+      } catch (e) {
+        return null;
+      }
+    }
+    
     return UserModel(
-      id: json['id'] ?? '',
+      id: json['id'] ?? json['uid'] ?? '',
       name: json['name'] ?? '',
       email: json['email'] ?? '',
-      phone: json['phone'] ?? '',
-      role: UserRole.values.firstWhere(
-        (role) => role.name == json['role'],
-        orElse: () => UserRole.member,
-      ),
-      profileImageUrl: json['profileImageUrl'],
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
-      lastLogin: json['lastLogin'] != null ? DateTime.parse(json['lastLogin']) : null,
-      isActive: json['isActive'] ?? true,
-      membershipType: json['membershipType'] ?? 'basic',
-      joinDate: DateTime.parse(json['joinDate'] ?? DateTime.now().toIso8601String()),
+      phone: json['phone'] ?? json['phone_number'] ?? '+0000000000',
+      role: _parseRole(json['role']),
+      profileImageUrl: json['profileImageUrl'] ?? json['profile_image_url'] ?? json['avatar_url'],
+      createdAt: parseDate(json['createdAt'] ?? json['created_at']) ?? DateTime.now(),
+      lastLogin: parseDate(json['lastLogin'] ?? json['last_login']),
+      isActive: json['isActive'] ?? json['is_active'] ?? true,
+      membershipType: json['membershipType'] ?? json['membership_type'] ?? 'basic',
+      joinDate: parseDate(json['joinDate'] ?? json['join_date'] ?? json['created_at']) ?? DateTime.now(),
       locationId: json['locationId'] ?? json['location_id'],
       locationName: json['locationName'] ?? json['location_name'],
-      additionalData: json['additionalData'],
+      additionalData: json['additionalData'] ?? json['permissions'] != null 
+        ? {'permissions': json['permissions']} 
+        : null,
     );
   }
 

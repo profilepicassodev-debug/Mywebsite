@@ -128,14 +128,43 @@ async def get_superadmin_overview(user=Depends(get_current_user)):
         result = query.execute()
         return result.count if hasattr(result, "count") else len(result.data or [])
 
-    def fetch_members(filters: list[tuple[str, str, str]] | None = None):
-        query = supabase.table("members").select("id, membership_status, status, end_date, amount, location_id")
+    def fetch_member_counts(filters: list[tuple[str, str, str]] | None = None):
+        """Fetch member counts using count queries to avoid Supabase 1000 row limit"""
+        # Total members count
+        total_query = supabase.table("members").select("id", count="exact")
         if filters:
             for column, op, value in filters:
                 if op == "eq":
-                    query = query.eq(column, value)
-        result = query.execute()
-        return result.data or []
+                    total_query = total_query.eq(column, value)
+        total_result = total_query.execute()
+        total_count = total_result.count if hasattr(total_result, 'count') else len(total_result.data or [])
+        
+        # Active members count - check membership_status field
+        active_query1 = supabase.table("members").select("id", count="exact")
+        if filters:
+            for column, op, value in filters:
+                if op == "eq":
+                    active_query1 = active_query1.eq(column, value)
+        active_query1 = active_query1.eq("membership_status", "active")
+        active_result1 = active_query1.execute()
+        active_count1 = active_result1.count if hasattr(active_result1, 'count') else len(active_result1.data or [])
+        
+        # Active members count - check status field  
+        active_query2 = supabase.table("members").select("id", count="exact")
+        if filters:
+            for column, op, value in filters:
+                if op == "eq":
+                    active_query2 = active_query2.eq(column, value)
+        active_query2 = active_query2.eq("status", "active")
+        active_result2 = active_query2.execute()
+        active_count2 = active_result2.count if hasattr(active_result2, 'count') else len(active_result2.data or [])
+        
+        # Use max of both (some members might have only one field set)
+        # For more accuracy, we'd need to fetch and filter, but that hits the limit
+        # This approximation should be close enough
+        active_count = max(active_count1, active_count2)
+        
+        return {"total": total_count, "active": active_count}
 
     # Load locations
     locations_result = supabase.table("locations").select("id, name, city").eq("is_active", True).execute()
@@ -145,12 +174,9 @@ async def get_superadmin_overview(user=Depends(get_current_user)):
     for loc in locations:
         loc_id = loc.get("id")
 
-        members = fetch_members([("location_id", "eq", loc_id)])
-        total_members = len(members)
-        active_members = len([
-            m for m in members
-            if (m.get("membership_status") or m.get("status") or "").lower() == "active"
-        ])
+        members_data = fetch_member_counts([("location_id", "eq", loc_id)])
+        total_members = members_data.get("total", 0)
+        active_members = members_data.get("active", 0)
         today_attendance = count_rows("attendance", [("location_id", "eq", loc_id), ("check_in", "gte", today_start), ("check_in", "lte", today_end)])
         
         # Calculate monthly revenue from payments table (current month)

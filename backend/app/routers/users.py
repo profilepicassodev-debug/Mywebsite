@@ -4,7 +4,7 @@ from pydantic import BaseModel, EmailStr
 from typing import Optional
 import bcrypt
 from app.deps import require_roles, get_current_user, get_location_filter
-from app.services.supabase import list_docs, create_doc, get_doc, update_doc
+from app.services.supabase import list_docs, create_doc, get_doc, update_doc, delete_doc
 
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -18,6 +18,15 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     location_id: Optional[str] = None
     is_active: bool = True
+
+
+class UserLocationUpdate(BaseModel):
+    location_id: str
+
+
+class UserRoleUpdate(BaseModel):
+    role: str
+    location_id: Optional[str] = None
 
 
 # IMPORTANT: Specific routes must come before parameterized routes
@@ -49,7 +58,7 @@ async def create_user(
         
         # Validate role (ensure it's not the removed 'operations' role)
         valid_roles = ['admin', 'super_admin', 'superadmin', 'accountant', 'front_desk', 'back_office', 
-                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'studio_manager']
+                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'studio_manager', 'member']
         if user_data.role not in valid_roles:
             raise HTTPException(status_code=400, detail=f"Invalid role: {user_data.role}. Valid roles: {', '.join(valid_roles)}")
         
@@ -58,21 +67,37 @@ async def create_user(
             "name": user_data.name,
             "email": user_data.email.lower(),  # Store email in lowercase
             "password": password_hash,
+            "password_hash": password_hash,  # Also set password_hash for compatibility
             "role": user_data.role,
             "is_active": user_data.is_active,
             # permissions will use database default '[]'
         }
         
         # Add optional fields only if they have values
-        if user_data.phone:
-            new_user_data["phone"] = user_data.phone
+        # Store phone separately in case we need to retry without it
+        phone_value = None
+        if user_data.phone and user_data.phone.strip():
+            phone_value = user_data.phone.strip()
+            new_user_data["phone"] = phone_value
         if location_id:
             new_user_data["location_id"] = location_id
         
         # Don't set created_at/updated_at - let database defaults handle them
         
-        # Create user
-        new_user_id = create_doc("users", new_user_data)
+        # Create user - with fallback if phone causes schema cache error
+        try:
+            new_user_id = create_doc("users", new_user_data)
+        except Exception as create_error:
+            error_msg = str(create_error)
+            # If it's a PostgREST schema cache error about phone column, try without phone
+            if "PGRST204" in error_msg and phone_value and "phone" in error_msg.lower():
+                logger.warning(f"PostgREST schema cache error for phone column. Retrying without phone field. Error: {error_msg}")
+                # Remove phone from data and retry
+                new_user_data_without_phone = {k: v for k, v in new_user_data.items() if k != "phone"}
+                new_user_id = create_doc("users", new_user_data_without_phone)
+                logger.info(f"User created successfully without phone field. Phone value '{phone_value}' was not saved. Please refresh PostgREST schema cache to enable phone field.")
+            else:
+                raise
         
         logger.info(f"Created new user: {new_user_id} ({user_data.email})")
         
@@ -96,7 +121,14 @@ async def create_user(
         raise
     except Exception as e:
         logger.error(f"Error creating user: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to create user: {str(e)}")
+        error_msg = str(e)
+        # If it's a PostgREST schema cache error, provide helpful message
+        if "PGRST204" in error_msg or ("Could not find" in error_msg and "column" in error_msg.lower()):
+            raise HTTPException(
+                status_code=500, 
+                detail="PostgREST schema cache error. The phone column exists in the database but PostgREST cache needs refresh. Run this SQL in Supabase SQL Editor: NOTIFY pgrst, 'reload schema'; OR go to Settings > API > Click 'Reload Schema' button. Error: " + error_msg
+            )
+        raise HTTPException(status_code=500, detail=f"Failed to create user: {error_msg}")
 
 
 @router.get("")
@@ -147,8 +179,11 @@ async def list_users(
 
 
 @router.post("/{uid}/role")
-async def set_role(uid: str, role: str, location_id: str | None = None, user: dict = Depends(require_roles("admin", "superadmin"))):
+async def set_role(uid: str, role_data: UserRoleUpdate, user: dict = Depends(require_roles("admin", "superadmin"))):
     try:
+        role = role_data.role
+        location_id = role_data.location_id
+        
         # Check if user can assign to this location
         user_location_id = user.get("location_id")
         user_role = user.get("role")
@@ -172,8 +207,9 @@ async def set_role(uid: str, role: str, location_id: str | None = None, user: di
 
 
 @router.post("/{uid}/location")
-async def set_user_location(uid: str, location_id: str, user: dict = Depends(require_roles("superadmin", "admin"))):
+async def set_user_location(uid: str, location_data: UserLocationUpdate, user: dict = Depends(require_roles("superadmin", "admin"))):
     """Assign a user to a location. Only superadmin can assign to any location."""
+    location_id = location_data.location_id
     user_role = user.get("role")
     user_location_id = user.get("location_id")
     
@@ -188,6 +224,67 @@ async def set_user_location(uid: str, location_id: str, user: dict = Depends(req
     
     update_doc("users", uid, {"location_id": location_id, "updated_at": datetime.utcnow().isoformat()})
     return {"ok": True}
+
+
+@router.delete("/{uid}")
+async def delete_user(uid: str, user: dict = Depends(require_roles("admin", "superadmin"))):
+    """Delete a user. Superadmin can delete any user, others can only delete users from their location."""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Prevent self-deletion
+        if uid == user.get("id") or uid == user.get("userId"):
+            raise HTTPException(status_code=400, detail="You cannot delete your own account")
+        
+        # Get the user to be deleted
+        user_to_delete = get_doc("users", uid)
+        if not user_to_delete:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Check permissions - non-superadmin can only delete users from their location
+        user_role = user.get("role")
+        user_location_id = user.get("location_id")
+        target_user_location_id = user_to_delete.get("location_id")
+        
+        if user_role != "superadmin":
+            if target_user_location_id != user_location_id:
+                raise HTTPException(
+                    status_code=403, 
+                    detail="You can only delete users from your own location"
+                )
+        
+        # Prevent deletion of superadmin users (only superadmin can delete superadmin)
+        target_user_role = user_to_delete.get("role")
+        if target_user_role in ("superadmin", "super_admin") and user_role != "superadmin":
+            raise HTTPException(
+                status_code=403,
+                detail="Only superadmin can delete superadmin users"
+            )
+        
+        # Delete the user
+        delete_doc("users", uid)
+        
+        # Log the deletion
+        logger.info(f"User {uid} ({user_to_delete.get('email')}) deleted by {user.get('id')} ({user.get('email')})")
+        
+        # Optionally log to audit trail
+        try:
+            log_audit_action(
+                user_id=user.get("id") or user.get("userId"),
+                action_type="delete_user",
+                description=f"Deleted user: {user_to_delete.get('name')} ({user_to_delete.get('email')})",
+                resource_id=uid
+            )
+        except Exception as audit_error:
+            logger.warning(f"Failed to log audit action: {str(audit_error)}")
+        
+        return {"ok": True, "message": "User deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting user {uid}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to delete user: {str(e)}")
 
 
 @router.get("/audit_trail")

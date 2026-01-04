@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi, membersApi } from "@/lib/services/api.service"
-import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee } from "lucide-react"
+import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2 } from "lucide-react"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 
@@ -27,12 +27,147 @@ type Order = {
   preparedBy?: string
 }
 
+// Menu Item Selector Component
+function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChange, onPriceChange, onRemove, canRemove }: { 
+  item: OrderItem, 
+  menuItems: any[], 
+  onSelect: (menuItem: any) => void,
+  onChange: (value: string) => void,
+  onQuantityChange: (value: number) => void,
+  onPriceChange: (value: number) => void,
+  onRemove: () => void,
+  canRemove: boolean
+}) {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [showDropdown, setShowDropdown] = useState(false)
+
+  const filteredMenuItems = menuItems.filter(menuItem => 
+    menuItem.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    menuItem.category?.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  const handleSelect = (menuItem: any) => {
+    onSelect(menuItem)
+    setSearchTerm(menuItem.name || '')
+    setShowDropdown(false)
+  }
+
+  // Update search term when item name changes externally
+  useEffect(() => {
+    if (item.name && !showDropdown) {
+      setSearchTerm(item.name)
+    }
+  }, [item.name, showDropdown])
+
+  return (
+    <div className="grid grid-cols-12 gap-3 items-end" style={{ position: 'relative' }}>
+      <div className="col-span-5" style={{ position: 'relative', zIndex: showDropdown ? 10001 : 'auto' }}>
+        <label className="block text-sm font-bold text-gray-900 mb-2">Item Name</label>
+        <div className="relative" style={{ zIndex: showDropdown ? 10001 : 'auto' }}>
+          <input
+            type="text"
+            required
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value)
+              onChange(e.target.value)
+              setShowDropdown(true)
+            }}
+            onFocus={() => setShowDropdown(true)}
+            onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+            placeholder="Search menu item..."
+          />
+          {showDropdown && filteredMenuItems.length > 0 && (
+            <div 
+              className="absolute w-full bg-white/95 backdrop-blur-md rounded-xl shadow-xl border-2 border-white/60" 
+              style={{ 
+                top: '100%', 
+                left: 0, 
+                right: 0,
+                zIndex: 10002,
+                marginTop: '0.25rem',
+                maxHeight: '240px',
+                position: 'absolute',
+                overflowY: 'auto',
+                overflowX: 'hidden'
+              }}
+            >
+              {filteredMenuItems.map((menuItem) => (
+                <div
+                  key={menuItem.id || menuItem._id}
+                  onClick={() => handleSelect(menuItem)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
+                >
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="font-bold text-gray-900">{menuItem.name}</p>
+                      {menuItem.category && (
+                        <p className="text-xs text-gray-600 font-semibold capitalize">{menuItem.category}</p>
+                      )}
+                    </div>
+                    <p className="text-sm font-black text-[#87CEEB]">₹{menuItem.price || 0}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="col-span-2">
+        <label className="block text-sm font-bold text-gray-900 mb-2">Qty</label>
+        <input
+          type="number"
+          min="1"
+          required
+          value={item.quantity}
+          onChange={(e) => onQuantityChange(Number(e.target.value))}
+          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+        />
+      </div>
+      <div className="col-span-3">
+        <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹)</label>
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          required
+          value={item.price}
+          onChange={(e) => onPriceChange(Number(e.target.value))}
+          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+          placeholder="0.00"
+        />
+      </div>
+      <div className="col-span-1 flex items-end h-10">
+        <span className="font-black text-gray-900">
+          ₹{(item.quantity * item.price).toFixed(2)}
+        </span>
+      </div>
+      <div className="col-span-1 flex justify-end">
+        {canRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="p-2 text-red-600 hover:bg-red-50 rounded-full"
+            title="Remove item"
+          >
+            <X size={18} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function OrdersPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [orders, setOrders] = useState<Order[]>([])
+  const [allOrders, setAllOrders] = useState<Order[]>([]) // Store all orders
+  const [orders, setOrders] = useState<Order[]>([]) // Filtered orders for display
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<OrderStatus | 'all'>('pending')
+  const [searchTerm, setSearchTerm] = useState('') // Search term for filtering orders
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [newOrder, setNewOrder] = useState({
     member_id: '',
@@ -42,8 +177,21 @@ export default function OrdersPage() {
   const [members, setMembers] = useState<any[]>([])
   const [memberSearchTerm, setMemberSearchTerm] = useState('')
   const [showMemberDropdown, setShowMemberDropdown] = useState(false)
+  const [menuItems, setMenuItems] = useState<any[]>([])
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (showNewOrder) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = 'unset'
+    }
+    return () => {
+      document.body.style.overflow = 'unset'
+    }
+  }, [showNewOrder])
 
   useEffect(() => {
     if (status === "loading") {
@@ -64,41 +212,39 @@ export default function OrdersPage() {
       return
     }
     
-    if (status === "authenticated" && !hasFetchedRef.current) {
+    if (status === "authenticated") {
       hasCheckedRef.current = true
-      hasFetchedRef.current = true
-      fetchOrders()
-      fetchMembers()
+      if (!hasFetchedRef.current) {
+        hasFetchedRef.current = true
+        fetchOrders()
+        fetchMembers()
+        fetchMenuItems()
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, activeTab]) // Only depend on status and activeTab
+  }, [status]) // Only fetch once when authenticated
 
   const fetchOrders = async () => {
     try {
       setIsLoading(true)
-      // Backend automatically filters by location from user session
-      const response = await cafeApi.getOrders({
-        status: activeTab !== 'all' ? activeTab : undefined,
-      })
+      // Always fetch all orders, don't filter on backend
+      const response = await cafeApi.getOrders({})
       
       const ordersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : [])
-      const mockData: Order[] = ordersData.map((o: any) => ({
+      const allOrdersData: Order[] = ordersData.map((o: any, index: number) => ({
         id: o.id || o._id,
-        orderNumber: o.order_number || o.orderNumber,
-        memberName: o.member_name || o.memberName || `${o.member?.first_name || ''} ${o.member?.last_name || ''}`.trim(),
+        orderNumber: o.order_number || o.orderNumber || `ORD-${(o.id || o._id || index).toString().slice(0, 8)}`,
+        memberName: o.member_name || o.memberName || o.member?.name || o.member?.full_name || `${o.member?.first_name || ''} ${o.member?.last_name || ''}`.trim() || 'Unknown Member',
         items: o.items || [],
-        total: o.total || o.total_amount,
-        status: o.status,
+        total: o.total || o.total_amount || 0,
+        status: o.status || 'pending',
         orderTime: o.order_time || o.orderTime || o.created_at,
         preparedBy: o.prepared_by || o.preparedBy,
       }))
       
-      // Filter based on active tab
-      const filteredData = activeTab === 'all' 
-        ? mockData 
-        : mockData.filter(order => order.status === activeTab)
-      
-      setOrders(filteredData)
+      setAllOrders(allOrdersData)
+      // Trigger filtering with current search term and active tab
+      // This will be handled by the useEffect, but we ensure it runs
     } catch (error: any) {
       console.error("Error:", error)
       // Handle 403 errors gracefully
@@ -109,16 +255,50 @@ export default function OrdersPage() {
       } else {
         toast.error(error?.response?.data?.message || "Failed to fetch orders")
       }
-      setOrders([])
+      setAllOrders([])
     } finally {
       setIsLoading(false)
     }
   }
 
+  // Filter orders based on active tab and search term
+  useEffect(() => {
+    let filtered = [...allOrders] // Create a copy to avoid mutation
+    
+    // Filter by status
+    if (activeTab !== 'all') {
+      filtered = filtered.filter(order => order.status === activeTab)
+    }
+    
+    // Filter by search term
+    if (searchTerm.trim()) {
+      const searchLower = searchTerm.toLowerCase().trim()
+      filtered = filtered.filter(order => {
+        // Check order number
+        const orderNumberMatch = order.orderNumber?.toLowerCase().includes(searchLower) || false
+        
+        // Check member name
+        const memberNameMatch = order.memberName?.toLowerCase().includes(searchLower) || false
+        
+        // Check items
+        const itemsMatch = order.items?.some(item => 
+          item?.name?.toLowerCase().includes(searchLower)
+        ) || false
+        
+        // Check total amount
+        const totalMatch = order.total?.toString().includes(searchLower) || false
+        
+        return orderNumberMatch || memberNameMatch || itemsMatch || totalMatch
+      })
+    }
+    
+    setOrders(filtered)
+  }, [activeTab, allOrders, searchTerm])
+
   const handleStatusUpdate = async (orderId: number, status: OrderStatus) => {
     try {
       await cafeApi.updateOrder(orderId.toString(), { status })
-      setOrders(orders.map(order => 
+      setAllOrders(allOrders.map(order => 
         order.id === orderId ? { ...order, status } : order
       ))
       toast.success("Order status updated")
@@ -149,11 +329,38 @@ export default function OrdersPage() {
     }
   }
 
+  const fetchMenuItems = async () => {
+    try {
+      const response = await cafeApi.getMenu({ visible_only: false })
+      const menuData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      setMenuItems(menuData)
+    } catch (error: any) {
+      console.error("Error fetching menu items:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch menu items")
+      setMenuItems([])
+    }
+  }
+
   const handleItemChange = (id: number, field: string, value: any) => {
     setNewOrder({
       ...newOrder,
       items: newOrder.items.map(item => 
         item.id === id ? { ...item, [field]: field === 'quantity' || field === 'price' ? Number(value) : value } : item
+      )
+    })
+  }
+
+  const handleMenuItemSelect = (itemId: number, menuItem: any) => {
+    setNewOrder({
+      ...newOrder,
+      items: newOrder.items.map(item => 
+        item.id === itemId 
+          ? { 
+              ...item, 
+              name: menuItem.name, 
+              price: menuItem.price || 0 
+            } 
+          : item
       )
     })
   }
@@ -164,29 +371,48 @@ export default function OrdersPage() {
       const userLocationId = session?.user?.location_id
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 50, ...locationParams })
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 5000, page: 1, ...locationParams })
+      
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          // Paginated format: { data: [...], pagination: {...} }
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
-        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim() || m.name || 'Unknown',
+        name: m.full_name || `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim() || m.name || 'Unknown',
+        full_name: m.full_name,
+        first_name: m.first_name || m.firstName,
+        last_name: m.last_name || m.lastName,
         phone: m.phone || m.phone_number || '',
       })))
     } catch (error: any) {
       console.error("Error fetching members:", error)
-      // Don't show error toast for member search, just log it
+      toast.error(error?.response?.data?.message || "Failed to fetch members")
+      setMembers([])
     }
   }
 
   useEffect(() => {
+    // Load members when search term changes (with debounce) or initially
     if (memberSearchTerm.length > 0) {
       const debounceTimer = setTimeout(() => {
         fetchMembers()
       }, 300)
       return () => clearTimeout(debounceTimer)
-    } else {
-      setMembers([])
+    } else if (showMemberDropdown) {
+      // Also load all members when dropdown opens even without search term
+      fetchMembers()
     }
-  }, [memberSearchTerm])
+  }, [memberSearchTerm, showMemberDropdown])
 
   // Close member dropdown when clicking outside
   useEffect(() => {
@@ -201,12 +427,14 @@ export default function OrdersPage() {
   }, [])
 
   const handleMemberSelect = (member: any) => {
+    // Get member name from various possible fields
+    const memberName = member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
     setNewOrder({
       ...newOrder,
       member_id: member.id,
-      memberName: member.name
+      memberName: memberName
     })
-    setMemberSearchTerm(member.name)
+    setMemberSearchTerm(memberName)
     setShowMemberDropdown(false)
   }
 
@@ -240,6 +468,7 @@ export default function OrdersPage() {
       const userLocationId = session?.user?.location_id
       const orderPayload: any = {
         member_id: newOrder.member_id,
+        member_name: newOrder.memberName, // Include member name in payload
         items: formattedItems,
         total_amount: totalAmount,
         status: 'pending',
@@ -328,7 +557,7 @@ export default function OrdersPage() {
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex justify-between items-center mb-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
@@ -347,31 +576,54 @@ export default function OrdersPage() {
             Manage cafe orders and track their status
           </p>
         </div>
-        <div className="flex gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search orders..." 
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
-            />
-          </div>
-          <button 
-            onClick={() => setShowNewOrder(true)}
-            className="btn-glass-primary font-bold flex items-center"
-          >
-            <Plus size={18} className="mr-2" />
-            New Order
-          </button>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+          <input 
+            type="text" 
+            placeholder="Search orders..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
+          />
         </div>
       </div>
       {/* New Order Modal */}
       {showNewOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="glass-dialog w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-[9999]" 
+          style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0,
+            overflow: 'hidden',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            paddingTop: '2rem',
+            paddingBottom: '2rem',
+            paddingLeft: '1rem',
+            paddingRight: '1rem'
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowNewOrder(false)
+            }
+          }}
+        >
+          <div 
+            className="glass-dialog w-full max-w-2xl overflow-y-auto" 
+            style={{ 
+              margin: '0 auto',
+              maxHeight: 'calc(100vh - 4rem)',
+              marginTop: '0'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-black text-gray-900">New Order</h3>
+                <h3 className="text-lg font-bold text-white">New Order</h3>
                 <button 
                   onClick={() => setShowNewOrder(false)}
                   className="text-gray-500 hover:text-gray-700"
@@ -396,9 +648,10 @@ export default function OrdersPage() {
                         }
                       }}
                       onFocus={() => {
-                        if (memberSearchTerm) {
+                        setShowMemberDropdown(true)
+                        // Load all members when input is focused
+                        if (members.length === 0) {
                           fetchMembers()
-                          setShowMemberDropdown(true)
                         }
                       }}
                       className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
@@ -412,7 +665,7 @@ export default function OrdersPage() {
                             onClick={() => handleMemberSelect(member)}
                             className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
                           >
-                            <p className="font-bold text-gray-900">{member.name}</p>
+                            <p className="font-bold text-gray-900">{member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim()}</p>
                             {member.phone && (
                               <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
                             )}
@@ -426,68 +679,26 @@ export default function OrdersPage() {
                   )}
                 </div>
                 
-                <div className="glass-card-premium rounded-xl overflow-hidden">
+                <div className="glass-card-premium rounded-xl" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden' }}>
                   <div className="bg-white/30 px-4 py-3 border-b-2 border-white/50">
                     <h4 className="font-black text-gray-900">Order Items</h4>
                   </div>
-                  <div className="p-4 space-y-4">
+                  <div className="p-4 space-y-4" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden', overflowY: 'visible', zIndex: 'auto' }}>
                     {newOrder.items.map((item, index) => (
-                      <div key={item.id} className="grid grid-cols-12 gap-3 items-end">
-                        <div className="col-span-5">
-                          <label className="block text-sm font-bold text-gray-900 mb-2">Item Name</label>
-                          <input
-                            type="text"
-                            required
-                            value={item.name}
-                            onChange={(e) => handleItemChange(item.id, 'name', e.target.value)}
-                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                            placeholder="Item name"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <label className="block text-sm font-bold text-gray-900 mb-2">Qty</label>
-                          <input
-                            type="number"
-                            min="1"
-                            required
-                            value={item.quantity}
-                            onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
-                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                          />
-                        </div>
-                        <div className="col-span-3">
-                          <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            required
-                            value={item.price}
-                            onChange={(e) => handleItemChange(item.id, 'price', e.target.value)}
-                            className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
-                            placeholder="0.00"
-                          />
-                        </div>
-                        <div className="col-span-1 flex items-end h-10">
-                          <span className="font-black text-gray-900">
-                            ₹{(item.quantity * item.price).toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="col-span-1 flex justify-end">
-                          {newOrder.items.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItem(item.id)}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-full"
-                              title="Remove item"
-                            >
-                              <X size={18} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                      <MenuItemSelector
+                        key={item.id}
+                        item={item}
+                        menuItems={menuItems}
+                        onSelect={(menuItem) => handleMenuItemSelect(item.id, menuItem)}
+                        onChange={(value) => handleItemChange(item.id, 'name', value)}
+                        onQuantityChange={(value) => handleItemChange(item.id, 'quantity', value)}
+                        onPriceChange={(value) => handleItemChange(item.id, 'price', value)}
+                        onRemove={() => handleRemoveItem(item.id)}
+                        canRemove={newOrder.items.length > 1}
+                      />
                     ))}
-                    
+                  </div>
+                  <div className="p-4 border-t-2 border-white/50">
                     <div className="flex justify-between items-center pt-2">
                       <button
                         type="button"
@@ -529,114 +740,182 @@ export default function OrdersPage() {
         </div>
       )}
       {/* Tabs Navigation */}
-      <div className="glass-card-premium overflow-hidden mb-6">
-        <div className="border-b-2 border-white/50">
-          <nav className="flex -mb-px overflow-x-auto">
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden mb-6">
+        <div className="border-b-2 border-white/50 bg-white/20 px-4 py-2">
+          <div className="flex items-center justify-between gap-4">
+            <nav className="flex-1 flex -mb-px justify-between">
             <button
               onClick={() => setActiveTab('all')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'all'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'all' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'all' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
                 <ShoppingCart size={16} />
                 <span>All Orders</span>
-                <span className="ml-1 glass-badge">
-                  {orders.length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'all' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.length}
                 </span>
               </div>
             </button>
             
             <button
               onClick={() => setActiveTab('pending')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'pending'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'pending' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'pending' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
                 <Clock size={16} />
                 <span>Pending</span>
-                <span className="ml-1 glass-badge">
-                  {orders.filter(o => o.status === 'pending').length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'pending' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.filter(o => o.status === 'pending').length}
                 </span>
               </div>
             </button>
             
             <button
               onClick={() => setActiveTab('preparing')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'preparing'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'preparing' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'preparing' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
                 <Coffee size={16} />
                 <span>Preparing</span>
-                <span className="ml-1 glass-badge">
-                  {orders.filter(o => o.status === 'preparing').length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'preparing' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.filter(o => o.status === 'preparing').length}
                 </span>
               </div>
             </button>
             
             <button
               onClick={() => setActiveTab('ready')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'ready'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'ready' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'ready' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
                 <Check size={16} />
                 <span>Ready</span>
-                <span className="ml-1 glass-badge">
-                  {orders.filter(o => o.status === 'ready').length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'ready' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.filter(o => o.status === 'ready').length}
                 </span>
               </div>
             </button>
             
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'completed'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'completed' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'completed' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
-                <CheckCircle width={16} height={16} />
+                <CheckCircle className="w-4 h-4" />
                 <span>Completed</span>
-                <span className="ml-1 glass-badge">
-                  {orders.filter(o => o.status === 'completed').length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'completed' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.filter(o => o.status === 'completed').length}
                 </span>
               </div>
             </button>
             
             <button
               onClick={() => setActiveTab('cancelled')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm whitespace-nowrap transition-colors ${
+              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
                 activeTab === 'cancelled'
-                  ? 'glass-tab-button-active'
-                  : 'glass-tab-button'
+                  ? 'text-[#87CEEB] bg-white/40 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
               }`}
+              style={{
+                borderBottomWidth: activeTab === 'cancelled' ? '3px' : '2px',
+                borderBottomStyle: 'solid',
+                borderBottomColor: activeTab === 'cancelled' ? '#87CEEB' : 'transparent',
+              }}
             >
               <div className="flex items-center justify-center gap-2">
                 <X size={16} />
                 <span>Cancelled</span>
-                <span className="ml-1 glass-badge">
-                  {orders.filter(o => o.status === 'cancelled').length}
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  activeTab === 'cancelled' 
+                    ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
+                    : 'bg-gray-200/50 text-gray-600'
+                }`}>
+                  {allOrders.filter(o => o.status === 'cancelled').length}
                 </span>
               </div>
             </button>
           </nav>
+            <button 
+              onClick={() => {
+                setShowNewOrder(true)
+                if (menuItems.length === 0) {
+                  fetchMenuItems()
+                }
+              }}
+              className="btn-glass-primary font-bold flex items-center whitespace-nowrap px-4 py-2 text-sm"
+            >
+              <Plus size={16} className="mr-2" />
+              New Order
+            </button>
+          </div>
         </div>
         
-        <div className="p-6">
+        <div className="p-6 min-h-[400px]">
           {isLoading ? (
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
@@ -650,16 +929,6 @@ export default function OrdersPage() {
                   ? 'No orders found.' 
                   : `No ${activeTab} orders found.`}
               </p>
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => setShowNewOrder(true)}
-                  className="btn-glass-primary font-bold"
-                >
-                  <Plus className="mr-2 h-5 w-5" />
-                  New Order
-                </button>
-              </div>
             </div>
           ) : (
             <div className="space-y-4">
@@ -791,7 +1060,7 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 <div className="stat-number mb-3">
-                  ₹{orders
+                  ₹{allOrders
                     .filter(o => new Date(o.orderTime).toDateString() === new Date().toDateString())
                     .reduce((sum, order) => sum + order.total, 0)
                     .toFixed(2)}
@@ -810,7 +1079,7 @@ export default function OrdersPage() {
                 </div>
                 <div className="stat-number mb-3">
                   {(() => {
-                    const todayOrders = orders.filter(o => 
+                    const todayOrders = allOrders.filter(o => 
                       new Date(o.orderTime).toDateString() === new Date().toDateString()
                     )
                     const total = todayOrders.reduce((sum, order) => sum + order.total, 0)
@@ -854,7 +1123,7 @@ export default function OrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-white/50">
-                {orders
+                {allOrders
                   .sort((a, b) => new Date(b.orderTime).getTime() - new Date(a.orderTime).getTime())
                   .slice(0, 5)
                   .map((order) => (
@@ -888,7 +1157,7 @@ export default function OrdersPage() {
                     </tr>
                   ))}
                 
-                {orders.length === 0 && (
+                {allOrders.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
                       No orders found
@@ -901,68 +1170,6 @@ export default function OrdersPage() {
         </div>
       </div>
     </div>
-  )
-}
-
-// Add missing icon components
-function CheckCircle(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  )
-}
-
-function DollarSign(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="12" y1="1" x2="12" y2="23" />
-      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-    </svg>
-  )
-}
-
-function BarChart2(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="18" y1="20" x2="18" y2="10" />
-      <line x1="12" y1="20" x2="12" y2="4" />
-      <line x1="6" y1="20" x2="6" y2="14" />
-    </svg>
   )
 }
 

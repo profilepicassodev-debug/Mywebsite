@@ -227,14 +227,14 @@ export default function VendorsPage() {
               placeholder="Search vendors..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium border-2 border-black"
+              className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
             />
           </div>
           <div>
             <select
               value={filterServiceType}
               onChange={(e) => setFilterServiceType(e.target.value)}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black appearance-none"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium appearance-none"
             >
               <option value="all">All Service Types</option>
               {serviceTypes.map((type) => (

@@ -173,7 +173,7 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
                                 ),
                                 hintText: 'Select date',
                                 prefixIcon: Icons.calendar_today,
-                                enabled: false,
+                                // Read-only field - disable via controller
                               ),
                             ),
                             SizedBox(height: 16.h),

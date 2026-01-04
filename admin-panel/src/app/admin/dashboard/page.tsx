@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { membersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
 import { DashboardLoader } from "@/components/dashboard-loader"
 import { 
@@ -47,89 +49,29 @@ export default function AdminDashboard() {
   const [topPerformers, setTopPerformers] = useState<any[]>([])
   const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
   const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string }>>([])
-  const [loading, setLoading] = useState(true)
-  const isFetchingRef = useRef(false)
+  const queryClient = useQueryClient()
+  const locationId = session?.user?.location_id || null
 
-  const redirectingRef = useRef<string | null>(null)
-  const hasCheckedRef = useRef(false)
-  
-  useEffect(() => {
-    // Only run once when component mounts or when status changes from loading to authenticated
-    if (status === "loading") {
-      hasCheckedRef.current = false
-      return
-    }
-    
-    // If we've already checked, don't check again unless status changed
-    if (hasCheckedRef.current && status === "authenticated") {
-      return
-    }
-    
-    if (status === "unauthenticated") {
-      if (!hasCheckedRef.current) {
-        hasCheckedRef.current = true
-      router.push("/login")
-      }
-      return
-    }
-    
-    // Only check redirects once per user session
-    if (status === "authenticated" && session?.user?.id && session?.user?.role) {
-      const userId = session.user.id
-      const userRole = session.user.role
-      
-      // If we've already processed redirect for this user session, skip
-      if (redirectingRef.current === userId) {
-        // User already redirected, just fetch stats if admin
-        if (userRole === "admin" && !isFetchingRef.current) {
-          fetchStats()
-        }
-        hasCheckedRef.current = true
-        return
-      }
-      
-      // Mark that we're processing redirect for this user
-      redirectingRef.current = userId
-      hasCheckedRef.current = true
-    
-    const allowedRoles = ['admin', 'super_admin', 'superadmin']
-      if (!allowedRoles.includes(userRole)) {
-      router.push("/login")
-      return
-    }
-    
-      // Redirect superadmin to superadmin dashboard (only once)
-      if (userRole === "super_admin" || userRole === "superadmin") {
-        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
-        if (currentPath !== "/admin/superadmin-dashboard") {
-          window.location.replace("/admin/superadmin-dashboard")
-        }
-      return
-    }
-    
-      // If admin role, fetch stats
-      if (userRole === "admin" && !isFetchingRef.current) {
-    fetchStats()
-      }
-    }
-    
-    // Cleanup function to reset fetching flag if component unmounts
-    return () => {
-      isFetchingRef.current = false
-    }
-  }, [status]) // Only depend on status, not session properties
-
-  const fetchStats = async () => {
-    if (isFetchingRef.current) return // Prevent concurrent fetches
-    
-    try {
-      isFetchingRef.current = true
-      setLoading(true)
-      
-      // Get location_id from session for location admins
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useRealtimeQuery<{
+    stats: {
+      totalMembers: number;
+      activeMembers: number;
+      todayAttendance: any;
+      monthlyRevenue: number;
+      newEnquiries: number;
+      pendingFollowups: number;
+    };
+    recentActivity: Array<{ text: string; time: string }>;
+    members: any[];
+    payments: any[];
+    enquiries: any[];
+    attendance: any;
+  }>(
+    ['admin-dashboard', locationId],
+    async () => {
       const locationId = session?.user?.location_id || null
       
-      // Build params with location filter for admins
       const membersParams: any = {}
       const attendanceParams: any = { date: new Date().toISOString().split('T')[0] }
       const enquiriesParams: any = {}
@@ -140,7 +82,6 @@ export default function AdminDashboard() {
         enquiriesParams.location_id = locationId
       }
       
-      // Calculate current month date range for payments
       const today = new Date()
       const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
       const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0]
@@ -155,15 +96,24 @@ export default function AdminDashboard() {
       }
       
       const [membersResponse, attendanceResponse, enquiriesResponse, paymentsResponse] = await Promise.allSettled([
-        membersApi.getAll(membersParams),
+        membersApi.getAll({ ...membersParams, limit: 5000, page: 1 }),
         attendanceApi.getAll(attendanceParams),
         frontDeskApi.getEnquiries(enquiriesParams),
         paymentsApi.getAll(paymentsParams)
       ])
       
-      const members = membersResponse.status === 'fulfilled' 
-        ? (Array.isArray(membersResponse.value?.data) ? membersResponse.value.data : (Array.isArray(membersResponse.value) ? membersResponse.value : []))
-        : []
+      let members: any[] = []
+      if (membersResponse.status === 'fulfilled') {
+        if (membersResponse.value?.data) {
+          if (Array.isArray(membersResponse.value.data)) {
+            members = membersResponse.value.data
+          } else if (membersResponse.value.data?.data && Array.isArray(membersResponse.value.data.data)) {
+            members = membersResponse.value.data.data
+          }
+        } else if (Array.isArray(membersResponse.value)) {
+          members = membersResponse.value
+        }
+      }
       const attendance = attendanceResponse.status === 'fulfilled'
         ? (Array.isArray(attendanceResponse.value?.data) ? attendanceResponse.value.data : (Array.isArray(attendanceResponse.value) ? attendanceResponse.value : []))
         : []
@@ -174,7 +124,6 @@ export default function AdminDashboard() {
         ? (Array.isArray(paymentsResponse.value?.data) ? paymentsResponse.value.data : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []))
         : []
 
-      // Filter by location on client side if API didn't filter
       const filteredMembers = locationId 
         ? members.filter((m: any) => m.location_id === locationId)
         : members
@@ -188,32 +137,172 @@ export default function AdminDashboard() {
         ? payments.filter((p: any) => p.location_id === locationId && p.status === 'completed')
         : payments.filter((p: any) => p.status === 'completed')
 
-      setStats({
-        totalMembers: filteredMembers.length,
-        activeMembers: filteredMembers.filter((m: any) => (m.status === "active" || m.membership_status === "active")).length,
-        todayAttendance: filteredAttendance.length,
-        monthlyRevenue: filteredPayments.reduce((sum: number, p: any) => sum + (parseFloat(p.amount) || 0), 0),
-        newEnquiries: filteredEnquiries.filter((e: any) => e.status === "new").length,
-        pendingFollowups: filteredEnquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
+      // Helper function for time formatting
+      const formatTimeAgo = (dateString: string | undefined): string => {
+        if (!dateString) return 'Unknown time'
+        try {
+          const date = new Date(dateString)
+          const now = new Date()
+          const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+          if (diffInSeconds < 60) return 'Just now'
+          if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`
+          if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`
+          if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`
+          return date.toLocaleDateString()
+        } catch {
+          return 'Unknown time'
+        }
+      }
+      
+      // Build recent activity
+      const activities: Array<{ text: string; time: string; timestamp: number }> = []
+      
+      const recentMembers = [...filteredMembers]
+        .sort((a, b) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 5)
+      
+      recentMembers.forEach((member: any) => {
+        const memberName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
+        activities.push({
+          text: `New member registered: ${memberName}`,
+          time: formatTimeAgo(member.created_at || member.createdAt),
+          timestamp: new Date(member.created_at || member.createdAt || 0).getTime()
+        })
       })
       
-      // Fetch sales performance data for location
+      const recentPayments = [...filteredPayments]
+        .filter((p: any) => p.status === 'completed')
+        .sort((a, b) => {
+          const dateA = new Date(a.payment_date || a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 5)
+      
+      recentPayments.forEach((payment: any) => {
+        const amount = payment.amount || payment.total_amount || 0
+        activities.push({
+          text: `Payment received: ₹${parseFloat(amount).toLocaleString()}`,
+          time: formatTimeAgo(payment.payment_date || payment.created_at || payment.createdAt),
+          timestamp: new Date(payment.payment_date || payment.created_at || payment.createdAt || 0).getTime()
+        })
+      })
+      
+      const convertedEnquiries = filteredEnquiries.filter((e: any) => 
+        e.status === 'converted' || e.status === 'member'
+      )
+        .sort((a, b) => {
+          const dateA = new Date(a.updated_at || a.updatedAt || a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.updated_at || b.updatedAt || b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
+        })
+        .slice(0, 3)
+      
+      convertedEnquiries.forEach((enquiry: any) => {
+        activities.push({
+          text: `Enquiry converted to member`,
+          time: formatTimeAgo(enquiry.updated_at || enquiry.updatedAt || enquiry.created_at || enquiry.createdAt),
+          timestamp: new Date(enquiry.updated_at || enquiry.updatedAt || enquiry.created_at || enquiry.createdAt || 0).getTime()
+        })
+      })
+      
+      activities.sort((a, b) => b.timestamp - a.timestamp)
+      
+      return {
+        stats: {
+          totalMembers: filteredMembers.length,
+          activeMembers: filteredMembers.filter((m: any) => (m.status === "active" || m.membership_status === "active")).length,
+          todayAttendance: filteredAttendance.length,
+          monthlyRevenue: filteredPayments.reduce((sum: number, p: any) => sum + (parseFloat(p.amount) || 0), 0),
+          newEnquiries: filteredEnquiries.filter((e: any) => e.status === "new").length,
+          pendingFollowups: filteredEnquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
+        },
+        recentActivity: activities.map(a => ({ text: a.text, time: a.time })),
+        members,
+        payments,
+        enquiries,
+        attendance
+      };
+    },
+    {
+      enabled: status === "authenticated" && (session?.user?.role === "admin"),
+    }
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (dashboardData) {
+      const data = dashboardData as unknown as {
+        stats: {
+          totalMembers: number;
+          activeMembers: number;
+          todayAttendance: any;
+          monthlyRevenue: number;
+          newEnquiries: number;
+          pendingFollowups: number;
+        };
+        recentActivity: Array<{ text: string; time: string }>;
+        members: any[];
+        payments: any[];
+        enquiries: any[];
+        attendance: any;
+      };
+      setStats(data.stats)
+      setRecentActivity(data.recentActivity)
       if (locationId) {
         fetchSalesStats(locationId)
       }
-      
-      // Fetch recent activity
-      fetchRecentActivity(members, payments, enquiries, attendance)
-    } catch (error: any) {
-      console.error("Error fetching stats:", error)
-      // Silently handle errors - don't show toast on every navigation
-    } finally {
-      setLoading(false)
-      isFetchingRef.current = false
     }
-  }
-  
-  const fetchRecentActivity = (
+  }, [dashboardData, locationId])
+
+  // Set loading state
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    setLoading(dashboardLoading)
+  }, [dashboardLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      console.error("Error fetching stats:", dashboardError)
+    }
+  }, [dashboardError])
+
+  // Auth check and redirects
+  useEffect(() => {
+    if (status === "loading") return
+    
+    if (status === "unauthenticated") {
+      router.push("/login")
+      return
+    }
+    
+    if (status === "authenticated" && session?.user?.role) {
+      const userRole = session.user.role
+      const allowedRoles = ['admin', 'super_admin', 'superadmin']
+      
+      if (!allowedRoles.includes(userRole)) {
+        router.push("/login")
+        return
+      }
+      
+      // Redirect superadmin to superadmin dashboard
+      if (userRole === "super_admin" || userRole === "superadmin") {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+        if (currentPath !== "/admin/superadmin-dashboard") {
+          window.location.replace("/admin/superadmin-dashboard")
+        }
+        return
+      }
+    }
+  }, [status, session, router])
+
+  // fetchRecentActivity is now integrated into React Query queryFn above
+  const _old_fetchRecentActivity = (
     members: any[],
     payments: any[],
     enquiries: any[],
@@ -373,8 +462,6 @@ export default function AdminDashboard() {
 
   const quickActions = [
     {
-      id: 'new-member',
-      label: 'New Member',
       icon: UserPlus,
       onClick: () => router.push('/admin/members/new'),
       iconColor: '#3B82F6',
@@ -570,36 +657,7 @@ export default function AdminDashboard() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-black text-gray-900">Overall Sales Performance</h2>
-          <div className="flex gap-3">
-            <button
-              onClick={() => router.push('/operations/front-office-targets')}
-              className="btn-glass-primary font-bold flex items-center text-sm"
-            >
-              <Target size={16} className="mr-2" />
-              Front Office Targets
-            </button>
-            <button
-              onClick={() => router.push('/operations/front-office-performance')}
-              className="btn-glass-premium font-bold flex items-center text-sm"
-            >
-              <TrendingUp size={16} className="mr-2" />
-              Front Office Performance
-            </button>
-            <button
-              onClick={() => router.push('/operations/back-office-targets')}
-              className="btn-glass-primary font-bold flex items-center text-sm"
-            >
-              <Target size={16} className="mr-2" />
-              Back Office Targets
-            </button>
-            <button
-              onClick={() => router.push('/operations/back-office-performance')}
-              className="btn-glass-premium font-bold flex items-center text-sm"
-            >
-              <TrendingUp size={16} className="mr-2" />
-              Back Office Performance
-            </button>
-          </div>
+          {/* Operations dashboard removed - admins handle individual locations */}
         </div>
         
         {/* Overall Stats Cards */}
@@ -752,28 +810,8 @@ export default function AdminDashboard() {
           <div className="relative z-10">
             <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
             
-            {/* Primary Actions - New Member & New Enquiry */}
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <button
-                onClick={() => router.push('/admin/members/new')}
-                className="group relative flex flex-col items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-blue-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.1) 100%)',
-                  backdropFilter: 'blur(10px)'
-                }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-blue-700/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <div className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center mb-2"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.3) 0%, rgba(37, 99, 235, 0.2) 100%)',
-                    border: '2px solid rgba(59, 130, 246, 0.4)'
-                  }}
-                >
-                  <UserPlus className="h-6 w-6 text-blue-600" />
-                </div>
-                <span className="relative z-10 font-black text-sm text-gray-900 group-hover:text-blue-600 transition-colors">New Member</span>
-              </button>
-              
+            {/* Primary Actions - New Enquiry */}
+            <div className="grid grid-cols-1 gap-4 mb-6">
               <button
                 onClick={() => router.push('/admin/enquiries/new')}
                 className="group relative flex flex-col items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
@@ -797,7 +835,7 @@ export default function AdminDashboard() {
             
             {/* Other Quick Actions */}
             <div className="grid grid-cols-3 gap-3">
-              {quickActions.filter(a => a.id !== 'new-member' && a.id !== 'new-enquiry').map((action) => {
+              {quickActions.filter(a => a.id !== 'new-enquiry').map((action) => {
                 const IconComponent = action.icon;
                 return (
                   <button

@@ -147,31 +147,36 @@ export default function AnalyticsPage() {
 
       // Fetch membership distribution
       try {
-        const membersResponse = await membersApi.getAll();
-        const members = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : []);
+        const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 });
+        
+        // Handle both paginated and array response formats
+        let members: any[] = []
+        if (membersResponse?.data) {
+          if (Array.isArray(membersResponse.data)) {
+            members = membersResponse.data
+          } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+            members = membersResponse.data.data
+          }
+        } else if (Array.isArray(membersResponse)) {
+          members = membersResponse
+        }
         
         const distribution: Record<string, number> = {};
         members.forEach((member: any) => {
-          const plan = (member.membership_plan || member.membershipPlan || member.membership_type || 'Standard').toLowerCase();
+          const plan = (member.membership_plan || member.membershipPlan || member.membership_type || '').toLowerCase();
+          if (plan) {
           distribution[plan] = (distribution[plan] || 0) + 1;
+          }
         });
         
         const distArray = Object.entries(distribution).map(([name, value]) => ({
           name: name.charAt(0).toUpperCase() + name.slice(1),
           value
         }));
-        setMembershipDistribution(distArray.length > 0 ? distArray : [
-          { name: 'Premium', value: 45 },
-          { name: 'Standard', value: 30 },
-          { name: 'Basic', value: 20 },
-        ]);
+        setMembershipDistribution(distArray.length > 0 ? distArray : []);
       } catch (e) {
         console.error('Error fetching membership distribution:', e);
-        setMembershipDistribution([
-          { name: 'Premium', value: 45 },
-          { name: 'Standard', value: 30 },
-          { name: 'Basic', value: 20 },
-        ]);
+        setMembershipDistribution([]);
       }
     } catch (error: any) {
       console.error('Error fetching analytics:', error);
@@ -214,7 +219,7 @@ export default function AnalyticsPage() {
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium border-2 border-black w-full sm:w-auto"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full sm:w-auto"
             />
           </div>
           <span className="text-gray-600 font-bold">to</span>
@@ -224,7 +229,7 @@ export default function AnalyticsPage() {
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium border-2 border-black w-full sm:w-auto"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full sm:w-auto"
             />
           </div>
         </div>

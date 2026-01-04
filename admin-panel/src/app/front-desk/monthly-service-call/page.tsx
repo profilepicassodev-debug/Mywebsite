@@ -44,18 +44,30 @@ export default function MonthlyServiceCallPage() {
       
       const [callsResponse, membersResponse, staffResponse] = await Promise.all([
         frontDeskApi.getMonthlyServiceCalls(locationParams),
-        membersApi.getAll(locationParams),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
         staffApi.getAll({ role: 'front_desk', status: 'active', ...locationParams })
       ])
       let callsData = Array.isArray(callsResponse?.data) ? callsResponse.data : (Array.isArray(callsResponse) ? callsResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
       let staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
       
-      // Filter by location on client side as fallback
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        callsData = callsData.filter((c: any) => c.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
-        staffData = staffData.filter((s: any) => s.location_id === userLocationId)
+        callsData = callsData.filter((c: any) => !c.location_id || c.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+        staffData = staffData.filter((s: any) => !s.location_id || s.location_id === userLocationId)
       }
       
       setCalls(callsData)

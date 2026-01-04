@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { locationsApi, membersApi, usersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
 import { 
   Users, 
@@ -55,8 +57,7 @@ export default function SuperAdminDashboard() {
   const [selectedLocation, setSelectedLocation] = useState<string>('all')
   const [locationStats, setLocationStats] = useState<LocationStats[]>([])
   const [showLocationDropdown, setShowLocationDropdown] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const isFetchingRef = useRef(false)
+  const queryClient = useQueryClient()
   
   const [overallStats, setOverallStats] = useState({
     totalLocations: 0,
@@ -83,89 +84,114 @@ export default function SuperAdminDashboard() {
     ? 'All Locations' 
     : locations.find(l => l.id === selectedLocation)?.name || 'All Locations'
 
-  const redirectingRef = useRef<string | null>(null)
-  const hasCheckedRef = useRef(false)
-  const hasFetchedRef = useRef(false)
-  
-  useEffect(() => {
-    // Only run once when component mounts or when status changes from loading to authenticated
-    if (status === "loading") {
-      hasCheckedRef.current = false
-      return
-    }
-    
-    // If we've already checked, don't check again unless status changed
-    if (hasCheckedRef.current && status === "authenticated") {
-      return
-    }
-    
-    if (status === "unauthenticated") {
-      if (!hasCheckedRef.current) {
-        hasCheckedRef.current = true
-        router.push("/login")
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useRealtimeQuery<{
+    locations: any[];
+    locationStats: LocationStats[];
+    overallStats: {
+      totalLocations: number;
+      totalMembers: number;
+      totalActiveMembers: number;
+      totalTodayAttendance: number;
+      totalMonthlyRevenue: number;
+      totalStaff: number;
+      newEnquiries: number;
+      pendingFollowups: number;
+      expiringMemberships: number;
+    };
+  }>(
+    ['superadmin-dashboard'],
+    async () => {
+      // Try the new superadmin overview endpoint first
+      let overviewResponse
+      try {
+        overviewResponse = await dashboardApi.getSuperadminOverview()
+      } catch (error: any) {
+        console.warn("Superadmin overview endpoint not available, using fallback:", error?.response?.status)
+        overviewResponse = null
       }
-      return
-    }
-    
-    // Only check role redirect once per user session
-    if (status === "authenticated" && session?.user?.id && session?.user?.role) {
-      const userId = session.user.id
-      const userRole = session.user.role
-      
-      // If we've already processed redirect for this user session, skip
-      if (redirectingRef.current === userId) {
-        // User already redirected, just fetch data if superadmin
-        if ((userRole === "super_admin" || userRole === "superadmin") && !isFetchingRef.current) {
-          fetchData()
+
+      if (overviewResponse?.data || overviewResponse) {
+        const overviewData = overviewResponse?.data || overviewResponse || {}
+        const locationStatsData = Array.isArray(overviewData?.locations) ? overviewData.locations : []
+        const overallData = overviewData?.overall || {}
+
+        if (locationStatsData.length > 0) {
+          const accurateTotalCountRes = await membersApi.getCount().catch(() => ({ count: 0 }))
+          const accurateTotalCount = accurateTotalCountRes?.count || 0
+          
+          const locationCountPromises = locationStatsData.map((loc: any) => 
+            membersApi.getCount({ location_id: loc.locationId }).catch(() => ({ count: 0 }))
+          )
+          const locationCounts = await Promise.all(locationCountPromises)
+          const locationCountMap = new Map<string, number>()
+          locationStatsData.forEach((loc: any, index: number) => {
+            const count = locationCounts[index]?.count || 0
+            locationCountMap.set(loc.locationId, count)
+          })
+
+          const mappedLocations = locationStatsData.map((loc: any) => ({
+            id: loc.locationId,
+            name: loc.locationName,
+            city: loc.city,
+          }))
+
+          const mappedStats: LocationStats[] = locationStatsData.map((s: any) => {
+            const accurateCount = locationCountMap.get(s.locationId) || s.totalMembers || 0
+            return {
+              locationId: s.locationId,
+              locationName: s.locationName,
+              totalMembers: accurateCount,
+              activeMembers: s.activeMembers || 0,
+              todayAttendance: s.todayAttendance || 0,
+              monthlyRevenue: s.monthlyRevenue || 0,
+              totalStaff: s.totalStaff || 0,
+              newEnquiries: s.newEnquiries || 0,
+              pendingFollowups: s.pendingFollowups || 0,
+              expiringMemberships: s.expiringMemberships || 0,
+            }
+          })
+
+          return {
+            locations: mappedLocations,
+            locationStats: mappedStats,
+            overallStats: {
+              totalLocations: overallData.totalLocations ?? mappedLocations.length,
+              totalMembers: accurateTotalCount || overallData.totalMembers || mappedStats.reduce((sum, s) => sum + s.totalMembers, 0),
+              totalActiveMembers: overallData.totalActiveMembers ?? mappedStats.reduce((sum, s) => sum + s.activeMembers, 0),
+              totalTodayAttendance: overallData.totalTodayAttendance ?? mappedStats.reduce((sum, s) => sum + s.todayAttendance, 0),
+              totalMonthlyRevenue: overallData.totalMonthlyRevenue ?? mappedStats.reduce((sum, s) => sum + s.monthlyRevenue, 0),
+              totalStaff: overallData.totalStaff ?? mappedStats.reduce((sum, s) => sum + s.totalStaff, 0),
+              newEnquiries: overallData.newEnquiries ?? mappedStats.reduce((sum, s) => sum + s.newEnquiries, 0),
+              pendingFollowups: overallData.pendingFollowups ?? mappedStats.reduce((sum, s) => sum + s.pendingFollowups, 0),
+              expiringMemberships: overallData.expiringMemberships ?? mappedStats.reduce((sum, s) => sum + s.expiringMemberships, 0),
+            }
+          };
         }
-        hasCheckedRef.current = true
-        return
       }
-      
-      // Mark that we're processing redirect for this user
-      redirectingRef.current = userId
-      hasCheckedRef.current = true
-      
-      if (userRole !== "super_admin" && userRole !== "superadmin") {
-        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
-        if (currentPath !== "/admin/dashboard") {
-          window.location.replace("/admin/dashboard")
-        }
-        return
-      }
-      
-      // If superadmin role, fetch data
-      if ((userRole === "super_admin" || userRole === "superadmin") && !isFetchingRef.current) {
-        fetchData()
-      }
-    }
 
-    return () => {
-      isFetchingRef.current = false
-    }
-  }, [status]) // Only depend on status, not session properties
-
-  const fetchData = async () => {
-    if (isFetchingRef.current) return
-
-    const fetchWithFallback = async () => {
-      // Legacy fallback using existing endpoints
+      // Fallback to legacy method
       const locationsResponse = await locationsApi.getAll()
       const locationsData = Array.isArray(locationsResponse?.data) 
         ? locationsResponse.data 
         : (Array.isArray(locationsResponse) ? locationsResponse : [])
       
-      setLocations(locationsData)
-
-      const [membersRes, dashboardStatsRes, usersRes, enquiriesRes] = await Promise.allSettled([
-        membersApi.getAll(),
+      const [membersCountRes, membersRes, dashboardStatsRes, usersRes, enquiriesRes] = await Promise.allSettled([
+        membersApi.getCount(),
+        membersApi.getAll({ limit: 5000, page: 1 }),
         dashboardApi.getStats(),
         usersApi.getAll(),
         frontDeskApi.getEnquiries()
       ])
 
+      const totalMembersCount = membersCountRes.status === 'fulfilled' 
+        ? (membersCountRes.value?.count || 0)
+        : 0
+
       const allMembers = membersRes.status === 'fulfilled'
-        ? (Array.isArray(membersRes.value?.data) ? membersRes.value.data : (Array.isArray(membersRes.value) ? membersRes.value : []))
+        ? (Array.isArray(membersRes.value?.data?.data) ? membersRes.value.data.data : 
+           (Array.isArray(membersRes.value?.data) ? membersRes.value.data : 
+           (Array.isArray(membersRes.value) ? membersRes.value : [])))
         : []
       const dashboardStats = dashboardStatsRes.status === 'fulfilled'
         ? (dashboardStatsRes.value?.data || dashboardStatsRes.value || {})
@@ -177,15 +203,199 @@ export default function SuperAdminDashboard() {
         ? (Array.isArray(enquiriesRes.value?.data) ? enquiriesRes.value.data : (Array.isArray(enquiriesRes.value) ? enquiriesRes.value : []))
         : []
 
+      const locationCountPromises = locationsData.map((location: any) => 
+        membersApi.getCount({ location_id: location.id }).catch(() => ({ count: 0 }))
+      )
+      const locationCounts = await Promise.all(locationCountPromises)
+      const locationCountMap = new Map<string, number>()
+      locationsData.forEach((location: any, index: number) => {
+        const count = locationCounts[index]?.count || 0
+        locationCountMap.set(location.id, count)
+      })
+
+      const stats: LocationStats[] = locationsData.map((location: any) => {
+        const locationMembers = allMembers.filter((m: any) => m.location_id === location.id)
+        const locationUsers = allUsers.filter((u: any) => u.location_id === location.id)
+        const locationEnquiries = allEnquiries.filter((e: any) => e.location_id === location.id)
+        const accurateTotalCount = locationCountMap.get(location.id) || locationMembers.length
+
+        return {
+          locationId: location.id,
+          locationName: location.name,
+          totalMembers: accurateTotalCount,
+          activeMembers: locationMembers.filter((m: any) => (m.status || m.membership_status) === "active").length,
+          todayAttendance: Math.floor((dashboardStats.today_member_checkins || 0) / Math.max(locationsData.length, 1)),
+          monthlyRevenue: locationMembers.reduce((sum: number, m: any) => 
+            sum + (m.amount || m.monthlyPayment || m.monthly_payment || 0), 0),
+          totalStaff: locationUsers.filter((u: any) => u.role !== "member").length,
+          newEnquiries: locationEnquiries.filter((e: any) => e.status === "new").length,
+          pendingFollowups: locationEnquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
+          expiringMemberships: locationMembers.filter((m: any) => {
+            const expiryRaw = m.end_date || m.membership_expiry || m.membershipExpiry
+            if (!expiryRaw) return false
+            const expiry = new Date(expiryRaw)
+            const now = new Date()
+            const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
+            return expiry <= thirtyDaysFromNow && expiry >= now
+          }).length,
+        }
+      })
+
+      return {
+        locations: locationsData,
+        locationStats: stats,
+        overallStats: {
+          totalLocations: locationsData.length,
+          totalMembers: totalMembersCount || stats.reduce((sum, s) => sum + s.totalMembers, 0),
+          totalActiveMembers: stats.reduce((sum, s) => sum + s.activeMembers, 0),
+          totalTodayAttendance: dashboardStats.today_member_checkins || 0,
+          totalMonthlyRevenue: stats.reduce((sum, s) => sum + s.monthlyRevenue, 0),
+          totalStaff: stats.reduce((sum, s) => sum + s.totalStaff, 0),
+          newEnquiries: stats.reduce((sum, s) => sum + s.newEnquiries, 0),
+          pendingFollowups: dashboardStats.pending_followups || stats.reduce((sum, s) => sum + s.pendingFollowups, 0),
+          expiringMemberships: stats.reduce((sum, s) => sum + s.expiringMemberships, 0),
+        }
+      };
+    },
+    {
+      enabled: status === "authenticated" && (session?.user?.role === "super_admin" || session?.user?.role === "superadmin"),
+    }
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (dashboardData) {
+      setLocations(dashboardData.locations)
+      setLocationStats(dashboardData.locationStats)
+      setOverallStats(dashboardData.overallStats)
+    }
+  }, [dashboardData])
+
+  // Set loading state
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    setLoading(dashboardLoading)
+  }, [dashboardLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      const error: any = dashboardError
+      console.error("Error fetching dashboard data:", error)
+      if (error?.response?.status !== 404) {
+        toast.error(error?.response?.data?.message || "Failed to fetch dashboard data")
+      }
+    }
+  }, [dashboardError])
+
+  // Fetch sales stats when location changes
+  useEffect(() => {
+    if (!dashboardLoading && dashboardData) {
+      fetchSalesStats()
+      if (selectedLocation !== 'all') {
+        fetchRecentActivity()
+      } else {
+        setRecentActivity([])
+      }
+    }
+  }, [selectedLocation, dashboardLoading, dashboardData])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      const error: any = dashboardError
+      console.error("Error fetching dashboard data:", error)
+      if (error?.response?.status !== 404) {
+        toast.error(error?.response?.data?.message || "Failed to fetch dashboard data")
+      }
+    }
+  }, [dashboardError])
+
+  // Auth check and redirects
+  useEffect(() => {
+    if (status === "loading") return
+    
+    if (status === "unauthenticated") {
+      router.push("/login")
+      return
+    }
+    
+    if (status === "authenticated" && session?.user?.role) {
+      const userRole = session.user.role
+      
+      if (userRole !== "super_admin" && userRole !== "superadmin") {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+        if (currentPath !== "/admin/dashboard") {
+          window.location.replace("/admin/dashboard")
+        }
+        return
+      }
+    }
+  }, [status, session, router])
+
+  // OLD fetchData - replaced by React Query above
+  const _old_fetchData = async () => {
+    const fetchWithFallback = async () => {
+      // Legacy fallback using existing endpoints
+      const locationsResponse = await locationsApi.getAll()
+      const locationsData = Array.isArray(locationsResponse?.data) 
+        ? locationsResponse.data 
+        : (Array.isArray(locationsResponse) ? locationsResponse : [])
+      
+      setLocations(locationsData)
+
+      // Fetch member count for accurate stats instead of relying on fetched array length
+      const [membersCountRes, membersRes, dashboardStatsRes, usersRes, enquiriesRes] = await Promise.allSettled([
+        membersApi.getCount(), // Get accurate total count
+        membersApi.getAll({ limit: 5000, page: 1 }), // Fetch all members for calculations (current: ~1834)
+        dashboardApi.getStats(),
+        usersApi.getAll(),
+        frontDeskApi.getEnquiries()
+      ])
+
+      // Get accurate total count
+      const totalMembersCount = membersCountRes.status === 'fulfilled' 
+        ? (membersCountRes.value?.count || 0)
+        : 0
+
+      const allMembers = membersRes.status === 'fulfilled'
+        ? (Array.isArray(membersRes.value?.data?.data) ? membersRes.value.data.data : 
+           (Array.isArray(membersRes.value?.data) ? membersRes.value.data : 
+           (Array.isArray(membersRes.value) ? membersRes.value : [])))
+        : []
+      const dashboardStats = dashboardStatsRes.status === 'fulfilled'
+        ? (dashboardStatsRes.value?.data || dashboardStatsRes.value || {})
+        : {}
+      const allUsers = usersRes.status === 'fulfilled'
+        ? (Array.isArray(usersRes.value?.data) ? usersRes.value.data : (Array.isArray(usersRes.value) ? usersRes.value : []))
+        : []
+      const allEnquiries = enquiriesRes.status === 'fulfilled'
+        ? (Array.isArray(enquiriesRes.value?.data) ? enquiriesRes.value.data : (Array.isArray(enquiriesRes.value) ? enquiriesRes.value : []))
+        : []
+
+      // Fetch member counts for each location in parallel for accurate stats
+      const locationCountPromises = locationsData.map((location: any) => 
+        membersApi.getCount({ location_id: location.id }).catch(() => ({ count: 0 }))
+      )
+      const locationCounts = await Promise.all(locationCountPromises)
+      const locationCountMap = new Map<string, number>()
+      locationsData.forEach((location: any, index: number) => {
+        const count = locationCounts[index]?.count || 0
+        locationCountMap.set(location.id, count)
+      })
+
       const stats: LocationStats[] = locationsData.map((location: any) => {
         const locationMembers = allMembers.filter((m: any) => m.location_id === location.id)
         const locationUsers = allUsers.filter((u: any) => u.location_id === location.id)
         const locationEnquiries = allEnquiries.filter((e: any) => e.location_id === location.id)
 
+        // Use count from API for accurate total, fallback to array length
+        const accurateTotalCount = locationCountMap.get(location.id) || locationMembers.length
+
         return {
           locationId: location.id,
           locationName: location.name,
-          totalMembers: locationMembers.length,
+          totalMembers: accurateTotalCount, // Use accurate count from API
           activeMembers: locationMembers.filter((m: any) => (m.status || m.membership_status) === "active").length,
           todayAttendance: Math.floor((dashboardStats.today_member_checkins || 0) / Math.max(locationsData.length, 1)),
           monthlyRevenue: locationMembers.reduce((sum: number, m: any) => 
@@ -208,7 +418,7 @@ export default function SuperAdminDashboard() {
 
       setOverallStats({
         totalLocations: locationsData.length,
-        totalMembers: stats.reduce((sum, s) => sum + s.totalMembers, 0),
+        totalMembers: totalMembersCount || stats.reduce((sum, s) => sum + s.totalMembers, 0), // Use accurate total count from API
         totalActiveMembers: stats.reduce((sum, s) => sum + s.activeMembers, 0),
         totalTodayAttendance: dashboardStats.today_member_checkins || 0,
         totalMonthlyRevenue: stats.reduce((sum, s) => sum + s.monthlyRevenue, 0),
@@ -220,7 +430,7 @@ export default function SuperAdminDashboard() {
     }
 
     try {
-      isFetchingRef.current = true
+      // isFetchingRef.current = true (removed - old function)
       setLoading(true)
 
       // Try the new superadmin overview endpoint first
@@ -239,6 +449,23 @@ export default function SuperAdminDashboard() {
         const overallData = overviewData?.overall || {}
 
         if (locationStatsData.length > 0) {
+          // Fetch accurate member counts to override any limited data from overview endpoint
+          const accurateTotalCountRes = await membersApi.getCount().catch(() => ({ count: 0 }))
+          const accurateTotalCount = accurateTotalCountRes?.count || 0
+          console.log('📊 [SUPERADMIN] Accurate total member count from API:', accurateTotalCount)
+          console.log('📊 [SUPERADMIN] Overview endpoint totalMembers:', overallData.totalMembers)
+          
+          // Fetch counts for each location
+          const locationCountPromises = locationStatsData.map((loc: any) => 
+            membersApi.getCount({ location_id: loc.locationId }).catch(() => ({ count: 0 }))
+          )
+          const locationCounts = await Promise.all(locationCountPromises)
+          const locationCountMap = new Map<string, number>()
+          locationStatsData.forEach((loc: any, index: number) => {
+            const count = locationCounts[index]?.count || 0
+            locationCountMap.set(loc.locationId, count)
+          })
+
           const mappedLocations = locationStatsData.map((loc: any) => ({
             id: loc.locationId,
             name: loc.locationName,
@@ -246,23 +473,27 @@ export default function SuperAdminDashboard() {
           }))
           setLocations(mappedLocations)
 
-          const mappedStats: LocationStats[] = locationStatsData.map((s: any) => ({
-            locationId: s.locationId,
-            locationName: s.locationName,
-            totalMembers: s.totalMembers || 0,
-            activeMembers: s.activeMembers || 0,
-            todayAttendance: s.todayAttendance || 0,
-            monthlyRevenue: s.monthlyRevenue || 0,
-            totalStaff: s.totalStaff || 0,
-            newEnquiries: s.newEnquiries || 0,
-            pendingFollowups: s.pendingFollowups || 0,
-            expiringMemberships: s.expiringMemberships || 0,
-          }))
+          const mappedStats: LocationStats[] = locationStatsData.map((s: any) => {
+            // Use accurate count from API, fallback to overview data
+            const accurateCount = locationCountMap.get(s.locationId) || s.totalMembers || 0
+            return {
+              locationId: s.locationId,
+              locationName: s.locationName,
+              totalMembers: accurateCount, // Use accurate count from API
+              activeMembers: s.activeMembers || 0,
+              todayAttendance: s.todayAttendance || 0,
+              monthlyRevenue: s.monthlyRevenue || 0,
+              totalStaff: s.totalStaff || 0,
+              newEnquiries: s.newEnquiries || 0,
+              pendingFollowups: s.pendingFollowups || 0,
+              expiringMemberships: s.expiringMemberships || 0,
+            }
+          })
 
           setLocationStats(mappedStats)
           setOverallStats({
             totalLocations: overallData.totalLocations ?? mappedLocations.length,
-            totalMembers: overallData.totalMembers ?? mappedStats.reduce((sum, s) => sum + s.totalMembers, 0),
+            totalMembers: accurateTotalCount || overallData.totalMembers || mappedStats.reduce((sum, s) => sum + s.totalMembers, 0), // Use accurate count from API
             totalActiveMembers: overallData.totalActiveMembers ?? mappedStats.reduce((sum, s) => sum + s.activeMembers, 0),
             totalTodayAttendance: overallData.totalTodayAttendance ?? mappedStats.reduce((sum, s) => sum + s.todayAttendance, 0),
             totalMonthlyRevenue: overallData.totalMonthlyRevenue ?? mappedStats.reduce((sum, s) => sum + s.monthlyRevenue, 0),
@@ -290,14 +521,27 @@ export default function SuperAdminDashboard() {
       } catch (fallbackError: any) {
         console.error("Fallback also failed:", fallbackError)
         toast.error("Failed to load dashboard data. Please refresh the page.")
+        // Set empty stats to prevent crashes
+        setOverallStats({
+          totalLocations: 0,
+          totalMembers: 0,
+          totalActiveMembers: 0,
+          totalTodayAttendance: 0,
+          totalMonthlyRevenue: 0,
+          totalStaff: 0,
+          newEnquiries: 0,
+          pendingFollowups: 0,
+          expiringMemberships: 0,
+        })
+        setLocationStats([])
       }
     } finally {
       setLoading(false)
-      isFetchingRef.current = false
-      hasFetchedRef.current = true
+      // isFetchingRef.current = false (removed - old function)
+      // hasFetchedRef.current = true (removed - old function)
     }
     
-    // Fetch sales stats
+    // Fetch sales stats (non-blocking)
     fetchSalesStats()
   }
   
@@ -349,15 +593,25 @@ export default function SuperAdminDashboard() {
       const locationParams = { location_id: locationId }
       
       const [membersRes, paymentsRes, enquiriesRes, attendanceRes] = await Promise.allSettled([
-        membersApi.getAll(locationParams),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members for accurate stats (current: ~1834)
         paymentsApi.getAll({ dateFrom: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], ...locationParams }),
         frontDeskApi.getEnquiries(locationParams),
         attendanceApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams })
       ])
       
-      const members = membersRes.status === 'fulfilled' 
-        ? (Array.isArray(membersRes.value?.data) ? membersRes.value.data : (Array.isArray(membersRes.value) ? membersRes.value : []))
-        : []
+      // Handle members response - both paginated and array formats
+      let members: any[] = []
+      if (membersRes.status === 'fulfilled') {
+        if (membersRes.value?.data) {
+          if (Array.isArray(membersRes.value.data)) {
+            members = membersRes.value.data
+          } else if (membersRes.value.data?.data && Array.isArray(membersRes.value.data.data)) {
+            members = membersRes.value.data.data
+          }
+        } else if (Array.isArray(membersRes.value)) {
+          members = membersRes.value
+        }
+      }
       const payments = paymentsRes.status === 'fulfilled'
         ? (Array.isArray(paymentsRes.value?.data) ? paymentsRes.value.data : (Array.isArray(paymentsRes.value) ? paymentsRes.value : []))
         : []
@@ -464,7 +718,7 @@ export default function SuperAdminDashboard() {
   }
   
   useEffect(() => {
-    if (hasFetchedRef.current && selectedLocation) {
+    if (selectedLocation) {
       fetchSalesStats()
       if (selectedLocation !== 'all') {
         fetchRecentActivity()
@@ -476,14 +730,6 @@ export default function SuperAdminDashboard() {
   }, [selectedLocation])
 
   const quickActions = [
-    {
-      id: 'new-member',
-      label: 'New Member',
-      icon: UserPlus,
-      onClick: () => router.push('/admin/members/new'),
-      color: '#3B82F6',
-      bgColor: 'from-blue-600 to-blue-700'
-    },
     {
       id: 'new-enquiry',
       label: 'New Enquiry',
@@ -702,36 +948,7 @@ export default function SuperAdminDashboard() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-black text-gray-900">Overall Sales Performance</h2>
-          <div className="flex gap-3 flex-wrap">
-            <button
-              onClick={() => router.push('/operations/front-office-targets')}
-              className="btn-glass-primary font-bold flex items-center text-sm"
-            >
-              <Target size={16} className="mr-2" />
-              Front Office Targets
-            </button>
-            <button
-              onClick={() => router.push('/operations/front-office-performance')}
-              className="btn-glass-premium font-bold flex items-center text-sm"
-            >
-              <TrendingUp size={16} className="mr-2" />
-              Front Office Performance
-            </button>
-            <button
-              onClick={() => router.push('/operations/back-office-targets')}
-              className="btn-glass-primary font-bold flex items-center text-sm"
-            >
-              <Target size={16} className="mr-2" />
-              Back Office Targets
-            </button>
-            <button
-              onClick={() => router.push('/operations/back-office-performance')}
-              className="btn-glass-premium font-bold flex items-center text-sm"
-            >
-              <TrendingUp size={16} className="mr-2" />
-              Back Office Performance
-            </button>
-          </div>
+          {/* Operations dashboard removed - admins handle individual locations */}
         </div>
         
         {/* Overall Stats Cards */}

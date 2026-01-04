@@ -132,12 +132,12 @@ export default function FrontOfficePerformancePage() {
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value as any)}
-              className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
             >
-              <option value="monthly" className="text-gray-900 bg-white">Monthly</option>
-              <option value="weekly" className="text-gray-900 bg-white">Weekly</option>
-              <option value="quarterly" className="text-gray-900 bg-white">Quarterly</option>
-              <option value="yearly" className="text-gray-900 bg-white">Yearly</option>
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
             </select>
           </div>
           {selectedPeriod !== 'weekly' && (
@@ -149,7 +149,7 @@ export default function FrontOfficePerformancePage() {
                 max="12"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
           )}
@@ -162,7 +162,7 @@ export default function FrontOfficePerformancePage() {
                 max="52"
                 value={selectedWeek}
                 onChange={(e) => setSelectedWeek(parseInt(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
               />
             </div>
           )}
@@ -174,7 +174,7 @@ export default function FrontOfficePerformancePage() {
               max="2100"
               value={selectedYear}
               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
             />
           </div>
           <div>
@@ -182,12 +182,12 @@ export default function FrontOfficePerformancePage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
             >
-              <option value="revenue" className="text-gray-900 bg-white">Revenue</option>
-              <option value="registrations" className="text-gray-900 bg-white">Registrations</option>
-              <option value="enquiries" className="text-gray-900 bg-white">Enquiries</option>
-              <option value="conversions" className="text-gray-900 bg-white">Conversions</option>
+              <option value="revenue">Revenue</option>
+              <option value="registrations">Registrations</option>
+              <option value="enquiries">Enquiries</option>
+              <option value="conversions">Conversions</option>
             </select>
           </div>
         </div>

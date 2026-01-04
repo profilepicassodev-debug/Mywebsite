@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class AbsentFollowUpPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class AbsentFollowUpPage extends StatefulWidget {
 }
 
 class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _absentMembers = [];
@@ -33,17 +30,22 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
     _fetchData();
   }
 
+  @override
+  void dispose() {
+    _remarksController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchData() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/back-office/absent-followup');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _absentMembers = List<Map<String, dynamic>>.from(data['absent_members'] ?? []);
-          _followUps = List<Map<String, dynamic>>.from(data['follow_ups'] ?? []);
-        });
-      }
+      final apiService = api.ApiService();
+      final response = await apiService.get('/back-office/absent-followup');
+      final data = apiService.handleResponse(response);
+      setState(() {
+        _absentMembers = List<Map<String, dynamic>>.from(data['absent_members'] ?? []);
+        _followUps = List<Map<String, dynamic>>.from(data['follow_ups'] ?? []);
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch data');
     } finally {
@@ -63,7 +65,8 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
     }
 
     try {
-      final response = await _apiService.post(
+      final apiService = api.ApiService();
+      final response = await apiService.post(
         '/back-office/absent-followup',
         body: {
           'member_id': _selectedMemberId,
@@ -73,9 +76,9 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
           'outcome': _outcome,
         },
       );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Follow-up recorded');
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
+        Get.snackbar('Success', 'Follow-up recorded', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
         setState(() {
           _showForm = false;
           _selectedMemberId = null;
@@ -92,239 +95,327 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
     }
   }
 
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: NeonTheme.statCard(color),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: NeonTheme.iconContainer(color),
+            child: Icon(icon, color: color, size: 28.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            title,
+            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            value,
+            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Absent Follow-up',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  StatCard(
-                    title: 'Absent Members',
-                    value: '${_absentMembers.length}',
-                    icon: Icons.person_off,
-                    color: AppTheme.warning,
-                  ),
-                  SizedBox(height: 24.h),
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
+          : RefreshIndicator(
+              onRefresh: _fetchData,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStatCard(
+                      title: 'Absent Members',
+                      value: '${_absentMembers.length}',
+                      icon: Icons.person_off_rounded,
+                      color: NeonTheme.neonOrange,
+                    ),
+                    SizedBox(height: 24.h),
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Record Follow-up',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              SizedBox(height: 20.h),
+                              DropdownButtonFormField<String>(
+                                value: _selectedMemberId,
+                                decoration: InputDecoration(
+                                  labelText: 'Member *',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  prefixIcon: Icon(Icons.person_rounded, color: NeonTheme.neonBlue),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: _absentMembers.map((m) => DropdownMenuItem(
+                                  value: m['id']?.toString() ?? m['_id']?.toString(),
+                                  child: Text('${m['name'] ?? 'Unknown'} (${m['days_absent'] ?? 0} days)'),
+                                )).toList(),
+                                onChanged: (value) => setState(() => _selectedMemberId = value),
+                              ),
+                              SizedBox(height: 16.h),
+                              GestureDetector(
+                                onTap: () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate: DateTime.now(),
+                                    firstDate: DateTime.now().subtract(Duration(days: 30)),
+                                    lastDate: DateTime.now(),
+                                  );
+                                  if (date != null) {
+                                    setState(() => _callDate = date);
+                                  }
+                                },
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    border: Border.all(color: Colors.grey.shade300),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.calendar_today_rounded, color: Colors.black),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        _callDate != null
+                                            ? DateFormat('yyyy-MM-dd').format(_callDate!)
+                                            : 'Select date',
+                                        style: TextStyle(color: _callDate != null ? Colors.black : Colors.grey),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              TextFormField(
+                                controller: TextEditingController(text: _callTime),
+                                decoration: InputDecoration(
+                                  labelText: 'Call Time',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  hintText: 'e.g., 10:00 AM',
+                                  prefixIcon: Icon(Icons.access_time_rounded, color: NeonTheme.neonBlue),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                onChanged: (value) => setState(() => _callTime = value),
+                              ),
+                              SizedBox(height: 16.h),
+                              DropdownButtonFormField<String>(
+                                value: _outcome,
+                                decoration: InputDecoration(
+                                  labelText: 'Outcome',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  prefixIcon: Icon(Icons.check_circle_rounded, color: NeonTheme.neonBlue),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: [
+                                  DropdownMenuItem(value: 'contacted', child: Text('Contacted')),
+                                  DropdownMenuItem(value: 'not_contacted', child: Text('Not Contacted')),
+                                  DropdownMenuItem(value: 'interested', child: Text('Interested')),
+                                  DropdownMenuItem(value: 'not_interested', child: Text('Not Interested')),
+                                ],
+                                onChanged: (value) => setState(() => _outcome = value ?? 'contacted'),
+                              ),
+                              SizedBox(height: 16.h),
+                              TextFormField(
+                                controller: _remarksController,
+                                decoration: InputDecoration(
+                                  labelText: 'Remarks *',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  hintText: 'Enter remarks',
+                                  prefixIcon: Icon(Icons.note_rounded, color: NeonTheme.neonBlue),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                maxLines: 4,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter remarks';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _createFollowUp,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonGreen,
+                                        foregroundColor: Colors.black,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Record', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Text(
+                      'Absent Members (3+ days)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.sp,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    if (_absentMembers.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Icon(Icons.check_circle_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
                             Text(
-                              'Record Follow-up',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
+                              'No absent members',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
                               ),
-                            ),
-                            SizedBox(height: 20.h),
-                            DropdownButtonFormField<String>(
-                              value: _selectedMemberId,
-                              decoration: InputDecoration(
-                                labelText: 'Member *',
-                                prefixIcon: Icon(Icons.person),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                              ),
-                              items: _absentMembers.map((m) => DropdownMenuItem(
-                                value: m['id']?.toString() ?? m['_id']?.toString(),
-                                child: Text('${m['name'] ?? 'Unknown'} (${m['days_absent'] ?? 0} days)'),
-                              )).toList(),
-                              onChanged: (value) => setState(() => _selectedMemberId = value),
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: () async {
-                                final date = await showDatePicker(
-                                  context: context,
-                                  initialDate: DateTime.now(),
-                                  firstDate: DateTime.now().subtract(Duration(days: 30)),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (date != null) {
-                                  setState(() => _callDate = date);
-                                }
-                              },
-                              child: GlassTextField(
-                                label: 'Call Date *',
-                                controller: TextEditingController(
-                                  text: _callDate != null
-                                      ? DateFormat('yyyy-MM-dd').format(_callDate!)
-                                      : '',
-                                ),
-                                hintText: 'Select date',
-                                prefixIcon: Icons.calendar_today,
-                                enabled: false,
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Call Time',
-                              controller: TextEditingController(text: _callTime),
-                              hintText: 'e.g., 10:00 AM',
-                              prefixIcon: Icons.access_time,
-                              onChanged: (value) => setState(() => _callTime = value),
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _outcome,
-                              decoration: InputDecoration(
-                                labelText: 'Outcome',
-                                prefixIcon: Icon(Icons.check_circle),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                              ),
-                              items: [
-                                DropdownMenuItem(value: 'contacted', child: Text('Contacted')),
-                                DropdownMenuItem(value: 'not_contacted', child: Text('Not Contacted')),
-                                DropdownMenuItem(value: 'interested', child: Text('Interested')),
-                                DropdownMenuItem(value: 'not_interested', child: Text('Not Interested')),
-                              ],
-                              onChanged: (value) => setState(() => _outcome = value ?? 'contacted'),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Remarks *',
-                              controller: _remarksController,
-                              hintText: 'Enter remarks',
-                              prefixIcon: Icons.note,
-                              maxLines: 4,
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Record',
-                                    onPressed: _createFollowUp,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
                             ),
                           ],
                         ),
+                      )
+                    else
+                      ..._absentMembers.map((member) => _buildMemberCard(member)),
+                    SizedBox(height: 24.h),
+                    Text(
+                      'Follow-up History',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.sp,
+                        color: Colors.white,
                       ),
                     ),
-                  Text(
-                    'Absent Members (3+ days)',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_absentMembers.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.check_circle_outline, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No absent members',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
+                    SizedBox(height: 12.h),
+                    if (_followUps.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
+                        child: Column(
+                          children: [
+                            Icon(Icons.history_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'No follow-ups',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._absentMembers.map((member) => _buildMemberCard(member)),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'Follow-up History',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_followUps.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.history_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No follow-ups',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._followUps.map((followUp) => _buildFollowUpCard(followUp)),
-                ],
+                          ],
+                        ),
+                      )
+                    else
+                      ..._followUps.map((followUp) => _buildFollowUpCard(followUp)),
+                  ],
+                ),
               ),
             ),
     );
   }
 
   Widget _buildMemberCard(Map<String, dynamic> member) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonOrange),
       child: Row(
         children: [
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.warning.withValues(alpha: 0.3),
-                  AppTheme.warning.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.person_off, color: AppTheme.warning, size: 24.sp),
+            decoration: NeonTheme.iconContainer(NeonTheme.neonOrange),
+            child: Icon(Icons.person_off_rounded, color: NeonTheme.neonOrange, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -333,25 +424,28 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
               children: [
                 Text(
                   member['name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
                   'ID: ${member['member_id'] ?? member['id'] ?? 'N/A'} - ${member['days_absent'] ?? 0} days absent',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
               ],
             ),
           ),
-          GlassBadge(
-            label: '${member['days_absent'] ?? 0} days',
-            variant: BadgeVariant.warning,
+          Chip(
+            label: Text('${member['days_absent'] ?? 0} days', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+            backgroundColor: NeonTheme.neonOrange.withOpacity(0.2),
+            labelStyle: TextStyle(color: NeonTheme.neonOrange),
+            side: BorderSide(color: NeonTheme.neonOrange.withOpacity(0.5)),
           ),
         ],
       ),
@@ -362,10 +456,18 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
     final callDate = followUp['call_date'] != null
         ? DateTime.tryParse(followUp['call_date'].toString())
         : null;
+    final outcome = followUp['outcome'] ?? 'contacted';
+    Color badgeColor = NeonTheme.neonBlue;
+    if (outcome == 'interested') {
+      badgeColor = NeonTheme.neonGreen;
+    } else if (outcome == 'not_interested') {
+      badgeColor = NeonTheme.neonRed;
+    }
 
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -374,16 +476,8 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
               Container(
                 width: 48.w,
                 height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.phone, color: AppTheme.primaryBlue, size: 24.sp),
+                decoration: NeonTheme.iconContainer(NeonTheme.neonBlue),
+                child: Icon(Icons.phone_rounded, color: NeonTheme.neonBlue, size: 24.sp),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -392,49 +486,53 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
                   children: [
                     Text(
                       followUp['member_name'] ?? 'Unknown Member',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
                       'ID: ${followUp['member_id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
+                      style: TextStyle(
+                        color: NeonTheme.textSecondary,
                         fontSize: 12.sp,
                       ),
                     ),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: followUp['outcome'] ?? 'contacted',
-                variant: followUp['outcome'] == 'interested'
-                    ? BadgeVariant.success
-                    : followUp['outcome'] == 'not_interested'
-                        ? BadgeVariant.error
-                        : BadgeVariant.info,
+              Chip(
+                label: Text(outcome.toUpperCase().replaceAll('_', ' '), style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: badgeColor.withOpacity(0.2),
+                labelStyle: TextStyle(color: badgeColor),
+                side: BorderSide(color: badgeColor.withOpacity(0.5)),
               ),
             ],
           ),
           SizedBox(height: 12.h),
-          Divider(),
+          Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildInfoItem('Date', callDate != null
-                  ? DateFormat('dd MMM yyyy').format(callDate)
-                  : 'N/A'),
-              _buildInfoItem('Time', followUp['call_time'] ?? 'N/A'),
+              Expanded(
+                child: _buildInfoItem('Date', callDate != null
+                    ? DateFormat('dd MMM yyyy').format(callDate)
+                    : 'N/A'),
+              ),
+              Expanded(
+                child: _buildInfoItem('Time', followUp['call_time'] ?? 'N/A'),
+              ),
             ],
           ),
           SizedBox(height: 12.h),
           Text(
             'Remarks: ${followUp['remarks'] ?? 'N/A'}',
-            style: AppTheme.bodyMedium.copyWith(
+            style: TextStyle(
               fontSize: 14.sp,
+              color: Colors.white,
             ),
           ),
         ],
@@ -448,27 +546,21 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
       children: [
         Text(
           label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
+          style: TextStyle(
+            color: NeonTheme.textSecondary,
             fontSize: 11.sp,
           ),
         ),
         SizedBox(height: 4.h),
         Text(
           value,
-          style: AppTheme.bodyMedium.copyWith(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 13.sp,
+            color: Colors.white,
           ),
         ),
       ],
     );
   }
-
-  @override
-  void dispose() {
-    _remarksController.dispose();
-    super.dispose();
-  }
 }
-

@@ -85,16 +85,42 @@ class ApiService {
     }
   }
 
-  // Handle API response
+  // Handle API response with better error handling
   Map<String, dynamic> handleResponse(http.Response response) {
+    print('📡 API Response: ${response.statusCode} - ${response.request?.url}');
+    
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) {
-        return {'success': true};
+        return {'success': true, 'data': []};
       }
-      return jsonDecode(response.body);
+      try {
+        final data = jsonDecode(response.body);
+        print('✅ API Data received: ${data.runtimeType}');
+        return data is Map<String, dynamic> ? data : {'data': data};
+      } catch (e) {
+        print('❌ JSON decode error: $e');
+        return {'success': false, 'error': 'Failed to parse response', 'data': []};
+      }
     } else {
-      final error = jsonDecode(response.body);
-      throw Exception(error['message'] ?? 'API request failed');
+      print('❌ API Error: ${response.statusCode} - ${response.body}');
+      // Handle specific error codes
+      if (response.statusCode == 405) {
+        print('⚠️ Method Not Allowed (405) - Endpoint may not support this HTTP method');
+      } else if (response.statusCode == 404) {
+        print('⚠️ Not Found (404) - Endpoint does not exist');
+      } else if (response.statusCode == 401) {
+        print('⚠️ Unauthorized (401) - Authentication required');
+      } else if (response.statusCode == 403) {
+        print('⚠️ Forbidden (403) - Access denied');
+      } else if (response.statusCode >= 500) {
+        print('⚠️ Server Error (${response.statusCode}) - Backend issue');
+      }
+      try {
+        final error = jsonDecode(response.body);
+        throw Exception(error['message'] ?? error['detail'] ?? 'API request failed');
+      } catch (e) {
+        throw Exception('API request failed: ${response.statusCode}');
+      }
     }
   }
 }
@@ -103,10 +129,17 @@ class ApiService {
 class MembersApi {
   final ApiService _api = ApiService();
 
-  Future<List<dynamic>> getAll({Map<String, String>? params}) async {
-    final response = await _api.get('/members', queryParams: params);
-    final data = _api.handleResponse(response);
-    return data['data'] ?? data;
+  Future<dynamic> getAll({Map<String, String>? params}) async {
+    try {
+      print('📡 MembersApi.getAll() called with params: $params');
+      final response = await _api.get('/members', queryParams: params);
+      final data = _api.handleResponse(response);
+      print('✅ MembersApi: Response type: ${data.runtimeType}');
+      return data; // Return raw data, let caller handle parsing
+    } catch (e) {
+      print('❌ MembersApi.getAll() error: $e');
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> getById(String id) async {
@@ -126,6 +159,11 @@ class MembersApi {
 
   Future<void> delete(String id) async {
     await _api.delete('/members/$id');
+  }
+
+  Future<Map<String, dynamic>> getCount({Map<String, String>? params}) async {
+    final response = await _api.get('/members/count', queryParams: params);
+    return _api.handleResponse(response);
   }
 }
 
@@ -257,6 +295,10 @@ class EnquiriesApi {
     final response = await _api.patch('/enquiries/$id', body: data);
     return _api.handleResponse(response);
   }
+
+  Future<void> delete(String id) async {
+    await _api.delete('/enquiries/$id');
+  }
 }
 
 // Diet/Nutrition API
@@ -318,6 +360,142 @@ class AccountantApi {
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
+
+  Future<List<dynamic>> getPTSlotSheet({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/pt-slot-sheet', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createPTSlot(Map<String, dynamic> data) async {
+    final response = await _api.post('/accountant/pt-slot-sheet', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getSalesTracking({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/sales-tracking', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> getDepartmentSalesReport({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/department-sales-report', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getGymExpenses({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/gym-expenses', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createGymExpense(Map<String, dynamic> data) async {
+    final response = await _api.post('/accountant/gym-expenses', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getGymStock({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/gym_stock', queryParams: params);
+    final data = _api.handleResponse(response);
+    if (data is List) {
+      return (data as List).cast<dynamic>();
+    }
+    if (data is Map) {
+      final listData = data['data'];
+      if (listData is List) {
+        return (listData as List).cast<dynamic>();
+      }
+    }
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> createGymStock(Map<String, dynamic> data) async {
+    final response = await _api.post('/accountant/gym_stock', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateGymStock(String stockId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/accountant/gym_stock/$stockId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteGymStock(String stockId) async {
+    await _api.delete('/accountant/gym_stock/$stockId');
+  }
+
+  Future<List<dynamic>> getAppointmentLetters({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/appointments', queryParams: params);
+    final data = _api.handleResponse(response);
+    if (data is List) {
+      return (data as List).cast<dynamic>();
+    }
+    if (data is Map) {
+      final listData = data['data'];
+      if (listData is List) {
+        return (listData as List).cast<dynamic>();
+      }
+    }
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> createAppointmentLetter(Map<String, dynamic> data) async {
+    final response = await _api.post('/accountant/appointments', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getLeaves({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/leaves', queryParams: params);
+    final data = _api.handleResponse(response);
+    if (data is List) {
+      return (data as List).cast<dynamic>();
+    }
+    if (data is Map) {
+      final listData = data['data'];
+      if (listData is List) {
+        return (listData as List).cast<dynamic>();
+      }
+    }
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> getLeaveStats() async {
+    final response = await _api.get('/accountant/leaves/stats');
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getGymChecklist({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/gym_checklist', queryParams: params);
+    final data = _api.handleResponse(response);
+    if (data is List) {
+      return (data as List).cast<dynamic>();
+    }
+    if (data is Map) {
+      final listData = data['data'];
+      if (listData is List) {
+        return (listData as List).cast<dynamic>();
+      }
+    }
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> createGymChecklist(Map<String, dynamic> data) async {
+    final response = await _api.post('/accountant/gym_checklist', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateGymChecklist(String checklistId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/accountant/gym_checklist/$checklistId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteGymChecklist(String checklistId) async {
+    await _api.delete('/accountant/gym_checklist/$checklistId');
+  }
+
+  Future<Map<String, dynamic>> getReports({Map<String, String>? params}) async {
+    final response = await _api.get('/accountant/reports', queryParams: params);
+    return _api.handleResponse(response);
+  }
 }
 
 // Front Desk API
@@ -341,6 +519,98 @@ class FrontDeskApi {
       ...data,
     });
     return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getAttendance({Map<String, String>? params}) async {
+    final response = await _api.get('/attendance', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getBookings({Map<String, String>? params}) async {
+    final response = await _api.get('/bookings', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createBooking(Map<String, dynamic> data) async {
+    final response = await _api.post('/bookings', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getOverallSalesStats({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/sales/overall_stats', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getTopPerformers({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/sales/top_performers', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getLocationSalesStats({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/sales/location_stats', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getServiceCalls({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/service_calls', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createServiceCall(Map<String, dynamic> data) async {
+    final response = await _api.post('/front_desk/service_calls', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateServiceCall(String serviceCallId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/front_desk/service_calls/$serviceCallId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteServiceCall(String serviceCallId) async {
+    await _api.delete('/front_desk/service_calls/$serviceCallId');
+  }
+
+  Future<List<dynamic>> getCallAssignments({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/call_assignments', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createCallAssignment(Map<String, dynamic> data) async {
+    final response = await _api.post('/front_desk/call_assignments', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateCallAssignment(String assignmentId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/front_desk/call_assignments/$assignmentId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteCallAssignment(String assignmentId) async {
+    await _api.delete('/front_desk/call_assignments/$assignmentId');
+  }
+
+  Future<List<dynamic>> getFollowUps({Map<String, String>? params}) async {
+    final response = await _api.get('/front_desk/enquiry/followup_due', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createFollowUp(Map<String, dynamic> data) async {
+    final response = await _api.post('/front_desk/enquiry/followup_call', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateFollowUp(String followUpId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/front_desk/enquiry/followup_call/$followUpId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteFollowUp(String followUpId) async {
+    await _api.delete('/front_desk/enquiry/followup_call/$followUpId');
   }
 }
 
@@ -369,6 +639,47 @@ class NutritionistApi {
   Future<Map<String, dynamic>> createAppointment(Map<String, dynamic> data) async {
     final response = await _api.post('/nutrition/appointments', body: data);
     return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getBCReports({Map<String, String>? params}) async {
+    final response = await _api.get('/nutrition/bc-reports', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getSupplements({Map<String, String>? params}) async {
+    final response = await _api.get('/nutrition/supplements/stock', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createSupplement(Map<String, dynamic> data) async {
+    final response = await _api.post('/nutrition/supplements/stock', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateSupplement(String supplementId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/nutrition/supplements/stock/$supplementId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteSupplement(String supplementId) async {
+    await _api.delete('/nutrition/supplements/stock/$supplementId');
+  }
+
+  Future<Map<String, dynamic>> assignPendingMember(String memberId, {String? nutritionistId}) async {
+    final data = {'member_id': memberId};
+    if (nutritionistId != null) {
+      data['nutritionist_id'] = nutritionistId;
+    }
+    final response = await _api.post('/nutrition/member_assignments', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getMemberAssignments({Map<String, String>? params}) async {
+    final response = await _api.get('/nutrition/member_assignments', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
   }
 }
 
@@ -438,6 +749,39 @@ class PTManagerApi {
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
+
+  Future<List<dynamic>> getLeaveApprovals({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/leaves/pending', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> approveLeave(String leaveId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/operations/leaves/$leaveId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getRenewalTargets({Map<String, String>? params}) async {
+    final response = await _api.get('/pt-manager/renewal-targets', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getTrainers() async {
+    final response = await _api.get('/pt-manager/trainers');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createRenewalTarget(Map<String, dynamic> data) async {
+    final response = await _api.post('/pt-manager/renewal-targets', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateRenewalTarget(String targetId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/pt-manager/renewal-targets/$targetId', body: data);
+    return _api.handleResponse(response);
+  }
 }
 
 // Maintenance API
@@ -472,26 +816,55 @@ class MaintenanceApi {
 class CafeApi {
   final ApiService _api = ApiService();
 
-  Future<List<dynamic>> getMenu() async {
-    final response = await _api.get('/cafe/menu');
+  Future<List<dynamic>> getMenu({Map<String, String>? params}) async {
+    final response = await _api.get('/cafe/menu', queryParams: params);
     final data = _api.handleResponse(response);
-    return data['data'] ?? data;
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createMenuItem(Map<String, dynamic> data) async {
+    final response = await _api.post('/cafe/menu', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateMenuItem(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/cafe/menu/$id', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> deleteMenuItem(String id) async {
+    await _api.delete('/cafe/menu/$id');
   }
 
   Future<List<dynamic>> getOrders({Map<String, String>? params}) async {
     final response = await _api.get('/cafe/orders', queryParams: params);
     final data = _api.handleResponse(response);
-    return data['data'] ?? data;
+    return data['data'] ?? (data is List ? data : []);
   }
 
-  Future<List<dynamic>> getStock() async {
-    final response = await _api.get('/cafe/stock');
+  Future<List<dynamic>> getStock({Map<String, String>? params}) async {
+    final response = await _api.get('/cafe/stock', queryParams: params);
     final data = _api.handleResponse(response);
-    return data['data'] ?? data;
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createStock(Map<String, dynamic> data) async {
+    final response = await _api.post('/cafe/stock', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateStock(String stockId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/cafe/stock/$stockId', body: data);
+    return _api.handleResponse(response);
   }
 
   Future<Map<String, dynamic>> createOrder(Map<String, dynamic> data) async {
     final response = await _api.post('/cafe/orders', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateOrder(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/cafe/orders/$id', body: data);
     return _api.handleResponse(response);
   }
 }
@@ -517,6 +890,51 @@ class HRMApi {
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
+
+  Future<List<dynamic>> getNotices() async {
+    final response = await _api.get('/hrm/notices');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getPromotions() async {
+    final response = await _api.get('/hrm/promotions');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getWarningLetters() async {
+    final response = await _api.get('/hrm/warning_letters');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getTerminationLetters() async {
+    final response = await _api.get('/hrm/termination_letters');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<List<dynamic>> getStaffOnboarding() async {
+    final response = await _api.get('/hrm/staff_onboarding');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? data;
+  }
+
+  Future<Map<String, dynamic>> createNotice(Map<String, dynamic> data) async {
+    final response = await _api.post('/hrm/notices', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> createWarningLetter(Map<String, dynamic> data) async {
+    final response = await _api.post('/hrm/warning_letters', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> createTerminationLetter(Map<String, dynamic> data) async {
+    final response = await _api.post('/hrm/termination_letters', body: data);
+    return _api.handleResponse(response);
+  }
 }
 
 // Back Office API
@@ -529,14 +947,19 @@ class BackOfficeApi {
     return data['data'] ?? data;
   }
 
-  Future<List<dynamic>> getDailyFollowupReport() async {
-    final response = await _api.get('/back-office/daily-followup-report');
+  Future<List<dynamic>> getDailyFollowUps({Map<String, String>? params}) async {
+    final response = await _api.get('/back-office/daily-followup-report', queryParams: params);
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
 
-  Future<List<dynamic>> getSwimmingTasks() async {
-    final response = await _api.get('/back-office/swimming-tasks');
+  Future<List<dynamic>> getDailyFollowupReport() async {
+    return getDailyFollowUps();
+  }
+
+
+  Future<List<dynamic>> getReports({Map<String, String>? params}) async {
+    final response = await _api.get('/back-office/reports', queryParams: params);
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
@@ -606,6 +1029,141 @@ class OperationsApi {
     final data = _api.handleResponse(response);
     return data['data'] ?? data;
   }
+
+  Future<Map<String, dynamic>> getMonthlySales({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/monthly-sales', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getSalesTracking({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/sales-tracking', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getFrontOfficePerformance({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/front-office-performance', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getBackOfficePerformance({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/back-office-performance', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getFrontOfficeTargets({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/front-office-targets', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getBackOfficeTargets({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/back-office-targets', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getMerchandising({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/merchandising', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getMerchandiseItems({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/merchandise/items', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createMerchandiseItem(Map<String, dynamic> data) async {
+    final response = await _api.post('/operations/merchandise/items', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getMerchandiseSales({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/merchandise/sales', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createMerchandiseSale(Map<String, dynamic> data) async {
+    final response = await _api.post('/operations/merchandise/sales', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getSales({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/sales', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createSale(Map<String, dynamic> data) async {
+    final response = await _api.post('/operations/sales', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getDepartmentSalesReport({Map<String, String>? params}) async {
+    final response = await _api.get('/operations/department-sales-report', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> createBackOfficeTarget(Map<String, dynamic> data) async {
+    final response = await _api.post('/operations/back-office/targets', body: data);
+    return _api.handleResponse(response);
+  }
+
+
+  Future<List<dynamic>> getStaff({Map<String, String>? params}) async {
+    final response = await _api.get('/staff', queryParams: params);
+    final data = _api.handleResponse(response);
+    if (data is List) {
+      return (data as List).cast<dynamic>();
+    }
+    if (data is Map) {
+      final listData = data['data'];
+      if (listData is List) {
+        return (listData as List).cast<dynamic>();
+      }
+    }
+    return <dynamic>[];
+  }
+
+  Future<Map<String, dynamic>> createFrontOfficeTarget(Map<String, dynamic> data) async {
+    final response = await _api.post('/operations/front-office/targets', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateFrontOfficeTarget(String targetId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/operations/front-office/targets/$targetId', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> updateBackOfficeTarget(String targetId, Map<String, dynamic> data) async {
+    final response = await _api.patch('/operations/back-office/targets/$targetId', body: data);
+    return _api.handleResponse(response);
+  }
+}
+
+// Dashboard API
+class DashboardApi {
+  final ApiService _api = ApiService();
+
+  Future<Map<String, dynamic>> getStats({Map<String, String>? params}) async {
+    final response = await _api.get('/dashboard/stats', queryParams: params);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getAttendanceTrends({int days = 7}) async {
+    final response = await _api.get('/dashboard/attendance-trends', queryParams: {'days': days.toString()});
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> getSuperadminOverview() async {
+    final response = await _api.get('/dashboard/superadmin-overview');
+    return _api.handleResponse(response);
+  }
 }
 
 // Analytics API
@@ -613,8 +1171,14 @@ class AnalyticsApi {
   final ApiService _api = ApiService();
 
   Future<Map<String, dynamic>> getDashboard({Map<String, String>? params}) async {
-    final response = await _api.get('/admin/analytics', queryParams: params);
+    final response = await _api.get('/analytics/dashboard', queryParams: params);
     return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getMetrics({Map<String, String>? params}) async {
+    final response = await _api.get('/analytics/metrics', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
   }
 }
 
@@ -673,6 +1237,196 @@ class CrossfitStudioApi {
   }
 }
 
+// Locations API
+class LocationsApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getAll({Map<String, String>? params}) async {
+    final response = await _api.get('/locations', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> getById(String id) async {
+    final response = await _api.get('/locations/$id');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> create(Map<String, dynamic> data) async {
+    final response = await _api.post('/locations', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/locations/$id', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> delete(String id) async {
+    await _api.delete('/locations/$id');
+  }
+}
+
+// Membership Plans API
+class MembershipPlansApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getAll({Map<String, String>? params}) async {
+    final response = await _api.get('/membership-plans', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> getById(String id) async {
+    final response = await _api.get('/membership-plans/$id');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> create(Map<String, dynamic> data) async {
+    final response = await _api.post('/membership-plans', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/membership-plans/$id', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> delete(String id) async {
+    await _api.delete('/membership-plans/$id');
+  }
+}
+
+// Equipment API
+class EquipmentApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getAll({Map<String, String>? params}) async {
+    final response = await _api.get('/equipment', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> getById(String id) async {
+    final response = await _api.get('/equipment/$id');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> create(Map<String, dynamic> data) async {
+    final response = await _api.post('/equipment', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/equipment/$id', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> delete(String id) async {
+    await _api.delete('/equipment/$id');
+  }
+}
+
+// InBody API
+class InBodyApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getDevices() async {
+    final response = await _api.get('/inbody/devices');
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getUserMappings({Map<String, String>? params}) async {
+    final response = await _api.get('/inbody/user-mappings', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> createUserMapping(Map<String, dynamic> data) async {
+    final response = await _api.post('/inbody/user-mappings', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<List<dynamic>> getMeasurements({Map<String, String>? params}) async {
+    final response = await _api.get('/inbody/measurements', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<List<dynamic>> getMemberMeasurements(String memberId, int limit) async {
+    final response = await _api.get('/inbody/measurements', queryParams: {'member_id': memberId, 'limit': limit.toString()});
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+}
+
+// eSSL API
+class EsslApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getDatabase({Map<String, String>? params}) async {
+    final response = await _api.get('/essl/database', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> syncDatabase() async {
+    final response = await _api.post('/essl/sync');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> testConnection(Map<String, dynamic> data) async {
+    final response = await _api.post('/essl/test-connection', body: data);
+    return _api.handleResponse(response);
+  }
+}
+
+// Announcements API
+class AnnouncementsApi {
+  final ApiService _api = ApiService();
+
+  Future<List<dynamic>> getAll({Map<String, String>? params}) async {
+    final response = await _api.get('/announcements', queryParams: params);
+    final data = _api.handleResponse(response);
+    return data['data'] ?? (data is List ? data : []);
+  }
+
+  Future<Map<String, dynamic>> create(Map<String, dynamic> data) async {
+    final response = await _api.post('/announcements', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> data) async {
+    final response = await _api.patch('/announcements/$id', body: data);
+    return _api.handleResponse(response);
+  }
+
+  Future<void> delete(String id) async {
+    await _api.delete('/announcements/$id');
+  }
+
+  Future<Map<String, dynamic>> send(String id) async {
+    final response = await _api.post('/announcements/$id/send');
+    return _api.handleResponse(response);
+  }
+}
+
+// Settings API
+class SettingsApi {
+  final ApiService _api = ApiService();
+
+  Future<Map<String, dynamic>> get() async {
+    final response = await _api.get('/settings');
+    return _api.handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> update(Map<String, dynamic> data) async {
+    final response = await _api.patch('/settings', body: data);
+    return _api.handleResponse(response);
+  }
+}
+
 // Export all APIs
 final membersApi = MembersApi();
 final staffApi = StaffApi();
@@ -697,4 +1451,12 @@ final assistantManagerApi = AssistantManagerApi();
 final operationsApi = OperationsApi();
 final analyticsApi = AnalyticsApi();
 final crossfitStudioApi = CrossfitStudioApi();
+final dashboardApi = DashboardApi();
+final locationsApi = LocationsApi();
+final membershipPlansApi = MembershipPlansApi();
+final equipmentApi = EquipmentApi();
+final inBodyApi = InBodyApi();
+final esslApi = EsslApi();
+final announcementsApi = AnnouncementsApi();
+final settingsApi = SettingsApi();
 

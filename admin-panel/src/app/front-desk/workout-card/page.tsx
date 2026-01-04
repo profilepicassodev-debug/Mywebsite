@@ -33,12 +33,23 @@ export default function WorkoutCardPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       // Fetch workout cards - adjust API endpoint as needed
-      const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       
-      // Client-side filtering as fallback
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Client-side filtering as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       // Extract workout cards from members
@@ -121,7 +132,7 @@ export default function WorkoutCardPage() {
     >
       {showForm && (
         <Section className="mb-6">
-          <div className="bg-white rounded-2xl border-2 border-gray-300 p-6 shadow-lg">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
             <h2 className="text-xl font-black text-gray-900 mb-6">Create Workout Card</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -130,11 +141,11 @@ export default function WorkoutCardPage() {
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
-                  <option value="" className="text-gray-900 bg-white">Select Member</option>
+                    <option value="">Select Member</option>
                   {members.map((member: any) => (
-                    <option key={member.id || member._id} value={member.id || member._id} className="text-gray-900 bg-white">
+                    <option key={member.id || member._id} value={member.id || member._id}>
                       {`${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim()} - {member.member_id || member.id}
                     </option>
                   ))}
@@ -147,7 +158,7 @@ export default function WorkoutCardPage() {
                   required
                   value={formData.trainer_name}
                   onChange={(e) => setFormData({...formData, trainer_name: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter trainer name"
                 />
               </div>
@@ -158,7 +169,7 @@ export default function WorkoutCardPage() {
                   required
                   value={formData.created_date}
                   onChange={(e) => setFormData({...formData, created_date: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -166,7 +177,7 @@ export default function WorkoutCardPage() {
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   rows={3}
                   placeholder="Enter notes"
                 />

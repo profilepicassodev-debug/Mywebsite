@@ -36,18 +36,29 @@ export default function ResultSheetPage() {
       
       const [resultsResponse, membersResponse] = await Promise.all([
         nutritionistApi.getResultSheets(),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let resultsData = Array.isArray(resultsResponse?.data) ? resultsResponse.data : (Array.isArray(resultsResponse) ? resultsResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Filter by location on client side as fallback
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
         resultsData = resultsData.filter((r: any) => {
           const member = membersData.find((m: any) => (m.id || m._id) === r.member_id)
-          return member?.location_id === userLocationId
+          return member && (!member.location_id || member.location_id === userLocationId)
         })
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setResultSheets(resultsData)
@@ -64,12 +75,14 @@ export default function ResultSheetPage() {
 
   useEffect(() => {
     if (status === "loading") return
-    if (status === "unauthenticated" || session?.user?.role !== "nutritionist") {
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
     }
     fetchData()
-  }, [session, status, router])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]) // Only depend on status to avoid re-running on session object changes
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

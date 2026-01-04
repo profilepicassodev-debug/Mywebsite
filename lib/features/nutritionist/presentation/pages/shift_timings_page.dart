@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import 'dart:convert';
+import 'package:get/get.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class ShiftTimingsPage extends StatefulWidget {
   const ShiftTimingsPage({super.key});
@@ -13,7 +12,6 @@ class ShiftTimingsPage extends StatefulWidget {
 }
 
 class _ShiftTimingsPageState extends State<ShiftTimingsPage> {
-  final ApiService _apiService = ApiService();
   Map<String, dynamic>? _shiftTimings;
   bool _isLoading = true;
 
@@ -25,15 +23,21 @@ class _ShiftTimingsPageState extends State<ShiftTimingsPage> {
 
   Future<void> _loadShiftTimings() async {
     try {
-      final response = await _apiService.get('/nutritionist/shift_timings');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _shiftTimings = data;
-          _isLoading = false;
-        });
-      }
+      final apiService = api.ApiService();
+      final response = await apiService.get('/nutrition/shift-timings');
+      final data = apiService.handleResponse(response);
+      setState(() {
+        if (data is Map<String, dynamic>) {
+          _shiftTimings = data['data'] is Map<String, dynamic> 
+              ? Map<String, dynamic>.from(data['data'])
+              : Map<String, dynamic>.from(data);
+        } else {
+          _shiftTimings = {};
+        }
+        _isLoading = false;
+      });
     } catch (e) {
+      print('Error loading shift timings: $e');
       setState(() {
         _isLoading = false;
       });
@@ -42,79 +46,86 @@ class _ShiftTimingsPageState extends State<ShiftTimingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Shift Timings',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => Get.back(),
         ),
       ),
       body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
           : RefreshIndicator(
               onRefresh: _loadShiftTimings,
-              color: AppTheme.primaryBlue,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
               child: SingleChildScrollView(
                 padding: EdgeInsets.all(16.w),
                 child: Column(
                   children: [
                     if (_shiftTimings != null)
-                      GlassCard.strong(
+                      Container(
                         padding: EdgeInsets.all(16.w),
                         margin: EdgeInsets.only(bottom: 12.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               'Shift Start',
-                              style: AppTheme.titleMedium.copyWith(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
+                                color: Colors.white,
                               ),
                             ),
                             Text(
                               _shiftTimings!['start_time'] ?? 'N/A',
-                              style: AppTheme.titleMedium.copyWith(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16.sp,
-                                color: AppTheme.primaryBlue,
+                                color: NeonTheme.neonBlue,
                               ),
                             ),
                           ],
                         ),
                       ),
                     if (_shiftTimings != null)
-                      GlassCard.strong(
+                      Container(
                         padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               'Shift End',
-                              style: AppTheme.titleMedium.copyWith(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
+                                color: Colors.white,
                               ),
                             ),
                             Text(
                               _shiftTimings!['end_time'] ?? 'N/A',
-                              style: AppTheme.titleMedium.copyWith(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16.sp,
-                                color: AppTheme.primaryBlue,
+                                color: NeonTheme.neonBlue,
                               ),
                             ),
                           ],

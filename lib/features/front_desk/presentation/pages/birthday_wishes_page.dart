@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class BirthdayWishesPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class BirthdayWishesPage extends StatefulWidget {
 }
 
 class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   List<Map<String, dynamic>> _wishes = [];
   String _filter = 'today'; // today, this_month, upcoming
@@ -29,19 +26,31 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
   Future<void> _fetchWishes() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/birthday-wishes', queryParams: {
+      print('📡 Fetching birthday wishes (filter: $_filter)...');
+      final response = await api.ApiService().get('/front-desk/birthday-wishes', queryParams: {
         'filter': _filter,
       });
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _wishes = List<Map<String, dynamic>>.from(
-            data['data'] ?? data ?? [],
-          );
-        });
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Birthday wishes response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> wishesList = [];
+      if (data is List) {
+        wishesList = List<Map<String, dynamic>>.from((data as List).map((e) => e as Map<String, dynamic>));
+      } else if (data is Map) {
+        final dataMap = data as Map<String, dynamic>;
+        final listData = dataMap['data'];
+        if (listData is List) {
+          wishesList = List<Map<String, dynamic>>.from((listData as List).map((e) => e as Map<String, dynamic>));
+        }
       }
+      
+      print('✅ Parsed ${wishesList.length} wishes');
+      setState(() {
+        _wishes = wishesList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch wishes');
+      print('❌ Error fetching wishes: $e');
+      Get.snackbar('Error', 'Failed to fetch wishes: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
@@ -49,22 +58,27 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
 
   Future<void> _sendWish(String memberId, String wishType) async {
     try {
-      final response = await _apiService.post(
+      await api.ApiService().post(
         '/front-desk/birthday-wishes',
         body: {
           'member_id': memberId,
           'wish_type': wishType, // birthday, anniversary
         },
       );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Wish sent successfully');
-        _fetchWishes();
-      } else {
-        Get.snackbar('Error', 'Failed to send wish');
-      }
+      Get.snackbar('Success', 'Wish sent successfully!');
+      _fetchWishes();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send wish');
+      Get.snackbar('Error', 'Failed to send wish: ${e.toString()}');
+    }
+  }
+
+  String _formatDate(dynamic date) {
+    if (date == null) return 'N/A';
+    try {
+      final dateTime = DateTime.parse(date.toString());
+      return DateFormat('MMM dd, yyyy').format(dateTime);
+    } catch (e) {
+      return date.toString();
     }
   }
 
@@ -75,85 +89,105 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
       return date != null && DateFormat('yyyy-MM-dd').format(date) == DateFormat('yyyy-MM-dd').format(DateTime.now());
     }).length;
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Birthday & Anniversary Wishes',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Birthday & Anniversary', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchWishes,
+          ),
+        ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Stats
-                  StatCard(
-                    title: 'Today',
-                    value: '$todayWishes',
-                    icon: Icons.cake,
-                    color: AppTheme.warning,
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Filter Tabs
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterTab('today', 'Today'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('this_month', 'This Month'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('upcoming', 'Upcoming'),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Wishes List
-                  Text(
-                    'Wishes',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_wishes.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPink))
+          : RefreshIndicator(
+              onRefresh: _fetchWishes,
+              color: NeonTheme.neonPink,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Today's Count Card
+                    Container(
+                      padding: EdgeInsets.all(20.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.bgCard,
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(color: NeonTheme.neonPink.withOpacity(0.2), width: 1),
+                      ),
+                      child: Row(
                         children: [
-                          Icon(Icons.cake_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No wishes',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonPink.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(Icons.cake_rounded, color: NeonTheme.neonPink, size: 28.sp),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Today\'s Celebrations',
+                                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  '$todayWishes',
+                                  style: TextStyle(fontSize: 32.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    )
-                  else
-                    ..._wishes.map((wish) => _buildWishCard(wish)),
-                ],
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Filter Tabs
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildFilterTab('today', 'Today'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('this_month', 'This Month'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('upcoming', 'Upcoming'),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Wishes List
+                    if (_wishes.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.celebration_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text('No celebrations found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                          ],
+                        ),
+                      )
+                    else
+                      ...(_wishes.map((wish) => _buildWishCard(wish)).toList()),
+                  ],
+                ),
               ),
             ),
     );
@@ -163,19 +197,25 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
     final isSelected = _filter == filter;
     return GestureDetector(
       onTap: () {
-        setState(() {
-          _filter = filter;
-          _fetchWishes();
-        });
+        setState(() => _filter = filter);
+        _fetchWishes();
       },
-      child: GlassCard(
+      child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NeonTheme.neonPink : NeonTheme.bgCard,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isSelected ? NeonTheme.neonPink : NeonTheme.bgCardLight,
+            width: 1,
+          ),
+        ),
         child: Text(
           label,
-          style: AppTheme.labelLarge.copyWith(
-            color: isSelected ? AppTheme.primaryBlue : AppTheme.darkGray,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          style: TextStyle(
             fontSize: 14.sp,
+            color: isSelected ? Colors.black : Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ),
@@ -183,117 +223,120 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
   }
 
   Widget _buildWishCard(Map<String, dynamic> wish) {
-    final wishDate = wish['date'] != null ? DateTime.tryParse(wish['date'].toString()) : null;
-    final isToday = wishDate != null && DateFormat('yyyy-MM-dd').format(wishDate) == DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final wishType = wish['wish_type'] ?? 'birthday';
+    final name = wish['member_name'] ?? wish['name'] ?? 'Unknown';
+    final type = (wish['type'] ?? wish['wish_type'] ?? 'birthday').toString();
+    final date = _formatDate(wish['date'] ?? wish['birthday'] ?? wish['anniversary']);
+    final sent = wish['sent'] ?? false;
+    final memberId = wish['member_id'] ?? wish['id'] ?? '';
 
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
+    // Get initials for avatar
+    final initials = name.isNotEmpty
+        ? name.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    final isBirthday = type.toLowerCase() == 'birthday';
+
+    return Container(
       margin: EdgeInsets.only(bottom: 12.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: isBirthday ? NeonTheme.neonPink.withOpacity(0.2) : NeonTheme.neonPurple.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.warning.withValues(alpha: 0.3),
-                      AppTheme.warning.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  wishType == 'anniversary' ? Icons.favorite : Icons.cake,
-                  color: AppTheme.warning,
-                  size: 24.sp,
-                ),
+          Container(
+            width: 56.w,
+            height: 56.w,
+            decoration: BoxDecoration(
+              color: isBirthday ? NeonTheme.neonPink.withOpacity(0.15) : NeonTheme.neonPurple.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(28.r),
+              border: Border.all(
+                color: isBirthday ? NeonTheme.neonPink.withOpacity(0.3) : NeonTheme.neonPurple.withOpacity(0.3),
+                width: 2,
               ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            child: Icon(
+              isBirthday ? Icons.cake_rounded : Icons.favorite_rounded,
+              color: isBirthday ? NeonTheme.neonPink : NeonTheme.neonPurple,
+              size: 28.sp,
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                SizedBox(height: 6.h),
+                Row(
                   children: [
-                    Text(
-                      wish['member_name'] ?? 'Unknown Member',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
+                    Icon(
+                      isBirthday ? Icons.cake_outlined : Icons.favorite_outline,
+                      size: 14.sp,
+                      color: NeonTheme.textSecondary,
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(width: 4.w),
                     Text(
-                      'ID: ${wish['member_id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
+                      type.toUpperCase(),
+                      style: TextStyle(fontSize: 12.sp, color: isBirthday ? NeonTheme.neonPink : NeonTheme.neonPurple, fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(width: 12.w),
+                    Icon(Icons.calendar_today_rounded, size: 14.sp, color: NeonTheme.textSecondary),
+                    SizedBox(width: 4.w),
+                    Text(
+                      date,
+                      style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+          if (!sent)
+            ElevatedButton(
+              onPressed: () => _sendWish(memberId.toString(), type),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.neonPink,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                minimumSize: Size(0, 0),
               ),
-              if (isToday)
-                GlassBadge(
-                  label: 'Today',
-                  variant: BadgeVariant.warning,
-                )
-              else if (wish['sent'] == true)
-                GlassBadge(
-                  label: 'Sent',
-                  variant: BadgeVariant.success,
-                ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInfoItem('Type', wishType == 'anniversary' ? 'Anniversary' : 'Birthday'),
-              _buildInfoItem('Date', wishDate != null
-                  ? DateFormat('dd MMM yyyy').format(wishDate)
-                  : 'N/A'),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          if (wish['sent'] != true)
-            GlassButton.primary(
-              label: 'Send Wish',
-              icon: Icons.send,
-              onPressed: () => _sendWish(wish['member_id']?.toString() ?? '', wishType),
-              fullWidth: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.send_rounded, size: 16.sp),
+                  SizedBox(width: 4.w),
+                  Text('Send', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: NeonTheme.neonGreen.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_circle_rounded, size: 16.sp, color: NeonTheme.neonGreen),
+                  SizedBox(width: 4.w),
+                  Text('Sent', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: NeonTheme.neonGreen)),
+                ],
+              ),
             ),
         ],
       ),
     );
   }
-
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
-    );
-  }
 }
-

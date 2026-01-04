@@ -72,13 +72,23 @@ export default function ReportsPage() {
       setLoading(true)
       
       const [membersResponse, financialResponse] = await Promise.allSettled([
-        membersApi.getAll(),
+        membersApi.getAll({ limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
         reportsApi.getFinancial({ dateFrom: dateRange.start, dateTo: dateRange.end })
       ])
       
-      const membersData = membersResponse.status === 'fulfilled'
-        ? (Array.isArray(membersResponse.value?.data) ? membersResponse.value.data : (Array.isArray(membersResponse.value) ? membersResponse.value : []))
-        : []
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse.status === 'fulfilled') {
+        if (membersResponse.value?.data) {
+          if (Array.isArray(membersResponse.value.data)) {
+            membersData = membersResponse.value.data
+          } else if (membersResponse.value.data?.data && Array.isArray(membersResponse.value.data.data)) {
+            membersData = membersResponse.value.data.data
+          }
+        } else if (Array.isArray(membersResponse.value)) {
+          membersData = membersResponse.value
+        }
+      }
       
       const financialData = financialResponse.status === 'fulfilled'
         ? (financialResponse.value?.data || financialResponse.value || {})
@@ -306,7 +316,7 @@ export default function ReportsPage() {
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium border-2 border-black w-full sm:w-auto"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full sm:w-auto"
             />
           </div>
           <span className="text-gray-600 font-bold">to</span>
@@ -316,7 +326,7 @@ export default function ReportsPage() {
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium border-2 border-black w-full sm:w-auto"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full sm:w-auto"
             />
           </div>
         </div>

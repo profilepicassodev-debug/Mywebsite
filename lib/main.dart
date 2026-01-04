@@ -3,15 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:get/get.dart';
-
-import 'core/theme/app_theme.dart';
-import 'core/routing/app_router.dart';
+import 'core/theme/neon_theme.dart';
+import 'core/routing/app_pages.dart';
+import 'core/routing/app_routes.dart';
 import 'core/providers/app_providers.dart';
 import 'core/providers/auth_controller.dart';
 import 'core/providers/media_controller.dart';
-import 'features/splash/presentation/pages/simple_video_splash.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize GetX controllers
@@ -22,20 +21,52 @@ void main() {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.black,
+      systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
   
   runApp(const TheXLGymApp());
 }
 
-class TheXLGymApp extends StatelessWidget {
+class TheXLGymApp extends StatefulWidget {
   const TheXLGymApp({super.key});
 
   @override
+  State<TheXLGymApp> createState() => _TheXLGymAppState();
+}
+
+class _TheXLGymAppState extends State<TheXLGymApp> {
+  String _initialRoute = AppRoutes.onboarding;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Always start with onboarding splash screen
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.black,
+          body: Center(
+            child: Image.asset(
+              'assets/images/logo.png',
+              width: 100,
+              height: 100,
+              errorBuilder: (context, error, stackTrace) {
+                return CircularProgressIndicator(color: NeonTheme.neonBlue);
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
     return ScreenUtilInit(
       designSize: const Size(375, 812),
       minTextAdapt: true,
@@ -46,12 +77,9 @@ class TheXLGymApp extends StatelessWidget {
           child: GetMaterialApp(
             title: 'TheXL Gym',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.light,
-            initialRoute: '/',
-            getPages: AppRouter.routes,
-            home: const SimpleVideoSplash(),
+            themeMode: ThemeMode.dark,
+            initialRoute: _initialRoute,
+            getPages: AppPages.routes,
             builder: (context, widget) {
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.0)),

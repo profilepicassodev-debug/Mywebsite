@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/services/api_service.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -17,7 +16,6 @@ class RegistrationPage extends StatefulWidget {
 class _RegistrationPageState extends State<RegistrationPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final ScrollController _scrollController = ScrollController();
-  final MembersApi _membersApi = MembersApi();
   
   // Controllers
   final TextEditingController _fullNameController = TextEditingController();
@@ -87,11 +85,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppTheme.primaryBlue,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppTheme.pureBlack,
+            colorScheme: ColorScheme.dark(
+              primary: NeonTheme.neonBlue,
+              surface: NeonTheme.bgCard,
             ),
           ),
           child: child!,
@@ -192,10 +188,117 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ],
         'terms_accepted': _termsAccepted,
         'disclaimer_accepted': _disclaimerAccepted,
+        'consent_accepted': _termsAccepted, // Mobile uses terms accepted as consent
+        'declaration_accepted': _disclaimerAccepted, // Mobile uses disclaimer as declaration
         'status': 'active',
+        
+        // Medical History (empty defaults for mobile - can be filled later)
+        'medical_history': {
+          'exercised_before': null,
+          'purpose_of_joining': null,
+          'par_q': {
+            'heart_condition': false,
+            'chest_pain_activity': false,
+            'chest_pain_past_month': false,
+            'dizziness': false,
+            'bone_joint_problem': false,
+          },
+          'health_history': {
+            'heart_problems': false,
+            'blood_pressure': false,
+            'diabetes': false,
+            'chronic_illness': false,
+            'recent_surgery': false,
+            'pregnancy': false,
+            'thyroid': false,
+            'pcod': false,
+            'cholesterol': false,
+            'hernia': false,
+            'cancer': false,
+            'corona': false,
+          },
+          'vaccination': {
+            'first': false,
+            'second': false,
+            'booster': false,
+          },
+          'habits': null,
+          'other_medical_conditions': null,
+        },
+        
+        // Service-Specific Consents (based on interested_in selections)
+        'service_consents': {
+          'massage': {
+            'accepted': _interestedMassage && _termsAccepted,
+            'excluded_areas': null,
+          },
+          'personal_training': {
+            'accepted': _interestedPT && _termsAccepted,
+            'daily_training': false,
+          },
+          'swimming': {
+            'accepted': _interestedSwimming && _termsAccepted,
+            'skin_allergy': false,
+          },
+          'nutricafe': {
+            'accepted': _interestedNutricafe && _termsAccepted,
+          },
+        },
+        
+        // Additional Details (empty defaults for mobile)
+        'additional_details': {
+          'service_details': null,
+          'fees': {
+            'amount': null,
+            'paid_date': null,
+          },
+          'course': {
+            'details': null,
+            'receipt_number': null,
+          },
+          'balance': {
+            'amount': null,
+            'date': null,
+          },
+          'parent_guardian': {
+            'name': null,
+            'signature': null,
+          },
+          'counselor': {
+            'name': null,
+            'signature': null,
+          },
+          'front_desk_officer': {
+            'name': null,
+            'signature': null,
+          },
+        },
+        
+        // Store complete form data
+        'registration_form_data': {
+          'full_name': _fullNameController.text,
+          'email': _emailController.text,
+          'phone': _mobileController.text.isNotEmpty ? _mobileController.text : _phoneController.text,
+          'address': _addressController.text,
+          'pin_code': _pinCodeController.text,
+          'date_of_birth': _dateOfBirth?.toIso8601String(),
+          'gender': _gender,
+          'marital_status': _maritalStatus,
+          'membership_id': membershipId,
+        },
+        
+        // Initialize new member checklist
+        'new_member_checklist': [
+          {'id': 'bc', 'label': 'BC (Body Composition)', 'completed': false},
+          {'id': 'nutrition', 'label': 'Nutrition Counselling', 'completed': false},
+          {'id': 'workout_card', 'label': 'Workout Card', 'completed': false},
+          {'id': 'diet_plan', 'label': 'Diet Plan', 'completed': false},
+        ],
+        'join_date': _membershipFrom?.toIso8601String().split('T')[0] ?? DateTime.now().toIso8601String().split('T')[0],
+        'registration_source': 'mobile',
       };
 
-      await _membersApi.create(payload);
+      await api.membersApi.create(payload);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -221,7 +324,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: Column(
           children: [
@@ -229,20 +333,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                color: NeonTheme.bgCard,
+                border: Border(bottom: BorderSide(color: NeonTheme.bgCardLight, width: 1)),
               ),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back_ios_rounded),
+                    icon: Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
                     padding: EdgeInsets.zero,
                   ),
                   Expanded(
@@ -251,15 +349,16 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       children: [
                         Text(
                           'Membership Registration',
-                          style: AppTheme.titleLarge.copyWith(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 18.sp,
+                            color: Colors.white,
                           ),
                         ),
                         Text(
                           'Fill in the membership form',
-                          style: AppTheme.bodySmall.copyWith(
-                            color: AppTheme.textSecondary,
+                          style: TextStyle(
+                            color: NeonTheme.textSecondary,
                             fontSize: 12.sp,
                           ),
                         ),
@@ -286,7 +385,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     _buildSectionCard(
                       title: 'Personal Information',
                       icon: Icons.person_rounded,
-                      color: AppTheme.primaryBlue,
+                      color: NeonTheme.neonBlue,
                       children: [
                         _buildTextField(
                           controller: _fullNameController,
@@ -367,6 +466,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 controller: _occupationController,
                                 label: 'Occupation',
                                 hint: 'Occupation',
+                                prefixIcon: Icons.work_outline_rounded,
                               ),
                             ),
                           ],
@@ -415,7 +515,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                             ),
                             Padding(
                               padding: EdgeInsets.symmetric(horizontal: 12.w),
-                              child: Text('to', style: AppTheme.bodyMedium),
+                              child: Text('to', style: TextStyle(fontSize: 14.sp, color: Colors.white, fontWeight: FontWeight.w500)),
                             ),
                             Expanded(
                               child: _buildDateField(
@@ -506,7 +606,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     _buildSectionCard(
                       title: 'Two References',
                       icon: Icons.people_rounded,
-                      color: AppTheme.primaryBlue,
+                      color: NeonTheme.neonBlue,
                       children: [
                         Row(
                           children: [
@@ -576,15 +676,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         children: [
@@ -593,8 +687,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 12.h),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1a365d), Color(0xFF2563eb)],
+              gradient: LinearGradient(
+                colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.8)],
               ),
               borderRadius: BorderRadius.circular(12.r),
             ),
@@ -624,16 +718,16 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 child: Image.asset(
                   'assets/images/logo.png',
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
+                      errorBuilder: (context, error, stackTrace) {
                     return Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                        color: NeonTheme.neonBlue.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Icon(
                         Icons.fitness_center_rounded,
                         size: 36.sp,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     );
                   },
@@ -651,7 +745,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16.sp,
-                        color: AppTheme.pureBlack,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4.h),
@@ -659,7 +753,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       'Kisan Chowk, Market Yard,\nSouth Shivaji Nagar 2,\nSangli 416 416',
                       style: TextStyle(
                         fontSize: 11.sp,
-                        color: AppTheme.textSecondary,
+                        color: NeonTheme.textSecondary,
                         height: 1.4,
                       ),
                     ),
@@ -668,7 +762,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       'thexlgym@gmail.com',
                       style: TextStyle(
                         fontSize: 11.sp,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     ),
                   ],
@@ -689,15 +783,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -706,7 +794,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              color: color.withOpacity(0.15),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16.r),
                 topRight: Radius.circular(16.r),
@@ -756,7 +844,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.textSecondary,
+                color: NeonTheme.textSecondary,
               ),
             ),
             if (required)
@@ -771,26 +859,26 @@ class _RegistrationPageState extends State<RegistrationPage> {
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: NeonTheme.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.sp),
+            hintStyle: TextStyle(color: NeonTheme.textSecondary, fontSize: 13.sp),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 20.sp, color: AppTheme.textSecondary)
+                ? Icon(prefixIcon, size: 20.sp, color: NeonTheme.textSecondary)
                 : null,
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: Colors.white.withOpacity(0.95),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+              borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 1.5),
+              borderSide: BorderSide(color: NeonTheme.neonBlue, width: 1.5),
             ),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           ),
@@ -820,7 +908,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary,
+            color: NeonTheme.textSecondary,
           ),
         ),
         SizedBox(height: 6.h),
@@ -829,20 +917,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: Colors.white.withOpacity(0.95),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: Colors.transparent),
             ),
             child: Row(
               children: [
-                Icon(Icons.calendar_today_rounded, size: 18.sp, color: AppTheme.textSecondary),
+                Icon(Icons.calendar_today_rounded, size: 18.sp, color: NeonTheme.textSecondary),
                 SizedBox(width: 10.w),
                 Text(
                   _formatDate(value),
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w500,
-                    color: value != null ? AppTheme.pureBlack : Colors.grey.shade400,
+                    color: value != null ? NeonTheme.textPrimary : NeonTheme.textSecondary,
                   ),
                 ),
               ],
@@ -862,7 +950,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary,
+            color: NeonTheme.textSecondary,
           ),
         ),
         SizedBox(height: 8.h),
@@ -886,7 +974,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary,
+            color: NeonTheme.textSecondary,
           ),
         ),
         SizedBox(height: 8.h),
@@ -913,7 +1001,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: isSelected ? AppTheme.primaryBlue : Colors.grey.shade400,
+                color: isSelected ? NeonTheme.neonBlue : NeonTheme.textSecondary,
                 width: 2,
               ),
             ),
@@ -922,9 +1010,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     child: Container(
                       width: 10.w,
                       height: 10.w,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     ),
                   )
@@ -936,7 +1024,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? AppTheme.pureBlack : AppTheme.textSecondary,
+              color: isSelected ? Colors.white : NeonTheme.textSecondary,
             ),
           ),
         ],
@@ -950,19 +1038,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
       child: Container(
         padding: EdgeInsets.all(20.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: NeonTheme.bgCard,
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
-            color: Colors.grey.shade200,
-            style: BorderStyle.solid,
+            color: NeonTheme.bgCardLight,
+            width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           children: [
@@ -970,9 +1051,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
               width: 80.w,
               height: 100.h,
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: NeonTheme.bgCardLight,
                 borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                border: Border.all(color: NeonTheme.bgCardLight, width: 1),
               ),
               child: _photo != null
                   ? ClipRRect(
@@ -1005,6 +1086,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14.sp,
+                      color: Colors.white,
                     ),
                   ),
                   SizedBox(height: 4.h),
@@ -1012,7 +1094,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     'Tap to capture or upload photo',
                     style: TextStyle(
                       fontSize: 12.sp,
-                      color: AppTheme.textSecondary,
+                      color: NeonTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -1028,15 +1110,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
   Widget _buildPackageInterestsSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         children: [
@@ -1044,7 +1120,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           Container(
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+              color: NeonTheme.neonBlue.withOpacity(0.15),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16.r),
                 topRight: Radius.circular(16.r),
@@ -1055,14 +1131,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.fitness_center_rounded, size: 20.sp, color: AppTheme.primaryBlue),
+                    Icon(Icons.fitness_center_rounded, size: 20.sp, color: NeonTheme.neonBlue),
                     SizedBox(width: 10.w),
                     Text(
                       'Package Includes',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14.sp,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     ),
                   ],
@@ -1148,15 +1224,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
               width: 22.w,
               height: 22.w,
               decoration: BoxDecoration(
-                color: value ? AppTheme.primaryBlue : Colors.white,
+                color: value ? NeonTheme.neonBlue : Colors.transparent,
                 borderRadius: BorderRadius.circular(6.r),
                 border: Border.all(
-                  color: value ? AppTheme.primaryBlue : Colors.grey.shade300,
+                  color: value ? NeonTheme.neonBlue : NeonTheme.textSecondary,
                   width: 1.5,
                 ),
               ),
               child: value
-                  ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.white)
+                  ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.black)
                   : null,
             ),
             SizedBox(width: 12.w),
@@ -1166,7 +1242,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: value ? FontWeight.w600 : FontWeight.w400,
-                  color: value ? AppTheme.pureBlack : AppTheme.textSecondary,
+                  color: value ? Colors.white : NeonTheme.textSecondary,
                 ),
               ),
             ),
@@ -1179,15 +1255,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
   Widget _buildTermsSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1237,9 +1307,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
               padding: EdgeInsets.all(12.w),
               height: 300.h,
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: NeonTheme.bgCardLight,
                 borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: NeonTheme.bgCardLight),
               ),
               child: SingleChildScrollView(
                 child: Text(
@@ -1293,7 +1363,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 46. Members are not allowed to bring any child or animal/bird etc. in the club.''',
                   style: TextStyle(
                     fontSize: 11.sp,
-                    color: AppTheme.textSecondary,
+                    color: NeonTheme.textSecondary,
                     height: 1.5,
                   ),
                 ),
@@ -1370,10 +1440,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
       child: Container(
         padding: EdgeInsets.all(12.w),
         decoration: BoxDecoration(
-          color: value ? Colors.blue.shade50 : Colors.grey.shade50,
+          color: value ? NeonTheme.neonBlue.withOpacity(0.15) : NeonTheme.bgCardLight,
           borderRadius: BorderRadius.circular(10.r),
           border: Border.all(
-            color: value ? AppTheme.primaryBlue : Colors.grey.shade200,
+            color: value ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
           ),
         ),
         child: Row(
@@ -1383,15 +1453,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
               width: 22.w,
               height: 22.w,
               decoration: BoxDecoration(
-                color: value ? AppTheme.primaryBlue : Colors.white,
+                color: value ? NeonTheme.neonBlue : Colors.transparent,
                 borderRadius: BorderRadius.circular(6.r),
                 border: Border.all(
-                  color: value ? AppTheme.primaryBlue : Colors.grey.shade300,
+                  color: value ? NeonTheme.neonBlue : NeonTheme.textSecondary,
                   width: 1.5,
                 ),
               ),
               child: value
-                  ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.white)
+                  ? Icon(Icons.check_rounded, size: 16.sp, color: Colors.black)
                   : null,
             ),
             SizedBox(width: 12.w),
@@ -1401,7 +1471,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: value ? FontWeight.w600 : FontWeight.w400,
-                  color: value ? AppTheme.pureBlack : AppTheme.textSecondary,
+                  color: value ? Colors.white : NeonTheme.textSecondary,
                 ),
               ),
             ),
@@ -1421,21 +1491,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
         padding: EdgeInsets.symmetric(vertical: 16.h),
         decoration: BoxDecoration(
           gradient: isEnabled
-              ? const LinearGradient(
-                  colors: [Color(0xFF2563eb), Color(0xFF1d4ed8)],
+              ? LinearGradient(
+                  colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.8)],
                 )
               : null,
-          color: isEnabled ? null : Colors.grey.shade300,
+          color: isEnabled ? null : NeonTheme.bgCardLight,
           borderRadius: BorderRadius.circular(16.r),
-          boxShadow: isEnabled
-              ? [
-                  BoxShadow(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

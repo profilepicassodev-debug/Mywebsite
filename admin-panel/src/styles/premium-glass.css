@@ -302,6 +302,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
+.action-card-premium > * {
+  position: relative;
+  z-index: 1;
+}
+
 .action-card-premium:hover {
   transform: translateY(-8px) scale(1.03);
   box-shadow: 
@@ -323,6 +328,8 @@
     transparent
   );
   animation: shimmer 3s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* ============ BUTTONS ============ */

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import 'package:get/get.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class CounsellorPage extends StatefulWidget {
   const CounsellorPage({super.key});
@@ -13,7 +12,6 @@ class CounsellorPage extends StatefulWidget {
 }
 
 class _CounsellorPageState extends State<CounsellorPage> {
-  final ApiService _apiService = ApiService();
   Map<String, dynamic>? _profile;
   bool _isLoading = true;
 
@@ -24,17 +22,22 @@ class _CounsellorPageState extends State<CounsellorPage> {
   }
 
   Future<void> _loadProfile() async {
+    setState(() => _isLoading = true);
     try {
-      final response = await _apiService.get('/front_desk/counsellor_profile');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _profile = data;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
+      print('📡 Fetching counsellor profile...');
+      final response = await api.ApiService().get('/front_desk/counsellor_profile');
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Counsellor profile response: ${data.runtimeType}');
+      
       setState(() {
+        _profile = data is Map ? data : <String, dynamic>{};
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('❌ Error loading counsellor profile: $e');
+      Get.snackbar('Error', 'Failed to load profile: ${e.toString()}');
+      setState(() {
+        _profile = <String, dynamic>{};
         _isLoading = false;
       });
     }
@@ -42,71 +45,64 @@ class _CounsellorPageState extends State<CounsellorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Counsellor Profile',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        title: Text('Counsellor Profile', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _loadProfile,
+          ),
+        ],
       ),
       body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
           : RefreshIndicator(
               onRefresh: _loadProfile,
-              color: AppTheme.primaryBlue,
+              color: NeonTheme.neonBlue,
               child: SingleChildScrollView(
                 padding: EdgeInsets.all(16.w),
-                child: GlassCard.strong(
+                child: Container(
                   padding: EdgeInsets.all(24.w),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCard,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                  ),
                   child: Column(
                     children: [
                       Container(
-                        width: 80.w,
-                        height: 80.w,
+                        width: 100.w,
+                        height: 100.w,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.primaryBlue.withValues(alpha: 0.3),
-                              AppTheme.primaryBlue.withValues(alpha: 0.1),
-                            ],
-                          ),
+                          color: NeonTheme.neonBlue.withOpacity(0.15),
                           shape: BoxShape.circle,
+                          border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3), width: 2),
                         ),
-                        child: Icon(Icons.person, size: 40.sp, color: AppTheme.primaryBlue),
+                        child: Icon(Icons.person_rounded, size: 50.sp, color: NeonTheme.neonBlue),
                       ),
-                      SizedBox(height: 16.h),
+                      SizedBox(height: 20.h),
                       Text(
                         _profile?['name'] ?? 'N/A',
-                        style: AppTheme.titleLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 24.sp,
-                        ),
+                        style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
                       SizedBox(height: 8.h),
                       Text(
                         _profile?['email'] ?? 'N/A',
-                        style: AppTheme.bodyMedium.copyWith(
-                          color: AppTheme.darkGray,
-                          fontSize: 14.sp,
-                        ),
+                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary),
                       ),
-                      SizedBox(height: 24.h),
-                      _buildInfoRow('Total Calls', _profile?['total_calls']?.toString() ?? '0'),
-                      SizedBox(height: 12.h),
-                      _buildInfoRow('Conversions', _profile?['conversions']?.toString() ?? '0'),
+                      SizedBox(height: 32.h),
+                      _buildInfoRow('Total Calls', _profile?['total_calls']?.toString() ?? '0', Icons.phone_rounded, NeonTheme.neonBlue),
+                      SizedBox(height: 16.h),
+                      _buildInfoRow('Conversions', _profile?['conversions']?.toString() ?? '0', Icons.trending_up_rounded, NeonTheme.neonGreen),
+                      if (_profile?['conversion_rate'] != null) ...[
+                        SizedBox(height: 16.h),
+                        _buildInfoRow('Conversion Rate', '${(_profile?['conversion_rate'] ?? 0).toStringAsFixed(1)}%', Icons.percent_rounded, NeonTheme.neonPurple),
+                      ],
                     ],
                   ),
                 ),
@@ -115,24 +111,37 @@ class _CounsellorPageState extends State<CounsellorPage> {
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
-    return GlassCard(
-      padding: EdgeInsets.all(16.w),
+  Widget _buildInfoRow(String label, String value, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCardLight,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: AppTheme.bodyMedium.copyWith(
-              fontSize: 14.sp,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(8.w),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(icon, color: color, size: 20.sp),
+              ),
+              SizedBox(width: 12.w),
+              Text(
+                label,
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+              ),
+            ],
           ),
           Text(
             value,
-            style: AppTheme.titleMedium.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 16.sp,
-            ),
+            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
           ),
         ],
       ),

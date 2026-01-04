@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/routing/app_routes.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -226,7 +227,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'Show your check-in QR code',
                             Icons.qr_code_2_rounded,
                             AppTheme.success,
-                            () => Get.toNamed('/member-qr-checkin'),
+                            () => Get.toNamed(AppRoutes.memberQRCheckIn),
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -234,7 +235,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'View payment history',
                             Icons.receipt_long_rounded,
                             AppTheme.warning,
-                            () => Get.toNamed('/billing-invoices'),
+                            () => Get.toNamed(AppRoutes.memberBilling),
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -242,7 +243,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'App preferences and notifications',
                             Icons.settings_rounded,
                             AppTheme.darkGray,
-                            () => Get.toNamed('/settings'),
+                            () => Get.toNamed(AppRoutes.settings),
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -250,7 +251,9 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'Get help and contact us',
                             FontAwesomeIcons.circleQuestion,
                             AppTheme.info,
-                            () => Get.toNamed('/help-center'),
+                            () {
+                              Get.snackbar('Coming Soon', 'Help Center page is under development', snackPosition: SnackPosition.TOP);
+                            },
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -258,7 +261,9 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'Learn more about us',
                             FontAwesomeIcons.circleInfo,
                             AppTheme.mediumGray,
-                            () => Get.toNamed('/about-gym'),
+                            () {
+                              Get.snackbar('Coming Soon', 'About page is under development', snackPosition: SnackPosition.TOP);
+                            },
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -266,7 +271,9 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'View our privacy policy',
                             Icons.privacy_tip_rounded,
                             AppTheme.mediumGray,
-                            () => Get.toNamed('/privacy-policy'),
+                            () {
+                              Get.snackbar('Coming Soon', 'Privacy Policy page is under development', snackPosition: SnackPosition.TOP);
+                            },
                           ),
                           const Divider(height: 1),
                           _buildProfileOption(
@@ -274,7 +281,9 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
                             'Read our terms',
                             Icons.description_rounded,
                             AppTheme.mediumGray,
-                            () => Get.toNamed('/terms-conditions'),
+                            () {
+                              Get.snackbar('Coming Soon', 'Terms & Conditions page is under development', snackPosition: SnackPosition.TOP);
+                            },
                           ),
                         ],
                       ),
@@ -478,7 +487,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
             onPressed: () {
               Navigator.pop(context);
               Get.find<AuthController>().logout();
-              Get.offAllNamed('/role-selection');
+              Get.offAllNamed(AppRoutes.login);
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
             child: const Text('Sign Out'),

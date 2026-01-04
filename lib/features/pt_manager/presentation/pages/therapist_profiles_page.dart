@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class TherapistProfilesPage extends StatefulWidget {
   const TherapistProfilesPage({super.key});
@@ -14,7 +12,6 @@ class TherapistProfilesPage extends StatefulWidget {
 }
 
 class _TherapistProfilesPageState extends State<TherapistProfilesPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _therapists = [];
@@ -24,373 +21,15 @@ class _TherapistProfilesPageState extends State<TherapistProfilesPage> {
   final _emailController = TextEditingController();
   final _specializationController = TextEditingController();
   final _experienceController = TextEditingController();
-  String _morningStart = '07:00';
-  String _morningEnd = '12:00';
-  String _eveningStart = '17:00';
-  String _eveningEnd = '21:00';
+  final _morningStartController = TextEditingController(text: '07:00');
+  final _morningEndController = TextEditingController(text: '12:00');
+  final _eveningStartController = TextEditingController(text: '17:00');
+  final _eveningEndController = TextEditingController(text: '21:00');
 
   @override
   void initState() {
     super.initState();
     _fetchTherapists();
-  }
-
-  Future<void> _fetchTherapists() async {
-    setState(() => _loading = true);
-    try {
-      final response = await _apiService.get('/pt-manager/massage/therapists');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _therapists = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
-      }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch therapists');
-    } finally {
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _createTherapist() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    try {
-      final response = await _apiService.post(
-        '/pt-manager/massage/therapists',
-        body: {
-          'name': _nameController.text,
-          'phone': _phoneController.text,
-          'email': _emailController.text,
-          'specialization': _specializationController.text,
-          'experience': _experienceController.text,
-          'shift_timings': {
-            'morning': {'start': _morningStart, 'end': _morningEnd},
-            'evening': {'start': _eveningStart, 'end': _eveningEnd},
-          },
-        },
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Therapist added successfully');
-        setState(() {
-          _showForm = false;
-          _nameController.clear();
-          _phoneController.clear();
-          _emailController.clear();
-          _specializationController.clear();
-          _experienceController.clear();
-        });
-        _fetchTherapists();
-      } else {
-        Get.snackbar('Error', 'Failed to add therapist');
-      }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to add therapist');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Therapist Profiles',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Add Therapist',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Name *',
-                              controller: _nameController,
-                              hintText: 'Enter therapist name',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Phone *',
-                              controller: _phoneController,
-                              hintText: 'Enter phone number',
-                              keyboardType: TextInputType.phone,
-                              prefixIcon: Icons.phone,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Email',
-                              controller: _emailController,
-                              hintText: 'Enter email',
-                              keyboardType: TextInputType.emailAddress,
-                              prefixIcon: Icons.email,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Specialization',
-                              controller: _specializationController,
-                              hintText: 'Enter specialization',
-                              prefixIcon: Icons.medical_services,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Experience',
-                              controller: _experienceController,
-                              hintText: 'Enter years of experience',
-                              keyboardType: TextInputType.number,
-                              prefixIcon: Icons.work,
-                            ),
-                            SizedBox(height: 20.h),
-                            Text(
-                              'Shift Timings',
-                              style: AppTheme.titleSmall.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14.sp,
-                              ),
-                            ),
-                            SizedBox(height: 12.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Morning Start', style: AppTheme.labelSmall),
-                                      GlassTextField(
-                                        controller: TextEditingController(text: _morningStart),
-                                        hintText: 'HH:mm',
-                                        onChanged: (v) => setState(() => _morningStart = v),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(width: 8.w),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Morning End', style: AppTheme.labelSmall),
-                                      GlassTextField(
-                                        controller: TextEditingController(text: _morningEnd),
-                                        hintText: 'HH:mm',
-                                        onChanged: (v) => setState(() => _morningEnd = v),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 12.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Evening Start', style: AppTheme.labelSmall),
-                                      GlassTextField(
-                                        controller: TextEditingController(text: _eveningStart),
-                                        hintText: 'HH:mm',
-                                        onChanged: (v) => setState(() => _eveningStart = v),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(width: 8.w),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Evening End', style: AppTheme.labelSmall),
-                                      GlassTextField(
-                                        controller: TextEditingController(text: _eveningEnd),
-                                        hintText: 'HH:mm',
-                                        onChanged: (v) => setState(() => _eveningEnd = v),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Add Therapist',
-                                    onPressed: _createTherapist,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  Text(
-                    'Therapists',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_therapists.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.person_outline, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No therapists',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._therapists.map((therapist) => _buildTherapistCard(therapist)),
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _buildTherapistCard(Map<String, dynamic> therapist) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.spa, color: AppTheme.primaryBlue, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      therapist['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      therapist['specialization'] ?? 'N/A',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
-          _buildInfoRow('Phone', therapist['phone'] ?? 'N/A', Icons.phone),
-          SizedBox(height: 8.h),
-          _buildInfoRow('Email', therapist['email'] ?? 'N/A', Icons.email),
-          if (therapist['shift_timings'] != null) ...[
-            SizedBox(height: 8.h),
-            _buildInfoRow('Morning', '${therapist['shift_timings']['morning']?['start'] ?? 'N/A'} - ${therapist['shift_timings']['morning']?['end'] ?? 'N/A'}', Icons.wb_sunny),
-            SizedBox(height: 8.h),
-            _buildInfoRow('Evening', '${therapist['shift_timings']['evening']?['start'] ?? 'N/A'} - ${therapist['shift_timings']['evening']?['end'] ?? 'N/A'}', Icons.nightlight),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: AppTheme.primaryBlue, size: 16.sp),
-        SizedBox(width: 8.w),
-        Text(
-          '$label: ',
-          style: AppTheme.bodySmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 12.sp,
-          ),
-        ),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
-    );
   }
 
   @override
@@ -400,7 +39,372 @@ class _TherapistProfilesPageState extends State<TherapistProfilesPage> {
     _emailController.dispose();
     _specializationController.dispose();
     _experienceController.dispose();
+    _morningStartController.dispose();
+    _morningEndController.dispose();
+    _eveningStartController.dispose();
+    _eveningEndController.dispose();
     super.dispose();
   }
-}
 
+  Future<void> _fetchTherapists() async {
+    setState(() => _loading = true);
+    try {
+      print('📡 Fetching therapists...');
+      final response = await api.ApiService().get('/pt-manager/massage/therapists');
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Therapists response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> therapistsList = [];
+      if (data is List) {
+        therapistsList = List<Map<String, dynamic>>.from(data.map((e) => e as Map<String, dynamic>));
+      } else if (data is Map) {
+        final dataMap = data as Map<String, dynamic>;
+        final listData = dataMap['data'];
+        if (listData is List) {
+          therapistsList = List<Map<String, dynamic>>.from(listData.map((e) => e as Map<String, dynamic>));
+        }
+      }
+      
+      print('✅ Found ${therapistsList.length} therapists');
+      setState(() {
+        _therapists = therapistsList;
+        _loading = false;
+      });
+    } catch (e) {
+      print('❌ Error fetching therapists: $e');
+      Get.snackbar('Error', 'Failed to fetch therapists: ${e.toString()}');
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _createTherapist() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    try {
+      await api.ApiService().post(
+        '/pt-manager/massage/therapists',
+        body: {
+          'name': _nameController.text,
+          'phone': _phoneController.text,
+          'email': _emailController.text,
+          'specialization': _specializationController.text,
+          'experience': _experienceController.text,
+          'shift_timings': {
+            'morning': {'start': _morningStartController.text, 'end': _morningEndController.text},
+            'evening': {'start': _eveningStartController.text, 'end': _eveningEndController.text},
+          },
+        },
+      );
+
+      Get.snackbar('Success', 'Therapist added successfully!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+      setState(() {
+        _showForm = false;
+        _nameController.clear();
+        _phoneController.clear();
+        _emailController.clear();
+        _specializationController.clear();
+        _experienceController.clear();
+        _morningStartController.text = '07:00';
+        _morningEndController.text = '12:00';
+        _eveningStartController.text = '17:00';
+        _eveningEndController.text = '21:00';
+      });
+      _fetchTherapists();
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to add therapist: ${e.toString()}');
+    }
+  }
+
+  Widget _buildFormField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+  }) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 16.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        validator: validator,
+        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+          prefixIcon: Icon(icon, color: NeonTheme.textSecondary),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16.r),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.white.withOpacity(0.95),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
+        title: Text('Therapist Profiles', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
+            onPressed: () => setState(() => _showForm = !_showForm),
+          ),
+        ],
+      ),
+      body: _loading
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPink))
+          : RefreshIndicator(
+              onRefresh: _fetchTherapists,
+              color: NeonTheme.neonPink,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Add Therapist', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                              SizedBox(height: 20.h),
+                              _buildFormField(
+                                controller: _nameController,
+                                label: 'Name *',
+                                icon: Icons.person_rounded,
+                                validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                              ),
+                              _buildFormField(
+                                controller: _phoneController,
+                                label: 'Phone *',
+                                icon: Icons.phone_rounded,
+                                keyboardType: TextInputType.phone,
+                                validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                              ),
+                              _buildFormField(
+                                controller: _emailController,
+                                label: 'Email',
+                                icon: Icons.email_rounded,
+                                keyboardType: TextInputType.emailAddress,
+                              ),
+                              _buildFormField(
+                                controller: _specializationController,
+                                label: 'Specialization',
+                                icon: Icons.medical_services_rounded,
+                              ),
+                              _buildFormField(
+                                controller: _experienceController,
+                                label: 'Experience',
+                                icon: Icons.work_rounded,
+                                keyboardType: TextInputType.number,
+                              ),
+                              SizedBox(height: 8.h),
+                              Text('Shift Timings', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                              SizedBox(height: 12.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildFormField(
+                                      controller: _morningStartController,
+                                      label: 'Morning Start',
+                                      icon: Icons.wb_sunny_rounded,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: _buildFormField(
+                                      controller: _morningEndController,
+                                      label: 'Morning End',
+                                      icon: Icons.wb_sunny_rounded,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildFormField(
+                                      controller: _eveningStartController,
+                                      label: 'Evening Start',
+                                      icon: Icons.nightlight_rounded,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: _buildFormField(
+                                      controller: _eveningEndController,
+                                      label: 'Evening End',
+                                      icon: Icons.nightlight_rounded,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _createTherapist,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonPink,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Add Therapist', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Text('Therapists', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                    SizedBox(height: 12.h),
+                    if (_therapists.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.person_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text('No therapists found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                          ],
+                        ),
+                      )
+                    else
+                      ...(_therapists.map((therapist) => _buildTherapistCard(therapist)).toList()),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildTherapistCard(Map<String, dynamic> therapist) {
+    final name = therapist['name'] ?? 'Unknown';
+    final specialization = therapist['specialization'] ?? 'N/A';
+    final phone = therapist['phone'] ?? 'N/A';
+    final email = therapist['email'] ?? 'N/A';
+    final shiftTimings = therapist['shift_timings'];
+    
+    // Get initials for avatar
+    final initials = name.isNotEmpty
+        ? name.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: NeonTheme.neonPink.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 56.w,
+                height: 56.w,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [NeonTheme.neonPink, NeonTheme.neonPink.withOpacity(0.8)],
+                  ),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: NeonTheme.neonPink.withOpacity(0.3), width: 2),
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 16.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.sp, color: Colors.white)),
+                    SizedBox(height: 4.h),
+                    Text(specialization, style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          Container(height: 1, color: NeonTheme.bgCardLight),
+          SizedBox(height: 12.h),
+          _buildInfoRow('Phone', phone, Icons.phone_rounded),
+          SizedBox(height: 8.h),
+          _buildInfoRow('Email', email, Icons.email_rounded),
+          if (shiftTimings != null) ...[
+            SizedBox(height: 8.h),
+            _buildInfoRow('Morning', '${shiftTimings['morning']?['start'] ?? 'N/A'} - ${shiftTimings['morning']?['end'] ?? 'N/A'}', Icons.wb_sunny_rounded),
+            SizedBox(height: 8.h),
+            _buildInfoRow('Evening', '${shiftTimings['evening']?['start'] ?? 'N/A'} - ${shiftTimings['evening']?['end'] ?? 'N/A'}', Icons.nightlight_rounded),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: NeonTheme.neonPink, size: 16.sp),
+        SizedBox(width: 8.w),
+        Text('$label: ', style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
+        Expanded(child: Text(value, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white))),
+      ],
+    );
+  }
+}

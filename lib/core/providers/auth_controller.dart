@@ -30,6 +30,11 @@ class AuthController extends GetxController {
   
   // Check if user is already logged in
   void _checkAuthStatus() async {
+    await loadUserFromStorage();
+  }
+  
+  // Load user from storage
+  Future<void> loadUserFromStorage() async {
     _isLoading.value = true;
     
     try {
@@ -53,46 +58,156 @@ class AuthController extends GetxController {
     }
   }
   
-  // Login with email and password
+  // Login with email and password - EXACTLY matching web version
   Future<bool> login(String email, String password) async {
     _isLoading.value = true;
     
     try {
+      print('🔐 Attempting login for: $email');
+      
+      // Match web version EXACTLY: POST to /auth/login with email, password, device_name
+      final loginUrl = '${AppConstants.apiUrl}${AppConstants.loginEndpoint}';
+      print('🔐 Calling backend: $loginUrl');
+      
+      final requestBody = {
+        'email': email,
+        'password': password,
+        'device_name': 'flutter-mobile-app', // Match web's 'web-admin-panel'
+      };
+      
+      print('🔐 Request body: ${jsonEncode(requestBody)}');
+      
       final response = await http.post(
-        Uri.parse('${AppConstants.apiUrl}${AppConstants.loginEndpoint}'),
+        Uri.parse(loginUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-        }),
+        body: jsonEncode(requestBody),
       ).timeout(AppConstants.apiTimeout);
+
+      print('📡 Response status: ${response.statusCode}');
+      print('📡 Response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final token = data['access_token'] ?? data['token'];
-        final userData = data['user'] ?? data;
+        print('📦 Response data: $data');
         
-        // Save token and user data
+        // Match web version EXACTLY: access_token, refresh_token, user object
+        final accessToken = data['access_token'];
+        final refreshToken = data['refresh_token'];
+        final userData = data['user']; // This is the nested user object
+        
+        if (accessToken == null) {
+          print('❌ No access_token in response');
+          print('   Available keys: ${data.keys.toList()}');
+          Get.snackbar(
+            'Login Failed',
+            'No access token received from server',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+          return false;
+        }
+        
+        if (userData == null || userData is! Map) {
+          print('❌ No user object in response or invalid format');
+          print('   userData type: ${userData.runtimeType}');
+          print('   userData value: $userData');
+          Get.snackbar(
+            'Login Failed',
+            'Invalid user data received from server',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+          return false;
+        }
+        
+        print('✅ Token received: ${accessToken.substring(0, 20)}...');
+        print('✅ User data from response: $userData');
+        print('   User ID: ${userData['id']}');
+        print('   User Email: ${userData['email']}');
+        print('   User Name: ${userData['name']}');
+        print('   User Role: ${userData['role']}');
+        
+        // Save tokens and user data - match web version
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(AppConstants.userTokenKey, token);
+        await prefs.setString(AppConstants.userTokenKey, accessToken);
+        if (refreshToken != null) {
+          await prefs.setString('refresh_token', refreshToken);
+        }
         await prefs.setString(AppConstants.userDataKey, jsonEncode(userData));
         
-        _currentUser.value = UserModel.fromJson(userData);
-        _isLoggedIn.value = true;
+        // Verify data was saved
+        final savedToken = prefs.getString(AppConstants.userTokenKey);
+        final savedUserData = prefs.getString(AppConstants.userDataKey);
+        print('💾 Saved token: ${savedToken != null ? savedToken.substring(0, 20) + "..." : "NULL"}');
+        print('💾 Saved user data: ${savedUserData != null ? "EXISTS" : "NULL"}');
+        
+        // Parse user model from the nested user object - EXACTLY like web
+        try {
+          // The userData is already the user object from response.user
+          // Convert to Map<String, dynamic> for type safety
+          final userMap = Map<String, dynamic>.from(userData);
+          _currentUser.value = UserModel.fromJson(userMap);
+          _isLoggedIn.value = true;
+          
+          print('✅ Login successful!');
+          print('   User ID: ${_currentUser.value?.id}');
+          print('   User Name: ${_currentUser.value?.name}');
+          print('   User Email: ${_currentUser.value?.email}');
+          print('   User Role (raw): ${userData['role']}');
+          print('   User Role (parsed): ${_currentUser.value?.role?.name}');
+          
+          if (_currentUser.value?.role == null) {
+            print('❌ WARNING: User role is NULL after parsing!');
+            print('   Raw role from API: ${userData['role']}');
+            print('   Role type: ${userData['role'].runtimeType}');
+          }
+        } catch (e, stackTrace) {
+          print('❌ Error parsing user data: $e');
+          print('❌ Stack trace: $stackTrace');
+          print('❌ User data that failed to parse: $userData');
+          Get.snackbar(
+            'Login Error',
+            'Failed to parse user data: $e',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+          return false;
+        }
         
         return true;
       } else {
-        final error = jsonDecode(response.body);
-        Get.snackbar(
-          'Login Failed',
-          error['message'] ?? 'Invalid credentials',
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
+        final errorBody = response.body;
+        print('❌ Login failed with status ${response.statusCode}');
+        print('❌ Error body: $errorBody');
+        
+        try {
+          final error = jsonDecode(errorBody);
+          final errorMessage = error['message'] ?? error['detail'] ?? 'Invalid credentials';
+          print('❌ Error message: $errorMessage');
+          Get.snackbar(
+            'Login Failed',
+            errorMessage,
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+        } catch (e) {
+          Get.snackbar(
+            'Login Failed',
+            'Server error: ${response.statusCode}',
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+        }
         return false;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('❌ Exception during login: $e');
+      print('❌ Stack trace: $stackTrace');
       Get.snackbar(
         'Error',
         'Login failed: ${e.toString()}',
@@ -256,6 +371,7 @@ class AuthController extends GetxController {
     if (currentRole == null) return [];
     
     switch (currentRole) {
+      case UserRole.superadmin:
       case UserRole.admin:
         return _mockUsers.where((user) => user.role == UserRole.member).toList();
       case UserRole.trainer:
@@ -276,6 +392,7 @@ class AuthController extends GetxController {
       case UserRole.maintenance:
       case UserRole.housekeeping:
       case UserRole.assistantManager:
+      case UserRole.hrm:
         return _mockUsers.where((user) => user.role == UserRole.member).toList();
     }
   }

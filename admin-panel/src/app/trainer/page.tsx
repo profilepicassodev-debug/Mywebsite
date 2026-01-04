@@ -14,8 +14,8 @@ export default function TrainerPage() {
       router.push("/login")
       return
     }
-    // Redirect to dashboard
-    router.push("/trainer/dashboard")
+    // Trainers use mobile app only - redirect to unauthorized
+    router.push("/unauthorized")
   }, [session, status, router])
 
   return <div className="p-6">Redirecting...</div>

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import 'dart:convert';
+import 'package:get/get.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class NutritionistReportsPage extends StatefulWidget {
   const NutritionistReportsPage({super.key});
@@ -13,7 +12,6 @@ class NutritionistReportsPage extends StatefulWidget {
 }
 
 class _NutritionistReportsPageState extends State<NutritionistReportsPage> {
-  final ApiService _apiService = ApiService();
   Map<String, dynamic>? _reports;
   bool _isLoading = true;
 
@@ -25,64 +23,103 @@ class _NutritionistReportsPageState extends State<NutritionistReportsPage> {
 
   Future<void> _loadReports() async {
     try {
-      final response = await _apiService.get('/nutritionist/reports');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _reports = data;
-          _isLoading = false;
-        });
-      }
+      final apiService = api.ApiService();
+      final response = await apiService.get('/nutrition/reports');
+      final data = apiService.handleResponse(response);
+      setState(() {
+        if (data is Map<String, dynamic>) {
+          _reports = data['data'] is Map<String, dynamic>
+              ? Map<String, dynamic>.from(data['data'])
+              : Map<String, dynamic>.from(data);
+        } else {
+          _reports = {};
+        }
+        _isLoading = false;
+      });
     } catch (e) {
+      print('Error loading reports: $e');
       setState(() {
         _isLoading = false;
       });
     }
   }
 
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Icon(icon, color: color, size: 28.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            title,
+            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            value,
+            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Reports',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => Get.back(),
         ),
       ),
       body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
           : RefreshIndicator(
               onRefresh: _loadReports,
-              color: AppTheme.primaryBlue,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
               child: SingleChildScrollView(
                 padding: EdgeInsets.all(16.w),
                 child: Column(
                   children: [
-                    StatCard(
+                    _buildStatCard(
                       title: 'Total Appointments',
                       value: '${_reports?['totalAppointments']?.toString() ?? '0'}',
-                      icon: Icons.calendar_today,
-                      color: AppTheme.primaryBlue,
+                      icon: Icons.calendar_today_rounded,
+                      color: NeonTheme.neonBlue,
                     ),
-                    SizedBox(height: 12.h),
-                    StatCard(
+                    _buildStatCard(
                       title: 'Pending Members',
                       value: '${_reports?['pendingMembers']?.toString() ?? '0'}',
-                      icon: Icons.person,
-                      color: AppTheme.warning,
+                      icon: Icons.person_rounded,
+                      color: NeonTheme.neonYellow,
                     ),
                   ],
                 ),

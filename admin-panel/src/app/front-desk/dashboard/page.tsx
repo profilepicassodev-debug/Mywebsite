@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi } from "@/lib/services/api.service"
-import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X } from "lucide-react"
+import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
 import { DashboardLoader } from "@/components/dashboard-loader"
 
@@ -20,17 +22,19 @@ export default function FrontDeskDashboard() {
   })
   const [performance, setPerformance] = useState<any>(null)
   const [performanceResponse, setPerformanceResponse] = useState<any>(null)
+  const [salesStats, setSalesStats] = useState<any>(null)
+  const [topPerformers, setTopPerformers] = useState<any[]>([])
+  const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([])
+  const [attendanceStats, setAttendanceStats] = useState<any>({})
+  const [enquiries, setEnquiries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [classes, setClasses] = useState<any[]>([])
   const [notifications, setNotifications] = useState<any[]>([])
   const [members, setMembers] = useState<any[]>([])
+  const [membersCount, setMembersCount] = useState(0) // For accurate stats
   const [searchTerm, setSearchTerm] = useState("")
-  const [activeTab, setActiveTab] = useState('check-in')
-  const [showCheckInModal, setShowCheckInModal] = useState(false)
-  const [showCheckOutModal, setShowCheckOutModal] = useState(false)
-  const [selectedMember, setSelectedMember] = useState<any>(null)
-  const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string }>>([])
+  const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string; type?: string; read?: boolean; id?: string }>>([])
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -73,26 +77,78 @@ export default function FrontDeskDashboard() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse] = await Promise.all([
+      // Fetch all data - remove limits for accurate stats calculations
+      const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
         frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
         frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
         frontDeskApi.getPerformanceDashboard().catch(() => null), // Optional, may not be available
-        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members for accurate stats (current: ~1834)
         backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })), // Get upcoming birthdays/anniversaries
         classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
         notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
+        frontDeskApi.getOverallSalesStats({
+          period_type: "monthly",
+          month: new Date().getMonth() + 1,
+          year: new Date().getFullYear(),
+          ...locationParams
+        }).catch(() => null),
+        frontDeskApi.getTopPerformers({
+          period_type: "monthly",
+          month: new Date().getMonth() + 1,
+          year: new Date().getFullYear(),
+          limit: 10,
+          sort_by: "revenue",
+          ...locationParams
+        }).catch(() => null),
+        frontDeskApi.getLocationSalesStats({
+          period_type: "monthly",
+          month: new Date().getMonth() + 1,
+          year: new Date().getFullYear()
+        }).catch(() => null),
       ])
       
       // Store performance response for later use
       setPerformanceResponse(performanceResponseData)
       let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      const attendanceStats = attendanceStatsResponse?.data || attendanceStatsResponse || {}
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const attendanceStatsData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
+      setAttendanceStats(attendanceStatsData)
+      setEnquiries(enquiries)
       
-      // Filter by location on client side as fallback
+      // Get members data - handle both paginated and non-paginated responses
+      let membersData = []
+      if (membersResponse?.data?.data) {
+        membersData = Array.isArray(membersResponse.data.data) ? membersResponse.data.data : []
+      } else if (membersResponse?.data) {
+        membersData = Array.isArray(membersResponse.data) ? membersResponse.data : []
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Store member count for accurate stats
+      const totalMembersCount = membersData.length
+      setMembersCount(totalMembersCount)
+      
+      // Set sales stats
+      if (overallSalesResponse?.data || overallSalesResponse) {
+        setSalesStats(overallSalesResponse?.data || overallSalesResponse)
+      }
+      if (topPerformersResponse?.data || topPerformersResponse) {
+        setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
+      }
+      if (locationStatsResponse?.data || locationStatsResponse) {
+        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+        if (userLocationId) {
+          const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
+          setLocationSalesStats(currentLocationStats)
+        } else {
+          setLocationSalesStats(allLocationStats)
+        }
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        enquiries = enquiries.filter((e: any) => e.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        enquiries = enquiries.filter((e: any) => !e.location_id || e.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setMembers(membersData)
@@ -105,7 +161,7 @@ export default function FrontDeskDashboard() {
         todayEnquiries,
         pendingFollowups: enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
         todayRegistrations,
-        todayAttendance: attendanceStats.today_checkins || 0
+        todayAttendance: attendanceStatsData.today_checkins || 0
       })
       
       // Handle performance response - show stats even if no targets
@@ -170,7 +226,7 @@ export default function FrontDeskDashboard() {
       
       // Process upcoming events
       const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
-      setUpcomingEvents(eventsData.slice(0, 10)) // Show top 10 upcoming events
+      setUpcomingEvents(eventsData.slice(0, 50)) // Show more upcoming events (increased from 10)
 
       // Transform classes - handle backend response format
       const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
@@ -197,17 +253,25 @@ export default function FrontDeskDashboard() {
       const notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
       setNotifications(notificationsData.map((n: any) => ({
         id: n.id || n._id,
-        message: n.message || n.title,
+        message: n.message || n.title || n.body,
         type: n.type || 'info',
         time: n.created_at || n.time,
-        read: n.read || false,
+        read: n.read_at ? true : false, // Check if read_at is set
+        read_at: n.read_at,
       })))
 
-      // Fetch recent activity dynamically (async now)
-      await fetchRecentActivity(enquiries, membersData, attendanceStatsResponse?.data || {})
+      // Fetch recent activity dynamically (async now) - include notifications
+      await fetchRecentActivity(enquiries, membersData, attendanceStatsData, notificationsData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      // Set empty stats to prevent crashes
+      setStats({
+        todayEnquiries: 0,
+        pendingFollowups: 0,
+        todayRegistrations: 0,
+        todayAttendance: 0
+      })
     } finally {
       setLoading(false)
     }
@@ -216,7 +280,8 @@ export default function FrontDeskDashboard() {
   const fetchRecentActivity = async (
     enquiries: any[],
     members: any[],
-    attendanceData: any
+    attendanceData: any,
+    notificationsData: any[] = []
   ) => {
     try {
       const userLocationId = session?.user?.location_id || null
@@ -234,16 +299,28 @@ export default function FrontDeskDashboard() {
         paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId)
       }
       
-      const activities: Array<{ text: string; time: string; timestamp: number }> = []
+      const activities: Array<{ text: string; time: string; timestamp: number; type?: string; read?: boolean; id?: string }> = []
       
-      // Recent members
+      // Add notifications as activities (show more, not limited to 3)
+      notificationsData.slice(0, 20).forEach((notification: any) => {
+        activities.push({
+          text: notification.message || notification.title || notification.body || 'Notification',
+          time: formatDistanceToNow(new Date(notification.created_at || notification.time || Date.now()), { addSuffix: true }),
+          timestamp: new Date(notification.created_at || notification.time || Date.now()).getTime(),
+          type: 'notification',
+          read: notification.read_at ? true : false,
+          id: notification.id || notification._id
+        })
+      })
+      
+      // Recent members (show more, not limited)
       const recentMembers = [...members]
         .sort((a: any, b: any) => {
           const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
           const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
         })
-        .slice(0, 3)
+        .slice(0, 20) // Increased from 3 to show more recent members
       
       recentMembers.forEach((member: any) => {
         const memberName = `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || 'New Member'
@@ -251,7 +328,8 @@ export default function FrontDeskDashboard() {
         activities.push({
           text: `New member registered: ${memberName}`,
           time: timeAgo,
-          timestamp: new Date(member.created_at || member.createdAt || Date.now()).getTime()
+          timestamp: new Date(member.created_at || member.createdAt || Date.now()).getTime(),
+          type: 'member'
         })
       })
       
@@ -263,7 +341,7 @@ export default function FrontDeskDashboard() {
           const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
         })
-        .slice(0, 2)
+        .slice(0, 20) // Increased from 2 to show more
       
       recentPayments.forEach((payment: any) => {
         const amount = payment.amount || payment.total_amount || 0
@@ -271,18 +349,19 @@ export default function FrontDeskDashboard() {
         activities.push({
           text: `Payment received: ₹${parseFloat(amount.toString()).toLocaleString()}`,
           time: timeAgo,
-          timestamp: new Date(payment.payment_date || payment.created_at || payment.createdAt || Date.now()).getTime()
+          timestamp: new Date(payment.payment_date || payment.created_at || payment.createdAt || Date.now()).getTime(),
+          type: 'payment'
         })
       })
       
-      // Recent enquiries
+      // Recent enquiries (show more, not limited)
       const recentEnquiries = [...enquiries]
         .sort((a: any, b: any) => {
           const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
           const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
         })
-        .slice(0, 2)
+        .slice(0, 20) // Increased from 2 to show more
       
       recentEnquiries.forEach((enquiry: any) => {
         const enquiryName = enquiry.name || 'New Enquiry'
@@ -290,15 +369,16 @@ export default function FrontDeskDashboard() {
         activities.push({
           text: `New enquiry: ${enquiryName}`,
           time: timeAgo,
-          timestamp: new Date(enquiry.created_at || enquiry.createdAt || Date.now()).getTime()
+          timestamp: new Date(enquiry.created_at || enquiry.createdAt || Date.now()).getTime(),
+          type: 'enquiry'
         })
       })
       
-      // Sort by timestamp and take top 6
+      // Sort by timestamp and take top 8
       const sortedActivities = activities
         .sort((a, b) => b.timestamp - a.timestamp)
-        .slice(0, 6)
-        .map(({ text, time }) => ({ text, time }))
+        .slice(0, 30) // Increased from 8 to show more activities
+        .map(({ text, time, type, read }) => ({ text, time, type, read }))
       
       setRecentActivity(sortedActivities)
     } catch (error: any) {
@@ -312,7 +392,7 @@ export default function FrontDeskDashboard() {
           const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
         })
-        .slice(0, 3)
+        .slice(0, 20) // Increased from 3 to show more
       
       recentMembers.forEach((member: any) => {
         const memberName = `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || 'New Member'
@@ -330,7 +410,7 @@ export default function FrontDeskDashboard() {
           const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
         })
-        .slice(0, 3)
+        .slice(0, 20) // Increased from 3 to show more
       
       recentEnquiries.forEach((enquiry: any) => {
         const enquiryName = enquiry.name || 'New Enquiry'
@@ -344,10 +424,39 @@ export default function FrontDeskDashboard() {
       
       const sortedActivities = activities
         .sort((a, b) => b.timestamp - a.timestamp)
-        .slice(0, 6)
+        .slice(0, 50) // Increased from 6 to show more activities
         .map(({ text, time }) => ({ text, time }))
       
       setRecentActivity(sortedActivities)
+    }
+  }
+
+  // Handle notification click - mark as read
+  const handleNotificationClick = async (notificationId: string) => {
+    try {
+      await notificationsApi.markAsRead(notificationId)
+      // Update notification in state
+      setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true, read_at: new Date().toISOString() } : n))
+      // Refresh recent activities
+      fetchStats()
+    } catch (error: any) {
+      console.error('Failed to mark notification as read:', error)
+      toast.error('Failed to mark notification as read')
+    }
+  }
+
+  // Handle mark all notifications as read
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationsApi.markAllAsRead()
+      // Update all notifications in state to read
+      setNotifications(prev => prev.map(n => ({ ...n, read: true, read_at: new Date().toISOString() })))
+      // Refresh recent activities
+      fetchStats()
+      toast.success('All notifications marked as read')
+    } catch (error: any) {
+      console.error('Failed to mark all notifications as read:', error)
+      toast.error('Failed to mark all notifications as read')
     }
   }
 
@@ -367,181 +476,424 @@ export default function FrontDeskDashboard() {
         <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
       </div>
 
-      {/* Primary Action Buttons - New Member & New Enquiry */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <button
-          onClick={() => router.push("/front-desk/registrations/new")}
-          className="action-card-premium group relative p-6"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-40"></div>
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
-                <UserPlus className="h-7 w-7 text-[#10B981]" />
-              </div>
-              <div className="text-left">
-                <h3 className="text-lg font-black text-gray-900">New Member</h3>
-                <p className="text-sm text-gray-600 font-medium">Register a new gym member</p>
-              </div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <ArrowRight className="h-5 w-5 text-white" />
-            </div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => router.push("/front-desk/enquiries")}
-          className="action-card-premium group relative p-6"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-40"></div>
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-                <ClipboardList className="h-7 w-7 text-[#3B82F6]" />
-              </div>
-              <div className="text-left">
-                <h3 className="text-lg font-black text-gray-900">New Enquiry</h3>
-                <p className="text-sm text-gray-600 font-medium">Record a new gym enquiry</p>
-              </div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#2563EB] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <ArrowRight className="h-5 w-5 text-white" />
-            </div>
-          </div>
-        </button>
-      </div>
-      
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Today's Enquiries" value={stats.todayEnquiries} icon={Phone} color="blue" />
-        <StatCard title="Pending Follow-ups" value={stats.pendingFollowups} icon={Calendar} color="orange" />
-        <StatCard title="Today's Registrations" value={stats.todayRegistrations} icon={Users} color="green" />
-        <StatCard title="Today's Attendance (eSSL)" value={stats.todayAttendance} icon={CheckCircle} color="purple" />
-      </div>
-
-      {/* Performance & Sales Targets Section - Always show if we have any data */}
-      {(() => {
-        // Show performance section if we have any performance data
-        const hasStats = performance?.stats && (
-          performance.stats.enquiries_created !== undefined ||
-          performance.stats.members_registered !== undefined ||
-          performance.stats.total_revenue !== undefined ||
-          Object.keys(performance.stats).length > 0
-        )
-        const hasDirectStats = performance && (
-          performance.enquiries_created !== undefined ||
-          performance.members_registered !== undefined ||
-          performance.total_revenue !== undefined
-        )
-        return hasStats || hasDirectStats || (performance && Object.keys(performance).length > 0)
-      })() && (
-        <div className="mb-8">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">My Performance This Month</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <PerformanceCard
-              title="Enquiries Created"
-              current={performance?.stats?.enquiries_created || performance?.enquiries_created || 0}
-              target={performance?.targets?.target_enquiries || performance?.target_enquiries || 0}
-              icon={Phone}
-              color="blue"
-            />
-            <PerformanceCard
-              title="Members Registered"
-              current={performance?.stats?.members_registered || performance?.members_registered || 0}
-              target={performance?.targets?.target_registrations || performance?.target_registrations || 0}
-              icon={UserPlus}
-              color="green"
-            />
-            <PerformanceCard
-              title="Conversions"
-              current={performance?.stats?.enquiries_converted || performance?.enquiries_converted || 0}
-              target={performance?.targets?.target_conversions || performance?.target_conversions || 0}
-              icon={Target}
-              color="purple"
-            />
-            <PerformanceCard
-              title="Revenue"
-              current={performance?.stats?.total_revenue || performance?.total_revenue || 0}
-              target={performance?.targets?.target_revenue || performance?.target_revenue || 0}
-              icon={DollarSign}
-              color="orange"
-              isCurrency
-            />
-          </div>
-          {(performance?.stats || performance) && (
-            <div className="mt-4 glass-card-premium p-4">
-              <p className="text-sm font-bold text-gray-600">
-                Conversion Rate: <span className="text-gray-900">{performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
-              </p>
-            </div>
-          )}
+      {/* Sales Targets & Performance Section - Show at TOP */}
+      <div className="mb-6">
+        <h2 className="text-2xl font-black text-gray-900 mb-6">Sales Targets & Performance</h2>
+          
+        {/* Overall Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <PerformanceCard
+            title="Enquiries Created"
+            current={salesStats?.enquiries_created || performance?.stats?.enquiries_created || performance?.enquiries_created || 0}
+            target={performance?.targets?.target_enquiries || performance?.target_enquiries || 0}
+            icon={Phone}
+            color="blue"
+          />
+          <PerformanceCard
+            title="Members Registered"
+            current={salesStats?.members_registered || performance?.stats?.members_registered || performance?.members_registered || 0}
+            target={performance?.targets?.target_registrations || performance?.target_registrations || 0}
+            icon={UserPlus}
+            color="green"
+          />
+          <PerformanceCard
+            title="Conversions"
+            current={salesStats?.enquiries_converted || performance?.stats?.enquiries_converted || performance?.enquiries_converted || 0}
+            target={performance?.targets?.target_conversions || performance?.target_conversions || 0}
+            icon={Target}
+            color="purple"
+          />
+          <PerformanceCard
+            title="Revenue"
+            current={salesStats?.total_revenue || performance?.stats?.total_revenue || performance?.total_revenue || 0}
+            target={performance?.targets?.target_revenue || performance?.target_revenue || 0}
+            icon={DollarSign}
+            color="orange"
+            isCurrency
+          />
         </div>
-      )}
-
-      {/* Upcoming Birthdays & Anniversaries */}
-      {upcomingEvents.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">Upcoming Birthdays & Anniversaries</h2>
-          <div className="glass-card-premium p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {upcomingEvents.map((event: any, index: number) => {
-                const eventDate = event.event_type === 'birthday' 
-                  ? new Date(event.date_of_birth || event.dob || event.birthday)
-                  : new Date(event.join_date || event.anniversary_date || event.anniversary)
-                eventDate.setFullYear(new Date().getFullYear())
-                const daysUntil = event.days_until !== undefined ? event.days_until : differenceInDays(eventDate, new Date())
-                const isTodayEvent = daysUntil === 0 || isToday(eventDate)
-                
-                return (
-                  <div key={index} className={`glass-card-premium p-4 hover:bg-white/30 transition-all ${isTodayEvent ? 'border-2 border-yellow-400/50' : ''}`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`stat-icon ${isTodayEvent ? 'animate-pulse' : ''}`} style={{ 
-                        background: event.event_type === 'birthday' 
-                          ? 'linear-gradient(135deg, #EC489930 0%, #EC489920 100%)' 
-                          : 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)',
-                        border: `1px solid ${event.event_type === 'birthday' ? '#EC489930' : '#3B82F630'}`
-                      }}>
-                        {event.event_type === 'birthday' ? (
-                          <Gift size={20} className="text-[#EC4899]" />
-                        ) : (
-                          <Calendar size={20} className="text-[#3B82F6]" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-gray-900 text-sm truncate">
-                          {event.first_name || event.firstName} {event.last_name || event.lastName}
-                        </h3>
-                        <p className="text-xs text-gray-600 font-semibold">
-                          {event.event_type === 'birthday' ? '🎂 Birthday' : '🎊 Anniversary'}
-                        </p>
-                        <p className={`text-xs font-bold mt-1 ${
-                          isTodayEvent ? 'text-yellow-600' : daysUntil <= 3 ? 'text-orange-600' : 'text-gray-600'
-                        }`}>
-                          {isTodayEvent ? 'Today!' : daysUntil === 1 ? 'Tomorrow' : `${daysUntil} days`}
-                        </p>
-                        <p className="text-xs text-gray-500 font-semibold">
-                          {format(eventDate, 'MMM dd')}
-                        </p>
+        
+        {(salesStats?.conversion_rate !== undefined || performance?.stats?.conversion_rate || performance?.conversion_rate) && (
+          <div className="mb-6 glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+            <p className="text-sm font-bold text-gray-600">
+              Overall Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats?.conversion_rate || performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
+            </p>
+          </div>
+        )}
+        
+        {/* Top Performers and Location Stats Grid */}
+        {(topPerformers.length > 0 || locationSalesStats.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Top Performers */}
+            {topPerformers.length > 0 && (
+              <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+                <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                    <Target className="h-5 w-5 text-[#87CEEB]" />
+                  </div>
+                  Top Performers
+                </h3>
+                <div className="space-y-3">
+                  {topPerformers.slice(0, 20).map((performer: any, index: number) => ( // Increased from 5 to show more performers
+                    <div key={performer.user_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-lg flex items-center justify-center font-black text-white text-sm"
+                            style={{
+                              background: index === 0 ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' :
+                                         index === 1 ? 'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)' :
+                                         index === 2 ? 'linear-gradient(135deg, #CD7F32 0%, #A0522D 100%)' :
+                                         'linear-gradient(135deg, #87CEEB 0%, #5FB8E8 100%)'
+                            }}>
+                            {index + 1}
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-900">{performer.name}</p>
+                            <p className="text-xs text-gray-500">{performer.location_name}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-black text-gray-900">₹{performer.revenue.toLocaleString()}</p>
+                          <p className="text-xs text-gray-500">{performer.members_registered} members</p>
+                        </div>
                       </div>
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Location Sales Stats */}
+            {locationSalesStats.length > 0 && (
+              <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+                <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                    <Users className="h-5 w-5 text-[#87CEEB]" />
                   </div>
-                )
-              })}
-            </div>
-            {upcomingEvents.length >= 10 && (
-              <div className="mt-4 text-center">
-                <button
-                  onClick={() => router.push('/front-desk/birthday-wishes')}
-                  className="btn-glass-primary text-sm font-bold px-4 py-2"
-                >
-                  View All Birthdays & Anniversaries
-                </button>
+                  Location Sales Stats
+                </h3>
+                <div className="space-y-3">
+                  {locationSalesStats.map((location: any) => (
+                    <div key={location.location_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="font-black text-gray-900">{location.location_name}</p>
+                        <p className="font-black text-[#87CEEB]">₹{location.revenue.toLocaleString()}</p>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <p className="text-gray-500">Enquiries</p>
+                          <p className="font-bold text-gray-900">{location.enquiries_created}</p>
+                        </div>
+                        <div>
+                          <p className="text-gray-500">Members</p>
+                          <p className="font-bold text-gray-900">{location.members_registered}</p>
+                        </div>
+                        <div>
+                          <p className="text-gray-500">Conversion</p>
+                          <p className="font-bold text-gray-900">{location.conversion_rate}%</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
+        )}
+      </div>
+
+      {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members */}
+      {(() => {
+        const today = new Date()
+        const currentMonth = today.getMonth()
+        const currentYear = today.getFullYear()
+        const monthStart = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0]
+        
+        // Total Active Members - use count from API for accuracy
+        const totalActiveMembers = membersCount || members.length
+        
+        // Total New Members In Month - calculate from all members for accuracy
+        // Note: This requires fetching all members or using backend aggregation
+        // For now using members state (which should have all members from fetchAllMembersForStats)
+        const newMembersThisMonth = members.filter((m: any) => {
+          const createdDate = m.created_at || m.createdAt
+          return createdDate && createdDate.startsWith(monthStart.substring(0, 7))
+        }).length
+        
+        // Total Open Enquiries
+        const openEnquiries = enquiries.filter((e: any) => {
+          const status = e.status || ''
+          return status !== 'converted' && status !== 'closed' && status !== 'completed'
+        }).length
+        
+        // Total Renew Members In Month - calculate from all members for accuracy
+        const renewMembersThisMonth = members.filter((m: any) => {
+          const updatedDate = m.updated_at || m.updatedAt
+          const expiryDate = m.membership_expiry || m.membershipExpiry
+          return updatedDate && updatedDate.startsWith(monthStart.substring(0, 7)) && 
+                 expiryDate && new Date(expiryDate) > today
+        }).length
+        
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <StatCard title="Total Active Members" value={totalActiveMembers} icon={Users} color="purple" />
+            <StatCard title="Total New Members In Month" value={newMembersThisMonth} icon={UserPlus} color="blue" />
+            <StatCard title="Total Open Enquiries" value={openEnquiries} icon={ClipboardList} color="purple" />
+            <StatCard title="Total Renew Members In Month" value={renewMembersThisMonth} icon={UserPlus} color="blue" />
+          </div>
+        )
+      })()}
+
+      {/* Main Content Grid - Left Column (Attendance + Enquiries), Right Column (Birthdays + Anniversaries) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Members Attendance Count */}
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+              <CheckCircle className="h-5 w-5 text-[#87CEEB]" />
+              <h3 className="text-xl font-black text-gray-900">Members Attendance Count</h3>
+            </div>
+            <div className="px-6 py-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Present Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.today_present || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Present Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.yesterday_present || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Absent Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.today_absent || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Absent Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.yesterday_absent || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enquiry Actions */}
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+              <Phone className="h-5 w-5 text-[#87CEEB]" />
+              <h3 className="text-xl font-black text-gray-900">Enquiry Actions</h3>
+            </div>
+            <div className="px-6 py-6">
+              <div className="overflow-hidden rounded-xl border-2 border-white/60">
+                <table className="min-w-full divide-y divide-white/20">
+                  <thead className="bg-white/30 backdrop-blur-sm">
+                    <tr>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        #
+                      </th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        Name
+                      </th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        Phone Number
+                      </th>
+                      <th scope="col" className="relative px-6 py-4">
+                        <span className="sr-only">Action</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white/20 divide-y divide-white/20">
+                    {enquiries.slice(0, 10).map((enquiry: any, index: number) => (
+                      <tr key={enquiry.id || index} className="hover:bg-white/30 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                          {index + 1}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-gray-900">
+                            {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                          {enquiry.phone || enquiry.phone_number || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <button
+                            onClick={() => router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
+                            title="View/Edit Enquiry"
+                          >
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {enquiries.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
+                          No enquiries found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+
+        {/* Right Column - Birthdays & Anniversaries */}
+        <div className="space-y-6">
+          {/* Birth Days */}
+          {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 0 && (
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Gift className="h-5 w-5 text-[#EC4899]" />
+                  <h3 className="text-xl font-black text-gray-900">
+                    Birth Days ({upcomingEvents.filter((e: any) => e.event_type === 'birthday').length})
+                  </h3>
+                </div>
+              </div>
+              <div className="px-6 py-4">
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {upcomingEvents
+                    .filter((e: any) => e.event_type === 'birthday')
+                    .slice(0, 20) // Increased from 4 to show more
+                    .map((event: any, index: number) => {
+                      const eventDate = new Date(event.date_of_birth || event.dob || event.birthday)
+                      return (
+                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                          <p className="text-sm font-bold text-gray-900">
+                            {event.first_name || event.firstName} {event.last_name || event.lastName}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold mt-1">
+                            {format(eventDate, 'dd-MM-yyyy')}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold">
+                            {event.phone || event.phone_number || 'N/A'}
+                          </p>
+                        </div>
+                      )
+                    })}
+                </div>
+                {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 4 && (
+                  <button
+                    onClick={() => router.push('/front-desk/birthday-wishes')}
+                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
+                  >
+                    Show More
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Anniversaries */}
+          {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 0 && (
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Calendar className="h-5 w-5 text-[#3B82F6]" />
+                  <h3 className="text-xl font-black text-gray-900">
+                    Anniversaries ({upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length})
+                  </h3>
+                </div>
+              </div>
+              <div className="px-6 py-4">
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {upcomingEvents
+                    .filter((e: any) => e.event_type === 'anniversary')
+                    .slice(0, 20) // Increased from 4 to show more
+                    .map((event: any, index: number) => {
+                      const eventDate = new Date(event.join_date || event.anniversary_date || event.anniversary)
+                      return (
+                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                          <p className="text-sm font-bold text-gray-900">
+                            {event.first_name || event.firstName} {event.last_name || event.lastName}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold mt-1">
+                            {format(eventDate, 'dd-MM-yyyy')}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold">
+                            {event.phone || event.phone_number || 'N/A'}
+                          </p>
+                        </div>
+                      )
+                    })}
+                </div>
+                {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 4 && (
+                  <button
+                    onClick={() => router.push('/front-desk/birthday-wishes')}
+                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
+                  >
+                    Show More
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
 
       {/* Upcoming Classes */}
       <div className="mb-8">
@@ -553,7 +905,7 @@ export default function FrontDeskDashboard() {
           <div className="px-6 py-6">
             {classes.length > 0 ? (
               <div className="space-y-4">
-                {classes.filter((c: any) => isAfter(parseISO(c.time), new Date())).slice(0, 5).map((gymClass: any) => (
+                {classes.filter((c: any) => isAfter(parseISO(c.time), new Date())).slice(0, 20).map((gymClass: any) => ( // Increased from 5 to show more
                   <div key={gymClass.id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
@@ -582,324 +934,16 @@ export default function FrontDeskDashboard() {
         </div>
       </div>
 
-      {/* Member Check-in/out */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-black text-gray-900 mb-4">Member Check-in/out</h2>
-        <div className="glass-card-premium rounded-2xl overflow-hidden">
-          <div className="px-6 py-5 border-b border-white/20">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-black text-gray-900">Quick Check-in</h3>
-              <div className="relative w-64">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10" style={{ top: '50%', transform: 'translateY(-50%)' }}>
-                  <Search className="h-5 w-5 text-gray-700" />
-                </div>
-                <input
-                  type="text"
-                  id="member-search-dashboard"
-                  name="member-search-dashboard"
-                  placeholder="Search members..."
-                  className="block w-full pl-10 pr-4 py-2.5 h-11 border-2 border-gray-800 rounded-xl leading-5 bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 text-sm font-medium transition-all"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mb-4">
-              <button
-                onClick={() => setActiveTab('check-in')}
-                className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
-                  activeTab === 'check-in'
-                    ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
-                    : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
-                }`}
-              >
-                Check-in
-              </button>
-              <button
-                onClick={() => setActiveTab('check-out')}
-                className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
-                  activeTab === 'check-out'
-                    ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
-                    : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
-                }`}
-              >
-                Check-out
-              </button>
-            </div>
-            <div className="px-6 pb-6">
-              {activeTab === 'check-in' ? (
-                <div className="space-y-3">
-                  {members.filter((m: any) => {
-                    const name = `${m.first_name || m.firstName} ${m.last_name || m.lastName}`
-                    return name.toLowerCase().includes(searchTerm.toLowerCase()) && !m.check_in_time
-                  }).slice(0, 5).map((member: any) => (
-                    <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] flex items-center justify-center shadow-md">
-                          <User className="h-5 w-5 text-white" />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-gray-900 text-sm">{member.first_name || member.firstName} {member.last_name || member.lastName}</h4>
-                          <p className="text-xs text-gray-600 font-medium">{member.membership_type || member.membershipType}</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedMember(member)
-                          setShowCheckInModal(true)
-                        }}
-                        className="px-4 py-2 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md text-sm"
-                      >
-                        Check In
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {members.filter((m: any) => m.check_in_time && !m.check_out_time).slice(0, 5).map((member: any) => (
-                    <div key={member.id || member._id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-md">
-                          <CheckCircle className="h-5 w-5 text-white" />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-gray-900 text-sm">{member.first_name || member.firstName} {member.last_name || member.lastName}</h4>
-                          <p className="text-xs text-gray-600 font-medium">Checked in: {format(new Date(member.check_in_time), 'h:mm a')}</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setSelectedMember(member)
-                          setShowCheckOutModal(true)
-                        }}
-                        className="px-4 py-2 bg-gradient-to-br from-green-500 to-green-600 text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md text-sm"
-                      >
-                        Check Out
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Notifications */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-black text-gray-900 mb-4">Notifications</h2>
-        <div className="glass-card-premium rounded-2xl overflow-hidden">
-          <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
-            <h3 className="text-xl font-black text-gray-900">Recent Notifications</h3>
-            <button
-              type="button"
-              className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
-            >
-              Mark all as read
-            </button>
-          </div>
-          <div className="px-6 py-6">
-            <div className="space-y-3 relative">
-              {notifications.length > 0 ? (
-                notifications.slice(0, 5).map((notification) => (
-                  <div 
-                    key={notification.id} 
-                    className={`p-4 rounded-xl border-2 transition-all ${
-                      notification.read 
-                        ? 'bg-white/30 border-white/40' 
-                        : 'bg-[#87CEEB]/20 border-[#87CEEB]/40'
-                    }`}
-                  >
-                    <div className="flex">
-                      <div className="flex-shrink-0">
-                        {notification.type === 'info' ? (
-                          <MessageSquare className="h-5 w-5 text-[#87CEEB]" />
-                        ) : notification.type === 'warning' ? (
-                          <AlertTriangle className="h-5 w-5 text-yellow-500" />
-                        ) : (
-                          <Bell className="h-5 w-5 text-green-500" />
-                        )}
-                      </div>
-                      <div className="ml-3 flex-1">
-                        <p className="text-sm font-bold text-gray-900">
-                          {notification.message}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-600 font-medium">
-                          {format(new Date(notification.time), 'MMM d, h:mm a')}
-                        </p>
-                      </div>
-                      {!notification.read && (
-                        <div className="ml-4 flex-shrink-0">
-                          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#87CEEB] shadow-sm"></span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-8">
-                  <Bell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                  <p className="text-sm text-gray-600 font-medium">No notifications</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <QuickActions router={router} />
-        <RecentActivity activities={recentActivity} />
+        <RecentActivity 
+          activities={recentActivity} 
+          onMarkAllAsRead={handleMarkAllAsRead}
+          onNotificationClick={handleNotificationClick}
+        />
       </div>
 
-      {/* Check-in Modal */}
-      {showCheckInModal && selectedMember && (
-        <div className="fixed z-50 inset-0 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckInModal(false)}>
-              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
-              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] shadow-lg sm:mx-0 sm:h-10 sm:w-10">
-                    <User className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-xl leading-6 font-black text-gray-900">
-                      Check In Member
-                    </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-600 font-medium">
-                        Are you sure you want to check in <span className="font-bold text-gray-900">{selectedMember.first_name || selectedMember.firstName} {selectedMember.last_name || selectedMember.lastName}</span>?
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
-                <button
-                  type="button"
-                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#87CEEB] transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={async () => {
-                    try {
-                      const today = new Date().toISOString().split('T')[0]
-                      const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
-                      await attendanceApi.mark({
-                        memberId: selectedMember.id || selectedMember._id,
-                        date: today,
-                        checkIn: now,
-                        status: 'present'
-                      })
-                      toast.success("Member checked in successfully")
-                      setShowCheckInModal(false)
-                      setSelectedMember(null)
-                      await fetchStats() // Refresh dashboard
-                    } catch (error: any) {
-                      console.error("Error checking in:", error)
-                      toast.error(error?.response?.data?.message || "Failed to check in member")
-                    }
-                  }}
-                >
-                  Check In
-                </button>
-                <button
-                  type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => setShowCheckInModal(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Check-out Modal */}
-      {showCheckOutModal && selectedMember && (
-        <div className="fixed z-50 inset-0 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckOutModal(false)}>
-              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
-              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-green-600 shadow-lg sm:mx-0 sm:h-10 sm:w-10">
-                    <Check className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-xl leading-6 font-black text-gray-900">
-                      Check Out Member
-                    </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-600 font-medium">
-                        Are you sure you want to check out <span className="font-bold text-gray-900">{selectedMember.first_name || selectedMember.firstName} {selectedMember.last_name || selectedMember.lastName}</span>?
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
-                <button
-                  type="button"
-                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-green-500 to-green-600 text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={async () => {
-                    try {
-                      // Find today's attendance record for this member
-                      const today = new Date().toISOString().split('T')[0]
-                      const attendanceResponse = await attendanceApi.getAll({ 
-                        date: today, 
-                        memberId: selectedMember.id || selectedMember._id 
-                      })
-                      const todayAttendance = Array.isArray(attendanceResponse) ? attendanceResponse : (attendanceResponse?.data || [])
-                      
-                      if (todayAttendance.length > 0) {
-                        // Update existing attendance record
-                        const attendanceRecord = todayAttendance[0]
-                        const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
-                        await attendanceApi.update(attendanceRecord.id, {
-                          check_out: new Date(`${today}T${now}`).toISOString()
-                        })
-                      } else {
-                        // Create new attendance record with check-out
-                        const now = new Date().toTimeString().split(' ')[0].slice(0, 5)
-                        await attendanceApi.mark({
-                          memberId: selectedMember.id || selectedMember._id,
-                          date: today,
-                          checkOut: now,
-                          status: 'present'
-                        })
-                      }
-                      toast.success("Member checked out successfully")
-                      setShowCheckOutModal(false)
-                      setSelectedMember(null)
-                      await fetchStats() // Refresh dashboard
-                    } catch (error: any) {
-                      console.error("Error checking out:", error)
-                      toast.error(error?.response?.data?.message || "Failed to check out member")
-                    }
-                  }}
-                >
-                  Check Out
-                </button>
-                <button
-                  type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => setShowCheckOutModal(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       </div>
     </DashboardLoader>
   )
@@ -934,6 +978,7 @@ function QuickActions({ router }: any) {
   const actions = [
     { label: "Attendance (eSSL)", href: "/front-desk/attendance", icon: CheckCircle },
     { label: "Manage Enquiries", href: "/front-desk/enquiries", icon: ClipboardList },
+    { label: "Slot Bookings", href: "/front-desk/bookings", icon: Calendar },
     { label: "View All Members", href: "/admin/members", icon: Users },
     { label: "Membership Expiry", href: "/front-desk/membership-expiry", icon: Calendar },
     { label: "Buddy Referrals", href: "/front-desk/buddy-referrals", icon: UserPlus },
@@ -960,23 +1005,48 @@ function QuickActions({ router }: any) {
   )
 }
 
-function RecentActivity({ activities }: { activities: Array<{ text: string; time: string }> }) {
+function RecentActivity({ activities, onMarkAllAsRead, onNotificationClick }: { 
+  activities: Array<{ text: string; time: string; type?: string; read?: boolean; id?: string }>; 
+  onMarkAllAsRead?: () => void;
+  onNotificationClick?: (id: string) => void;
+}) {
+  const unreadCount = activities.filter(a => a.type === 'notification' && !a.read).length
+  
   return (
     <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-      <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
-          <Clock3 className="h-5 w-5 text-[#87CEEB]" />
-        </div>
-        Recent Activity
-      </h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-black text-gray-900 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+            <Bell className="h-5 w-5 text-[#87CEEB]" />
+          </div>
+          Recent Activity & Notifications
+        </h2>
+        {unreadCount > 0 && onMarkAllAsRead && (
+          <button
+            type="button"
+            onClick={onMarkAllAsRead}
+            className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+          >
+            Mark all as read
+          </button>
+        )}
+      </div>
       <div className="space-y-3">
         {activities.length > 0 ? (
           activities.map((activity, index) => (
-            <ActivityItem key={index} text={activity.text} time={activity.time} />
+            <ActivityItem 
+              key={activity.id || index} 
+              text={activity.text} 
+              time={activity.time} 
+              type={activity.type}
+              read={activity.read}
+              id={activity.id}
+              onNotificationClick={onNotificationClick}
+            />
           ))
         ) : (
           <div className="text-center py-8">
-            <Clock3 className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+            <Bell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
             <p className="text-sm text-gray-600 font-medium">No recent activity</p>
           </div>
         )}
@@ -985,14 +1055,37 @@ function RecentActivity({ activities }: { activities: Array<{ text: string; time
   )
 }
 
-function ActivityItem({ text, time }: { text: string; time: string }) {
+function ActivityItem({ text, time, type, read, id, onNotificationClick }: { text: string; time: string; type?: string; read?: boolean; id?: string; onNotificationClick?: (id: string) => void }) {
+  const isNotification = type === 'notification'
+  const isUnread = isNotification && !read
+  
+  const handleClick = () => {
+    if (isNotification && id && onNotificationClick && !read) {
+      onNotificationClick(id)
+    }
+  }
+  
   return (
-    <div className="glass-card-subtle flex items-start space-x-3 p-4 rounded-2xl border border-white/50 hover:border-[#87CEEB]/50 transition-all group cursor-pointer hover:shadow-lg">
-      <div className="w-3 h-3 bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] rounded-full mt-1.5 flex-shrink-0 shadow-lg group-hover:scale-125 transition-transform"></div>
+    <div 
+      onClick={handleClick}
+      className={`glass-card-subtle flex items-start space-x-3 p-4 rounded-2xl border transition-all group cursor-pointer hover:shadow-lg ${
+      isUnread ? 'border-[#87CEEB]/50 bg-[#87CEEB]/10' : 'border-white/50'
+      }`}
+    >
+      <div className={`w-3 h-3 rounded-full mt-1.5 flex-shrink-0 shadow-lg group-hover:scale-125 transition-transform ${
+        isUnread ? 'bg-[#87CEEB]' : 'bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8]'
+      }`}></div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-gray-900 font-bold group-hover:text-[#87CEEB] transition-colors">{text}</p>
+        <p className={`text-sm font-bold group-hover:text-[#87CEEB] transition-colors ${
+          isUnread ? 'text-gray-900' : 'text-gray-700'
+        }`}>{text}</p>
         <p className="text-xs text-gray-500 font-medium mt-0.5">{time}</p>
       </div>
+      {isUnread && (
+        <div className="flex-shrink-0">
+          <span className="inline-block h-2 w-2 rounded-full bg-[#87CEEB] shadow-sm"></span>
+        </div>
+      )}
     </div>
   )
 }

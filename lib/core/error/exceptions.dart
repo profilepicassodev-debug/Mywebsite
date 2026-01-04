@@ -1,5 +1,3 @@
-import 'package:equatable/equatable.dart';
-
 abstract class AppException implements Exception {
   final String message;
   final int? statusCode;

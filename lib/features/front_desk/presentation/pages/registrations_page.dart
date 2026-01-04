@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/routing/app_routes.dart';
 
 class RegistrationsPage extends StatefulWidget {
   const RegistrationsPage({super.key});
@@ -14,11 +14,11 @@ class RegistrationsPage extends StatefulWidget {
 }
 
 class _RegistrationsPageState extends State<RegistrationsPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _registrations = [];
   List<Map<String, dynamic>> _filteredRegistrations = [];
   bool _loading = true;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -26,22 +26,67 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
     _fetchRegistrations();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchRegistrations() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/registrations');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final registrationsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      print('📡 Fetching registrations...');
+      // Registrations are actually members - fetch from members API
+      final response = await api.membersApi.getAll(params: {'limit': '10000', 'page': '1'});
+      print('✅ Registrations response: ${response.runtimeType}');
+      
+      List<Map<String, dynamic>> registrationsList = [];
+      if (response is List) {
+        registrationsList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) {
+            return item;
+          }
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final listData = response['data'];
+        if (listData is List) {
+          registrationsList = (listData as List).map((item) {
+            if (item is Map<String, dynamic>) {
+              return item;
+            }
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+      
+      print('✅ Parsed ${registrationsList.length} registrations');
+      setState(() {
+        _registrations = registrationsList;
+        _filteredRegistrations = registrationsList;
+      });
+    } catch (e) {
+      print('❌ Error fetching registrations: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch registrations. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _registrations = registrationsList;
-          _filteredRegistrations = registrationsList;
+          _registrations = [];
+          _filteredRegistrations = [];
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch registrations');
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -63,64 +108,83 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
     });
   }
 
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'approved':
+        return NeonTheme.neonGreen;
+      case 'rejected':
+        return NeonTheme.warning;
+      case 'pending':
+        return NeonTheme.neonOrange;
+      default:
+        return NeonTheme.textSecondary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Registrations',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Registrations', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: Colors.white),
             onPressed: () {
-              // TODO: Navigate to registration form
+              Get.toNamed(AppRoutes.adminMembers);
             },
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
           : Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search registrations...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                  padding: EdgeInsets.all(NeonTheme.spacingLG),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                      decoration: InputDecoration(
+                        hintText: 'Search registrations...',
+                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
+                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.95),
+                      ),
+                      onChanged: _onSearchChanged,
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredRegistrations.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
-                            padding: EdgeInsets.all(40.w),
+                          child: Container(
+                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCard,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.person_add_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                                SizedBox(height: 16.h),
+                                Icon(Icons.person_add_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                SizedBox(height: NeonTheme.spacingLG),
                                 Text(
                                   'No registrations found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
+                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
                                 ),
                               ],
                             ),
@@ -128,10 +192,10 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchRegistrations,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonBlue,
                           child: ListView.builder(
                             itemCount: _filteredRegistrations.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
+                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
                             itemBuilder: (context, index) {
                               return _buildRegistrationCard(_filteredRegistrations[index]);
                             },
@@ -144,65 +208,45 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
   }
 
   Widget _buildRegistrationCard(Map<String, dynamic> registration) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.person_add, color: AppTheme.primaryBlue, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  registration['name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  registration['email'] ?? '',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  registration['phone'] ?? '',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GlassBadge(
-            label: registration['status'] ?? 'pending',
-            variant: registration['status'] == 'approved'
-                ? BadgeVariant.success
-                : registration['status'] == 'rejected'
-                    ? BadgeVariant.error
-                    : BadgeVariant.warning,
-          ),
-        ],
+    final name = registration['name'] ?? 'Unknown';
+    final status = (registration['status'] ?? 'pending').toString().toLowerCase();
+    final statusColor = _getStatusColor(status);
+    final email = (registration['email'] ?? '').toString();
+    final phone = (registration['phone'] ?? '').toString();
+    
+    IconData statusIcon = Icons.pending_rounded;
+    switch (status) {
+      case 'completed':
+      case 'approved':
+        statusIcon = Icons.check_circle_rounded;
+        break;
+      case 'rejected':
+      case 'cancelled':
+        statusIcon = Icons.close_rounded;
+        break;
+      default:
+        statusIcon = Icons.pending_rounded;
+    }
+
+    String subtitle = '';
+    if (email.isNotEmpty) {
+      subtitle = email;
+    } else if (phone.isNotEmpty) {
+      subtitle = phone;
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
+      child: PremiumListCard(
+        title: name,
+        subtitle: subtitle,
+        trailing: status.toUpperCase(),
+        leadingIcon: statusIcon,
+        accentColor: statusColor,
+        onTap: () {
+          Get.snackbar('Info', 'Registration details coming soon');
+        },
+        padding: EdgeInsets.all(NeonTheme.spacingLG),
       ),
     );
   }

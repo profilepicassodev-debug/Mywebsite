@@ -1,13 +1,17 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
 import { DashboardLoader } from "@/components/dashboard-loader"
+import { format } from 'date-fns'
+import Link from "next/link"
 
 export default function NutritionistDashboard() {
   const router = useRouter()
@@ -21,40 +25,19 @@ export default function NutritionistDashboard() {
     todayInBodyMeasurements: 0
   })
   const [loading, setLoading] = useState(true)
-  const hasCheckedRef = useRef(false)
-  const hasFetchedRef = useRef(false)
+  const queryClient = useQueryClient()
+  const userLocationId = session?.user?.location_id || null
 
-  useEffect(() => {
-    if (status === "loading") {
-      hasCheckedRef.current = false
-      return
-    }
-    
-    if (hasCheckedRef.current && status === "authenticated") {
-      return
-    }
-    
-    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      if (!hasCheckedRef.current) {
-        hasCheckedRef.current = true
-      router.push("/login")
-      }
-      return
-    }
-    
-    if (status === "authenticated" && !hasFetchedRef.current) {
-      hasCheckedRef.current = true
-      hasFetchedRef.current = true
-    fetchStats()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]) // Only depend on status
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true)
-      // Get user's location_id for filtering
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useRealtimeQuery<{
+    pendingMembers: number;
+    todayAppointments: number;
+    pendingApprovals: number;
+    lowStock: number;
+    todayInBodyMeasurements: number;
+  }>(
+    ['nutritionist-dashboard', userLocationId],
+    async () => {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
@@ -80,20 +63,47 @@ export default function NutritionistDashboard() {
       }
       
       const today = new Date().toISOString().split('T')[0]
-      setStats({
+      return {
         pendingMembers: pending.length,
         todayAppointments: appointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
         pendingApprovals: plans.filter((p: any) => !p.approved || p.status === 'pending').length,
         lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
         todayInBodyMeasurements: inbodyStats.today_measurements || 0
-      })
-    } catch (error: any) {
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (dashboardData) {
+      setStats(dashboardData)
+    }
+  }, [dashboardData])
+
+  // Set loading state
+  useEffect(() => {
+    setLoading(dashboardLoading)
+  }, [dashboardLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      const error: any = dashboardError
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [dashboardError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['nutritionist', 'admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+  }, [status, session, router])
 
   return (
     <DashboardLoader isLoading={loading}>
@@ -124,7 +134,7 @@ export default function NutritionistDashboard() {
 
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <QuickActions router={router} />
+        <QuickActions />
         <RecentActivity />
       </div>
       </div>
@@ -157,26 +167,33 @@ function StatCard({ title, value, icon: Icon, color }: any) {
   )
 }
 
-function QuickActions({ router }: any) {
+function QuickActions() {
+  const actions = [
+    { label: "BC Reports", href: "/nutritionist/bc-reports", icon: FileText },
+    { label: "InBody BC Measurements", href: "/admin/inbody", icon: Activity },
+    { label: "Pending Members", href: "/nutritionist/pending-members", icon: Users },
+    { label: "Appointments", href: "/nutritionist/appointments", icon: Calendar },
+    { label: "BC Counselling", href: "/nutritionist/bc-counselling", icon: Activity },
+    { label: "Supplements", href: "/nutritionist/supplements", icon: Package },
+  ]
+
   return (
     <div className="glass-card-premium p-6">
       <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
       <div className="space-y-3">
-        <button onClick={() => router.push("/admin/inbody")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">InBody BC Measurements</span>
-        </button>
-        <button onClick={() => router.push("/nutritionist/pending-members")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Pending Members</span>
-        </button>
-        <button onClick={() => router.push("/nutritionist/appointments")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Appointments</span>
-        </button>
-        <button onClick={() => router.push("/nutritionist/bc-counselling")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">BC Counselling</span>
-        </button>
-        <button onClick={() => router.push("/nutritionist/supplements")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Supplements</span>
-        </button>
+        {actions.map((action) => {
+          const IconComponent = action.icon
+          return (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="action-card-premium w-full text-left p-4 flex items-center gap-3 hover:scale-[1.02] transition-transform cursor-pointer block"
+            >
+              <IconComponent className="h-5 w-5 text-[#87CEEB] flex-shrink-0" />
+              <span className="font-bold text-sm text-gray-900">{action.label}</span>
+            </Link>
+          )
+        })}
       </div>
     </div>
   )

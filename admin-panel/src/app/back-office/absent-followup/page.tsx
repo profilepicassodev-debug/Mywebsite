@@ -41,14 +41,25 @@ export default function AbsentFollowUpPage() {
       let followupsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
       // Get members for location filtering
-      const membersResponse = await membersApi.getAll(locationParams).catch(() => ({ data: [] }))
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] }))
       
-      // Filter followups by member location
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter followups by member location (backend should already filter)
       if (userLocationId) {
         followupsData = followupsData.filter((f: any) => {
           const member = membersData.find((m: any) => (m.id || m._id) === f.member_id)
-          return member?.location_id === userLocationId
+          return member && (!member.location_id || member.location_id === userLocationId)
         })
       }
       

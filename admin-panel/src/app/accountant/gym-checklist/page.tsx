@@ -124,7 +124,7 @@ export default function GymChecklistPage() {
                   required
                   value={formData.checklist_date}
                   onChange={(e) => setFormData({...formData, checklist_date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -134,7 +134,7 @@ export default function GymChecklistPage() {
                   required
                   value={formData.completed_by}
                   onChange={(e) => setFormData({...formData, completed_by: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter staff name"
                 />
               </div>
@@ -148,7 +148,7 @@ export default function GymChecklistPage() {
                     value={item}
                     onChange={(e) => updateItem(index, e.target.value)}
                     placeholder={`Item ${index + 1}`}
-                    className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                    className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
               ))}
@@ -165,7 +165,7 @@ export default function GymChecklistPage() {
               <textarea
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300 placeholder-gray-500"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 rows={3}
                 placeholder="Notes"
               />

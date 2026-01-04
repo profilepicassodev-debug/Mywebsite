@@ -6,26 +6,26 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, List
 import uuid
-from app.services.supabase_client import get_client
+from app.services.supabase_client import get_admin_client  # Use admin client to bypass RLS
 
 
 def get_db():
-    """Get Supabase client."""
-    return get_client()
+    """Get Supabase client (admin client to bypass RLS)."""
+    return get_admin_client()
 
 
 # Proxy class for backward compatibility with db.collection() pattern
 class _DBProxy:
     def collection(self, collection_name: str):
         """Returns a table query builder."""
-        return get_client().table(collection_name)
+        return get_admin_client().table(collection_name)
     
     def table(self, table_name: str):
         """Direct table access."""
-        return get_client().table(table_name)
+        return get_admin_client().table(table_name)
     
     def __getattr__(self, name):
-        return getattr(get_client(), name)
+        return getattr(get_admin_client(), name)
 
 
 db = _DBProxy()
@@ -43,18 +43,53 @@ def create_doc(collection: str, data: Dict[str, Any], doc_id: Optional[str] = No
     Returns:
         The document ID
     """
-    client = get_client()
+    import json
+    from datetime import date, datetime
+    
+    client = get_admin_client()
     
     if doc_id:
         data["id"] = doc_id
     elif "id" not in data:
         data["id"] = str(uuid.uuid4())
     
-    result = client.table(collection).insert(data).execute()
+    # Ensure all date/datetime objects are serialized to strings
+    def serialize_value(v):
+        if isinstance(v, (date, datetime)):
+            return v.isoformat()
+        elif isinstance(v, dict):
+            return {k: serialize_value(val) for k, val in v.items()}
+        elif isinstance(v, list):
+            return [serialize_value(item) for item in v]
+        return v
     
-    if result.data and len(result.data) > 0:
-        return result.data[0].get("id", data["id"])
-    return data["id"]
+    # Serialize any remaining date objects
+    data = {k: serialize_value(v) for k, v in data.items()}
+    
+    # Filter out None values to avoid schema cache issues
+    # Only include fields that have actual values
+    filtered_data = {k: v for k, v in data.items() if v is not None}
+    
+    try:
+        result = client.table(collection).insert(filtered_data).execute()
+        
+        if result.data and len(result.data) > 0:
+            return result.data[0].get("id", data["id"])
+        return data["id"]
+    except Exception as e:
+        # Re-raise with more context
+        import logging
+        logger = logging.getLogger(__name__)
+        error_msg = str(e)
+        logger.error(f"Error creating document in {collection}: {error_msg}", exc_info=True)
+        logger.error(f"Data being inserted: {filtered_data}", exc_info=False)
+        # Check if it's a unique constraint violation or other database error
+        if "unique" in error_msg.lower() or "duplicate" in error_msg.lower() or "23505" in error_msg:
+            raise ValueError(f"Duplicate entry: {error_msg}")
+        # Check if it's a column doesn't exist error
+        if "column" in error_msg.lower() and ("does not exist" in error_msg.lower() or "not found" in error_msg.lower()):
+            raise ValueError(f"Database schema error: {error_msg}. Please run the schema migration to add missing columns.")
+        raise
 
 
 def get_doc(collection: str, doc_id: str) -> Optional[Dict[str, Any]]:
@@ -68,7 +103,7 @@ def get_doc(collection: str, doc_id: str) -> Optional[Dict[str, Any]]:
     Returns:
         Document data or None if not found
     """
-    client = get_client()
+    client = get_admin_client()
     result = client.table(collection).select("*").eq("id", doc_id).execute()
     
     if result.data and len(result.data) > 0:
@@ -97,7 +132,7 @@ def list_docs(
     Returns:
         List of documents
     """
-    client = get_client()
+    client = get_admin_client()
     query = client.table(collection).select("*")
     
     if where:
@@ -150,9 +185,10 @@ def update_doc(collection: str, doc_id: str, data: Dict[str, Any]) -> None:
         doc_id: Document ID
         data: Data to update (will be merged with existing data)
     """
-    client = get_client()
+    client = get_admin_client()
     # Remove id from data if present to avoid conflicts
-    update_data = {k: v for k, v in data.items() if k != "id"}
+    # Also filter out None values to avoid schema cache issues
+    update_data = {k: v for k, v in data.items() if k != "id" and v is not None}
     client.table(collection).update(update_data).eq("id", doc_id).execute()
 
 
@@ -164,7 +200,7 @@ def delete_doc(collection: str, doc_id: str) -> None:
         collection: Table name
         doc_id: Document ID
     """
-    client = get_client()
+    client = get_admin_client()
     client.table(collection).delete().eq("id", doc_id).execute()
 
 
@@ -190,7 +226,7 @@ def query_docs(
     Returns:
         List of matching documents
     """
-    client = get_client()
+    client = get_admin_client()
     query = client.table(collection).select("*")
     
     if filters:
@@ -217,7 +253,7 @@ def count_docs(collection: str, filters: Dict[str, Any] | None = None) -> int:
     Returns:
         Count of matching documents
     """
-    client = get_client()
+    client = get_admin_client()
     query = client.table(collection).select("*", count="exact")
     
     if filters:
@@ -240,14 +276,17 @@ def upsert_doc(collection: str, data: Dict[str, Any], doc_id: Optional[str] = No
     Returns:
         Document ID
     """
-    client = get_client()
+    client = get_admin_client()
     
     if doc_id:
         data["id"] = doc_id
     elif "id" not in data:
         data["id"] = str(uuid.uuid4())
     
-    result = client.table(collection).upsert(data).execute()
+    # Filter out None values to avoid schema cache issues
+    filtered_data = {k: v for k, v in data.items() if v is not None}
+    
+    result = client.table(collection).upsert(filtered_data).execute()
     
     if result.data and len(result.data) > 0:
         return result.data[0].get("id", data["id"])

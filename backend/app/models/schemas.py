@@ -98,9 +98,11 @@ class FollowUpCreate(BaseModel):
 
 class FreezeCreate(BaseModel):
     member_id: str
-    reason: str
     start_date: date
     end_date: date
+    reason_type: Optional[str] = None  # 'Medical Reason', 'Religious Rituals', 'Owner\'s Request', 'Other'
+    reason: Optional[str] = None  # Detailed reason or sub-reason
+    comments: Optional[str] = None
     document_url: Optional[str] = None
 
 
@@ -219,14 +221,6 @@ class DailyFollowUp(BaseModel):
     remarks: Optional[str] = None
 
 
-class SwimmingTask(BaseModel):
-    member_id: str
-    task_type: str
-    scheduled_date: date
-    status: str = "pending"
-    notes: Optional[str] = None
-
-
 class BirthdayAnniversary(BaseModel):
     member_id: str
     event_type: str  # birthday | anniversary
@@ -251,16 +245,9 @@ class CafeStock(BaseModel):
     reorder_level: int
 
 
-class StaffAttendance(BaseModel):
-    staff_id: str
-    date: date
-    shift_start: str
-    shift_end: str
-    status: str = "present"
-
-
 class CafeOrder(BaseModel):
     member_id: str
+    member_name: Optional[str] = None  # Store member name for quick access
     items: List[dict]
     total_amount: float
     status: str = "pending"

@@ -1,291 +1,289 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
 import 'package:intl/intl.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
-class DepartmentSalesReportPage extends StatefulWidget {
-  const DepartmentSalesReportPage({super.key});
+class AccountantDepartmentSalesReportPage extends StatefulWidget {
+  const AccountantDepartmentSalesReportPage({super.key});
 
   @override
-  State<DepartmentSalesReportPage> createState() => _DepartmentSalesReportPageState();
+  State<AccountantDepartmentSalesReportPage> createState() => _AccountantDepartmentSalesReportPageState();
 }
 
-class _DepartmentSalesReportPageState extends State<DepartmentSalesReportPage> {
-  final ApiService _apiService = ApiService();
-  bool _loading = true;
-  List<Map<String, dynamic>> _sales = [];
-  String _selectedDepartment = 'all';
-  DateTime? _startDate;
-  DateTime? _endDate;
+class _AccountantDepartmentSalesReportPageState extends State<AccountantDepartmentSalesReportPage> {
+  final RxMap<String, dynamic> _reportData = <String, dynamic>{}.obs;
+  final RxBool _isLoading = true.obs;
+  final RxInt _selectedMonth = DateTime.now().month.obs;
+  final RxInt _selectedYear = DateTime.now().year.obs;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _startDate = DateTime(now.year, now.month, 1);
-    _endDate = DateTime(now.year, now.month + 1, 0);
-    _fetchSales();
+    _fetchReport();
   }
 
-  Future<void> _fetchSales() async {
-    setState(() => _loading = true);
+  Future<void> _fetchReport() async {
+    _isLoading.value = true;
     try {
-      Map<String, String>? params;
-      if (_startDate != null && _endDate != null) {
-        params = {
-          'dateFrom': DateFormat('yyyy-MM-dd').format(_startDate!),
-          'dateTo': DateFormat('yyyy-MM-dd').format(_endDate!),
-        };
-      }
-      if (_selectedDepartment != 'all') {
-        params = {...?params, 'department': _selectedDepartment};
-      }
-
-      final response = await _apiService.get('/accountant/department-sales', queryParams: params);
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _sales = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
-      }
+      print('📡 Fetching department sales report for ${_selectedMonth.value}/${_selectedYear.value}...');
+      final response = await api.accountantApi.getDepartmentSalesReport(
+        params: {
+          'month': _selectedMonth.value.toString(),
+          'year': _selectedYear.value.toString(),
+        },
+      );
+      print('✅ Department sales report response: ${response.runtimeType}');
+      _reportData.value = response is Map ? response : <String, dynamic>{};
+      print('✅ Parsed report data: ${_reportData.value.keys}');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch sales');
+      print('❌ Error fetching department sales report: $e');
+      Get.snackbar('Error', 'Failed to fetch report: ${e.toString()}');
+      _reportData.value = <String, dynamic>{};
     } finally {
-      setState(() => _loading = false);
+      _isLoading.value = false;
     }
+  }
+
+  String _getMonthName(int month) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return months[month - 1];
+  }
+
+  double _getNumericValue(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
 
   @override
   Widget build(BuildContext context) {
-    final totalSales = _sales.fold<double>(0, (sum, s) => sum + (double.tryParse(s['amount']?.toString() ?? '0') ?? 0));
-
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Department Sales Report',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GlassCard.strong(
-                    padding: EdgeInsets.all(20.w),
-                    margin: EdgeInsets.only(bottom: 16.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Filters',
-                          style: AppTheme.titleMedium.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16.sp,
-                          ),
-                        ),
-                        SizedBox(height: 16.h),
-                        DropdownButtonFormField<String>(
-                          value: _selectedDepartment,
-                          decoration: InputDecoration(
-                            labelText: 'Department',
-                            prefixIcon: Icon(Icons.business),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                          ),
-                          items: [
-                            DropdownMenuItem(value: 'all', child: Text('All Departments')),
-                            DropdownMenuItem(value: 'front_desk', child: Text('Front Desk')),
-                            DropdownMenuItem(value: 'fitness', child: Text('Fitness')),
-                            DropdownMenuItem(value: 'nutrition', child: Text('Nutrition')),
-                            DropdownMenuItem(value: 'massage', child: Text('Massage')),
-                            DropdownMenuItem(value: 'cafe', child: Text('Cafe')),
-                          ],
-                          onChanged: (value) {
-                            setState(() => _selectedDepartment = value ?? 'all');
-                            _fetchSales();
-                          },
-                        ),
-                        SizedBox(height: 16.h),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  final date = await showDatePicker(
-                                    context: context,
-                                    initialDate: _startDate ?? DateTime.now(),
-                                    firstDate: DateTime.now().subtract(Duration(days: 365)),
-                                    lastDate: DateTime.now(),
-                                  );
-                                  if (date != null) {
-                                    setState(() {
-                                      _startDate = date;
-                                      _fetchSales();
-                                    });
-                                  }
-                                },
-                                child: GlassTextField(
-                                  label: 'Start Date',
-                                  controller: TextEditingController(
-                                    text: _startDate != null
-                                        ? DateFormat('yyyy-MM-dd').format(_startDate!)
-                                        : '',
-                                  ),
-                                  hintText: 'Select date',
-                                  prefixIcon: Icons.calendar_today,
-                                  enabled: false,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  final date = await showDatePicker(
-                                    context: context,
-                                    initialDate: _endDate ?? DateTime.now(),
-                                    firstDate: _startDate ?? DateTime.now().subtract(Duration(days: 365)),
-                                    lastDate: DateTime.now(),
-                                  );
-                                  if (date != null) {
-                                    setState(() {
-                                      _endDate = date;
-                                      _fetchSales();
-                                    });
-                                  }
-                                },
-                                child: GlassTextField(
-                                  label: 'End Date',
-                                  controller: TextEditingController(
-                                    text: _endDate != null
-                                        ? DateFormat('yyyy-MM-dd').format(_endDate!)
-                                        : '',
-                                  ),
-                                  hintText: 'Select date',
-                                  prefixIcon: Icons.calendar_today,
-                                  enabled: false,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  StatCard(
-                    title: 'Total Sales',
-                    value: '₹${totalSales.toStringAsFixed(0)}',
-                    icon: Icons.trending_up,
-                    color: AppTheme.success,
-                  ),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'Sales by Department',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_sales.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.bar_chart_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No sales data',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._sales.map((sale) => _buildSaleCard(sale)),
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _buildSaleCard(Map<String, dynamic> sale) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.success.withValues(alpha: 0.3),
-                  AppTheme.success.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.business, color: AppTheme.success, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  sale['department'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '${sale['count'] ?? 0} transactions',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '₹${sale['amount'] ?? '0'}',
-            style: AppTheme.titleMedium.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 18.sp,
-              color: AppTheme.success,
-            ),
+        title: Text('Department Sales Report', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            onPressed: _fetchReport,
+            icon: Icon(Icons.refresh_rounded, color: Colors.white, size: 24.sp),
+            tooltip: 'Refresh',
           ),
         ],
       ),
+      body: Obx(() {
+        if (_isLoading.value) {
+          return Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen));
+        }
+
+        final departments = _reportData['departments'] ?? {};
+        final totalRevenue = _getNumericValue(_reportData['total_revenue']);
+
+        return RefreshIndicator(
+          onRefresh: _fetchReport,
+          color: NeonTheme.neonGreen,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(16.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(20.w),
+                  margin: EdgeInsets.only(bottom: 16.h),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCard,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(16.r),
+                          ),
+                          child: DropdownButtonFormField<int>(
+                            value: _selectedMonth.value,
+                            decoration: InputDecoration(
+                              labelText: 'Month',
+                              labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                              border: InputBorder.none,
+                            ),
+                            dropdownColor: Colors.white,
+                            style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                            items: List.generate(12, (index) => index + 1)
+                                .map((month) => DropdownMenuItem(
+                                      value: month,
+                                      child: Text(DateFormat('MMM').format(DateTime(0, month))),
+                                    ))
+                                .toList(),
+                            onChanged: (value) {
+                              _selectedMonth.value = value ?? DateTime.now().month;
+                              _fetchReport();
+                            },
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: _selectedYear.value.toString(),
+                          keyboardType: TextInputType.number,
+                          style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                          decoration: InputDecoration(
+                            labelText: 'Year',
+                            labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                            prefixIcon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonBlue),
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.95),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+                          ),
+                          onChanged: (value) {
+                            final year = int.tryParse(value);
+                            if (year != null && year >= 2020 && year <= DateTime.now().year) {
+                              _selectedYear.value = year;
+                              _fetchReport();
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Container(
+                  padding: EdgeInsets.all(20.w),
+                  margin: EdgeInsets.only(bottom: 16.h),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCard,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.2), width: 1),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Total Revenue',
+                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        '₹${totalRevenue.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          fontSize: 32.sp,
+                          fontWeight: FontWeight.w900,
+                          color: NeonTheme.neonGreen,
+                          letterSpacing: -1.0,
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        '${_getMonthName(_selectedMonth.value)} $_selectedYear',
+                        style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Text(
+                  'Department Breakdown',
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                SizedBox(height: 16.h),
+                if (departments.isEmpty)
+                  Container(
+                    padding: EdgeInsets.all(40.w),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.bgCard,
+                      borderRadius: BorderRadius.circular(20.r),
+                    ),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.bar_chart_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                          SizedBox(height: 16.h),
+                          Text(
+                            'No department data available',
+                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ...(departments.entries.map((entry) {
+                    final deptName = entry.key.toString().replaceAll('_', ' ').toUpperCase();
+                    final deptData = entry.value is Map ? entry.value as Map<String, dynamic> : <String, dynamic>{};
+                    final revenue = _getNumericValue(deptData['revenue'] ?? entry.value);
+                    final percentage = totalRevenue > 0 ? (revenue / totalRevenue * 100) : 0.0;
+                    final count = deptData['count'] ?? 0;
+
+                    return Container(
+                      padding: EdgeInsets.all(16.w),
+                      margin: EdgeInsets.only(bottom: 12.h),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.bgCard,
+                        borderRadius: BorderRadius.circular(16.r),
+                        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  deptName,
+                                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                              ),
+                              Text(
+                                '₹${revenue.toStringAsFixed(2)}',
+                                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: NeonTheme.neonGreen),
+                              ),
+                            ],
+                          ),
+                          if (count > 0) ...[
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Count: $count',
+                              style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                            ),
+                          ],
+                          SizedBox(height: 12.h),
+                          LinearProgressIndicator(
+                            value: percentage / 100,
+                            backgroundColor: NeonTheme.bgCardLight,
+                            valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                            minHeight: 8.h,
+                            borderRadius: BorderRadius.circular(4.r),
+                          ),
+                          SizedBox(height: 8.h),
+                          Text(
+                            '${percentage.toStringAsFixed(1)}% of total',
+                            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList()),
+              ],
+            ),
+          ),
+        );
+      }),
     );
   }
 }
-

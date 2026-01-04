@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class PlanNotificationsPage extends StatefulWidget {
@@ -15,7 +13,7 @@ class PlanNotificationsPage extends StatefulWidget {
 }
 
 class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
-  final ApiService _apiService = ApiService();
+  final apiService = api.ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _notifications = [];
@@ -32,16 +30,24 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
   Future<void> _fetchNotifications() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/plan-notifications');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _notifications = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
+      final response = await apiService.get('/nutrition/plan-notifications');
+      final data = apiService.handleResponse(response);
+      List<Map<String, dynamic>> notificationsList = [];
+      if (data is Map<String, dynamic>) {
+        final notificationsData = data['data'];
+        if (notificationsData is List) {
+          notificationsList = (notificationsData as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
+      setState(() {
+        _notifications = notificationsList;
+        _loading = false;
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch notifications');
-    } finally {
       setState(() => _loading = false);
     }
   }
@@ -50,15 +56,16 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
     if (!_formKey.currentState!.validate()) return;
 
     try {
-      final response = await _apiService.post(
-        '/nutritionist/plan-notifications',
+      final response = await apiService.post(
+        '/nutrition/plan-notifications',
         body: {
           'member_id': _memberIdController.text,
           'message': _messageController.text,
         },
       );
 
-      if (response.statusCode == 200) {
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
         Get.snackbar('Success', 'Notification sent');
         setState(() {
           _showForm = false;
@@ -76,128 +83,182 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Plan Notifications',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Send Notification',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
+          : RefreshIndicator(
+              onRefresh: _fetchNotifications,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Send Notification',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Member ID *',
-                              controller: _memberIdController,
-                              hintText: 'Enter member ID',
-                              prefixIcon: Icons.person,
-                            ),
+                              SizedBox(height: 20.h),
+                              TextFormField(
+                                controller: _memberIdController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Member ID *',
+                                  hintText: 'Enter member ID',
+                                  prefixIcon: Icon(Icons.person_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter member ID';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 16.h),
+                              TextFormField(
+                                controller: _messageController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                maxLines: 4,
+                                decoration: InputDecoration(
+                                  labelText: 'Message *',
+                                  hintText: 'Enter notification message',
+                                  prefixIcon: Icon(Icons.message_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter message';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _sendNotification,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonGreen,
+                                        foregroundColor: Colors.black,
+                                        padding: EdgeInsets.symmetric(vertical: 16.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Send', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 16.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Text(
+                      'Notifications',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    if (_notifications.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
+                        child: Column(
+                          children: [
+                            Icon(Icons.notifications_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                             SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Message *',
-                              controller: _messageController,
-                              hintText: 'Enter notification message',
-                              prefixIcon: Icons.message,
-                              maxLines: 4,
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Send',
-                                    onPressed: _sendNotification,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'No notifications',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  Text(
-                    'Notifications',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_notifications.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.notifications_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No notifications',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._notifications.map((notification) => _buildNotificationCard(notification)),
-                ],
+                      )
+                    else
+                      ..._notifications.map((notification) => _buildNotificationCard(notification)),
+                  ],
+                ),
               ),
             ),
     );
   }
 
   Widget _buildNotificationCard(Map<String, dynamic> notification) {
-    return GlassCard.strong(
+    final status = notification['status'] ?? 'sent';
+    final statusColor = status == 'sent' ? NeonTheme.neonGreen : NeonTheme.neonYellow;
+    
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: statusColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -206,16 +267,8 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
               Container(
                 width: 48.w,
                 height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.notifications, color: AppTheme.primaryBlue, size: 24.sp),
+                decoration: NeonTheme.iconContainer(NeonTheme.neonBlue),
+                child: Icon(Icons.notifications_rounded, color: NeonTheme.neonBlue, size: 24.sp),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -224,44 +277,46 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
                   children: [
                     Text(
                       notification['member_name'] ?? 'Unknown Member',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
                       'ID: ${notification['member_id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
+                      style: TextStyle(
+                        color: NeonTheme.textSecondary,
                         fontSize: 12.sp,
                       ),
                     ),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: notification['status'] ?? 'sent',
-                variant: notification['status'] == 'sent'
-                    ? BadgeVariant.success
-                    : BadgeVariant.warning,
+              Chip(
+                label: Text(status.toUpperCase(), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: statusColor.withOpacity(0.2),
+                labelStyle: TextStyle(color: statusColor),
+                side: BorderSide(color: statusColor.withOpacity(0.5)),
               ),
             ],
           ),
           SizedBox(height: 12.h),
-          Divider(),
+          Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           Text(
             notification['message'] ?? '',
-            style: AppTheme.bodyMedium.copyWith(
+            style: TextStyle(
               fontSize: 14.sp,
+              color: NeonTheme.textSecondary,
             ),
           ),
           SizedBox(height: 12.h),
           Text(
             'Sent: ${notification['sent_at'] != null ? DateFormat('dd MMM yyyy HH:mm').format(DateTime.parse(notification['sent_at'])) : 'N/A'}',
-            style: AppTheme.bodySmall.copyWith(
-              color: AppTheme.mediumGray,
+            style: TextStyle(
+              color: NeonTheme.textSecondary,
               fontSize: 11.sp,
             ),
           ),

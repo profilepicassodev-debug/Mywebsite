@@ -7,11 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { signIn, useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { Lock, Mail, Eye, EyeOff, LogIn, User, ChevronDown, Sparkles as SparklesIcon } from "lucide-react"
+import Image from "next/image"
+import { Lock, Mail, Eye, EyeOff, LogIn, User, ChevronDown } from "lucide-react"
 import { GlassCard } from "@/components/ui/GlassCard"
 import { GlassInput } from "@/components/ui/GlassInput"
 import { GlassButton } from "@/components/ui/GlassButton"
-import { Logo } from "@/components/logo"
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -25,12 +25,6 @@ const TEST_USERS = [
   { email: "superadmin@thexlgym.com", name: "Super Admin", role: "superadmin", location: "All Locations" },
   { email: "admin.sangli@thexlgym.com", name: "Sangli Admin", role: "admin", location: "Sangli" },
   { email: "admin.kolhapur@thexlgym.com", name: "Kolhapur Admin", role: "admin", location: "Kolhapur" },
-  { email: "frontdesk@thexlgym.com", name: "Front Desk", role: "front_desk", location: "Sangli" },
-  { email: "frontdesk.sangli@thexlgym.com", name: "Sangli Front Desk", role: "front_desk", location: "Sangli" },
-  { email: "frontdesk.kolhapur@thexlgym.com", name: "Kolhapur Front Desk", role: "front_desk", location: "Kolhapur" },
-  { email: "frontdesk1.sangli@thexlgym.com", name: "Rahul Desai (FD)", role: "front_desk", location: "Sangli" },
-  { email: "frontdesk2.sangli@thexlgym.com", name: "Sneha Patil (FD)", role: "front_desk", location: "Sangli" },
-  { email: "frontdesk1.kolhapur@thexlgym.com", name: "Vikram Jadhav (FD)", role: "front_desk", location: "Kolhapur" },
   { email: "frontdesk2.kolhapur@thexlgym.com", name: "Anjali Kulkarni (FD)", role: "front_desk", location: "Kolhapur" },
   { email: "accountant@thexlgym.com", name: "Accountant", role: "accountant", location: "All Locations" },
   { email: "backoffice.sangli@thexlgym.com", name: "Sangli Back Office", role: "back_office", location: "Sangli" },
@@ -46,7 +40,7 @@ const TEST_USERS = [
   { email: "cafe.sangli@thexlgym.com", name: "Sangli Cafe Manager", role: "cafe", location: "Sangli" },
   { email: "cafe.kolhapur@thexlgym.com", name: "Kolhapur Cafe Manager", role: "cafe", location: "Kolhapur" },
   // { email: "hrm@thexlgym.com", name: "HR Manager", role: "hrm", location: "All Locations" }, // HRM disabled
-  { email: "studio@thexlgym.com", name: "Studio Manager", role: "studio_manager", location: "Sangli" },
+  // Studio Manager removed - functionality moved to admin and super admin
 ]
 
 const DEFAULT_PASSWORD = "TheXL@Gym2024!Secure"
@@ -65,15 +59,15 @@ function redirectUser(email: string, router: any) {
   } else if (emailLower.includes('backoffice') || emailLower.includes('back_office')) {
     redirectPath = "/back-office/thumb-attendance"
   } else if (emailLower.includes('operations')) {
-    redirectPath = "/operations"
+    redirectPath = "/admin/dashboard" // Operations removed - admins handle locations
   } else if (emailLower.includes('trainer')) {
-    redirectPath = "/trainer/dashboard"
+    redirectPath = "/unauthorized" // Trainers use mobile app only
   } else if (emailLower.includes('nutritionist')) {
     redirectPath = "/nutritionist/dashboard"
   } else if (emailLower.includes('ptmanager') || emailLower.includes('pt_manager')) {
-    redirectPath = "/pt-manager/dashboard"
+    redirectPath = "/unauthorized" // PT Managers use mobile app only
   } else if (emailLower.includes('cafe')) {
-    redirectPath = "/cafe/dashboard"
+    redirectPath = "/cafe"
   } else if (emailLower.includes('studio')) {
         redirectPath = "/admin/classes"
       }
@@ -88,22 +82,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [selectedUser, setSelectedUser] = useState<string>("")
   const [showUserDropdown, setShowUserDropdown] = useState(false)
-  const [isAnimating, setIsAnimating] = useState(true)
-  const [particles, setParticles] = useState<Array<{ left: string; top: string; delay: string; duration: string }>>([])
-  
-  // Generate particles only on client to avoid hydration mismatch
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const generatedParticles = [...Array(20)].map(() => ({
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        delay: `${Math.random() * 3}s`,
-        duration: `${3 + Math.random() * 2}s`,
-      }))
-      setParticles(generatedParticles)
-      setIsAnimating(false)
-    }
-  }, [])
 
   // Only redirect if already logged in when component mounts
   useEffect(() => {
@@ -129,22 +107,22 @@ export default function LoginPage() {
           redirectPath = "/back-office/thumb-attendance"
           break
         case 'operations':
-          redirectPath = "/operations"
+          redirectPath = "/admin/dashboard" // Operations removed - admins handle locations
           break
         case 'trainer':
-          redirectPath = "/trainer/dashboard"
+          redirectPath = "/unauthorized" // Trainers use mobile app only
           break
         case 'nutritionist':
           redirectPath = "/nutritionist/dashboard"
           break
         case 'pt_manager':
-          redirectPath = "/pt-manager/dashboard"
+          redirectPath = "/unauthorized" // PT Managers use mobile app only
           break
         case 'floor_supervisor':
-          redirectPath = "/operations"
+          redirectPath = "/admin/dashboard" // Operations removed - admins handle locations
           break
         case 'cafe':
-          redirectPath = "/cafe/dashboard"
+          redirectPath = "/cafe"
           break
         // case 'hrm': // HRM disabled
         //   redirectPath = "/hrm/dashboard"
@@ -177,12 +155,14 @@ export default function LoginPage() {
   const emailValue = watch("email")
 
   // Handle user selection from dropdown
-  const handleUserSelect = (userEmail: string) => {
+  const handleUserSelect = (userEmail: string, event?: React.MouseEvent) => {
+    event?.preventDefault()
+    event?.stopPropagation()
     const user = TEST_USERS.find(u => u.email === userEmail)
     if (user) {
       setSelectedUser(userEmail)
-      setValue("email", user.email)
-      setValue("password", DEFAULT_PASSWORD)
+      setValue("email", user.email, { shouldValidate: true })
+      setValue("password", DEFAULT_PASSWORD, { shouldValidate: true })
       setShowUserDropdown(false)
       toast.success(`Selected: ${user.name}`)
     }
@@ -220,95 +200,116 @@ export default function LoginPage() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement
-      if (!target.closest('.user-dropdown-container')) {
+      const dropdownContainer = target.closest('.user-dropdown-container')
+      const dropdownMenu = target.closest('[data-dropdown-menu]')
+      
+      if (!dropdownContainer && !dropdownMenu) {
         setShowUserDropdown(false)
       }
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    if (showUserDropdown) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [showUserDropdown])
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4 gradient-mesh">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 grid-pattern opacity-30"></div>
-      
-      {/* Enhanced Floating gradient orbs with animations */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-[#87CEEB]/20 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#FFD700]/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-      <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-[#87CEEB]/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s', transform: 'translate(-50%, -50%)' }}></div>
-      
-      {/* Floating particles animation - only render on client */}
-      {particles.length > 0 && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {particles.map((particle, i) => (
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4 bg-gray-900">
+      {/* Checkerboard Background Pattern - Full page grid */}
+      <div className="absolute inset-0 z-0" style={{ 
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gridTemplateRows: 'repeat(3, 1fr)',
+        width: '100vw',
+        height: '100vh'
+      }}>
+        {Array.from({ length: 9 }).map((_, index) => {
+          const row = Math.floor(index / 3);
+          const col = index % 3;
+          // Proper checkerboard: alternate based on row and col
+          const isYellow = (row % 2 === 0 && col % 2 === 0) || (row % 2 === 1 && col % 2 === 1);
+          return (
             <div
-              key={i}
-              className="absolute w-2 h-2 bg-[#87CEEB]/30 rounded-full animate-float"
-              style={{
-                left: particle.left,
-                top: particle.top,
-                animationDelay: particle.delay,
-                animationDuration: particle.duration,
+              key={index}
+              className={`border-2 border-white/40 ${
+                isYellow ? 'bg-[#FFD700]' : 'bg-white'
+              } relative`}
+              style={{ 
+                width: '100%',
+                height: '100%'
               }}
-            />
-          ))}
-        </div>
-      )}
+            >
+              {/* Logo in yellow checkers - fully visible and centered */}
+              {isYellow && (
+                <div className="absolute inset-0 flex items-center justify-center" style={{ padding: '15%' }}>
+                  <Image
+                    src="/gymLogo-DCPWt-DC.png"
+                    alt="theXL gym logo"
+                    width={400}
+                    height={400}
+                    className="object-contain"
+                    style={{ 
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain'
+                    }}
+                    priority={index === 0}
+                    unoptimized
+                  />
+                </div>
+              )}
+              {/* White boxes with mixboxing video */}
+              {!isYellow && (
+                <div className="absolute inset-0 overflow-hidden">
+                  <video
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="w-full h-full object-cover"
+                  >
+                    <source src="/mixboxing.mp4" type="video/mp4" />
+                  </video>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
       
-      <div className={`relative max-w-md w-full z-10 transition-all duration-1000 ${isAnimating ? 'opacity-0 translate-y-10' : 'opacity-100 translate-y-0'}`}>
+      <div className={`relative max-w-lg w-full z-10`}>
         {/* Main Login Card */}
-        <GlassCard variant="strong" className="rounded-3xl overflow-hidden shadow-2xl border-2 border-white/60">
-          {/* Header Section with Gradient */}
-          <div className="px-8 py-10 text-center relative overflow-hidden">
-            {/* Animated Gradient Background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#87CEEB] via-[#5FB8E8] to-[#87CEEB] opacity-90 animate-gradient-shift"></div>
-            
-            {/* Sparkle effects */}
-            <div className="absolute inset-0 overflow-hidden">
-              {[...Array(5)].map((_, i) => (
-                <SparklesIcon
-                  key={i}
-                  className="absolute text-white/30 animate-sparkle"
-                  style={{
-                    left: `${20 + i * 20}%`,
-                    top: `${10 + i * 15}%`,
-                    animationDelay: `${i * 0.5}s`,
-                  }}
-                  size={16}
-                />
-              ))}
-            </div>
-            
-            <div className="relative z-10">
-              {/* Logo with animation */}
-              <div className="flex justify-center mb-6 animate-scale-in">
-                <Logo 
-                  size="lg" 
-                  showTagline={true} 
-                  variant="dark"
-                  className="justify-center"
-                />
-              </div>
-              
-              {/* Title with slide animation */}
-              <h2 className="text-2xl font-bold text-white mb-2 animate-slide-in-right">
-                Welcome Back
-              </h2>
-              <p className="text-sm text-white/90 animate-fade-in-up">
-                Sign in to access your dashboard
-              </p>
-            </div>
-          </div>
-
+        <GlassCard variant="strong" className="rounded-3xl overflow-hidden shadow-2xl border-2 border-white/60 backdrop-blur-xl">
           {/* Form Section */}
-          <div className="px-8 py-8 bg-white/50 backdrop-blur-sm">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <div className="px-10 py-10 bg-white/60 backdrop-blur-xl">
+            {/* Logo - image only, bigger */}
+            <div className="flex justify-center mb-10">
+              <div className="relative flex items-center justify-center">
+                {/* Blue glow background - very visible */}
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="h-48 w-48 rounded-full bg-[#87CEEB]/70 blur-3xl"></div>
+                  <div className="absolute h-40 w-40 rounded-full bg-[#87CEEB]/50 blur-2xl"></div>
+                </div>
+                {/* Logo container with blue glow border */}
+                <div className="relative flex items-center justify-center rounded-full overflow-hidden h-32 w-32 shadow-xl z-10 ring-4 ring-[#87CEEB]/30">
+                  <Image
+                    src="/TheXlGymlogo.png"
+                    alt="theXL gym logo"
+                    width={128}
+                    height={128}
+                    className="object-contain"
+                    priority
+                    unoptimized
+                  />
+                </div>
+              </div>
+            </div>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Quick User Select Dropdown */}
               <div className="user-dropdown-container relative">
                 <label 
                   htmlFor="quick-select-user-button"
-                  className="block text-sm font-bold text-gray-900 mb-2"
+                  className="block text-sm font-bold text-gray-900 mb-3"
                 >
                   Quick Select User
                 </label>
@@ -316,8 +317,12 @@ export default function LoginPage() {
                   <button
                     id="quick-select-user-button"
                     type="button"
-                    onClick={() => setShowUserDropdown(!showUserDropdown)}
-                    className="w-full glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 px-4 py-3 text-left flex items-center justify-between hover:border-[#87CEEB]/40 transition-all duration-300 bg-white/30 backdrop-blur-sm"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      setShowUserDropdown(!showUserDropdown)
+                    }}
+                    className="w-full glass-input rounded-xl border-2 border-white/70 focus:border-[#87CEEB]/80 px-5 py-3.5 text-left flex items-center justify-between hover:border-[#87CEEB]/60 hover:bg-white/40 transition-all duration-300 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-md"
                   >
                     <div className="flex items-center gap-3">
                       <User className="h-5 w-5 text-[#87CEEB]" />
@@ -333,13 +338,17 @@ export default function LoginPage() {
                   
                   {/* Dropdown Menu */}
                   {showUserDropdown && (
-                    <div className="absolute z-50 w-full mt-2 glass-card-premium rounded-xl border-2 border-white/60 shadow-2xl max-h-80 overflow-y-auto animate-fade-in-up">
+                    <div 
+                      data-dropdown-menu
+                      className="absolute z-50 w-full mt-2 glass-card-premium rounded-xl border-2 border-white/60 shadow-2xl max-h-80 overflow-y-auto animate-fade-in-up"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="p-2">
                         {TEST_USERS.map((user) => (
                           <button
                             key={user.email}
                             type="button"
-                            onClick={() => handleUserSelect(user.email)}
+                            onClick={(e) => handleUserSelect(user.email, e)}
                             className="w-full text-left px-4 py-3 rounded-lg hover:bg-[#87CEEB]/20 transition-all duration-200 group"
                           >
                             <div className="flex items-center justify-between">
@@ -412,44 +421,13 @@ export default function LoginPage() {
                 loading={isLoading}
                 icon={!isLoading ? <LogIn className="h-5 w-5" /> : undefined}
                 iconPosition="left"
-                className="mt-6 hover:scale-105 transition-transform duration-300"
+                className="mt-8 hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl"
               >
                 {isLoading ? "Signing in..." : "Sign In"}
               </GlassButton>
             </form>
-
-            {/* Footer */}
-            <div className="mt-6">
-              <GlassCard variant="subtle" className="p-4 mb-4 border border-[#87CEEB]/20 animate-fade-in-up">
-                <p className="text-xs font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
-                  <Lock className="h-4 w-4 text-[#87CEEB]" />
-                  Default Password
-                </p>
-                <p className="text-xs text-gray-700 dark:text-gray-300 font-mono font-bold text-[#87CEEB] bg-white/30 px-3 py-2 rounded-lg">
-                  {DEFAULT_PASSWORD}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 text-center font-medium">
-                  Select a user from the dropdown above to auto-fill credentials
-                </p>
-              </GlassCard>
-            </div>
           </div>
         </GlassCard>
-
-        {/* Info Card */}
-        <GlassCard variant="subtle" className="mt-6 p-4 text-center border border-[#87CEEB]/20 shadow-sm animate-fade-in-up">
-          <p className="text-gray-700 dark:text-gray-300 font-semibold text-sm flex items-center justify-center">
-            <Lock className="h-4 w-4 mr-2 text-[#87CEEB]" />
-            Secure JWT-based authentication
-          </p>
-        </GlassCard>
-
-        {/* Version Info */}
-        <div className="mt-4 text-center animate-fade-in-up">
-          <p className="text-xs text-gray-500 font-medium">
-            v1.0.0
-          </p>
-        </div>
       </div>
 
     </div>

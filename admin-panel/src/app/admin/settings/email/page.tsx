@@ -130,7 +130,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 placeholder="Welcome Email"
               />
             </div>
@@ -141,7 +141,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.type}
                 onChange={(e) => setFormData({...formData, type: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12 appearance-none"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium appearance-none"
               >
                 <option value="welcome">Welcome</option>
                 <option value="payment_reminder">Payment Reminder</option>
@@ -157,7 +157,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.subject}
                 onChange={(e) => setFormData({...formData, subject: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black h-12"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 placeholder="Email subject"
               />
             </div>
@@ -168,7 +168,7 @@ export default function EmailTemplatesPage() {
                 required
                 value={formData.body}
                 onChange={(e) => setFormData({...formData, body: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 rows={8}
                 placeholder="Email body content"
               />

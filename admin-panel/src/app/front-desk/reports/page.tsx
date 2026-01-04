@@ -53,10 +53,23 @@ export default function FrontDeskReportsPage() {
       }
       
       // Fetch today's registrations from members
-      const membersResponse = await membersApi.getAll(locationParams).catch(() => ({ data: [] }))
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] }))
+      
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       const todayRegistrations = membersData.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(selectedDate)).length
       

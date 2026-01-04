@@ -11,46 +11,69 @@ interface DashboardLoaderProps {
 export function DashboardLoader({ isLoading, children, minLoadTime = 2000 }: DashboardLoaderProps) {
   const [showLoader, setShowLoader] = useState(true);
   const [showContent, setShowContent] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoPlayedOnce, setVideoPlayedOnce] = useState(false);
+  const logoVideoRef = useRef<HTMLVideoElement>(null);
   const startTimeRef = useRef<number>(Date.now());
 
   useEffect(() => {
     if (!isLoading) {
-      const elapsed = Date.now() - startTimeRef.current;
-      const remaining = Math.max(0, minLoadTime - elapsed);
-
-      setTimeout(() => {
-        // Fade out loader
-        setShowLoader(false);
+      const checkAndHideLoader = () => {
+        const elapsed = Date.now() - startTimeRef.current;
+        const minTimeMet = elapsed >= minLoadTime;
         
-        // Show content with animation after a brief delay
-        setTimeout(() => {
-          setShowContent(true);
-        }, 300);
-      }, remaining);
+        // Hide loader only when:
+        // 1. Video has played at least once completely
+        // 2. Minimum load time has passed
+        if (videoPlayedOnce && minTimeMet) {
+          // Fade out loader
+          setShowLoader(false);
+          
+          // Show content with animation after a brief delay
+          setTimeout(() => {
+            setShowContent(true);
+          }, 300);
+        } else {
+          // Check again after a short delay
+          setTimeout(checkAndHideLoader, 100);
+        }
+      };
+
+      // Start checking immediately
+      checkAndHideLoader();
     } else {
       // Reset when loading starts
       startTimeRef.current = Date.now();
       setShowLoader(true);
       setShowContent(false);
+      setVideoPlayedOnce(false);
     }
-  }, [isLoading, minLoadTime]);
+  }, [isLoading, minLoadTime, videoPlayedOnce]);
 
-  // Auto-play video when loader is shown
+  // Auto-play logo video when loader is shown
   useEffect(() => {
-    if (showLoader && videoRef.current) {
-      videoRef.current.play().catch(() => {
+    if (showLoader && logoVideoRef.current) {
+      logoVideoRef.current.play().catch(() => {
         // Auto-play might fail, that's okay
       });
     }
   }, [showLoader]);
+
+  // Track when video completes one playthrough
+  const handleVideoEnded = () => {
+    setVideoPlayedOnce(true);
+    // Loop video if still showing loader (in case minLoadTime hasn't passed yet)
+    if (showLoader && logoVideoRef.current) {
+      logoVideoRef.current.currentTime = 0;
+      logoVideoRef.current.play().catch(() => {});
+    }
+  };
 
   return (
     <>
       {/* Loader Video - Full screen overlay covering everything including sidebar and drawer */}
       {showLoader && (
         <div 
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black"
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black"
           data-nextjs-scroll-focus-boundary={false}
           style={{
             opacity: showLoader ? 1 : 0,
@@ -65,21 +88,22 @@ export function DashboardLoader({ isLoading, children, minLoadTime = 2000 }: Das
             pointerEvents: 'auto',
           }}
         >
-          <div className="relative w-full h-full flex items-center justify-center">
-            <video
-              ref={videoRef}
-              className="w-full h-full object-cover"
-              autoPlay
-              loop
-              muted
-              playsInline
-            >
-              <source src="/mixboxing.mp4" type="video/mp4" />
-              Your browser does not support the video tag.
-            </video>
-            
-            {/* Overlay with gradient */}
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/40" />
+          <div className="relative flex items-center justify-center">
+            {/* Centered logo video in 400px container */}
+            <div className="w-[400px] h-auto flex items-center justify-center">
+              <video
+                ref={logoVideoRef}
+                className="w-full h-auto object-contain"
+                autoPlay
+                loop={false}
+                muted
+                playsInline
+                onEnded={handleVideoEnded}
+              >
+                <source src="/Xlgym gif logo.mp4" type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+            </div>
           </div>
         </div>
       )}

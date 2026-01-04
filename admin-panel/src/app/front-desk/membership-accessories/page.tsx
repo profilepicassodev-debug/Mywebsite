@@ -29,12 +29,23 @@ export default function MembershipAccessoriesPage() {
       setLoading(true)
       const userLocationId = session?.user?.location_id
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       
-      // Client-side filtering as fallback
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Client-side filtering as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setMembers(membersData)

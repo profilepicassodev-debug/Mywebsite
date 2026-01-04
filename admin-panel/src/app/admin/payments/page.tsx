@@ -1,15 +1,18 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { paymentsApi, membersApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
-import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit } from "lucide-react"
+import { useDebounce } from "@/hooks/useDebounce"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
+import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit, ChevronDown } from "lucide-react"
 
 type PaymentStatus = "completed" | "pending" | "failed" | "refunded"
 type PaymentMethod = "credit_card" | "debit_card" | "bank_transfer" | "cash" | "other"
@@ -19,17 +22,14 @@ const paymentSchema = z.object({
   memberId: z.string().min(1, "Member is required"),
   amount: z.number().min(0.01, "Amount must be greater than 0"),
   paymentDate: z.string().or(z.date()),
-  dueDate: z.string().or(z.date()),
+  dueDate: z.string().or(z.date()).optional(),
   status: z.enum(["completed", "pending", "failed", "refunded"]).default("pending"),
   paymentMethod: z.enum(["credit_card", "debit_card", "bank_transfer", "cash", "other"]).default("cash"),
   transactionId: z.string().optional(),
-  description: z.string().min(1, "Description is required"),
+  description: z.string().optional(), // Made optional to match database schema
   invoiceNumber: z.string().optional(),
   receiptNumber: z.string().optional(),
   notes: z.string().optional(),
-  processedBy: z.string().optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
 })
 
 type Payment = z.infer<typeof paymentSchema>
@@ -65,6 +65,8 @@ export default function PaymentsPage() {
   const [selectedPayments, setSelectedPayments] = useState<string[]>([])
   const [isBulkAction, setIsBulkAction] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [showMemberDropdown, setShowMemberDropdown] = useState(false)
+  const [memberSearchTerm, setMemberSearchTerm] = useState("")
   const [stats, setStats] = useState({
     totalRevenue: 0,
     pendingPayments: 0,
@@ -83,34 +85,35 @@ export default function PaymentsPage() {
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       paymentDate: new Date().toISOString().split('T')[0],
-      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      dueDate: undefined, // No default - let it be optional
       status: "pending",
       paymentMethod: "cash",
       amount: 0,
+      description: "",
     },
   })
 
   const { data: session, status } = useSession()
   const { selectedLocation, isSuperAdmin } = useLocation()
+  const queryClient = useQueryClient()
 
-  // Load data from API
-  useEffect(() => {
-    if (status === "loading") return
-    const userRole = session?.user?.role?.toLowerCase() || ''
-    const allowedRoles = ['admin', 'superadmin', 'super_admin', 'accountant']
-    if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
-      router.push("/login")
-      return
-    }
+  // Get location_id for queries
+  const userLocationId = session?.user?.location_id || null
+  const locationId = isSuperAdmin ? selectedLocation : userLocationId
 
-    fetchData()
-  }, [session, status, router, statusFilter, dateRange, selectedLocation])
-
-  // Dynamic data fetching - automatically triggered when filters change
-  // Connected to: paymentsApi.getAll(), membersApi.getAll(), paymentsApi.getStats()
-  const fetchData = async () => {
-    setIsLoading(true)
-    try {
+  // Real-time data fetching with React Query
+  const { data: paymentsData, isLoading: paymentsLoading, error: paymentsError, refetch: refetchPayments } = useRealtimeQuery<{
+    payments: any[];
+    members: any[];
+    stats: {
+      totalRevenue: number;
+      pendingPayments: number;
+      completedPayments: number;
+      averagePayment: number;
+    };
+  }>(
+    ['payments', statusFilter, dateRange.start, dateRange.end, locationId],
+    async () => {
       // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
       const userLocationId = session?.user?.location_id || null
       const locationId = isSuperAdmin ? selectedLocation : userLocationId
@@ -129,13 +132,13 @@ export default function PaymentsPage() {
           dateTo: dateRange.end,
       };
       
-      const membersParams: any = {};
+      const membersParams: any = { limit: 10000, page: 1 };
       const statsParams: any = {
           dateFrom: dateRange.start,
           dateTo: dateRange.end,
       };
       
-      // Add location_id if we have one (for both superadmin and location admin)
+      // Add location_id if we have one
       if (locationId) {
         paymentsParams.location_id = locationId;
         membersParams.location_id = locationId;
@@ -158,16 +161,8 @@ export default function PaymentsPage() {
         paymentsData = Array.isArray(paymentsResponse.value.data) 
           ? paymentsResponse.value.data 
           : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []);
-        console.log('✅ [PAYMENTS] API Response:', { 
-          status: paymentsResponse.value?.status,
-          hasData: !!paymentsResponse.value?.data,
-          dataType: typeof paymentsResponse.value?.data,
-          isArray: Array.isArray(paymentsResponse.value?.data),
-          dataLength: Array.isArray(paymentsResponse.value?.data) ? paymentsResponse.value.data.length : 'N/A',
-        })
       } else {
         console.error('❌ [PAYMENTS] Error fetching payments:', paymentsResponse.reason);
-        // If 403, try without location_id
         if (paymentsResponse.reason?.response?.status === 403 && locationId) {
           try {
             const retryResponse = await paymentsApi.getAll({
@@ -180,18 +175,34 @@ export default function PaymentsPage() {
             console.error('Retry failed:', e);
           }
         }
+        throw paymentsResponse.reason;
       }
       
       if (membersResponse.status === 'fulfilled') {
-        membersData = Array.isArray(membersResponse.value.data) 
-          ? membersResponse.value.data 
-          : (Array.isArray(membersResponse.value) ? membersResponse.value : []);
+        const responseValue = membersResponse.value
+        if (responseValue?.data) {
+          if (Array.isArray(responseValue.data)) {
+            membersData = responseValue.data
+          } else if (responseValue.data?.data && Array.isArray(responseValue.data.data)) {
+            membersData = responseValue.data.data
+          }
+        } else if (Array.isArray(responseValue)) {
+          membersData = responseValue
+        }
       } else {
         console.error('Error fetching members:', membersResponse.reason);
         if (membersResponse.reason?.response?.status === 403 && locationId) {
           try {
-            const retryResponse = await membersApi.getAll({});
-            membersData = Array.isArray(retryResponse.data) ? retryResponse.data : (Array.isArray(retryResponse) ? retryResponse : []);
+            const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
+            if (retryResponse?.data) {
+              if (Array.isArray(retryResponse.data)) {
+                membersData = retryResponse.data;
+              } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
+                membersData = retryResponse.data.data;
+              }
+            } else if (Array.isArray(retryResponse)) {
+              membersData = retryResponse;
+            }
           } catch (e) {
             console.error('Retry failed:', e);
           }
@@ -216,7 +227,6 @@ export default function PaymentsPage() {
       }
       
       // Filter by location on client side as fallback
-      // For location admins, always filter by their location_id from session
       if (!isSuperAdmin && userLocationId) {
         paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId);
         membersData = membersData.filter((m: any) => m.location_id === userLocationId);
@@ -225,7 +235,7 @@ export default function PaymentsPage() {
         membersData = membersData.filter((m: any) => m.location_id === locationId);
       }
       
-      setPayments(paymentsData.map((p: any) => ({
+      const mappedPayments = paymentsData.map((p: any) => ({
         id: p.id || p._id,
         memberId: p.member_id || p.memberId,
         amount: p.amount || 0,
@@ -240,68 +250,174 @@ export default function PaymentsPage() {
         notes: p.notes,
         createdAt: p.created_at || p.createdAt,
         updatedAt: p.updated_at || p.updatedAt,
-      })))
+      }))
 
-      setMembers(membersData.map((m: any) => ({
+      const mappedMembers = membersData.map((m: any) => ({
         id: m.id || m._id,
-        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim(),
+        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim() || 'Unknown Member',
         email: m.email || '',
-        phone: m.phone || '',
+        phone: m.phone || m.mobile || '',
         membershipType: m.membership_type || m.membershipType || 'regular',
         membershipStatus: m.membership_status || m.membershipStatus || 'active',
         joinDate: m.join_date || m.joinDate || new Date().toISOString(),
-      } as any)))
+      }))
 
-      // Set stats from API or calculate from payments
+      // Calculate stats
+      let calculatedStats = {
+        totalRevenue: 0,
+        pendingPayments: 0,
+        completedPayments: 0,
+        averagePayment: 0,
+      };
+
       if (statsData) {
-        setStats({
+        calculatedStats = {
           totalRevenue: statsData.totalRevenue || statsData.total_revenue || 0,
           pendingPayments: statsData.pendingPayments || statsData.pending_payments || 0,
           completedPayments: statsData.completedPayments || statsData.completed_payments || 0,
           averagePayment: statsData.averagePayment || statsData.average_payment || 0,
-        });
+        };
       } else {
-        // Calculate stats from payments data if API doesn't return stats
         const completedPayments = paymentsData.filter((p: any) => p.status === "completed");
         const totalRevenue = completedPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
-        setStats({
+        calculatedStats = {
           totalRevenue,
           pendingPayments: paymentsData.filter((p: any) => p.status === "pending").length,
           completedPayments: completedPayments.length,
           averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
-        });
+        };
       }
-      
-      console.log('📊 [PAYMENTS] Processed payments:', { 
-        count: paymentsData.length, 
-        firstPayment: paymentsData[0],
-        membersCount: membersData.length,
-        statsLoaded: !!statsData
-      })
-      console.log('✅ [PAYMENTS] Dynamic connection verified - All data loaded successfully')
-      
-    } catch (error: any) {
-      console.error('❌ [PAYMENTS] Error fetching data:', {
-        error,
-        message: error?.message,
-        response: error?.response,
-        status: error?.response?.status,
-        statusText: error?.response?.statusText,
-        data: error?.response?.data,
-        url: error?.config?.url,
-      });
-      // Handle 403 errors gracefully
+
+      return {
+        payments: mappedPayments,
+        members: mappedMembers,
+        stats: calculatedStats,
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (paymentsData) {
+      setPayments(paymentsData.payments)
+      setMembers(paymentsData.members)
+      setStats(paymentsData.stats)
+    }
+  }, [paymentsData])
+
+  // Set loading state
+  useEffect(() => {
+    setIsLoading(paymentsLoading)
+  }, [paymentsLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (paymentsError) {
+      const error: any = paymentsError
+      console.error('❌ [PAYMENTS] Error fetching data:', error);
       if (error?.response?.status === 403) {
         toast.error('Permission denied. You may not have access to view payments.');
       } else {
         toast.error(error?.response?.data?.message || 'Failed to fetch payments');
       }
-      setPayments([]);
-      setMembers([]);
-    } finally {
-      setIsLoading(false);
     }
-  }
+  }, [paymentsError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const userRole = session?.user?.role?.toLowerCase() || ''
+    const allowedRoles = ['admin', 'superadmin', 'super_admin', 'accountant']
+    if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
+      router.push("/login")
+      return
+    }
+  }, [status, session, router])
+
+  // Close member dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('[data-member-dropdown]')) {
+        setShowMemberDropdown(false)
+      }
+    }
+    if (showMemberDropdown) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [showMemberDropdown])
+
+  // Populate form when editing payment
+  useEffect(() => {
+    if (editingPayment && isDialogOpen) {
+      // Reset form first
+      reset()
+      
+      // Set all form values
+      setValue('id', editingPayment.id)
+      setValue('memberId', editingPayment.memberId, { shouldValidate: true })
+      setValue('amount', editingPayment.amount, { shouldValidate: true })
+      setValue('status', editingPayment.status || 'pending', { shouldValidate: true })
+      setValue('paymentMethod', editingPayment.paymentMethod || 'cash', { shouldValidate: true })
+      
+      // Handle dates - convert to YYYY-MM-DD format if they exist
+      if (editingPayment.paymentDate) {
+        let paymentDate: string
+        if (editingPayment.paymentDate instanceof Date) {
+          paymentDate = editingPayment.paymentDate.toISOString().split('T')[0]
+        } else if (typeof editingPayment.paymentDate === 'string') {
+          // Handle ISO timestamp strings like "2026-01-03T12:00:00+00:00" or "2026-01-03T12:00:00Z"
+          paymentDate = editingPayment.paymentDate.split('T')[0]
+        } else {
+          paymentDate = String(editingPayment.paymentDate)
+        }
+        setValue('paymentDate', paymentDate, { shouldValidate: true })
+      }
+      
+      if (editingPayment.dueDate) {
+        let dueDate: string
+        if (editingPayment.dueDate instanceof Date) {
+          dueDate = editingPayment.dueDate.toISOString().split('T')[0]
+        } else if (typeof editingPayment.dueDate === 'string') {
+          // Handle ISO timestamp strings like "2026-01-03T12:00:00+00:00" or "2026-01-03T12:00:00Z"
+          dueDate = editingPayment.dueDate.split('T')[0]
+        } else {
+          dueDate = String(editingPayment.dueDate)
+        }
+        setValue('dueDate', dueDate)
+      }
+      
+      // Set optional fields
+      if (editingPayment.description) {
+        setValue('description', editingPayment.description)
+      }
+      if (editingPayment.transactionId) {
+        setValue('transactionId', editingPayment.transactionId)
+      }
+      if (editingPayment.invoiceNumber) {
+        setValue('invoiceNumber', editingPayment.invoiceNumber)
+      }
+      if (editingPayment.receiptNumber) {
+        setValue('receiptNumber', editingPayment.receiptNumber)
+      }
+      if (editingPayment.notes) {
+        setValue('notes', editingPayment.notes)
+      }
+    } else if (!editingPayment && isDialogOpen) {
+      // Reset form for new payment
+      reset({
+        paymentDate: new Date().toISOString().split('T')[0],
+        dueDate: undefined,
+        status: 'pending',
+        paymentMethod: 'cash',
+        amount: 0,
+        description: '',
+      })
+    }
+  }, [editingPayment, isDialogOpen, setValue, reset])
+
 
   // Handle form submission
   const onSubmit = async (data: Payment) => {
@@ -310,58 +426,111 @@ export default function PaymentsPage() {
       
       if (editingPayment) {
         // Update existing payment
-        const updateData = {
+        // Build update data - only include fields that have values
+        const updateData: any = {
           member_id: data.memberId,
           amount: data.amount,
           payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
-          due_date: typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0],
           status: data.status,
-          payment_method: data.paymentMethod,
-          description: data.description,
-          transaction_id: data.transactionId,
-          invoice_number: data.invoiceNumber,
-          receipt_number: data.receiptNumber,
-          notes: data.notes,
+        }
+        
+        // Add optional fields only if they have values
+        if (data.dueDate && data.dueDate !== '' && data.dueDate !== null && data.dueDate !== undefined) {
+          const dueDateValue = typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0]
+          if (dueDateValue && dueDateValue.trim() !== '') {
+            updateData.due_date = dueDateValue
+          }
+        }
+        if (data.paymentMethod) {
+          updateData.payment_method = data.paymentMethod
+        }
+        if (data.description) {
+          updateData.description = data.description
+        }
+        if (data.transactionId && data.transactionId.trim() !== '') {
+          updateData.transaction_id = data.transactionId.trim()
+        }
+        if (data.invoiceNumber) {
+          updateData.invoice_number = data.invoiceNumber
+        }
+        if (data.receiptNumber) {
+          updateData.receipt_number = data.receiptNumber
+        }
+        if (data.notes) {
+          updateData.notes = data.notes
         }
         
         if (!editingPayment.id) return
         await paymentsApi.update(editingPayment.id, updateData)
         
         // Refresh data after update
-        await fetchData()
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
         toast.success("Payment updated successfully")
       } else {
         // Create new payment
-        const paymentData = {
+        // Filter out empty/undefined values to avoid backend errors
+        const paymentData: any = {
           member_id: data.memberId,
           amount: data.amount,
           payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
-          due_date: typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0],
-          status: data.status,
-          payment_method: data.paymentMethod,
-          description: data.description,
-          transaction_id: data.transactionId,
-          invoice_number: data.invoiceNumber,
-          receipt_number: data.receiptNumber,
-          notes: data.notes,
+          status: data.status || 'completed',
           location_id: session?.user?.location_id || undefined,
+        }
+        
+        // Add optional fields only if they have values
+        if (data.dueDate && data.dueDate !== '' && data.dueDate !== null && data.dueDate !== undefined) {
+          const dueDateValue = typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0]
+          if (dueDateValue && dueDateValue.trim() !== '') {
+            paymentData.due_date = dueDateValue
+          }
+        }
+        if (data.paymentMethod) {
+          paymentData.payment_method = data.paymentMethod
+        }
+        if (data.description) {
+          paymentData.description = data.description
+        }
+        if (data.transactionId && data.transactionId.trim() !== '') {
+          paymentData.transaction_id = data.transactionId.trim()
+        }
+        if (data.invoiceNumber) {
+          paymentData.invoice_number = data.invoiceNumber
+        }
+        if (data.receiptNumber) {
+          paymentData.receipt_number = data.receiptNumber
+        }
+        if (data.notes) {
+          paymentData.notes = data.notes
         }
         
         const response = await paymentsApi.create(paymentData)
         const newPaymentId = response.data?.id || (response.data as any)?.id
         
         // Refresh data after creation
-        await fetchData()
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
         toast.success("Payment recorded successfully")
       }
       
       // Reset form and close dialog
       reset()
       setEditingPayment(null)
+      setMemberSearchTerm("")
+      setShowMemberDropdown(false)
       setIsDialogOpen(false)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving payment:", error)
-      toast.error("Failed to save payment")
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || error?.message || "Failed to save payment"
+      toast.error(errorMessage)
+      
+      // Log detailed error for debugging
+      if (error?.response?.data) {
+        console.error("Payment creation error details:", {
+          status: error.response.status,
+          data: error.response.data,
+          detail: error.response.data.detail,
+          message: error.response.data.message
+        })
+      }
     } finally {
       setIsProcessing(false)
     }
@@ -389,7 +558,7 @@ export default function PaymentsPage() {
         await paymentsApi.delete(id)
         
         // Refresh data after deletion
-        await fetchData()
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
         toast.success("Payment deleted successfully")
       } catch (error: any) {
         console.error("Error deleting payment:", error)
@@ -542,7 +711,7 @@ export default function PaymentsPage() {
       payment.invoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       member?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       member?.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      payment.description.toLowerCase().includes(searchTerm.toLowerCase())
+      (payment.description || '').toLowerCase().includes(searchTerm.toLowerCase())
     
     const matchesStatus = statusFilter === "all" || payment.status === statusFilter
     
@@ -604,7 +773,7 @@ export default function PaymentsPage() {
           `"${payment.paymentMethod?.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || ''}"`,
           `"${payment.transactionId || ''}"`,
           `"${payment.invoiceNumber || ''}"`,
-          `"${payment.processedBy || ''}"`
+          `"${(payment as any).processedBy || ''}"`
         ].join(",")
       })
     ].join("\n")
@@ -654,6 +823,8 @@ export default function PaymentsPage() {
             onClick={() => {
               reset()
               setEditingPayment(null)
+              setMemberSearchTerm("")
+              setShowMemberDropdown(false)
               setIsDialogOpen(true)
             }}
             className="btn-glass-primary flex items-center"
@@ -772,14 +943,16 @@ export default function PaymentsPage() {
           </div>
           
           {/* Date Range */}
-          <div className="min-w-0">
-            <label htmlFor="date-range" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+          <fieldset className="min-w-0">
+            <legend className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
               Date Range
-            </label>
+            </legend>
             <div className="flex gap-1.5 min-w-0">
               <input
                 type="date"
                 id="date-start"
+                name="date-start"
+                aria-label="Start date"
                 className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={dateRange.start}
                 onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
@@ -787,22 +960,26 @@ export default function PaymentsPage() {
               <input
                 type="date"
                 id="date-end"
+                name="date-end"
+                aria-label="End date"
                 className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={dateRange.end}
                 onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
               />
             </div>
-          </div>
+          </fieldset>
           
           {/* Amount Range */}
-          <div className="min-w-0">
-            <label htmlFor="amount-range" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+          <fieldset className="min-w-0">
+            <legend className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
               Amount Range
-            </label>
+            </legend>
             <div className="flex gap-1.5 min-w-0">
               <input
                 type="number"
                 id="amount-min"
+                name="amount-min"
+                aria-label="Minimum amount"
                 placeholder="Min"
                 className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={amountRange.min}
@@ -813,6 +990,8 @@ export default function PaymentsPage() {
               <input
                 type="number"
                 id="amount-max"
+                name="amount-max"
+                aria-label="Maximum amount"
                 placeholder="Max"
                 className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
                 value={amountRange.max}
@@ -821,7 +1000,7 @@ export default function PaymentsPage() {
                 step="0.01"
               />
             </div>
-          </div>
+          </fieldset>
         </div>
         
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-white/20">
@@ -894,6 +1073,8 @@ export default function PaymentsPage() {
                 onClick={() => {
                   reset()
                   setEditingPayment(null)
+                  setMemberSearchTerm("")
+                  setShowMemberDropdown(false)
                   setIsDialogOpen(true)
                 }}
                 className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
@@ -975,8 +1156,8 @@ export default function PaymentsPage() {
 
       {/* Add/Edit Payment Dialog */}
       {isDialogOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="glass-card-premium rounded-2xl shadow-xl w-full max-w-2xl border-2 border-white/60">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto" style={{ minHeight: '100vh' }}>
+          <div className="glass-card-premium rounded-2xl shadow-xl w-full max-w-2xl border-2 border-white/60 my-auto max-h-[90vh] flex flex-col" style={{ marginTop: 'auto', marginBottom: 'auto' }}>
             <div className="px-6 py-4 border-b border-white/20">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-black text-gray-900">
@@ -987,6 +1168,8 @@ export default function PaymentsPage() {
                   onClick={() => {
                     setIsDialogOpen(false)
                     setEditingPayment(null)
+                    setMemberSearchTerm("")
+                    setShowMemberDropdown(false)
                     reset()
                   }}
                   className="text-gray-400 hover:text-gray-500"
@@ -997,31 +1180,127 @@ export default function PaymentsPage() {
               </div>
             </div>
             
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <div className="px-6 py-4 space-y-6">
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+              <div className="px-6 py-4 space-y-6 overflow-y-auto flex-1">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
+                  <div className="relative" data-member-dropdown>
                     <label htmlFor="memberId" className="block text-sm font-bold text-gray-900 mb-2">
                       Member *
                     </label>
-                    <select
-                      id="memberId"
-                      {...register('memberId')}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowMemberDropdown(!showMemberDropdown)}
                       className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
                         errors.memberId ? 'border-red-500' : 'border-white/60'
-                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
+                        } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium text-left flex items-center justify-between`}
                       disabled={!!editingPayment}
                     >
-                      <option value="">Select a member</option>
-                      {members.map((member) => (
-                        <option key={member.id} value={member.id}>
-                          {member.name} ({member.membershipType})
-                        </option>
-                      ))}
-                    </select>
+                        <span className="truncate">
+                          {watch('memberId') 
+                            ? members.find(m => m.id === watch('memberId'))?.name || 'Select a member'
+                            : 'Select a member'}
+                        </span>
+                        <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform ${showMemberDropdown ? 'rotate-180' : ''}`} />
+                      </button>
+                      
+                      {/* Searchable Dropdown */}
+                      {showMemberDropdown && (
+                        <div 
+                          className="absolute z-50 w-full mt-2 glass-card-premium rounded-xl border-2 border-white/60 shadow-2xl max-h-80 overflow-hidden animate-fade-in-up"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {/* Search Input */}
+                          <div className="p-3 border-b border-white/20">
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <input
+                                type="text"
+                                placeholder="Search members by name, email, or phone..."
+                                value={memberSearchTerm}
+                                onChange={(e) => setMemberSearchTerm(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 text-sm border-2 border-white/60 rounded-lg bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 font-medium"
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+                          
+                          {/* Member List */}
+                          <div className="max-h-64 overflow-y-auto p-2">
+                            {members
+                              .filter((member) => {
+                                if (!memberSearchTerm) return true
+                                const search = memberSearchTerm.toLowerCase()
+                                return (
+                                  member.name.toLowerCase().includes(search) ||
+                                  member.email.toLowerCase().includes(search) ||
+                                  member.phone.includes(search) ||
+                                  member.membershipType.toLowerCase().includes(search)
+                                )
+                              })
+                              .map((member) => (
+                                <button
+                                  key={member.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setValue('memberId', member.id, { shouldValidate: true })
+                                    setShowMemberDropdown(false)
+                                    setMemberSearchTerm("")
+                                  }}
+                                  className={`w-full text-left px-4 py-3 rounded-lg hover:bg-[#87CEEB]/20 transition-all duration-200 group ${
+                                    watch('memberId') === member.id ? 'bg-[#87CEEB]/10 border border-[#87CEEB]/30' : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-bold text-gray-900 group-hover:text-[#87CEEB] transition-colors truncate">
+                                        {member.name}
+                                      </p>
+                                      <p className="text-xs text-gray-600 mt-1 truncate">{member.email}</p>
+                                      <div className="flex items-center gap-2 mt-1">
+                                        <span className="text-xs px-2 py-0.5 rounded-full bg-[#87CEEB]/20 text-[#87CEEB] font-semibold">
+                                          {member.membershipType}
+                                        </span>
+                                        {member.phone && (
+                                          <span className="text-xs text-gray-500">{member.phone}</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {watch('memberId') === member.id && (
+                                      <Check className="h-5 w-5 text-[#87CEEB] flex-shrink-0 ml-2" />
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                            {members.filter((member) => {
+                              if (!memberSearchTerm) return true
+                              const search = memberSearchTerm.toLowerCase()
+                              return (
+                                member.name.toLowerCase().includes(search) ||
+                                member.email.toLowerCase().includes(search) ||
+                                member.phone.includes(search) ||
+                                member.membershipType.toLowerCase().includes(search)
+                              )
+                            }).length === 0 && (
+                              <div className="text-center py-8">
+                                <User className="mx-auto h-8 w-8 text-gray-400" />
+                                <p className="mt-2 text-sm text-gray-600">No members found</p>
+                                <p className="text-xs text-gray-500 mt-1">Try a different search term</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                     {errors.memberId && (
                       <p className="mt-1 text-sm text-red-600">{errors.memberId.message}</p>
                     )}
+                    {/* Hidden input for form validation */}
+                    <input
+                      type="hidden"
+                      id="memberId"
+                      {...register('memberId')}
+                    />
                   </div>
                   
                   <div>
@@ -1143,7 +1422,7 @@ export default function PaymentsPage() {
                 
                 <div>
                   <label htmlFor="description" className="block text-sm font-bold text-gray-900 mb-2">
-                    Description *
+                    Description
                   </label>
                   <div className="mt-1">
                     <input
@@ -1215,6 +1494,8 @@ export default function PaymentsPage() {
                   onClick={() => {
                     setIsDialogOpen(false)
                     setEditingPayment(null)
+                    setMemberSearchTerm("")
+                    setShowMemberDropdown(false)
                     reset()
                   }}
                   className="btn-glass-secondary py-2 px-4 text-sm font-bold"

@@ -5,7 +5,7 @@ import { useRouter, useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, inbodyApi } from "@/lib/services/api.service"
-import { ArrowLeft, User, Mail, Phone, Calendar, Activity, Download, Share2 } from "lucide-react"
+import { ArrowLeft, User, Mail, Phone, Calendar, Activity, Download, Share2, Edit } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
 
@@ -87,6 +87,13 @@ export default function MemberDetailPage() {
             <p className="text-base text-gray-600 font-semibold">Member Details</p>
           </div>
         </div>
+        <button
+          onClick={() => router.push(`/admin/members/new?id=${member.id || member._id}&edit=true&return=/admin/members/${member.id || member._id}`)}
+          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold hover:shadow-lg transition-all"
+        >
+          <Edit className="h-4 w-4" />
+          Edit Member
+        </button>
       </div>
 
       {/* Member Info */}

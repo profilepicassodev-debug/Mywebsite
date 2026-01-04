@@ -44,6 +44,8 @@ import {
   MessageSquare,
   Phone,
   Activity,
+  Pause,
+  Database,
   LucideIcon
 } from 'lucide-react';
 import { LocationBadge } from '@/components/location-badge';
@@ -86,6 +88,8 @@ const iconMap: Record<string, LucideIcon> = {
   'MessageSquare': MessageSquare,
   'Phone': Phone,
   'Activity': Activity,
+  'Pause': Pause,
+  'Database': Database,
 };
 
 // Color mapping for icons - assigns vibrant colors based on icon type
@@ -105,6 +109,7 @@ const getIconColor = (iconName: string, title: string): string => {
     // Financial - Green
     'CreditCard': '#10B981',
     'DollarSign': '#10B981',
+    'Pause': '#6366F1', // Indigo for freeze/pause
     
     // Locations & Maps - Cyan
     'MapPin': '#06B6D4',
@@ -144,6 +149,9 @@ const getIconColor = (iconName: string, title: string): string => {
     
     // Calendar - Rose
     'Calendar': '#F43F5E',
+    
+    // Database & Integration - Cyan/Teal
+    'Database': '#14B8A6',
     
     // Alerts - Red
     'AlertTriangle': '#EF4444',

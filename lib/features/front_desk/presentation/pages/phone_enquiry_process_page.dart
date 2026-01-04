@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class PhoneEnquiryProcessPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class PhoneEnquiryProcessPage extends StatefulWidget {
 }
 
 class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _enquiries = [];
@@ -36,22 +33,43 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
     _fetchEnquiries();
   }
 
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchEnquiries() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/phone-enquiries', queryParams: {
+      print('📡 Fetching phone enquiries (filter: $_filter)...');
+      final response = await api.ApiService().get('/front-desk/phone-enquiries', queryParams: {
         'filter': _filter,
       });
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _enquiries = List<Map<String, dynamic>>.from(
-            data['data'] ?? data ?? [],
-          );
-        });
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Phone enquiries response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> enquiriesList = [];
+      if (data is List) {
+        enquiriesList = List<Map<String, dynamic>>.from((data as List).map((e) => e as Map<String, dynamic>));
+      } else if (data is Map) {
+        final dataMap = data as Map<String, dynamic>;
+        final listData = dataMap['data'];
+        if (listData is List) {
+          enquiriesList = List<Map<String, dynamic>>.from((listData as List).map((e) => e as Map<String, dynamic>));
+        }
       }
+      
+      print('✅ Parsed ${enquiriesList.length} enquiries');
+      setState(() {
+        _enquiries = enquiriesList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch enquiries');
+      print('❌ Error fetching enquiries: $e');
+      Get.snackbar('Error', 'Failed to fetch enquiries: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
@@ -65,7 +83,7 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
     }
 
     try {
-      final response = await _apiService.post(
+      await api.ApiService().post(
         '/front-desk/phone-enquiries',
         body: {
           'name': _nameController.text,
@@ -80,292 +98,336 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
           'notes': _notesController.text,
         },
       );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Enquiry created');
-        setState(() {
-          _showForm = false;
-          _nameController.clear();
-          _phoneController.clear();
-          _emailController.clear();
-          _notesController.clear();
-          _enquiryDate = null;
-          _preferredCallTime = null;
-        });
-        _fetchEnquiries();
-      } else {
-        Get.snackbar('Error', 'Failed to create enquiry');
-      }
+      Get.snackbar('Success', 'Enquiry created successfully!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+      setState(() {
+        _showForm = false;
+        _nameController.clear();
+        _phoneController.clear();
+        _emailController.clear();
+        _notesController.clear();
+        _enquiryDate = null;
+        _preferredCallTime = null;
+      });
+      _fetchEnquiries();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to create enquiry');
+      Get.snackbar('Error', 'Failed to create enquiry: ${e.toString()}');
     }
   }
 
   Future<void> _transferEnquiry(String enquiryId, String toShift) async {
     try {
-      final response = await _apiService.post(
+      await api.ApiService().post(
         '/front-desk/phone-enquiries/$enquiryId/transfer',
         body: {'to_shift': toShift},
       );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Enquiry transferred');
-        _fetchEnquiries();
-      } else {
-        Get.snackbar('Error', 'Failed to transfer enquiry');
-      }
+      Get.snackbar('Success', 'Enquiry transferred!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+      _fetchEnquiries();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to transfer enquiry');
+      Get.snackbar('Error', 'Failed to transfer enquiry: ${e.toString()}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final morningEnquiries = _enquiries.where((e) => e['shift'] == 'morning').length;
-    final eveningEnquiries = _enquiries.where((e) => e['shift'] == 'evening').length;
+    final morningEnquiries = _enquiries.where((e) => (e['shift'] ?? '').toString() == 'morning').length;
+    final eveningEnquiries = _enquiries.where((e) => (e['shift'] ?? '').toString() == 'evening').length;
     final transferredEnquiries = _enquiries.where((e) => e['transferred'] == true).length;
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Phone Enquiry Process',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Phone Enquiry Process', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          title: 'Morning',
-                          value: '$morningEnquiries',
-                          icon: Icons.wb_sunny,
-                          color: AppTheme.warning,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'Evening',
-                          value: '$eveningEnquiries',
-                          icon: Icons.nightlight,
-                          color: AppTheme.info,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'Transferred',
-                          value: '$transferredEnquiries',
-                          icon: Icons.swap_horiz,
-                          color: AppTheme.primaryBlue,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+          : RefreshIndicator(
+              onRefresh: _fetchEnquiries,
+              color: NeonTheme.neonBlue,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Stats Cards
+                    Row(
                       children: [
-                        _buildFilterTab('all', 'All'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('morning', 'Morning'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('evening', 'Evening'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('transferred', 'Transferred'),
+                        Expanded(
+                          child: _buildStatCard('Morning', '$morningEnquiries', Icons.wb_sunny_rounded, NeonTheme.neonOrange),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: _buildStatCard('Evening', '$eveningEnquiries', Icons.nightlight_round_rounded, NeonTheme.neonBlue),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: _buildStatCard('Transferred', '$transferredEnquiries', Icons.swap_horiz_rounded, NeonTheme.neonPurple),
+                        ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: 24.h),
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'New Phone Enquiry',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Name *',
-                              controller: _nameController,
-                              hintText: 'Enter name',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Phone *',
-                              controller: _phoneController,
-                              hintText: 'Enter phone number',
-                              prefixIcon: Icons.phone,
-                              keyboardType: TextInputType.phone,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Email',
-                              controller: _emailController,
-                              hintText: 'Enter email',
-                              prefixIcon: Icons.email,
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _shift,
-                              decoration: InputDecoration(
-                                labelText: 'Shift',
-                                prefixIcon: Icon(Icons.access_time),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                              ),
-                              items: [
-                                DropdownMenuItem(value: 'morning', child: Text('Morning Shift')),
-                                DropdownMenuItem(value: 'evening', child: Text('Evening Shift')),
-                              ],
-                              onChanged: (value) => setState(() => _shift = value ?? 'morning'),
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: () async {
-                                final date = await showDatePicker(
-                                  context: context,
-                                  initialDate: _enquiryDate ?? DateTime.now(),
-                                  firstDate: DateTime(2020),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (date != null) {
-                                  setState(() => _enquiryDate = date);
-                                }
-                              },
-                              child: GlassTextField(
-                                label: 'Enquiry Date *',
-                                controller: TextEditingController(
-                                  text: _enquiryDate != null
-                                      ? DateFormat('yyyy-MM-dd').format(_enquiryDate!)
-                                      : '',
-                                ),
-                                hintText: 'Select date',
-                                prefixIcon: Icons.calendar_today,
-                                enabled: false,
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: () async {
-                                final time = await showTimePicker(
-                                  context: context,
-                                  initialTime: _preferredCallTime ?? TimeOfDay.now(),
-                                );
-                                if (time != null) {
-                                  setState(() => _preferredCallTime = time);
-                                }
-                              },
-                              child: GlassTextField(
-                                label: 'Preferred Call Time',
-                                controller: TextEditingController(
-                                  text: _preferredCallTime != null
-                                      ? _preferredCallTime!.format(context)
-                                      : '',
-                                ),
-                                hintText: 'Select time',
-                                prefixIcon: Icons.schedule,
-                                enabled: false,
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Notes',
-                              controller: _notesController,
-                              hintText: 'Enter notes',
-                              prefixIcon: Icons.note,
-                              maxLines: 3,
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Create',
-                                    onPressed: _createEnquiry,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  Text(
-                    'Phone Enquiries',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_enquiries.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
+                    SizedBox(height: 24.h),
+
+                    // Filter Tabs
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
                         children: [
-                          Icon(Icons.phone_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No enquiries',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
+                          _buildFilterTab('all', 'All'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('morning', 'Morning'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('evening', 'Evening'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('transferred', 'Transferred'),
                         ],
                       ),
-                    )
-                  else
-                    ..._enquiries.map((enquiry) => _buildEnquiryCard(enquiry)),
-                ],
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Create Form
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('New Phone Enquiry', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                              SizedBox(height: 20.h),
+                              _buildFormField(
+                                controller: _nameController,
+                                label: 'Name *',
+                                icon: Icons.person_rounded,
+                                validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                              ),
+                              SizedBox(height: 16.h),
+                              _buildFormField(
+                                controller: _phoneController,
+                                label: 'Phone *',
+                                icon: Icons.phone_rounded,
+                                keyboardType: TextInputType.phone,
+                                validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                              ),
+                              SizedBox(height: 16.h),
+                              _buildFormField(
+                                controller: _emailController,
+                                label: 'Email',
+                                icon: Icons.email_rounded,
+                                keyboardType: TextInputType.emailAddress,
+                              ),
+                              SizedBox(height: 16.h),
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.95),
+                                  borderRadius: BorderRadius.circular(16.r),
+                                ),
+                                child: DropdownButtonFormField<String>(
+                                  value: _shift,
+                                  decoration: InputDecoration(
+                                    labelText: 'Shift',
+                                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                    border: InputBorder.none,
+                                    prefixIcon: Icon(Icons.access_time_rounded, color: NeonTheme.textSecondary),
+                                  ),
+                                  dropdownColor: Colors.white,
+                                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                  items: const [
+                                    DropdownMenuItem(value: 'morning', child: Text('Morning Shift')),
+                                    DropdownMenuItem(value: 'evening', child: Text('Evening Shift')),
+                                  ],
+                                  onChanged: (value) => setState(() => _shift = value ?? 'morning'),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              GestureDetector(
+                                onTap: () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate: _enquiryDate ?? DateTime.now(),
+                                    firstDate: DateTime(2020),
+                                    lastDate: DateTime.now(),
+                                    builder: (context, child) {
+                                      return Theme(
+                                        data: Theme.of(context).copyWith(
+                                          colorScheme: ColorScheme.dark(
+                                            primary: NeonTheme.neonBlue,
+                                            surface: NeonTheme.bgCard,
+                                          ),
+                                        ),
+                                        child: child!,
+                                      );
+                                    },
+                                  );
+                                  if (date != null) {
+                                    setState(() => _enquiryDate = date);
+                                  }
+                                },
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.95),
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.calendar_today_rounded, color: NeonTheme.textSecondary),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        _enquiryDate != null
+                                            ? DateFormat('yyyy-MM-dd').format(_enquiryDate!)
+                                            : 'Select Enquiry Date *',
+                                        style: TextStyle(
+                                          color: _enquiryDate != null ? NeonTheme.textPrimary : NeonTheme.textSecondary,
+                                          fontSize: 15.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              GestureDetector(
+                                onTap: () async {
+                                  final time = await showTimePicker(
+                                    context: context,
+                                    initialTime: _preferredCallTime ?? TimeOfDay.now(),
+                                  );
+                                  if (time != null) {
+                                    setState(() => _preferredCallTime = time);
+                                  }
+                                },
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.95),
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.schedule_rounded, color: NeonTheme.textSecondary),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        _preferredCallTime != null
+                                            ? _preferredCallTime!.format(context)
+                                            : 'Select Preferred Call Time',
+                                        style: TextStyle(
+                                          color: _preferredCallTime != null ? NeonTheme.textPrimary : NeonTheme.textSecondary,
+                                          fontSize: 15.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              _buildFormField(
+                                controller: _notesController,
+                                label: 'Notes',
+                                icon: Icons.note_rounded,
+                                maxLines: 3,
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _createEnquiry,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonBlue,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Create', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // Enquiries List
+                    Text('Phone Enquiries', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                    SizedBox(height: 12.h),
+                    if (_enquiries.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.phone_disabled_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text('No enquiries found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                          ],
+                        ),
+                      )
+                    else
+                      ...(_enquiries.map((enquiry) => _buildEnquiryCard(enquiry)).toList()),
+                  ],
+                ),
               ),
             ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Icon(icon, color: color, size: 20.sp),
+          ),
+          SizedBox(height: 8.h),
+          Text(value, style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+          SizedBox(height: 4.h),
+          Text(title, style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 
@@ -378,83 +440,133 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
           _fetchEnquiries();
         });
       },
-      child: GlassCard(
+      child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NeonTheme.neonBlue : NeonTheme.bgCard,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isSelected ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
+            width: 1,
+          ),
+        ),
         child: Text(
           label,
-          style: AppTheme.labelLarge.copyWith(
-            color: isSelected ? AppTheme.primaryBlue : AppTheme.darkGray,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          style: TextStyle(
             fontSize: 14.sp,
+            color: isSelected ? Colors.black : Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ),
     );
   }
 
+  Widget _buildFormField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType? keyboardType,
+    int maxLines = 1,
+    String? Function(String?)? validator,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        validator: validator,
+        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+          prefixIcon: Icon(icon, color: NeonTheme.textSecondary),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16.r),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.white.withOpacity(0.95),
+        ),
+      ),
+    );
+  }
+
   Widget _buildEnquiryCard(Map<String, dynamic> enquiry) {
+    final name = enquiry['name'] ?? 'Unknown';
+    final phone = enquiry['phone'] ?? 'N/A';
     final enquiryDate = enquiry['enquiry_date'] != null
         ? DateTime.tryParse(enquiry['enquiry_date'].toString())
         : null;
-    final shift = enquiry['shift'] ?? 'morning';
+    final shift = (enquiry['shift'] ?? 'morning').toString();
     final isTransferred = enquiry['transferred'] == true;
+    final preferredTime = enquiry['preferred_call_time'] ?? '';
+    final notes = enquiry['notes'] ?? '';
+    final enquiryId = (enquiry['id'] ?? enquiry['_id'] ?? '').toString();
 
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
+    final shiftColor = shift == 'morning' ? NeonTheme.neonOrange : NeonTheme.neonBlue;
+
+    return Container(
       margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: shiftColor.withOpacity(0.2), width: 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                padding: EdgeInsets.all(10.w),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
+                  color: NeonTheme.neonBlue.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
-                child: Icon(Icons.phone, color: AppTheme.primaryBlue, size: 24.sp),
+                child: Icon(Icons.phone_rounded, color: NeonTheme.neonBlue, size: 24.sp),
               ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      enquiry['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
+                    Text(name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white)),
                     SizedBox(height: 4.h),
-                    Text(
-                      enquiry['phone'] ?? 'N/A',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
+                    Text(phone, style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
                   ],
                 ),
               ),
               Column(
                 children: [
-                  GlassBadge(
-                    label: shift.toUpperCase(),
-                    variant: shift == 'morning' ? BadgeVariant.warning : BadgeVariant.info,
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: shiftColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Text(
+                      shift.toUpperCase(),
+                      style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold, color: shiftColor),
+                    ),
                   ),
                   if (isTransferred) ...[
                     SizedBox(height: 4.h),
-                    GlassBadge(
-                      label: 'TRANSFERRED',
-                      variant: BadgeVariant.error,
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.warning.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Text(
+                        'TRANSFERRED',
+                        style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold, color: NeonTheme.warning),
+                      ),
                     ),
                   ],
                 ],
@@ -462,79 +574,83 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
             ],
           ),
           SizedBox(height: 12.h),
-          Divider(),
+          Container(height: 1, color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildInfoItem('Date', enquiryDate != null
-                  ? DateFormat('dd MMM yyyy').format(enquiryDate)
-                  : 'N/A'),
-              if (enquiry['preferred_call_time'] != null)
-                _buildInfoItem('Preferred Time', enquiry['preferred_call_time']),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Date', style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
+                    SizedBox(height: 4.h),
+                    Text(
+                      enquiryDate != null ? DateFormat('dd MMM yyyy').format(enquiryDate) : 'N/A',
+                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              if (preferredTime.toString().isNotEmpty)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('Preferred Time', style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
+                      SizedBox(height: 4.h),
+                      Text(
+                        preferredTime.toString(),
+                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
-          if (enquiry['notes'] != null && enquiry['notes'].toString().isNotEmpty) ...[
+          if (notes.toString().isNotEmpty) ...[
             SizedBox(height: 12.h),
-            Text(
-              'Notes: ${enquiry['notes']}',
-              style: AppTheme.bodyMedium.copyWith(
-                fontSize: 14.sp,
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: NeonTheme.bgCardLight,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.note_outlined, size: 16.sp, color: NeonTheme.textSecondary),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text('Notes: $notes', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
+                  ),
+                ],
               ),
             ),
           ],
-          SizedBox(height: 12.h),
-          if (!isTransferred)
-            Row(
-              children: [
-                Expanded(
-                  child: GlassButton.secondary(
-                    label: 'Transfer to ${shift == 'morning' ? 'Evening' : 'Morning'}',
-                    icon: Icons.swap_horiz,
-                    onPressed: () => _transferEnquiry(
-                      enquiry['id']?.toString() ?? enquiry['_id']?.toString() ?? '',
-                      shift == 'morning' ? 'evening' : 'morning',
-                    ),
-                    fullWidth: true,
-                  ),
-                ),
-              ],
+          if (!isTransferred) ...[
+            SizedBox(height: 12.h),
+            ElevatedButton(
+              onPressed: () => _transferEnquiry(enquiryId, shift == 'morning' ? 'evening' : 'morning'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.neonPurple,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(vertical: 10.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                minimumSize: Size(double.infinity, 0),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.swap_horiz_rounded, size: 18.sp),
+                  SizedBox(width: 8.w),
+                  Text('Transfer to ${shift == 'morning' ? 'Evening' : 'Morning'}', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                ],
+              ),
             ),
+          ],
         ],
       ),
     );
   }
-
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
 }
-

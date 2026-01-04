@@ -1,11 +1,13 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { enquiriesApi, staffApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
+import { useDebounce } from "@/hooks/useDebounce"
 import { 
   Search, 
   Filter, 
@@ -31,7 +33,12 @@ import {
   Tag,
   CheckCircle2,
   Clock as ClockIcon,
-  AlertCircle
+  AlertCircle,
+  UserCheck,
+  Edit,
+  FileText,
+  Bell,
+  AlertTriangle
 } from "lucide-react"
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import {
@@ -47,6 +54,17 @@ import { Button } from "@/components/ui/button"
 
 type EnquiryStatus = 'new' | 'in_progress' | 'resolved' | 'archived'
 type EnquiryType = 'general' | 'membership' | 'classes' | 'personal_training' | 'feedback' | 'other'
+
+interface FollowupEntry {
+  id: string
+  date: string
+  time: string
+  notes: string
+  callbackDate?: string
+  callbackTime?: string
+  createdBy?: string
+  createdAt: string
+}
 
 interface Enquiry {
   id: string
@@ -65,6 +83,30 @@ interface Enquiry {
   priority: 'low' | 'medium' | 'high'
   lastContacted?: string
   tags?: string[]
+  // Follow-up fields
+  callbackDate?: string
+  callbackTime?: string
+  followupHistory?: FollowupEntry[]
+  lastFollowupAt?: string
+  nextFollowupDate?: string
+  completedAt?: string
+  convertedToMemberId?: string
+  convertedAt?: string
+  // Extended form fields
+  first_name?: string
+  middle_name?: string
+  surname?: string
+  address?: string
+  pin_code?: string
+  date_of_birth?: string
+  occupation?: string
+  gender?: string
+  marital_status?: string
+  height?: string
+  weight?: string
+  bmi?: string
+  contactDetails?: string
+  [key: string]: any // Allow additional fields from form
 }
 
 // Mock data removed - using dynamic data from API
@@ -90,42 +132,32 @@ export default function EnquiriesPage() {
   const [newNote, setNewNote] = useState("")
   const [selectedEnquiries, setSelectedEnquiries] = useState<string[]>([])
   const [isBulkAction, setIsBulkAction] = useState(false)
+  const [activeTab, setActiveTab] = useState<'details' | 'followups' | 'edit'>('details')
+  const [callbackDate, setCallbackDate] = useState('')
+  const [callbackTime, setCallbackTime] = useState('')
+  const [followupNotes, setFollowupNotes] = useState('')
+  const [followupHistory, setFollowupHistory] = useState<FollowupEntry[]>([])
 
   const { data: session, status } = useSession()
   const { selectedLocation, isSuperAdmin } = useLocation()
+  const queryClient = useQueryClient()
+  
+  // Debounce search term to reduce API calls
+  const debouncedSearchTerm = useDebounce(searchTerm, 500)
 
-  // Load data from API
-  useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
-      return
-    }
+  // Get location_id for queries
+  const userLocationId = session?.user?.location_id || null
+  const locationId = isSuperAdmin ? selectedLocation : userLocationId
 
-    fetchEnquiries()
-  }, [session, status, router, selectedStatus, selectedType, selectedPriority, selectedLocation])
-
-  const fetchEnquiries = async () => {
-    setIsLoading(true)
-    try {
-      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
-      const userLocationId = session?.user?.location_id || null
-      const locationId = isSuperAdmin ? selectedLocation : userLocationId
-      
-      console.log('🔍 [ENQUIRIES] Fetching enquiries with filters:', { 
-        selectedStatus, 
-        selectedType, 
-        searchTerm, 
-        locationId,
-        isSuperAdmin
-      })
-      
+  // Real-time data fetching with React Query and polling
+  const { data: enquiriesData, isLoading: enquiriesLoading, error: enquiriesError, refetch: refetchEnquiries } = useQuery({
+    queryKey: ['enquiries', selectedStatus, selectedType, debouncedSearchTerm, locationId],
+    queryFn: async () => {
       const [enquiriesResponse, staffResponse] = await Promise.all([
         enquiriesApi.getAll({
           status: selectedStatus !== 'all' ? selectedStatus : undefined,
           type: selectedType !== 'all' ? selectedType : undefined,
-          search: searchTerm || undefined,
+          search: debouncedSearchTerm || undefined,
           location_id: locationId || undefined,
         }),
         staffApi.getAll().catch((err) => {
@@ -134,66 +166,89 @@ export default function EnquiriesPage() {
         })
       ])
 
-      console.log('✅ [ENQUIRIES] API Response:', { 
-        status: enquiriesResponse?.status,
-        hasData: !!enquiriesResponse?.data,
-        dataType: typeof enquiriesResponse?.data,
-        isArray: Array.isArray(enquiriesResponse?.data),
-        dataLength: Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data.length : 'N/A',
-      })
-
       let enquiriesData = Array.isArray(enquiriesResponse.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       const staffData = Array.isArray(staffResponse?.data) ? staffResponse.data : (Array.isArray(staffResponse) ? staffResponse : [])
       
-      console.log('📊 [ENQUIRIES] Processed data:', { 
-        enquiriesCount: enquiriesData.length, 
-        staffCount: staffData.length,
-        firstEnquiry: enquiriesData[0] 
-      })
-      
       // Filter by location on client side as fallback
-      // For location admins, always filter by their location_id from session
       if (!isSuperAdmin && userLocationId) {
         enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId);
       } else if (isSuperAdmin && locationId) {
         enquiriesData = enquiriesData.filter((e: any) => e.location_id === locationId);
       }
 
-      setEnquiries(enquiriesData.map((e: any) => ({
-        id: e.id || e._id,
-        name: e.name || `${e.first_name || ''} ${e.surname || ''}`.trim() || 'Unknown',
-        email: e.email || '',
-        phone: e.phone || '',
-        subject: e.interest || e.subject || 'Enquiry', // Use interest as subject, fallback to subject or 'Enquiry'
-        message: e.notes || e.message || e.interest || '', // Use notes or interest as message
-        type: e.enquiry_type || e.type || 'general', // Map enquiry_type to type
-        status: e.status || 'new',
-        assignedTo: e.assigned_to || e.assigned_counselor_id || e.assignedTo,
-        createdAt: e.created_at || e.createdAt || new Date().toISOString(),
-        updatedAt: e.updated_at || e.updatedAt || e.created_at || new Date().toISOString(),
-        notes: e.notes || '',
-        source: e.source || 'website',
-        priority: e.priority || 'medium',
-        lastContacted: e.last_contacted || e.lastContacted,
-        tags: e.tags || [],
-      })))
+      return {
+        enquiries: enquiriesData.map((e: any) => ({
+          id: e.id || e._id,
+          name: e.name || `${e.first_name || ''} ${e.surname || ''}`.trim() || 'Unknown',
+          email: e.email || '',
+          phone: e.phone || '',
+          subject: e.interest || e.subject || 'Enquiry',
+          message: e.notes || e.message || e.interest || '',
+          type: e.enquiry_type || e.type || 'general',
+          status: e.status || 'new',
+          assignedTo: e.assigned_to || e.assigned_counselor_id || e.assignedTo,
+          createdAt: e.created_at || e.createdAt || new Date().toISOString(),
+          updatedAt: e.updated_at || e.updatedAt || e.created_at || new Date().toISOString(),
+          notes: e.notes || '',
+          source: e.source || 'website',
+          priority: e.priority || 'medium',
+          lastContacted: e.last_contacted || e.lastContacted,
+          tags: e.tags || [],
+          callbackDate: e.callback_date || e.callbackDate,
+          callbackTime: e.callback_time || e.callbackTime,
+          followupHistory: Array.isArray(e.followup_history) ? e.followup_history : [],
+          lastFollowupAt: e.last_followup_at || e.lastFollowupAt,
+          nextFollowupDate: e.next_followup_date || e.nextFollowupDate,
+          completedAt: e.completed_at || e.completedAt,
+          convertedToMemberId: e.converted_to_member_id || e.convertedToMemberId,
+          convertedAt: e.converted_at || e.convertedAt,
+          first_name: e.first_name,
+          middle_name: e.middle_name,
+          surname: e.surname,
+          address: e.address,
+          pin_code: e.pin_code,
+          date_of_birth: e.date_of_birth,
+          occupation: e.occupation,
+          gender: e.gender,
+          marital_status: e.marital_status,
+          height: e.height,
+          weight: e.weight,
+          bmi: e.bmi,
+          contactDetails: e.contact_details || e.phone,
+          ...e,
+        })),
+        staff: staffData.map((s: any) => ({
+          id: s.id || s._id,
+          name: `${s.first_name || s.firstName} ${s.last_name || s.lastName}`,
+          role: s.role || s.job_title || 'Staff',
+        }))
+      }
+    },
+    enabled: status === "authenticated" && !!session,
+    refetchInterval: 10000, // Poll every 10 seconds for real-time updates
+    refetchIntervalInBackground: true, // Continue polling even when tab is in background
+    staleTime: 5 * 1000, // Consider data stale after 5 seconds
+    retry: 1,
+  })
 
-      setStaffMembers(staffData.map((s: any) => ({
-        id: s.id || s._id,
-        name: `${s.first_name || s.firstName} ${s.last_name || s.lastName}`,
-        role: s.role || s.job_title || 'Staff',
-      })))
-    } catch (error: any) {
-      console.error('❌ [ENQUIRIES] Error fetching enquiries:', {
-        error,
-        message: error?.message,
-        response: error?.response,
-        status: error?.response?.status,
-        statusText: error?.response?.statusText,
-        data: error?.response?.data,
-        url: error?.config?.url,
-      })
-      // Handle 403 errors gracefully
+  // Update local state when query data changes
+  useEffect(() => {
+    if (enquiriesData) {
+      setEnquiries(enquiriesData.enquiries)
+      setStaffMembers(enquiriesData.staff)
+    }
+  }, [enquiriesData])
+
+  // Set loading state
+  useEffect(() => {
+    setIsLoading(enquiriesLoading)
+  }, [enquiriesLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (enquiriesError) {
+      const error: any = enquiriesError
+      console.error('❌ [ENQUIRIES] Error fetching enquiries:', error)
       if (error?.response?.status === 403) {
         toast.error('Permission denied. You may not have access to view enquiries.');
       } else if (error?.response?.status === 401) {
@@ -201,30 +256,57 @@ export default function EnquiriesPage() {
       } else {
         const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || error?.message || 'Failed to fetch enquiries'
         toast.error(errorMessage)
-        console.error('❌ [ENQUIRIES] Full error details:', errorMessage)
       }
-      setEnquiries([])
-    } finally {
-      setIsLoading(false)
     }
+  }, [enquiriesError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+
+    // Handle refresh param from form submission
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search)
+      const refreshParam = urlParams.get('refresh')
+      if (refreshParam) {
+        setTimeout(() => {
+          refetchEnquiries()
+          const url = new URL(window.location.href)
+          url.searchParams.delete('refresh')
+          window.history.replaceState({}, '', url.toString())
+        }, 800)
+      }
+    }
+  }, [status, session, router, refetchEnquiries])
+
+  // Helper function to refetch enquiries (for mutations)
+  const refetchEnquiriesData = () => {
+    queryClient.invalidateQueries({ queryKey: ['enquiries'] })
   }
 
-  // Filter enquiries based on search and filters
-  const filteredEnquiries = enquiries.filter(enquiry => {
-    const matchesSearch = 
-      !searchTerm ||
-      enquiry.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      enquiry.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      enquiry.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      enquiry.message.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      enquiry.id.toLowerCase().includes(searchTerm.toLowerCase())
+  // Filter enquiries based on search and filters (using debounced search)
+  const filteredEnquiries = useMemo(() => {
+    return enquiries.filter(enquiry => {
+      const matchesSearch = 
+        !debouncedSearchTerm ||
+        enquiry.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        enquiry.email.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        enquiry.subject.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        enquiry.message.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        enquiry.id.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
     
-    const matchesStatus = selectedStatus === 'all' || enquiry.status === selectedStatus
-    const matchesType = selectedType === 'all' || enquiry.type === selectedType
-    const matchesPriority = selectedPriority === 'all' || enquiry.priority === selectedPriority
-    
-    return matchesSearch && matchesStatus && matchesType && matchesPriority
-  })
+      const matchesStatus = selectedStatus === 'all' || enquiry.status === selectedStatus
+      const matchesType = selectedType === 'all' || enquiry.type === selectedType
+      const matchesPriority = selectedPriority === 'all' || enquiry.priority === selectedPriority
+      
+      return matchesSearch && matchesStatus && matchesType && matchesPriority
+    })
+  }, [enquiries, debouncedSearchTerm, selectedStatus, selectedType, selectedPriority])
 
   // Pagination
   const indexOfLastItem = currentPage * itemsPerPage
@@ -235,93 +317,284 @@ export default function EnquiriesPage() {
   // Handle status update
   const updateEnquiryStatus = async (id: string, status: EnquiryStatus) => {
     try {
-      await enquiriesApi.update(id, { status })
-      setEnquiries(enquiries.map(enquiry => 
-        enquiry.id === id 
-          ? { 
-              ...enquiry, 
-              status: status as EnquiryStatus, 
-              updatedAt: new Date().toISOString() 
-            }
-          : enquiry
-      ) as Enquiry[])
-      toast.success(`Enquiry marked as ${status.replace('_', ' ')}`)
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Failed to update enquiry status')
-    }
-  }
-
-  // Handle assign to staff
-  const assignToStaff = async (id: string, staffId: string) => {
-    try {
-      await enquiriesApi.assign(id, staffId)
-      const staff = staffMembers.find(s => s.id === staffId)
-      setEnquiries(enquiries.map(enquiry => 
-        enquiry.id === id 
-          ? {
-            ...enquiry,
-            assignedTo: staffId || undefined,
-            status: staffId ? 'in_progress' : enquiry.status,
-            updatedAt: new Date().toISOString()
-          }
-          : enquiry
-      ))
-      toast.success(`Assigned to ${staff?.name}`)
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Failed to assign enquiry')
-    }
-  }
-
-  // Handle reply
-  const handleReply = () => {
-    if (!selectedEnquiry || !replyMessage.trim()) return
-    
-    setIsProcessing(true)
-    
-    // Simulate API call
-    setTimeout(() => {
-      // In a real app, you would send the reply via email/API
-      const updatedEnquiry: Enquiry = {
-        ...selectedEnquiry,
-        status: 'in_progress',
-        updatedAt: new Date().toISOString(),
-        lastContacted: new Date().toISOString()
+      setIsProcessing(true)
+      const updateData: any = { status }
+      
+      // If marking as resolved, set completed_at and schedule follow-up
+      if (status === 'resolved') {
+        const currentEnquiry = enquiries.find(e => e.id === id)
+        if (!currentEnquiry?.completedAt) {
+          updateData.completed_at = new Date().toISOString()
+          // Set next follow-up to 24 hours from now
+          const nextFollowup = new Date()
+          nextFollowup.setHours(nextFollowup.getHours() + 24)
+          updateData.next_followup_date = format(nextFollowup, 'yyyy-MM-dd')
+          updateData.followup_notification_sent = false
+        }
       }
       
-      setEnquiries(enquiries.map(e => 
-        e.id === selectedEnquiry.id ? updatedEnquiry : e
-      ) as Enquiry[])
+      await enquiriesApi.update(id, updateData)
       
-      if (selectedEnquiry) {
+      // Refresh data from server to ensure consistency
+      refetchEnquiriesData()
+      
+      // Update selected enquiry if it's the one being updated
+      if (selectedEnquiry && selectedEnquiry.id === id) {
+        const updatedEnquiry = enquiries.find(e => e.id === id)
+        if (updatedEnquiry) {
+          setSelectedEnquiry(updatedEnquiry)
+          if (updatedEnquiry.followupHistory) {
+            setFollowupHistory(updatedEnquiry.followupHistory)
+          }
+        }
+      }
+      
+      toast.success(`Enquiry marked as ${status.replace('_', ' ')}`)
+    } catch (error: any) {
+      console.error('Error updating enquiry status:', error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to update enquiry status'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Initialize followup data when enquiry is selected
+  useEffect(() => {
+    if (selectedEnquiry) {
+      setFollowupHistory(selectedEnquiry.followupHistory || [])
+      setCallbackDate(selectedEnquiry.callbackDate || '')
+      setCallbackTime(selectedEnquiry.callbackTime || '')
+      setActiveTab('details') // Reset to details tab when enquiry changes
+    }
+  }, [selectedEnquiry?.id])
+
+  // Handle assign to staff - use update endpoint with dynamic refresh
+  const assignToStaff = async (id: string, staffId: string) => {
+    try {
+      setIsProcessing(true)
+      const currentEnquiry = enquiries.find(e => e.id === id)
+      // Use update endpoint to assign (assigned_counselor_id is the field name in backend)
+      await enquiriesApi.update(id, { 
+        assigned_counselor_id: staffId || null,
+        status: staffId ? 'in_progress' : (currentEnquiry?.status || 'new')
+      })
+      
+      // Refresh data from server to ensure consistency
+      refetchEnquiriesData()
+      
+      // Update selected enquiry if it's the one being updated
+      if (selectedEnquiry && selectedEnquiry.id === id) {
+        const updatedEnquiry = enquiries.find(e => e.id === id)
+        if (updatedEnquiry) {
+          setSelectedEnquiry(updatedEnquiry)
+        }
+      }
+      
+      const staff = staffMembers.find(s => s.id === staffId)
+      toast.success(`Assigned to ${staff?.name || 'Unassigned'}`)
+    } catch (error: any) {
+      console.error('Error assigning enquiry:', error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to assign enquiry'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Handle reply - adds reply as a note and updates last contacted
+  const handleReply = async () => {
+    if (!selectedEnquiry || !replyMessage.trim()) return
+    
+    try {
+      setIsProcessing(true)
+      const replyNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] Reply from ${session?.user?.name || 'System'}:\n${replyMessage}\n\n${selectedEnquiry.notes || ''}`
+      
+      // Update via API with note and status change
+      await enquiriesApi.update(selectedEnquiry.id, { 
+        notes: replyNote,
+        status: selectedEnquiry.status === 'new' ? 'in_progress' : selectedEnquiry.status
+      })
+      
+      // Refresh data from server
+      refetchEnquiriesData()
+      
+      // Update selected enquiry
+      const updatedEnquiry = enquiries.find(e => e.id === selectedEnquiry.id)
+      if (updatedEnquiry) {
         setSelectedEnquiry(updatedEnquiry)
       }
       
       setReplyMessage("")
       setIsReplying(false)
-      setIsProcessing(false)
       toast.success("Reply sent successfully")
-    }, 1000)
+    } catch (error: any) {
+      console.error('Error sending reply:', error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to send reply'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Add follow-up entry
+  const addFollowup = async () => {
+    if (!selectedEnquiry) return
+    
+    try {
+      setIsProcessing(true)
+      const followupEntry: FollowupEntry = {
+        id: `followup-${Date.now()}`,
+        date: format(new Date(), 'yyyy-MM-dd'),
+        time: format(new Date(), 'HH:mm'),
+        notes: followupNotes,
+        callbackDate: callbackDate || undefined,
+        callbackTime: callbackTime || undefined,
+        createdBy: session?.user?.name || session?.user?.email || 'System',
+        createdAt: new Date().toISOString()
+      }
+      
+      const updatedHistory = [followupEntry, ...(selectedEnquiry.followupHistory || [])]
+      const updateData: any = {
+        followup_history: updatedHistory,
+        last_followup_at: new Date().toISOString(),
+        callback_date: callbackDate || null,
+        callback_time: callbackTime || null,
+      }
+      
+      // If callback date is set, update next follow-up date
+      if (callbackDate) {
+        updateData.next_followup_date = callbackDate
+      }
+      
+      // If enquiry is completed, set completed_at and trigger 24-hour notification
+      if (selectedEnquiry.status === 'resolved' || selectedEnquiry.status === 'in_progress') {
+        // Check if this is marking as completed
+        if (!selectedEnquiry.completedAt) {
+          updateData.completed_at = new Date().toISOString()
+          // Set next follow-up to 24 hours from now
+          const nextFollowup = new Date()
+          nextFollowup.setHours(nextFollowup.getHours() + 24)
+          updateData.next_followup_date = format(nextFollowup, 'yyyy-MM-dd')
+          updateData.followup_notification_sent = false
+        }
+      }
+      
+      await enquiriesApi.update(selectedEnquiry.id, updateData)
+      
+      const updatedEnquiry: Enquiry = {
+        ...selectedEnquiry,
+        followupHistory: updatedHistory,
+        lastFollowupAt: new Date().toISOString(),
+        callbackDate: callbackDate || undefined,
+        callbackTime: callbackTime || undefined,
+        nextFollowupDate: callbackDate || selectedEnquiry.nextFollowupDate,
+        completedAt: updateData.completed_at || selectedEnquiry.completedAt,
+        updatedAt: new Date().toISOString()
+      }
+      
+      setEnquiries(enquiries.map(e => 
+        e.id === selectedEnquiry.id ? updatedEnquiry : e
+      ))
+      setSelectedEnquiry(updatedEnquiry)
+      setFollowupNotes('')
+      setCallbackDate('')
+      setCallbackTime('')
+      toast.success('Follow-up added successfully')
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to add follow-up')
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Convert enquiry to registration
+  const convertToRegistration = async () => {
+    if (!selectedEnquiry) return
+    
+    try {
+      setIsProcessing(true)
+      // Navigate to member registration form with enquiry data as query params
+      const enquiryData = encodeURIComponent(JSON.stringify({
+        enquiryId: selectedEnquiry.id,
+        firstName: selectedEnquiry.first_name || selectedEnquiry.name?.split(' ')[0] || '',
+        middleName: selectedEnquiry.middle_name || '',
+        surname: selectedEnquiry.surname || selectedEnquiry.name?.split(' ').slice(1).join(' ') || '',
+        fullName: selectedEnquiry.name || `${selectedEnquiry.first_name || ''} ${selectedEnquiry.surname || ''}`.trim(),
+        email: selectedEnquiry.email || '',
+        phone: selectedEnquiry.phone || selectedEnquiry.contactDetails || '',
+        mobile: selectedEnquiry.phone || selectedEnquiry.contactDetails || '',
+        address: selectedEnquiry.address || '',
+        pinCode: selectedEnquiry.pin_code || '',
+        dateOfBirth: selectedEnquiry.date_of_birth || '',
+        gender: selectedEnquiry.gender || 'male',
+        occupation: selectedEnquiry.occupation || '',
+        height: selectedEnquiry.height || '',
+        weight: selectedEnquiry.weight || '',
+        bmi: selectedEnquiry.bmi || '',
+        maritalStatus: selectedEnquiry.marital_status || 'single',
+      }))
+      
+      router.push(`/admin/members/new?enquiry=${enquiryData}&return=/admin/enquiries`)
+      setIsDetailOpen(false)
+    } catch (error: any) {
+      toast.error('Failed to convert enquiry to registration')
+      console.error(error)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Check if follow-up is overdue (more than 24 hours past next_followup_date)
+  const isFollowupOverdue = (enquiry: Enquiry): boolean => {
+    if (!enquiry.nextFollowupDate || !enquiry.completedAt) return false
+    const nextFollowup = new Date(enquiry.nextFollowupDate)
+    const now = new Date()
+    const hoursDiff = (now.getTime() - nextFollowup.getTime()) / (1000 * 60 * 60)
+    return hoursDiff > 24
+  }
+
+  // Check if follow-up notification should be shown (24 hours after completion)
+  const shouldShowFollowupNotification = (enquiry: Enquiry): boolean => {
+    if (!enquiry.completedAt || !enquiry.nextFollowupDate) return false
+    const nextFollowup = new Date(enquiry.nextFollowupDate)
+    const now = new Date()
+    const hoursDiff = (now.getTime() - nextFollowup.getTime()) / (1000 * 60 * 60)
+    return hoursDiff >= 0 && hoursDiff <= 24 && !enquiry.followupHistory?.some(f => {
+      const followupDate = new Date(f.createdAt)
+      return followupDate > nextFollowup
+    })
   }
 
   // Add note to enquiry
-  const addNote = () => {
+  const addNote = async () => {
     if (!selectedEnquiry || !newNote.trim()) return
     
-    const updatedNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] ${session?.user?.name || 'System'}: ${newNote}\n${selectedEnquiry.notes || ''}`
-    
-    const updatedEnquiry: Enquiry = {
-      ...selectedEnquiry,
-      notes: updatedNote,
-      updatedAt: new Date().toISOString()
+    try {
+      setIsProcessing(true)
+      const updatedNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] ${session?.user?.name || 'System'}: ${newNote}\n${selectedEnquiry.notes || ''}`
+      
+      // Update via API
+      await enquiriesApi.update(selectedEnquiry.id, { notes: updatedNote })
+      
+      // Refresh data from server
+      refetchEnquiriesData()
+      
+      // Update selected enquiry
+      const updatedEnquiry = enquiries.find(e => e.id === selectedEnquiry.id)
+      if (updatedEnquiry) {
+        setSelectedEnquiry(updatedEnquiry)
+      }
+      
+      setNewNote("")
+      toast.success("Note added successfully")
+    } catch (error: any) {
+      console.error('Error adding note:', error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to add note'
+      toast.error(errorMessage)
+    } finally {
+      setIsProcessing(false)
     }
-    
-    setEnquiries(enquiries.map(e => 
-      e.id === selectedEnquiry.id ? updatedEnquiry : e
-    ) as Enquiry[])
-    
-    setSelectedEnquiry(updatedEnquiry)
-    setNewNote("")
-    toast.success("Note added successfully")
   }
 
   // Toggle enquiry selection for bulk actions
@@ -343,25 +616,43 @@ export default function EnquiriesPage() {
   }
 
   // Handle bulk status update
-  const handleBulkStatusUpdate = (status: EnquiryStatus) => {
+  const handleBulkStatusUpdate = async (status: EnquiryStatus) => {
     if (selectedEnquiries.length === 0) {
       toast.warning("Please select at least one enquiry")
       return
     }
     
-    setEnquiries(enquiries.map(enquiry => 
-      selectedEnquiries.includes(enquiry.id)
-        ? { 
-            ...enquiry, 
-            status: status as EnquiryStatus, 
-            updatedAt: new Date().toISOString() 
-          }
-        : enquiry
-    ) as Enquiry[])
-    
-    setSelectedEnquiries([])
-    setIsBulkAction(false)
-    toast.success(`Updated ${selectedEnquiries.length} enquiry(s) to ${status.replace('_', ' ')}`)
+    try {
+      setIsProcessing(true)
+      // Update all selected enquiries via API
+      await Promise.all(
+        selectedEnquiries.map(id => enquiriesApi.update(id, { status }))
+      )
+      
+      // Update local state
+      setEnquiries(enquiries.map(enquiry => 
+        selectedEnquiries.includes(enquiry.id)
+          ? { 
+              ...enquiry, 
+              status: status as EnquiryStatus, 
+              updatedAt: new Date().toISOString() 
+            }
+          : enquiry
+      ) as Enquiry[])
+      
+      // Update selected enquiry if it's in the bulk selection
+      if (selectedEnquiry && selectedEnquiries.includes(selectedEnquiry.id)) {
+        setSelectedEnquiry({ ...selectedEnquiry, status: status as EnquiryStatus, updatedAt: new Date().toISOString() })
+      }
+      
+      setSelectedEnquiries([])
+      setIsBulkAction(false)
+      toast.success(`Updated ${selectedEnquiries.length} enquiry(s) to ${status.replace('_', ' ')}`)
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to update enquiries')
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   // Format date
@@ -846,333 +1137,384 @@ export default function EnquiriesPage() {
         )}
       </div>
 
-      {/* Enquiry Detail Side Panel */}
-      {selectedEnquiry && (
-        <div className={`fixed inset-0 overflow-hidden z-50 ${isDetailOpen ? 'block' : 'hidden'}`}>
-          <div className="absolute inset-0 overflow-hidden">
-            <div 
-              className="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" 
-              onClick={() => {
-                setIsDetailOpen(false)
-                setIsReplying(false)
-              }}
-            ></div>
-            <div className="fixed inset-y-0 right-0 pl-10 max-w-full flex">
-              <div className="w-screen max-w-2xl">
-                <div className="h-full flex flex-col bg-white dark:bg-gray-800 shadow border border-gray-200 dark:border-gray-700-xl overflow-y-scroll">
-                  <div className="flex-1 py-6 overflow-y-auto">
-                    <div className="px-4 sm:px-6">
-                      <div className="flex items-start justify-between">
-                        <h2 className="text-lg font-medium text-white">Enquiry Details</h2>
-                        <div className="ml-3 h-7 flex items-center">
+      {/* Enquiry Detail Modal - Centered */}
+      {selectedEnquiry && isDetailOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto" style={{ minHeight: '100vh' }}>
+          <div className="glass-card-premium rounded-2xl shadow-xl w-full max-w-4xl border-2 border-white/60 my-auto max-h-[90vh] flex flex-col" style={{ marginTop: 'auto', marginBottom: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-white/20 flex items-center justify-between flex-shrink-0">
+              <div>
+                <h2 className="text-xl font-black text-gray-900">
+                  {selectedEnquiry.name || 'Enquiry Details'}
+                </h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  {formatDate(selectedEnquiry.createdAt)} • {formatTimeAgo(selectedEnquiry.createdAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="text-gray-400 hover:text-gray-500 transition-colors"
+                onClick={() => {
+                  setIsDetailOpen(false)
+                  setIsReplying(false)
+                  setSelectedEnquiry(null)
+                }}
+              >
+                <span className="sr-only">Close</span>
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            {/* Modal Content - Scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="space-y-6">
+                {/* Header with Status Badges */}
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="text-lg leading-6 font-black text-gray-900">
+                      {selectedEnquiry.subject || selectedEnquiry.message || 'Enquiry'}
+                    </h3>
+                    <p className="mt-1 max-w-2xl text-sm text-gray-600">
+                      From {selectedEnquiry.name} • {formatDate(selectedEnquiry.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex space-x-2">
+                    {getStatusBadge(selectedEnquiry.status)}
+                    {getPriorityBadge(selectedEnquiry.priority)}
+                  </div>
+                </div>
+                
+                {/* Follow-up Warning */}
+                {selectedEnquiry.completedAt && (isFollowupOverdue(selectedEnquiry) || shouldShowFollowupNotification(selectedEnquiry)) && (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-red-100 border border-red-300 rounded-md">
+                    <AlertTriangle className="h-4 w-4 text-red-600" />
+                    <span className="text-sm font-medium text-red-900">
+                      {isFollowupOverdue(selectedEnquiry)
+                        ? '⚠️ Follow-up overdue! Customer should have been called 24+ hours ago.' 
+                        : '⚠️ Follow-up required: Call customer within 24 hours of completion.'}
+                    </span>
+                  </div>
+                )}
+
+                {/* Tabs */}
+                <div className="border-b border-white/20">
+                  <nav className="flex -mb-px">
+                    <button
+                      onClick={() => setActiveTab('details')}
+                      className={`py-4 px-6 text-center border-b-2 font-medium text-sm transition-colors ${
+                        activeTab === 'details'
+                          ? 'border-brand-light-blue text-brand-light-blue'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <FileText className="h-4 w-4 inline-block mr-2" />
+                      Details
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('followups')}
+                      className={`py-4 px-6 text-center border-b-2 font-medium text-sm transition-colors ${
+                        activeTab === 'followups'
+                          ? 'border-brand-light-blue text-brand-light-blue'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <Clock className="h-4 w-4 inline-block mr-2" />
+                      Follow-ups
+                      {selectedEnquiry.nextFollowupDate && shouldShowFollowupNotification(selectedEnquiry) && (
+                        <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                          !
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('edit')}
+                      className={`py-4 px-6 text-center border-b-2 font-medium text-sm transition-colors ${
+                        activeTab === 'edit'
+                          ? 'border-brand-light-blue text-brand-light-blue'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <Edit className="h-4 w-4 inline-block mr-2" />
+                      Edit
+                    </button>
+                  </nav>
+                </div>
+
+                {/* Tab Content */}
+                {activeTab === 'details' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">From</dt>
+                        <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.name}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">Email</dt>
+                        <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.email}</dd>
+                      </div>
+                      {selectedEnquiry.phone && (
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Phone</dt>
+                          <dd className="mt-1 text-sm text-gray-900">{selectedEnquiry.phone}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">Type</dt>
+                        <dd className="mt-1 text-sm text-gray-900">{getTypeLabel(selectedEnquiry.type)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">Source</dt>
+                        <dd className="mt-1 text-sm text-gray-900 flex items-center">
+                          {getSourceIcon(selectedEnquiry.source)}
+                          <span className="ml-2 capitalize">{selectedEnquiry.source.replace('_', ' ')}</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">Created</dt>
+                        <dd className="mt-1 text-sm text-gray-900">
+                          {formatDate(selectedEnquiry.createdAt)}
+                          <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.createdAt)})</span>
+                        </dd>
+                      </div>
+                      {selectedEnquiry.lastContacted && (
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Last Contacted</dt>
+                          <dd className="mt-1 text-sm text-gray-900">
+                            {formatDate(selectedEnquiry.lastContacted)}
+                            <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.lastContacted)})</span>
+                          </dd>
+                        </div>
+                      )}
+                      {selectedEnquiry.assignedTo && (
+                        <div>
+                          <dt className="text-sm font-medium text-gray-500">Assigned To</dt>
+                          <dd className="mt-1 text-sm text-gray-900">
+                            {staffMembers.find(s => s.id === selectedEnquiry.assignedTo)?.name || selectedEnquiry.assignedTo}
+                          </dd>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="mt-6">
+                      <dt className="text-sm font-medium text-gray-500">Message</dt>
+                      <dd className="mt-1 text-sm text-gray-900 whitespace-pre-line">
+                        {selectedEnquiry.message}
+                      </dd>
+                    </div>
+                    
+                    {selectedEnquiry.tags && selectedEnquiry.tags.length > 0 && (
+                      <div className="mt-4">
+                        <dt className="text-sm font-medium text-gray-500">Tags</dt>
+                        <dd className="mt-1">
+                          <div className="flex flex-wrap gap-2">
+                            {selectedEnquiry.tags.map((tag, index) => (
+                              <span key={index} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </dd>
+                      </div>
+                    )}
+                    
+                    <div className="mt-6">
+                      <div className="flex justify-between items-center">
+                        <h3 className="text-sm font-medium text-gray-900">Notes</h3>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newNote}
+                            onChange={(e) => setNewNote(e.target.value)}
+                            onKeyPress={(e) => {
+                              if (e.key === 'Enter' && newNote.trim()) {
+                                addNote()
+                              }
+                            }}
+                            placeholder="Type a note and press Enter..."
+                            className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue"
+                          />
                           <button
                             type="button"
-                            className="bg-white rounded-md text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-                            onClick={() => {
-                              setIsDetailOpen(false)
-                              setIsReplying(false)
-                            }}
+                            onClick={addNote}
+                            disabled={isProcessing || !newNote.trim()}
+                            className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
                           >
-                            <span className="sr-only">Close panel</span>
-                            <X className="h-6 w-6" aria-hidden="true" />
+                            <Plus className="h-3 w-3 mr-1" />
+                            Add
                           </button>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="mt-8">
-                      <div className="px-4 sm:px-6">
-                        <div className="bg-white overflow-hidden">
-                          <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <h3 className="text-lg leading-6 font-medium text-white">
-                                  {selectedEnquiry.subject}
-                                </h3>
-                                <p className="mt-1 max-w-2xl text-sm text-gray-500">
-                                  From {selectedEnquiry.name} • {formatDate(selectedEnquiry.createdAt)}
-                                </p>
-                              </div>
-                              <div className="flex space-x-2">
-                                {getStatusBadge(selectedEnquiry.status)}
-                                {getPriorityBadge(selectedEnquiry.priority)}
-                              </div>
-                            </div>
+                      <div className="mt-2 bg-gray-50 p-3 rounded-md max-h-40 overflow-y-auto">
+                        {selectedEnquiry.notes ? (
+                          <div className="text-sm text-gray-700 whitespace-pre-line">
+                            {selectedEnquiry.notes}
                           </div>
-                          
-                          <div className="px-4 py-5 sm:p-6">
-                            <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500">From</dt>
-                                <dd className="mt-1 text-sm text-white">{selectedEnquiry.name}</dd>
-                              </div>
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500">Email</dt>
-                                <dd className="mt-1 text-sm text-white">{selectedEnquiry.email}</dd>
-                              </div>
-                              {selectedEnquiry.phone && (
-                                <div>
-                                  <dt className="text-sm font-medium text-gray-500">Phone</dt>
-                                  <dd className="mt-1 text-sm text-white">{selectedEnquiry.phone}</dd>
-                                </div>
-                              )}
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500">Type</dt>
-                                <dd className="mt-1 text-sm text-white">{getTypeLabel(selectedEnquiry.type)}</dd>
-                              </div>
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500">Source</dt>
-                                <dd className="mt-1 text-sm text-white flex items-center">
-                                  {getSourceIcon(selectedEnquiry.source)}
-                                  <span className="ml-2 capitalize">{selectedEnquiry.source.replace('_', ' ')}</span>
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="text-sm font-medium text-gray-500">Created</dt>
-                                <dd className="mt-1 text-sm text-white">
-                                  {formatDate(selectedEnquiry.createdAt)}
-                                  <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.createdAt)})</span>
-                                </dd>
-                              </div>
-                              {selectedEnquiry.lastContacted && (
-                                <div>
-                                  <dt className="text-sm font-medium text-gray-500">Last Contacted</dt>
-                                  <dd className="mt-1 text-sm text-white">
-                                    {formatDate(selectedEnquiry.lastContacted)}
-                                    <span className="text-gray-500 ml-2">({formatTimeAgo(selectedEnquiry.lastContacted)})</span>
-                                  </dd>
-                                </div>
-                              )}
-                              {selectedEnquiry.assignedTo && (
-                                <div>
-                                  <dt className="text-sm font-medium text-gray-500">Assigned To</dt>
-                                  <dd className="mt-1 text-sm text-white">
-                                    {staffMembers.find(s => s.id === selectedEnquiry.assignedTo)?.name || selectedEnquiry.assignedTo}
-                                  </dd>
-                                </div>
-                              )}
-                            </div>
-                            
-                            <div className="mt-6">
-                              <dt className="text-sm font-medium text-gray-500">Message</dt>
-                              <dd className="mt-1 text-sm text-white whitespace-pre-line">
-                                {selectedEnquiry.message}
-                              </dd>
-                            </div>
-                            
-                            {selectedEnquiry.tags && selectedEnquiry.tags.length > 0 && (
-                              <div className="mt-4">
-                                <dt className="text-sm font-medium text-gray-500">Tags</dt>
-                                <dd className="mt-1">
-                                  <div className="flex flex-wrap gap-2">
-                                    {selectedEnquiry.tags.map((tag, index) => (
-                                      <span key={index} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                        {tag}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </dd>
-                              </div>
-                            )}
-                            
-                            <div className="mt-6">
-                              <div className="flex justify-between items-center">
-                                <h3 className="text-sm font-medium text-white">Notes</h3>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    const note = prompt('Add a note:')
-                                    if (note) {
-                                      const updatedNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] ${session?.user?.name || 'System'}: ${note}\n${selectedEnquiry.notes || ''}`
-                                      const updatedEnquiry = {
-                                        ...selectedEnquiry,
-                                        notes: updatedNote,
-                                        updatedAt: new Date().toISOString()
-                                      }
-                                      setEnquiries(enquiries.map(e => 
-                                        e.id === selectedEnquiry.id ? updatedEnquiry : e
-                                      ))
-                                      setSelectedEnquiry(updatedEnquiry)
-                                      toast.success("Note added successfully")
-                                    }
-                                  }}
-                                >
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Add Note
-                                </button>
-                              </div>
-                              <div className="mt-2 bg-gray-50 p-3 rounded-md max-h-40 overflow-y-auto">
-                                {selectedEnquiry.notes ? (
-                                  <div className="text-sm text-gray-700 whitespace-pre-line">
-                                    {selectedEnquiry.notes}
-                                  </div>
-                                ) : (
-                                  <p className="text-sm text-gray-500 italic">No notes yet</p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                          
-                          <div className="px-4 py-4 sm:px-6 border-t border-gray-200 bg-gray-50">
-                            <div className="flex flex-wrap justify-between gap-2">
-                              <div className="flex space-x-2">
-                                <select
-                                  value={selectedEnquiry.status}
-                                  onChange={(e) => {
-                                    const status = e.target.value as EnquiryStatus
-                                    const updatedEnquiry = {
-                                      ...selectedEnquiry,
-                                      status,
-                                      updatedAt: new Date().toISOString()
-                                    }
-                                    setEnquiries(enquiries.map(e => 
-                                      e.id === selectedEnquiry.id ? updatedEnquiry : e
-                                    ))
-                                    setSelectedEnquiry(updatedEnquiry)
-                                    toast.success(`Status updated to ${status.replace('_', ' ')}`)
-                                  }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-                                >
-                                  <option value="new">New</option>
-                                  <option value="in_progress">In Progress</option>
-                                  <option value="resolved">Resolved</option>
-                                  <option value="archived">Archived</option>
-                                </select>
-                                
-                                <select
-                                  value={selectedEnquiry.assignedTo || ''}
-                                  onChange={(e) => {
-                                    const staffId = e.target.value
-                                    const staff = staffMembers.find(s => s.id === staffId)
-                                    const updatedEnquiry = {
-                                      ...selectedEnquiry,
-                                      assignedTo: staffId || undefined,
-                                      status: staffId ? 'in_progress' : selectedEnquiry.status,
-                                      updatedAt: new Date().toISOString()
-                                    }
-                                    setEnquiries(enquiries.map(e => 
-                                      e.id === selectedEnquiry.id ? updatedEnquiry : e
-                                    ))
-                                    setSelectedEnquiry(updatedEnquiry)
-                                    toast.success(`Assigned to ${staff?.name || 'Unassigned'}`)
-                                  }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-                                >
-                                  <option value="">Assign to...</option>
-                                  {staffMembers.map(staff => (
-                                    <option key={staff.id} value={staff.id}>
-                                      {staff.name} ({staff.role})
-                                    </option>
-                                  ))}
-                                </select>
-                                
-                                <select
-                                  value={selectedEnquiry.priority}
-                                  onChange={(e) => {
-                                    const priority = e.target.value as 'low' | 'medium' | 'high'
-                                    const updatedEnquiry = {
-                                      ...selectedEnquiry,
-                                      priority,
-                                      updatedAt: new Date().toISOString()
-                                    }
-                                    setEnquiries(enquiries.map(e => 
-                                      e.id === selectedEnquiry.id ? updatedEnquiry : e
-                                    ))
-                                    setSelectedEnquiry(updatedEnquiry)
-                                    toast.success(`Priority updated to ${priority}`)
-                                  }}
-                                  className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md"
-                                >
-                                  <option value="low">Low Priority</option>
-                                  <option value="medium">Medium Priority</option>
-                                  <option value="high">High Priority</option>
-                                </select>
-                              </div>
-                              
-                              <div className="flex space-x-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
-                                      setEnquiries(enquiries.filter(e => e.id !== selectedEnquiry.id))
-                                      setIsDetailOpen(false)
-                                      toast.success('Enquiry deleted successfully')
-                                    }
-                                  }}
-                                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-1" />
-                                  Delete
-                                </button>
-                                
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsReplying(!isReplying)
-                                    setReplyMessage(`\n\n--\nOriginal message:\n${selectedEnquiry.message}`)
-                                  }}
-                                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-                                >
-                                  <Reply className="h-4 w-4 mr-1" />
-                                  {isReplying ? 'Cancel Reply' : 'Reply'}
-                                </button>
-                              </div>
-                            </div>
-                            
-                            {isReplying && (
-                              <div className="mt-4">
-                                <label htmlFor="reply-message" className="block text-sm font-medium text-gray-700">
-                                  Your Reply
-                                </label>
-                                <div className="mt-1">
-                                  <textarea
-                                    id="reply-message"
-                                    rows={6}
-                                    className="shadow-sm focus:ring-brand-light-blue focus:border-brand-light-blue block w-full sm:text-sm border border-gray-300 rounded-md"
-                                    placeholder="Type your reply here..."
-                                    value={replyMessage}
-                                    onChange={(e) => setReplyMessage(e.target.value)}
-                                  />
-                                </div>
-                                <div className="mt-2 flex justify-end space-x-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => setIsReplying(false)}
-                                    className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
-                                  >
-                                    Cancel
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={handleReply}
-                                    disabled={isProcessing || !replyMessage.trim()}
-                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    {isProcessing ? (
-                                      <>
-                                        <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4" />
-                                        Sending...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Mail className="-ml-1 mr-2 h-4 w-4" />
-                                        Send Reply
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                        ) : (
+                          <p className="text-sm text-gray-500 italic">No notes yet</p>
+                        )}
                       </div>
                     </div>
                   </div>
+                )}
+                
+                {activeTab === 'followups' && (
+                  <div className="space-y-6">
+                    {/* Follow-ups content will go here */}
+                  </div>
+                )}
+                
+                {activeTab === 'edit' && (
+                  <div className="space-y-6">
+                    <div className="text-center py-8">
+                      <p className="text-gray-600 mb-4">Click the button below to edit this enquiry form</p>
+                      <button
+                        onClick={() => {
+                          if (selectedEnquiry) {
+                            setIsDetailOpen(false)
+                            router.push(`/admin/enquiries/new?id=${selectedEnquiry.id}&edit=true&return=/admin/enquiries`)
+                          }
+                        }}
+                        className="btn-glass-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all"
+                      >
+                        <Edit className="h-5 w-5" />
+                        Edit Enquiry Form
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-white/20 bg-white/10 backdrop-blur-sm flex-shrink-0">
+              <div className="flex flex-wrap justify-between gap-2">
+                <div className="flex space-x-2">
+                  <select
+                    value={selectedEnquiry.status}
+                    onChange={(e) => {
+                      const status = e.target.value as EnquiryStatus
+                      updateEnquiryStatus(selectedEnquiry.id, status)
+                    }}
+                    disabled={isProcessing}
+                    className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md disabled:opacity-50"
+                  >
+                    <option value="new">New</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                  
+                  <select
+                    value={selectedEnquiry.assignedTo || ''}
+                    onChange={(e) => {
+                      const staffId = e.target.value
+                      assignToStaff(selectedEnquiry.id, staffId)
+                    }}
+                    disabled={isProcessing}
+                    className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md disabled:opacity-50"
+                  >
+                    <option value="">Assign to...</option>
+                    {staffMembers.map(staff => (
+                      <option key={staff.id} value={staff.id}>
+                        {staff.name} ({staff.role})
+                      </option>
+                    ))}
+                  </select>
+                  
+                  <select
+                    value={selectedEnquiry.priority}
+                    onChange={async (e) => {
+                      const priority = e.target.value as 'low' | 'medium' | 'high'
+                      try {
+                        setIsProcessing(true)
+                        await enquiriesApi.update(selectedEnquiry.id, { priority })
+                        
+                        // Refresh data from server
+                        refetchEnquiriesData()
+                        
+                        // Update selected enquiry
+                        const updatedEnquiry = enquiries.find(e => e.id === selectedEnquiry.id)
+                        if (updatedEnquiry) {
+                          setSelectedEnquiry(updatedEnquiry)
+                        }
+                        
+                        toast.success(`Priority updated to ${priority}`)
+                      } catch (error: any) {
+                        console.error('Error updating priority:', error)
+                        const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to update priority'
+                        toast.error(errorMessage)
+                      } finally {
+                        setIsProcessing(false)
+                      }
+                    }}
+                    disabled={isProcessing}
+                    className="block pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue sm:text-sm rounded-md disabled:opacity-50"
+                  >
+                    <option value="low">Low Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="high">High Priority</option>
+                  </select>
+                </div>
+                
+                <div className="flex space-x-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (confirm('Are you sure you want to delete this enquiry? This action cannot be undone.')) {
+                        try {
+                          setIsProcessing(true)
+                          await enquiriesApi.delete(selectedEnquiry.id)
+                          
+                          // Remove from local state
+                          setEnquiries(enquiries.filter(e => e.id !== selectedEnquiry.id))
+                          
+                          // Close modal and clear selection
+                          setIsDetailOpen(false)
+                          setSelectedEnquiry(null)
+                          
+                          // Refresh the list to ensure consistency
+                          refetchEnquiriesData()
+                          
+                          toast.success('Enquiry deleted successfully')
+                        } catch (error: any) {
+                          console.error('Error deleting enquiry:', error)
+                          const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to delete enquiry'
+                          toast.error(errorMessage)
+                        } finally {
+                          setIsProcessing(false)
+                        }
+                      }
+                    }}
+                    disabled={isProcessing}
+                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" />
+                    Delete
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={() => handleReply()}
+                    disabled={isProcessing || !replyMessage.trim()}
+                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
+                  >
+                    <Reply className="h-4 w-4 mr-1" />
+                    Reply
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={convertToRegistration}
+                    disabled={isProcessing}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                  >
+                    <UserCheck className="h-4 w-4 mr-2" />
+                    Convert to Registration
+                  </button>
                 </div>
               </div>
             </div>
+            
           </div>
         </div>
       )}

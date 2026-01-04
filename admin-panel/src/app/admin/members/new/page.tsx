@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { toast } from 'sonner';
-import { membersApi } from '@/lib/services/api.service';
+import { membersApi, paymentsApi, enquiriesApi } from '@/lib/services/api.service';
 import { compressProfilePicture, compressImage } from '@/lib/utils/imageCompression';
 import { generateMemberIdentifiers } from '@/lib/utils/memberIdGenerator';
 import { 
@@ -247,41 +247,194 @@ export default function NewMemberPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const [isGeneratingIds, setIsGeneratingIds] = useState(true);
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   
   // Get return URL from query params or default to members page
   const returnUrl = searchParams?.get('return') || '/admin/members';
 
-  // Auto-generate Sr. No. and Membership ID on component mount
+  // Load enquiry data from query params if present
   useEffect(() => {
-    const generateIds = async () => {
-      try {
-        setIsGeneratingIds(true);
-        const locationId = (session?.user as any)?.location_id;
-        const identifiers = await generateMemberIdentifiers(locationId);
-        setFormData(prev => ({
-          ...prev,
-          srNo: identifiers.srNo,
-          membershipId: identifiers.membershipId,
-        }));
-      } catch (error) {
-        console.error('Error generating member identifiers:', error);
-        // Fallback to basic generation
-        const fallbackId = `XL${new Date().getFullYear().toString().slice(-2)}${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
-        const fallbackSrNo = `${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
-        setFormData(prev => ({
-          ...prev,
-          srNo: fallbackSrNo,
-          membershipId: fallbackId,
-        }));
-      } finally {
-        setIsGeneratingIds(false);
+    if (typeof window !== 'undefined' && searchParams) {
+      const enquiryParam = searchParams.get('enquiry');
+      if (enquiryParam) {
+        try {
+          const enquiryData = JSON.parse(decodeURIComponent(enquiryParam));
+          console.log('📋 [MEMBER FORM] Loading enquiry data:', enquiryData);
+          
+          // Pre-fill form with enquiry data
+          setFormData(prev => ({
+            ...prev,
+            fullName: enquiryData.fullName || `${enquiryData.firstName || ''} ${enquiryData.middleName || ''} ${enquiryData.surname || ''}`.trim() || '',
+            firstName: enquiryData.firstName || '',
+            middleName: enquiryData.middleName || '',
+            surname: enquiryData.surname || '',
+            email: enquiryData.email || '',
+            phone: enquiryData.phone || '',
+            mobile: enquiryData.mobile || enquiryData.phone || '',
+            address: enquiryData.address || '',
+            pinCode: enquiryData.pinCode || '',
+            dateOfBirth: enquiryData.dateOfBirth || '',
+            gender: (enquiryData.gender || 'male') as 'male' | 'female' | 'other',
+            occupation: enquiryData.occupation || '',
+            height: enquiryData.height || '',
+            weight: enquiryData.weight || '',
+            bmi: enquiryData.bmi || '',
+            maritalStatus: (enquiryData.maritalStatus || 'single') as 'single' | 'married',
+          }));
+          
+          toast.success('Enquiry data loaded successfully');
+        } catch (e) {
+          console.error('Failed to parse enquiry data:', e);
+          toast.error('Failed to load enquiry data');
+        }
       }
-    };
+    }
+  }, [searchParams]);
 
-    if (session) {
+  // Load member data if editing (id and edit=true in query params)
+  useEffect(() => {
+    const id = searchParams?.get('id');
+    const editMode = searchParams?.get('edit') === 'true';
+    
+    if (id && editMode && session) {
+      setMemberId(id);
+      setIsEditing(true);
+      
+      const fetchMemberData = async () => {
+        try {
+          setIsGeneratingIds(true);
+          const memberData = await membersApi.getById(id);
+          console.log('📋 [MEMBER FORM] Loading member data for edit:', memberData);
+          
+          // Map member data to form data
+          const registrationData = memberData.registration_form_data || memberData.documents || {};
+          
+          setFormData(prev => ({
+            ...prev,
+            // Use existing IDs when editing
+            srNo: memberData.sr_no || prev.srNo,
+            membershipId: memberData.membership_id || prev.membershipId,
+            // Basic info
+            fullName: memberData.full_name || `${memberData.first_name || ''} ${memberData.last_name || ''}`.trim() || '',
+            email: memberData.email || '',
+            phone: memberData.phone || '',
+            mobile: memberData.phone || '',
+            address: memberData.address || '',
+            pinCode: memberData.pin_code || '',
+            dateOfBirth: memberData.date_of_birth || '',
+            gender: (memberData.gender || 'male') as 'male' | 'female' | 'other',
+            occupation: memberData.occupation || '',
+            maritalStatus: (memberData.marital_status || 'single') as 'single' | 'married',
+            // Physical info
+            height: memberData.height?.toString() || '',
+            weight: memberData.weight?.toString() || '',
+            bmi: memberData.bmi?.toString() || '',
+            // Membership dates
+            membershipDuration1From: memberData.membership_start || memberData.start_date || '',
+            membershipDuration1To: memberData.membership_end || memberData.end_date || '',
+            // Emergency contacts
+            emergencyName: memberData.emergency_contact_name || '',
+            emergencyContact1: memberData.emergency_contact_phone || memberData.emergency_phone || '',
+            emergencyRelation1: memberData.emergency_contact_relation || '',
+            // Physician
+            physicianName: memberData.physician_name || '',
+            physicianPhone: memberData.physician_phone || '',
+            // Other fields from registration_form_data if available
+            ...(registrationData && typeof registrationData === 'object' ? {
+              instaId: registrationData.instaId || registrationData.instagram_id || '',
+              anniversary: registrationData.anniversary || '',
+              packageGymActivity: registrationData.packageGymActivity || registrationData.package_includes?.gym_activity || false,
+              packageCrossFit: registrationData.packageCrossFit || registrationData.package_includes?.crossfit_spinning || false,
+              packageKickBoxing: registrationData.packageKickBoxing || registrationData.package_includes?.kickboxing || false,
+              packageSpeedLadder: registrationData.packageSpeedLadder || registrationData.package_includes?.speed_ladder || false,
+              interestedPT: registrationData.interestedPT || registrationData.interested_in?.personal_training || false,
+              interestedMassage: registrationData.interestedMassage || registrationData.interested_in?.massage_steam || false,
+              interestedNutricafe: registrationData.interestedNutricafe || registrationData.interested_in?.nutricafe || false,
+              interestedSwimming: registrationData.interestedSwimming || registrationData.interested_in?.swimming || false,
+              interestedAerialYoga: registrationData.interestedAerialYoga || registrationData.interested_in?.aerial_yoga || false,
+              reference1Name: registrationData.reference1Name || registrationData.references?.[0]?.name || '',
+              reference1Contact: registrationData.reference1Contact || registrationData.references?.[0]?.contact || '',
+              reference2Name: registrationData.reference2Name || registrationData.references?.[1]?.name || '',
+              reference2Contact: registrationData.reference2Contact || registrationData.references?.[1]?.contact || '',
+              termsAccepted: memberData.terms_accepted || false,
+              disclaimerAccepted: memberData.disclaimer_accepted || false,
+              consentAccepted: memberData.consent_accepted || false,
+              declarationAccepted: memberData.declaration_accepted || false,
+              // Medical history
+              exercisedBefore: registrationData.exercisedBefore || registrationData.medical_history?.exercised_before || '',
+              purposeOfJoining: registrationData.purposeOfJoining || registrationData.medical_history?.purpose_of_joining || '',
+              parQHeartCondition: registrationData.parQHeartCondition || registrationData.medical_history?.par_q?.heart_condition || false,
+              parQChestPainActivity: registrationData.parQChestPainActivity || registrationData.medical_history?.par_q?.chest_pain_activity || false,
+              parQChestPainPastMonth: registrationData.parQChestPainPastMonth || registrationData.medical_history?.par_q?.chest_pain_past_month || false,
+              parQDizziness: registrationData.parQDizziness || registrationData.medical_history?.par_q?.dizziness || false,
+              parQBoneJointProblem: registrationData.parQBoneJointProblem || registrationData.medical_history?.par_q?.bone_joint_problem || false,
+              healthHistoryHeartProblems: registrationData.healthHistoryHeartProblems || registrationData.medical_history?.health_history?.heart_problems || false,
+              healthHistoryBloodPressure: registrationData.healthHistoryBloodPressure || registrationData.medical_history?.health_history?.blood_pressure || false,
+              healthHistoryDiabetes: registrationData.healthHistoryDiabetes || registrationData.medical_history?.health_history?.diabetes || false,
+              healthHistoryChronicIllness: registrationData.healthHistoryChronicIllness || registrationData.medical_history?.health_history?.chronic_illness || false,
+              healthHistoryRecentSurgery: registrationData.healthHistoryRecentSurgery || registrationData.medical_history?.health_history?.recent_surgery || false,
+              healthHistoryPregnancy: registrationData.healthHistoryPregnancy || registrationData.medical_history?.health_history?.pregnancy || false,
+              healthHistoryThyroid: registrationData.healthHistoryThyroid || registrationData.medical_history?.health_history?.thyroid || false,
+              healthHistoryPCOD: registrationData.healthHistoryPCOD || registrationData.medical_history?.health_history?.pcod || false,
+              healthHistoryCholesterol: registrationData.healthHistoryCholesterol || registrationData.medical_history?.health_history?.cholesterol || false,
+              healthHistoryHernia: registrationData.healthHistoryHernia || registrationData.medical_history?.health_history?.hernia || false,
+              healthHistoryCancer: registrationData.healthHistoryCancer || registrationData.medical_history?.health_history?.cancer || false,
+              healthHistoryCorona: registrationData.healthHistoryCorona || registrationData.medical_history?.health_history?.corona || false,
+              vaccinationFirst: registrationData.vaccinationFirst || registrationData.medical_history?.vaccination?.first || false,
+              vaccinationSecond: registrationData.vaccinationSecond || registrationData.medical_history?.vaccination?.second || false,
+              vaccinationBooster: registrationData.vaccinationBooster || registrationData.medical_history?.vaccination?.booster || false,
+              habits: registrationData.habits || registrationData.medical_history?.habits || '',
+              otherMedicalConditions: registrationData.otherMedicalConditions || registrationData.medical_history?.other_medical_conditions || '',
+            } : {}),
+          }));
+          
+          // Load photo if available
+          if (memberData.profile_picture) {
+            setPhotoPreview(memberData.profile_picture);
+          }
+          
+          toast.success('Member data loaded successfully');
+        } catch (error: any) {
+          console.error('Failed to load member data:', error);
+          toast.error('Failed to load member data for editing');
+          setIsEditing(false);
+          setMemberId(null);
+        } finally {
+          setIsGeneratingIds(false);
+        }
+      };
+      
+      fetchMemberData();
+    } else if (session && !editMode) {
+      // Only auto-generate IDs if not editing
+      const generateIds = async () => {
+        try {
+          setIsGeneratingIds(true);
+          const locationId = (session?.user as any)?.location_id;
+          const identifiers = await generateMemberIdentifiers(locationId);
+          setFormData(prev => ({
+            ...prev,
+            srNo: identifiers.srNo,
+            membershipId: identifiers.membershipId,
+          }));
+        } catch (error) {
+          console.error('Error generating member identifiers:', error);
+          // Fallback to basic generation
+          const fallbackId = `TG0000${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+          const fallbackSrNo = `${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+          setFormData(prev => ({
+            ...prev,
+            srNo: fallbackSrNo,
+            membershipId: fallbackId,
+          }));
+        } finally {
+          setIsGeneratingIds(false);
+        }
+      };
       generateIds();
     }
-  }, [session]);
+  }, [searchParams, session]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -379,8 +532,21 @@ export default function NewMemberPage() {
     setIsSubmitting(true);
     try {
       // Ensure membership ID is set (should already be auto-generated)
-      const membershipId = formData.membershipId || `XL${new Date().getFullYear().toString().slice(-2)}${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+      // Use TG format to match database (TG0000XXXX)
+      const membershipId = formData.membershipId || `TG0000${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
       
+      // Get enquiry ID if converting from enquiry
+      const enquiryParam = searchParams?.get('enquiry');
+      let enquiryId = null;
+      if (enquiryParam) {
+        try {
+          const enquiryData = JSON.parse(decodeURIComponent(enquiryParam));
+          enquiryId = enquiryData.enquiryId || null;
+        } catch (e) {
+          console.error('Failed to parse enquiry param:', e);
+        }
+      }
+
       const payload = {
         sr_no: formData.srNo,
         membership_id: membershipId,
@@ -515,20 +681,24 @@ export default function NewMemberPage() {
         // Add location_id from session
         location_id: (session?.user as any)?.location_id || null,
         
+        // Link to enquiry if converting from enquiry
+        enquiry_id: enquiryId || null,
+        registration_source: enquiryId ? 'enquiry' : 'walk-in',
+        
         // Store complete form data as sample
         registration_form_data: formData,
-        
-        // Initialize new member checklist automatically
-        new_member_checklist: [
+      };
+
+      // Only set these fields when creating a new member (not when editing)
+      if (!isEditing) {
+        (payload as any).new_member_checklist = [
           { id: 'bc', label: 'BC (Body Composition)', completed: false },
           { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
           { id: 'workout_card', label: 'Workout Card', completed: false },
           { id: 'diet_plan', label: 'Diet Plan', completed: false },
-        ],
-        
-        // Set join_date for filtering new members
-        join_date: formData.membershipDuration1From || new Date().toISOString().split('T')[0],
-      };
+        ];
+        (payload as any).join_date = formData.membershipDuration1From || new Date().toISOString().split('T')[0];
+      }
 
       // Handle photo upload if present
       if (formData.photo) {
@@ -549,12 +719,93 @@ export default function NewMemberPage() {
         }
       }
 
-      await membersApi.create(payload);
-      toast.success('Member registered successfully!');
+      console.log('📝 [MEMBER FORM] Submitting payload:', { 
+        isEditing,
+        memberId,
+        ...payload, 
+        membership_id: payload.membership_id,
+        enquiry_id: payload.enquiry_id,
+        location_id: payload.location_id,
+        userLocationId: (session?.user as any)?.location_id,
+        userRole: session?.user?.role
+      });
+      
+      if (isEditing && memberId) {
+        // Update existing member
+        console.log('🔄 [MEMBER FORM] Updating member with ID:', memberId);
+        try {
+          const updateResponse = await membersApi.update(memberId, payload);
+          console.log('✅ [MEMBER FORM] Member updated successfully:', updateResponse);
+          toast.success('Member updated successfully!');
+        } catch (updateError: any) {
+          console.error('❌ [MEMBER FORM] Error updating member:', updateError);
+          throw updateError; // Re-throw to be caught by outer catch
+        }
+      } else {
+        // Create new member
+        console.log('📝 [MEMBER FORM] Creating new member with payload:', payload);
+        const response = await membersApi.create(payload);
+        console.log('✅ [MEMBER FORM] API Response:', response);
+        
+        const newMemberId = response?.id || response?.data?.id || response?._id;
+        
+        if (!newMemberId) {
+          console.error('❌ [MEMBER FORM] No member ID in response:', response);
+          throw new Error('Failed to get member ID from server response. Please check the console for details.');
+        }
+        
+        // If converting from enquiry, update enquiry status
+        if (enquiryId && newMemberId) {
+          try {
+            await enquiriesApi.update(enquiryId, {
+              converted_to_member_id: newMemberId,
+              converted_at: new Date().toISOString(),
+              status: 'resolved'
+            });
+            console.log('✅ [MEMBER FORM] Enquiry converted successfully');
+          } catch (error: any) {
+            console.error('Failed to update enquiry:', error);
+            toast.warning('Member registered but failed to update enquiry status');
+          }
+        }
+        
+        toast.success('Member registered successfully!');
+      }
+      
       router.push(returnUrl);
     } catch (error: any) {
-      console.error('Error registering member:', error);
-      toast.error(error?.response?.data?.message || 'Failed to register member');
+      console.error(`❌ [MEMBER FORM] Error ${isEditing ? 'updating' : 'registering'} member:`, error);
+      console.error('Error details:', {
+        message: error?.message,
+        response: error?.response,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        data: error?.response?.data,
+        stack: error?.stack,
+      });
+      
+      let errorMessage = `Failed to ${isEditing ? 'update' : 'register'} member. Please try again.`;
+      
+      if (error?.response?.data?.detail) {
+        errorMessage = error.response.data.detail;
+      } else if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.response?.status === 422) {
+        errorMessage = 'Validation error: Please check all required fields are filled correctly.';
+      } else if (error?.response?.status === 401) {
+        errorMessage = 'Authentication error: Please log in again.';
+        setTimeout(() => router.push('/login'), 2000);
+      } else if (error?.response?.status === 403) {
+        errorMessage = 'Permission denied: You do not have access to register members.';
+      } else if (error?.response?.status === 500) {
+        errorMessage = 'Server error: Please try again later or contact support.';
+      }
+      
+      toast.error(errorMessage, {
+        duration: 5000,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -570,8 +821,12 @@ export default function NewMemberPage() {
       <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4 print:hidden">
         <div className="flex items-center justify-between max-w-5xl mx-auto">
           <div>
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight">Membership Registration</h1>
-            <p className="text-sm text-gray-600 font-medium">Fill in the membership form for new member</p>
+            <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+              {isEditing ? 'Edit Member Registration' : 'Membership Registration'}
+            </h1>
+            <p className="text-sm text-gray-600 font-medium">
+              {isEditing ? 'Edit member registration form' : 'Fill in the membership form for new member'}
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button

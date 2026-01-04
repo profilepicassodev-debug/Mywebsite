@@ -38,15 +38,26 @@ export default function SalesTrackingPage() {
       
       const [salesResponse, membersResponse] = await Promise.all([
         operationsApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end, ...locationParams }),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Filter by location on client side as fallback
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        salesData = salesData.filter((s: any) => s.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        salesData = salesData.filter((s: any) => !s.location_id || s.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setSales(salesData)
@@ -225,7 +236,7 @@ export default function SalesTrackingPage() {
                   required
                   value={formData.sale_type}
                   onChange={(e) => setFormData({...formData, sale_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="new" className="text-gray-900">New Sale</option>
                   <option value="renewal" className="text-gray-900">Renewal</option>
@@ -238,7 +249,7 @@ export default function SalesTrackingPage() {
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="" className="text-gray-900">Select member</option>
                   {members.map((member: any) => (
@@ -276,7 +287,7 @@ export default function SalesTrackingPage() {
                   required
                   value={formData.payment_method}
                   onChange={(e) => setFormData({...formData, payment_method: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="cash" className="text-gray-900">Cash</option>
                   <option value="card" className="text-gray-900">Card</option>

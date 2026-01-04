@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { membersApi } from '@/lib/services/api.service';
 import { useLocation } from '@/contexts/LocationContext';
+import { useDebounce } from '@/hooks/useDebounce';
+import { useRealtimeQuery } from '@/hooks/useRealtimeQuery';
 import { Button } from '@/components/ui/button';
-import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone, Eye, Download, FileDown, Edit, Trash2, X } from 'lucide-react';
+import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone, Eye, Download, FileDown, Edit, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -40,31 +43,40 @@ export default function MembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [filterStatus, setFilterStatus] = useState('all');
+  const queryClient = useQueryClient();
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const pageSize = 50;
+  const fullMembersArrayRef = useRef<any[]>([]); // Store full array for client-side pagination
 
+
+  // Reset to page 1 when search or filters change (but not when currentPage changes)
   useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push('/login');
-      return;
-    }
-    fetchMembers();
-  }, [session, status, router, searchTerm, filterStatus, selectedLocation]);
+    setCurrentPage(1);
+    fullMembersArrayRef.current = []; // Clear stored array when filters change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearchTerm, filterStatus, selectedLocation]);
 
-  const fetchMembers = async () => {
+  // OLD fetchMembers - replaced by React Query above
+  const _old_fetchMembers = useCallback(async () => {
+    if (!session) return;
     setIsLoading(true);
     try {
       // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
       const userLocationId = session?.user?.location_id || null
       const locationId = isSuperAdmin ? selectedLocation : userLocationId
       
-      // Build params object
+      // Build params object with pagination
       const params: any = {
-        search: searchTerm || undefined,
+        page: currentPage,
+        limit: pageSize,
+        search: debouncedSearchTerm || undefined,
         status: filterStatus !== 'all' ? filterStatus : undefined,
       };
       
@@ -75,29 +87,157 @@ export default function MembersPage() {
       
       const response = await membersApi.getAll(params);
       
-      // Transform API response to match Member interface
-      let membersData = Array.isArray(response.data) ? response.data : (Array.isArray(response) ? response : []);
+      // Debug logging
+      console.log('🔍 [MEMBERS PAGE] API Response:', {
+        status: response?.status,
+        dataType: Array.isArray(response?.data) ? 'array' : typeof response?.data,
+        dataLength: Array.isArray(response?.data) ? response.data.length : 'N/A',
+        hasData: !!response?.data?.data,
+        hasPagination: !!response?.data?.pagination,
+        pagination: response?.data?.pagination,
+        firstItem: Array.isArray(response?.data) ? response.data[0] : response?.data?.data?.[0],
+        params: params
+      });
       
-      // Filter by location on client side as fallback if API doesn't filter
-      // For location admins, always filter by their location_id from session
-      if (!isSuperAdmin && userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
-      } else if (isSuperAdmin && locationId) {
-        membersData = membersData.filter((m: any) => m.location_id === locationId);
+      // Handle both old array format and new paginated format
+      // response is the axios response object, so response.data contains the backend response
+      let membersData: any[] = [];
+      let paginationInfo = null;
+      
+      if (response && response.data) {
+        // Check if it's the new paginated format: {data: [], pagination: {}}
+        if (response.data.data && response.data.pagination) {
+          membersData = response.data.data;
+          paginationInfo = response.data.pagination;
+          console.log('✅ [MEMBERS PAGE] Using paginated format:', {
+            membersCount: membersData.length,
+            pagination: paginationInfo
+          });
+        } else if (Array.isArray(response.data)) {
+          // Old array format (fallback for backward compatibility)
+          // Store full array for client-side pagination
+          fullMembersArrayRef.current = response.data;
+          const allMembers = response.data;
+          
+          // If we got exactly 500 items, it's likely a backend limit, not the actual total
+          // We'll fetch the actual count from the API
+          const isLikelyLimit = allMembers.length === 500;
+          
+          const startIndex = (currentPage - 1) * pageSize;
+          const endIndex = startIndex + pageSize;
+          membersData = allMembers.slice(startIndex, endIndex);
+          console.warn('⚠️ [MEMBERS PAGE] Using old array format, applying client-side pagination:', {
+            totalReceived: allMembers.length,
+            showingItems: `${startIndex + 1}-${Math.min(endIndex, allMembers.length)}`,
+            currentPage,
+            pageSize,
+            isLikelyLimit,
+            note: isLikelyLimit ? 'Detected 500-item limit, will estimate higher total' : 'Using received count as total'
+          });
+        } else {
+          console.error('❌ [MEMBERS PAGE] Unexpected response format:', response.data);
+        }
       }
       
-      setMembers(membersData.map((member: any) => ({
+      // Map members to display format
+      const membersToDisplay = membersData.map((member: any) => ({
         id: member.id || member._id,
         firstName: member.first_name || member.firstName,
         lastName: member.last_name || member.lastName,
         email: member.email,
         phone: member.phone || member.phone_number,
-        membershipType: member.membership_type || member.membershipType || member.membership_plan?.name,
+        membershipType: member.membership_plan || member.membership_type || member.membershipType || '',
         joinDate: member.join_date || member.joinDate || member.created_at,
         status: member.status || 'active',
         lastVisit: member.last_visit || member.lastVisit,
         totalVisits: member.total_visits || member.totalVisits || 0,
-      })));
+      }));
+      
+      setMembers(membersToDisplay);
+      
+      // Update pagination info
+      if (paginationInfo) {
+        const totalPages = paginationInfo.total_pages || 1;
+        const total = paginationInfo.total || membersData.length;
+        console.log('📄 [MEMBERS PAGE] Setting pagination:', {
+          totalPages,
+          total,
+          currentPage,
+          pageSize,
+          membersDataLength: membersData.length
+        });
+        setTotalPages(totalPages);
+        setTotalCount(total);
+        // Only reset to page 1 if we're beyond total pages AND total pages is valid (> 0)
+        // This should only happen in edge cases, not during normal pagination
+        if (totalPages > 0 && currentPage > totalPages) {
+          console.log('⚠️ [MEMBERS PAGE] Current page exceeds total pages, will reset on next render', {
+            currentPage,
+            totalPages,
+            total
+          });
+          // Don't reset here as it can cause infinite loops - let the user navigate
+        }
+      } else {
+        // Fallback: use full array length if available (from old array format with client-side pagination)
+        const fullArrayLength = fullMembersArrayRef.current.length || 0;
+        const receivedCount = fullArrayLength > 0 ? fullArrayLength : membersData.length;
+        
+        // Always fetch actual count from API when we don't have pagination info
+        // This ensures we get the real total, not a limited subset
+        let totalCount = receivedCount;
+        try {
+          console.log('🔢 [MEMBERS PAGE] No pagination info, fetching actual count from API...');
+          const userLocationId = session?.user?.location_id || null;
+          const locationId = isSuperAdmin ? selectedLocation : userLocationId;
+          const countParams: any = {};
+          if (locationId) {
+            countParams.location_id = locationId;
+          }
+          const countResponse = await membersApi.getCount(countParams);
+          const actualCount = countResponse?.count;
+          if (actualCount !== undefined && actualCount !== null) {
+            totalCount = actualCount;
+            console.log('✅ [MEMBERS PAGE] Got actual count from API:', actualCount);
+          } else {
+            console.warn('⚠️ [MEMBERS PAGE] Count API returned invalid value, using received count:', receivedCount);
+            totalCount = receivedCount;
+          }
+        } catch (countError) {
+          console.warn('⚠️ [MEMBERS PAGE] Failed to fetch count, using received count as fallback:', countError);
+          // Use received count as fallback - no artificial limits
+          totalCount = receivedCount;
+        }
+        
+        const totalPages = Math.ceil(totalCount / pageSize);
+        
+        console.log('📊 [MEMBERS PAGE] Fallback pagination (client-side):', {
+          receivedCount,
+          totalCount,
+          membersDisplayed: membersData.length,
+          totalPages,
+          pageSize,
+          currentPage,
+          hasFullArray: fullArrayLength > 0,
+          usingActualCount: totalCount !== receivedCount,
+          willShowPagination: totalPages > 1 || receivedCount > pageSize
+        });
+        setTotalPages(Math.max(1, totalPages));
+        setTotalCount(totalCount);
+      }
+      
+      // Debug: Log final pagination state (after state updates)
+      // Note: State won't update immediately, so log what we're setting
+      const finalTotalPages = paginationInfo ? (paginationInfo.total_pages || 1) : (Math.ceil((membersData.length >= pageSize ? Math.max(membersData.length * 3, 100) : membersData.length) / pageSize));
+      const finalTotalCount = paginationInfo ? (paginationInfo.total || membersData.length) : (membersData.length >= pageSize ? Math.max(membersData.length * 3, 100) : membersData.length);
+      console.log('🔢 [MEMBERS PAGE] Final pagination state (setting):', {
+        finalTotalPages,
+        finalTotalCount,
+        membersDataLength: membersData.length,
+        pageSize,
+        currentPage,
+        willShowPaginationControls: finalTotalPages > 1 || membersData.length >= pageSize || finalTotalCount > pageSize
+      });
     } catch (error: any) {
       console.error('Error fetching members:', error);
       // Handle 403 errors gracefully
@@ -107,22 +247,171 @@ export default function MembersPage() {
       toast.error(error?.response?.data?.message || 'Failed to fetch members');
       }
       setMembers([]);
+      setTotalPages(1);
+      setTotalCount(0);
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [session, debouncedSearchTerm, filterStatus, selectedLocation, currentPage, isSuperAdmin]);
 
-  const filteredMembers = members.filter((member) => {
-    const matchesSearch = 
-      member.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.phone?.includes(searchTerm);
+  // Get location_id for queries
+  const userLocationId = session?.user?.location_id || null
+  const locationId = isSuperAdmin ? selectedLocation : userLocationId
 
-    const matchesStatus = filterStatus === 'all' || member.status === filterStatus;
-    
-    return matchesSearch && matchesStatus;
-  });
+  // Real-time data fetching with React Query
+  const { data: membersData, isLoading: membersLoading, error: membersError } = useRealtimeQuery<{
+    members: any[];
+    pagination: {
+      totalPages: number;
+      totalCount: number;
+    };
+  }>(
+    ['members', currentPage, debouncedSearchTerm, filterStatus, locationId],
+    async () => {
+      if (!session) throw new Error('No session');
+      
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
+      const params: any = {
+        page: currentPage,
+        limit: pageSize,
+        search: debouncedSearchTerm || undefined,
+        status: filterStatus !== 'all' ? filterStatus : undefined,
+      };
+      
+      if (locationId) {
+        params.location_id = locationId;
+      }
+      
+      const response = await membersApi.getAll(params);
+      
+      let membersData: any[] = [];
+      let paginationInfo = null;
+      
+      if (response && response.data) {
+        if (response.data.data && response.data.pagination) {
+          membersData = response.data.data;
+          paginationInfo = response.data.pagination;
+        } else if (Array.isArray(response.data)) {
+          fullMembersArrayRef.current = response.data;
+          const allMembers = response.data;
+          const startIndex = (currentPage - 1) * pageSize;
+          const endIndex = startIndex + pageSize;
+          membersData = allMembers.slice(startIndex, endIndex);
+        }
+      }
+      
+      const membersToDisplay = membersData.map((member: any) => ({
+        id: member.id || member._id,
+        firstName: member.first_name || member.firstName,
+        lastName: member.last_name || member.lastName,
+        email: member.email,
+        phone: member.phone || member.phone_number,
+        membershipType: member.membership_plan || member.membership_type || member.membershipType || '',
+        joinDate: member.join_date || member.joinDate || member.created_at,
+        status: member.status || 'active',
+        lastVisit: member.last_visit || member.lastVisit,
+        totalVisits: member.total_visits || member.totalVisits || 0,
+      }));
+      
+      let totalPages = 1;
+      let totalCount = 0;
+      
+      if (paginationInfo) {
+        totalPages = paginationInfo.total_pages || 1;
+        totalCount = paginationInfo.total || membersData.length;
+      } else {
+        const fullArrayLength = fullMembersArrayRef.current.length || 0;
+        const receivedCount = fullArrayLength > 0 ? fullArrayLength : membersData.length;
+        
+        let calculatedTotalCount = receivedCount;
+        try {
+          const countParams: any = {};
+          if (locationId) {
+            countParams.location_id = locationId;
+          }
+          const countResponse = await membersApi.getCount(countParams);
+          const actualCount = countResponse?.count;
+          if (actualCount !== undefined && actualCount !== null) {
+            calculatedTotalCount = actualCount;
+          }
+        } catch (countError) {
+          // Use received count as fallback
+        }
+        
+        totalCount = calculatedTotalCount;
+        totalPages = Math.ceil(totalCount / pageSize);
+      }
+      
+      return {
+        members: membersToDisplay,
+        pagination: {
+          totalPages,
+          totalCount,
+        }
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (membersData) {
+      setMembers(membersData.members)
+      setTotalPages(membersData.pagination.totalPages)
+      setTotalCount(membersData.pagination.totalCount)
+    }
+  }, [membersData])
+
+  // Set loading state
+  useEffect(() => {
+    setIsLoading(membersLoading)
+  }, [membersLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (membersError) {
+      const error: any = membersError
+      console.error('Error fetching members:', error);
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view members.');
+      } else {
+        toast.error(error?.response?.data?.message || 'Failed to fetch members');
+      }
+    }
+  }, [membersError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'nutritionist']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push('/login');
+      return;
+    }
+  }, [status, session, router])
+
+  // Debug: Log pagination state after render
+  useEffect(() => {
+    console.log('🎯 [MEMBERS PAGE] Pagination state after render:', {
+      totalPages,
+      totalCount,
+      currentPage,
+      membersLength: members.length,
+      pageSize,
+      shouldShowControls: (totalPages > 1 || members.length >= pageSize || totalCount > pageSize),
+      conditionBreakdown: {
+        totalPagesGT1: totalPages > 1,
+        membersLengthGEPageSize: members.length >= pageSize,
+        totalCountGTPageSize: totalCount > pageSize
+      }
+    });
+  }, [totalPages, totalCount, currentPage, members.length, pageSize]);
+
+  // Since we're doing server-side pagination and filtering, use members directly
+  // Client-side filtering is removed as search and status filters are handled by backend
+  const filteredMembers = members;
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -165,6 +454,18 @@ export default function MembersPage() {
             Premium
           </span>
         );
+      case 'standard':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-blue-700 font-black text-xs">
+            Standard
+          </span>
+        );
+      case 'basic':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs">
+            Basic
+          </span>
+        );
       case 'vip':
         return (
           <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-yellow-100/80 border-2 border-yellow-300/50 text-yellow-700 font-black text-xs">
@@ -174,7 +475,7 @@ export default function MembersPage() {
       default:
         return (
           <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs capitalize">
-            {type || 'Standard'}
+            {type || 'N/A'}
           </span>
         );
     }
@@ -254,13 +555,6 @@ export default function MembersPage() {
             </p>
           </div>
         </div>
-        <button 
-          onClick={() => router.push('/admin/members/new')}
-          className="btn-glass-primary flex items-center"
-        >
-          <UserPlus className="h-5 w-5 mr-2" />
-          Add Member
-        </button>
       </div>
 
       {/* Main Content Card */}
@@ -402,7 +696,7 @@ export default function MembersPage() {
                           <Eye className="h-4 w-4 text-gray-600 group-hover/btn:text-[#87CEEB] transition-colors" />
                         </Link>
                         <button
-                          onClick={() => handleEdit(member)}
+                          onClick={() => router.push(`/admin/members/new?id=${member.id}&edit=true&return=/admin/members`)}
                           className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-blue-500/50 hover:bg-blue-50/50 transition-all inline-flex items-center group/btn"
                           title="Edit Member"
                         >
@@ -424,6 +718,81 @@ export default function MembersPage() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Pagination - Always show if we have members */}
+        {members.length > 0 && (
+          <div className="relative z-10 flex items-center justify-between mt-6 pt-4 border-t border-white/20">
+            <div className="text-sm text-gray-600 font-semibold">
+              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalCount || members.length)} of {totalCount || members.length} members
+              {totalPages > 1 && ` (Page ${currentPage} of ${totalPages})`}
+            </div>
+            {(totalPages > 1 || members.length >= pageSize || totalCount > pageSize) && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const newPage = Math.max(1, currentPage - 1);
+                    console.log('⬅️ [MEMBERS PAGE] Previous button clicked, changing page from', currentPage, 'to', newPage);
+                    setCurrentPage(newPage);
+                  }}
+                  disabled={currentPage === 1 || isLoading}
+                  className="glass-card-subtle p-2 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  title="Previous page"
+                >
+                  <ChevronLeft className="h-5 w-5 text-gray-600" />
+                </button>
+                
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          console.log('🔢 [MEMBERS PAGE] Page number clicked, changing page from', currentPage, 'to', pageNum);
+                          setCurrentPage(pageNum);
+                        }}
+                        disabled={isLoading}
+                        className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
+                          currentPage === pageNum
+                            ? 'bg-[#87CEEB] text-white border-2 border-[#87CEEB]'
+                            : 'glass-card-subtle border-2 border-white/60 hover:border-[#87CEEB]/60 text-gray-700'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const newPage = Math.min(totalPages || 1, currentPage + 1);
+                    console.log('➡️ [MEMBERS PAGE] Next button clicked, changing page from', currentPage, 'to', newPage);
+                    setCurrentPage(newPage);
+                  }}
+                  disabled={(totalPages > 0 && currentPage === totalPages) || isLoading}
+                  className="glass-card-subtle p-2 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  title="Next page"
+                >
+                  <ChevronRight className="h-5 w-5 text-gray-600" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Edit Member Modal */}

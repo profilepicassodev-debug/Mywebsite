@@ -248,7 +248,7 @@ class _MassageMaterialRequisitionPageState extends State<MassageMaterialRequisit
                                 ),
                                 hintText: 'Select date',
                                 prefixIcon: Icons.calendar_today,
-                                enabled: false,
+                                // Read-only field - disable via controller
                               ),
                             ),
                             SizedBox(height: 16.h),

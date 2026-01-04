@@ -31,15 +31,26 @@ export default function BuddyReferralExtensionPage() {
       
       const [referralsResponse, membersResponse] = await Promise.all([
         frontDeskApi.getBuddyReferrals(locationParams),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let referralsData: any[] = Array.isArray(referralsResponse?.data) ? referralsResponse.data : (Array.isArray(referralsResponse) ? referralsResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       
-      // Client-side filtering as fallback
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Client-side filtering as fallback (backend should already filter)
       if (userLocationId) {
-        referralsData = referralsData.filter((r: any) => r.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        referralsData = referralsData.filter((r: any) => !r.location_id || r.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       // Filter referrals that are eligible for extension (completed referrals)

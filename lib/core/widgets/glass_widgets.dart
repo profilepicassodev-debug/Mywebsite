@@ -70,32 +70,51 @@ class GlassCard extends StatelessWidget {
       padding: padding ?? EdgeInsets.all(16.w),
       margin: margin,
       decoration: BoxDecoration(
-        color: AppTheme.pureWhite.withValues(alpha: opacity),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppTheme.pureWhite.withValues(alpha: opacity),
+            AppTheme.pureWhite.withValues(alpha: opacity * 0.85),
+          ],
+        ),
         borderRadius: BorderRadius.circular(borderRadius ?? AppTheme.radiusLG),
         border: Border.all(
-          color: AppTheme.pureWhite.withValues(alpha: 0.3),
-          width: 1.5,
+          color: AppTheme.pureWhite.withValues(alpha: 0.6),
+          width: 2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.pureBlack.withValues(alpha: 0.08),
+            color: AppTheme.pureBlack.withValues(alpha: 0.12),
             blurRadius: 20.r,
             offset: Offset(0, 4.h),
           ),
           BoxShadow(
-            color: AppTheme.pureBlack.withValues(alpha: 0.04),
+            color: AppTheme.pureBlack.withValues(alpha: 0.06),
             blurRadius: 8.r,
             offset: Offset(0, 2.h),
           ),
+          BoxShadow(
+            color: AppTheme.pureWhite.withValues(alpha: 0.9),
+            blurRadius: 0,
+            offset: Offset(0, 1),
+            spreadRadius: 0,
+          ),
         ],
       ),
-      child: onTap != null
-          ? InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(borderRadius ?? AppTheme.radiusLG),
-              child: child,
-            )
-          : child,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius ?? AppTheme.radiusLG),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: onTap != null
+              ? InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(borderRadius ?? AppTheme.radiusLG),
+                  child: child,
+                )
+              : child,
+        ),
+      ),
     );
   }
 }
@@ -716,7 +735,7 @@ class GlassScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.offWhite,
+      backgroundColor: const Color(0xFF000000),
       extendBodyBehindAppBar: false,
       appBar: appBar,
       body: Container(
@@ -725,9 +744,9 @@ class GlassScaffold extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.pureWhite,
-              AppTheme.offWhite,
-              AppTheme.pureWhite,
+              const Color(0xFF000000),
+              const Color(0xFF0A0A0A),
+              const Color(0xFF000000),
             ],
           ),
         ),

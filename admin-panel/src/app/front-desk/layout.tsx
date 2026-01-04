@@ -10,7 +10,11 @@ export default async function FrontDeskLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'front_desk') {
+  // Allow front_desk, admin, superadmin, and super_admin roles to access front-desk routes
+  const allowedRoles = ['front_desk', 'admin', 'superadmin', 'super_admin', 'super-admin'];
+  const userRole = session?.user?.role || '';
+  
+  if (!session || !allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

@@ -186,7 +186,7 @@ export default function PhoneEnquiryProcessPage() {
 
       {showForm && (
         <Section className="mb-6">
-          <div className="bg-white rounded-2xl border-2 border-gray-300 p-6 shadow-lg">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
             <h2 className="text-xl font-black text-gray-900 mb-6">New Phone Enquiry</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -197,7 +197,7 @@ export default function PhoneEnquiryProcessPage() {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                     placeholder="Enter name"
                   />
                 </div>
@@ -208,7 +208,7 @@ export default function PhoneEnquiryProcessPage() {
                     required
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                     placeholder="Enter phone number"
                   />
                 </div>
@@ -219,7 +219,7 @@ export default function PhoneEnquiryProcessPage() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   placeholder="Enter email"
                 />
               </div>
@@ -230,10 +230,10 @@ export default function PhoneEnquiryProcessPage() {
                     required
                     value={formData.shift}
                     onChange={(e) => setFormData({...formData, shift: e.target.value as 'morning' | 'evening'})}
-                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   >
-                    <option value="morning" className="text-gray-900 bg-white">Morning Shift</option>
-                    <option value="evening" className="text-gray-900 bg-white">Evening Shift</option>
+                    <option value="morning">Morning Shift</option>
+                    <option value="evening">Evening Shift</option>
                   </select>
                 </div>
                 <div>
@@ -243,7 +243,7 @@ export default function PhoneEnquiryProcessPage() {
                     required
                     value={formData.enquiry_date}
                     onChange={(e) => setFormData({...formData, enquiry_date: e.target.value})}
-                    className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   />
                 </div>
               </div>
@@ -253,7 +253,7 @@ export default function PhoneEnquiryProcessPage() {
                   type="time"
                   value={formData.preferred_call_time}
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -261,7 +261,7 @@ export default function PhoneEnquiryProcessPage() {
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full px-4 py-2.5 rounded-xl font-medium bg-white border-2 border-gray-300 text-gray-900 placeholder-gray-500 focus:border-[#87CEEB] focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   rows={3}
                   placeholder="Enter notes"
                 />

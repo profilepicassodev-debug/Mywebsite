@@ -8,14 +8,28 @@ async def get_current_user(authorization: Optional[str] = Header(None)):
     """
     Verify JWT access token and return user information with location context.
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
     if not authorization or not authorization.lower().startswith("bearer "):
+        logger.warning("Missing or invalid authorization header")
         raise HTTPException(status_code=401, detail="Missing bearer token")
     
     token = authorization.split(" ", 1)[1]
+    
+    if not token:
+        logger.warning("Empty token in authorization header")
+        raise HTTPException(status_code=401, detail="Invalid token")
+    
     decoded = verify_access_token(token)
     
     if not decoded:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        logger.warning(f"Token verification failed. Token length: {len(token)}, Token preview: {token[:20]}...")
+        # More helpful error message
+        raise HTTPException(
+            status_code=401, 
+            detail="Invalid or expired token. Please log out and log back in to get fresh tokens."
+        )
     
     # Get user from database to fetch location_id
     user_id = decoded.get("userId")

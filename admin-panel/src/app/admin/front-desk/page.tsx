@@ -1,9 +1,11 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { membersApi, classesApi, paymentsApi, notificationsApi, frontDeskApi, backOfficeApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { 
@@ -30,7 +32,8 @@ import {
   UserPlus,
   Target,
   DollarSign,
-  Gift
+  Gift,
+  ArrowRight
 } from "lucide-react"
 import { format, isToday, isThisWeek, isThisMonth, parseISO, isAfter, isBefore, subDays, differenceInDays } from 'date-fns'
 
@@ -42,16 +45,12 @@ export default function FrontDeskDashboard() {
   // User info from session (already defined above)
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
-  const [activeTab, setActiveTab] = useState('check-in')
   const [timeRange, setTimeRange] = useState<TimeRange>('today')
   const [members, setMembers] = useState<any[]>([])
   const [classes, setClasses] = useState<any[]>([])
   const [payments, setPayments] = useState<any[]>([])
   const [notifications, setNotifications] = useState<any[]>([])
   const [recentActivities, setRecentActivities] = useState<any[]>([])
-  const [showCheckInModal, setShowCheckInModal] = useState(false)
-  const [showCheckOutModal, setShowCheckOutModal] = useState(false)
-  const [selectedMember, setSelectedMember] = useState<any>(null)
   const [enquiries, setEnquiries] = useState<any[]>([])
   const [performance, setPerformance] = useState<any>(null)
   const [salesStats, setSalesStats] = useState<any>(null)
@@ -59,46 +58,44 @@ export default function FrontDeskDashboard() {
   const [locationSalesStats, setLocationSalesStats] = useState<any[]>([])
   const [upcomingEvents, setUpcomingEvents] = useState<any[]>([])
   const [attendanceStats, setAttendanceStats] = useState<any>({})
-  const [quickActions] = useState([
-    { id: 1, name: 'New Member', icon: Users, action: 'new-member' },
-    { id: 2, name: 'New Enquiry', icon: ClipboardList, action: 'new-enquiry' },
-    { id: 3, name: 'Check In Member', icon: CheckCircle2, action: 'check-in' },
-    { id: 4, name: 'Process Payment', icon: CreditCard, action: 'payment' },
-  ])
 
   const { data: session, status } = useSession()
   const locationCtx = useLocation()
   const selectedLocation = locationCtx.selectedLocation
-  const isUserSuperAdmin = locationCtx.isSuperAdmin
+  const isSuperAdmin = locationCtx.isSuperAdmin
+  const queryClient = useQueryClient()
 
-  // Load data from API
-  useEffect(() => {
-    if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
-      router.push("/login")
-      return
-    }
-    
-    fetchData()
-  }, [session, status, router, timeRange, selectedLocation])
+  // Get location_id for queries
+  const userLocationId = session?.user?.location_id || null
+  const locationId = isSuperAdmin ? selectedLocation : userLocationId
 
-  const fetchData = async () => {
-    setIsLoading(true)
-    try {
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading, error: dashboardError } = useRealtimeQuery<{
+    members: any[];
+    classes: any[];
+    payments: any[];
+    notifications: any[];
+    enquiries: any[];
+    attendanceStats: any;
+    performance: any;
+    salesStats: any;
+    topPerformers: any[];
+    locationSalesStats: any[];
+    upcomingEvents: any[];
+    recentActivities: any[];
+  }>(
+    ['front-desk-dashboard', timeRange, locationId],
+    async () => {
       const dateFrom = timeRange === 'today' ? new Date().toISOString().split('T')[0] : 
                       timeRange === 'week' ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] :
                       timeRange === 'month' ? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : undefined
 
-      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
       const userLocationId = session?.user?.location_id || null
       const locationId = isSuperAdmin ? selectedLocation : userLocationId
-      
-      // For location admins, pass location_id to filter data
       const locationParams: { location_id?: string } = locationId ? { location_id: locationId } : {}
       
       const [membersResponse, classesResponse, paymentsResponse, notificationsResponse, enquiriesResponse, attendanceStatsResponse, performanceResponse, eventsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
-        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
         classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
         paymentsApi.getAll({ dateFrom, ...locationParams }).catch(() => ({ data: [] })),
         notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
@@ -127,24 +124,46 @@ export default function FrontDeskDashboard() {
         }).catch(() => null),
       ])
 
-      // Transform members
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
-      setMembers(membersData.map((m: any) => ({
-        id: m.id || m._id,
-        name: `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
-        email: m.email,
-        membership: m.membership_type || m.membershipType || m.membership_plan?.name,
-        checkInTime: m.check_in_time || m.checkInTime,
-        checkOutTime: m.check_out_time || m.checkOutTime,
-        membershipExpiry: m.membership_expiry || m.membershipExpiry,
-        status: m.check_in_time ? (m.check_out_time ? "checked-out" : "checked-in") : "not-checked-in",
-        photo: m.photo || m.profile_image,
-      })))
+      // Transform all data (same logic as before)
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
 
-      // Transform classes - handle backend response format
       const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
-      setClasses(classesData.map((c: any) => {
-        // Backend uses session_date + start_time, combine them for time field
+      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
+      const notificationsData = Array.isArray(notificationsResponse.data) ? notificationsResponse.data : notificationsResponse
+      const enquiriesData = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+      const attendanceData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
+      const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
+
+      // Build recent activities
+      const activities: any[] = []
+      const mappedNotifications = notificationsData.map((n: any) => ({
+        id: n.id || n._id,
+        message: n.message || n.title || n.body,
+        type: n.type || 'info',
+        time: n.created_at || n.time,
+        read: n.read_at ? true : false,
+        read_at: n.read_at,
+      }))
+
+      const mappedPayments = paymentsData.map((p: any) => ({
+        id: p.id || p._id,
+        member: p.member_name || `${p.member?.first_name || ''} ${p.member?.last_name || ''}`.trim(),
+        amount: p.amount,
+        date: p.payment_date || p.date,
+        status: p.status,
+        type: p.payment_type || p.type,
+      }))
+
+      const mappedClasses = classesData.map((c: any) => {
         const sessionDate = c.session_date || c.date
         const startTime = c.start_time || c.time
         const combinedTime = sessionDate && startTime ? `${sessionDate}T${startTime}` : (c.time || c.start_time)
@@ -160,83 +179,21 @@ export default function FrontDeskDashboard() {
           booked: c.current_enrollment || c.attendees?.length || c.booked || 0,
           status: c.status || 'scheduled',
         }
-      }))
+      })
 
-      // Transform payments
-      const paymentsData = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
-      setPayments(paymentsData.map((p: any) => ({
-        id: p.id || p._id,
-        member: p.member_name || `${p.member?.first_name || ''} ${p.member?.last_name || ''}`.trim(),
-        amount: p.amount,
-        date: p.payment_date || p.date,
-        status: p.status,
-        type: p.payment_type || p.type,
-      })))
-
-      // Transform notifications
-      const notificationsData = Array.isArray(notificationsResponse.data) ? notificationsResponse.data : notificationsResponse
-      setNotifications(notificationsData.map((n: any) => ({
-        id: n.id || n._id,
-        message: n.message || n.title,
-        type: n.type || 'info',
-        time: n.created_at || n.time,
-        read: n.read || false,
-      })))
-
-      // Transform enquiries
-      const enquiriesData = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      setEnquiries(enquiriesData)
-
-      // Set attendance stats
-      const attendanceData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
-      setAttendanceStats(attendanceData)
-
-      // Set performance data (only for non-superadmin users)
-      if (!isSuperAdmin && performanceResponse?.data) {
-        setPerformance(performanceResponse.data)
-      }
-      
-      // Set overall sales stats for all users
-      if (overallSalesResponse?.data || overallSalesResponse) {
-        setSalesStats(overallSalesResponse?.data || overallSalesResponse)
-      }
-      if (topPerformersResponse?.data || topPerformersResponse) {
-        setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
-      }
-      if (locationStatsResponse?.data || locationStatsResponse) {
-        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
-        // For non-superadmin users, filter to show only their location
-        if (!isSuperAdmin && userLocationId) {
-          const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
-          setLocationSalesStats(currentLocationStats)
-        } else {
-          setLocationSalesStats(allLocationStats)
-        }
-      }
-
-      // Process upcoming events (birthdays & anniversaries)
-      const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
-      setUpcomingEvents(eventsData.slice(0, 10))
-
-      // Build recent activities from fetched data
-      const activities: any[] = []
-      
-      // Add recent check-ins (from members with checkInTime)
-      members
-        .filter(m => m.checkInTime && isToday(parseISO(m.checkInTime)))
-        .slice(0, 3)
-        .forEach(member => {
-          activities.push({
-            id: `checkin-${member.id}`,
-            type: 'check-in',
-            member: member.name,
-            time: formatDate(member.checkInTime),
-            status: 'success'
-          })
+      mappedNotifications.slice(0, 3).forEach((notification: any) => {
+        activities.push({
+          id: `notification-${notification.id}`,
+          notificationId: notification.id,
+          type: 'notification',
+          member: notification.message,
+          time: formatDate(notification.time),
+          status: notification.read ? 'info' : 'success',
+          read: notification.read
         })
+      })
       
-      // Add recent payments
-      payments.slice(0, 2).forEach(payment => {
+      mappedPayments.slice(0, 2).forEach(payment => {
         activities.push({
           id: `payment-${payment.id}`,
           type: 'payment',
@@ -246,11 +203,10 @@ export default function FrontDeskDashboard() {
         })
       })
       
-      // Add upcoming classes
-      classes
+      mappedClasses
         .filter(c => isAfter(parseISO(c.time), new Date()))
         .slice(0, 2)
-        .forEach(gymClass => {
+        .forEach((gymClass: any) => {
           activities.push({
             id: `class-${gymClass.id}`,
             type: 'class',
@@ -259,27 +215,117 @@ export default function FrontDeskDashboard() {
             status: 'success'
           })
         })
-      
-      // Sort by time (most recent first) and limit to 5
-      setRecentActivities(activities.slice(0, 5))
-    } catch (error: any) {
-      console.error('Error fetching data:', error)
-      // Handle 403 errors gracefully
+
+      let locationSalesStatsData: any[] = []
+      if (locationStatsResponse?.data || locationStatsResponse) {
+        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+        if (!isSuperAdmin && userLocationId) {
+          locationSalesStatsData = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
+        } else {
+          locationSalesStatsData = allLocationStats
+        }
+      }
+
+      return {
+        members: membersData.map((m: any) => ({
+          id: m.id || m._id,
+          name: `${m.first_name || m.firstName} ${m.last_name || m.lastName}`,
+          email: m.email,
+          membership: m.membership_type || m.membershipType || m.membership_plan?.name,
+          membershipExpiry: m.membership_expiry || m.membershipExpiry,
+          photo: m.photo || m.profile_image,
+        })),
+        classes: mappedClasses,
+        payments: mappedPayments,
+        notifications: mappedNotifications,
+        enquiries: enquiriesData,
+        attendanceStats: attendanceData,
+        performance: (!isSuperAdmin && performanceResponse?.data) ? performanceResponse.data : null,
+        salesStats: overallSalesResponse?.data || overallSalesResponse || null,
+        topPerformers: (topPerformersResponse?.data || topPerformersResponse)?.top_performers || [],
+        locationSalesStats: locationSalesStatsData,
+        upcomingEvents: eventsData.slice(0, 10),
+        recentActivities: activities.slice(0, 8),
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (dashboardData) {
+      setMembers(dashboardData.members)
+      setClasses(dashboardData.classes)
+      setPayments(dashboardData.payments)
+      setNotifications(dashboardData.notifications)
+      setEnquiries(dashboardData.enquiries)
+      setAttendanceStats(dashboardData.attendanceStats)
+      setPerformance(dashboardData.performance)
+      setSalesStats(dashboardData.salesStats)
+      setTopPerformers(dashboardData.topPerformers)
+      setLocationSalesStats(dashboardData.locationSalesStats)
+      setUpcomingEvents(dashboardData.upcomingEvents)
+      setRecentActivities(dashboardData.recentActivities)
+    }
+  }, [dashboardData])
+
+  // Set loading state
+  useEffect(() => {
+    setIsLoading(dashboardLoading)
+  }, [dashboardLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (dashboardError) {
+      const error: any = dashboardError
+      console.error('Error fetching data:', error);
       if (error?.response?.status === 403) {
         toast.error('Permission denied. You may not have access to view this data.');
       } else if (error?.response?.status === 404) {
         toast.error('Resource not found. Please check your permissions.');
       } else {
-      toast.error(error?.response?.data?.message || 'Failed to fetch data')
+        toast.error(error?.response?.data?.message || 'Failed to fetch data');
       }
-      // Set empty arrays on error to prevent UI crashes
-      setMembers([])
-      setClasses([])
-      setPayments([])
-      setNotifications([])
-      setRecentActivities([])
-    } finally {
-      setIsLoading(false)
+    }
+  }, [dashboardError])
+
+  // Auth check
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+  }, [status, session, router])
+
+
+  // Handle notification click - mark as read
+  const handleNotificationClick = async (notificationId: string) => {
+    try {
+      await notificationsApi.markAsRead(notificationId)
+      // Update notification in state
+      setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true } : n))
+      // Refresh recent activities
+      queryClient.invalidateQueries({ queryKey: ['front-desk-dashboard'] })
+    } catch (error: any) {
+      console.error('Failed to mark notification as read:', error)
+      toast.error('Failed to mark notification as read')
+    }
+  }
+
+  // Handle mark all notifications as read
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationsApi.markAllAsRead()
+      // Update all notifications in state to read
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+      // Refresh recent activities
+      queryClient.invalidateQueries({ queryKey: ['front-desk-dashboard'] })
+      toast.success('All notifications marked as read')
+    } catch (error: any) {
+      console.error('Failed to mark all notifications as read:', error)
+      toast.error('Failed to mark all notifications as read')
     }
   }
 
@@ -307,59 +353,7 @@ export default function FrontDeskDashboard() {
     }
   })
 
-  // Handle member check-in
-  const handleCheckIn = (memberId: string) => {
-    setMembers(members.map(member => 
-      member.id === memberId 
-        ? { 
-            ...member, 
-            checkInTime: new Date().toISOString(),
-            status: 'checked-in'
-          } 
-        : member
-    ))
-    toast.success("Member checked in successfully")
-    setShowCheckInModal(false)
-  }
-
-  // Handle member check-out
-  const handleCheckOut = (memberId: string) => {
-    setMembers(members.map(member => 
-      member.id === memberId 
-        ? { 
-            ...member, 
-            checkOutTime: new Date().toISOString(),
-            status: 'checked-out'
-          } 
-        : member
-    ))
-    toast.success("Member checked out successfully")
-    setShowCheckOutModal(false)
-  }
-
   // Handle quick action
-  const handleQuickAction = (action: string) => {
-    switch (action) {
-      case 'check-in':
-        setShowCheckInModal(true)
-        break
-      case 'payment':
-        router.push('/admin/payments')
-        break
-      case 'new-member':
-        router.push('/admin/members/new?return=/admin/front-desk')
-        break
-      case 'new-enquiry':
-        router.push('/admin/enquiries/new?return=/admin/front-desk')
-        break
-      case 'book-class':
-        router.push('/admin/classes')
-        break
-      default:
-        break
-    }
-  }
-
   // Format date
   const formatDate = (dateString: string, includeTime = true) => {
     if (!dateString) return '--/--/----'
@@ -369,76 +363,61 @@ export default function FrontDeskDashboard() {
       : format(date, 'MMM d, yyyy')
   }
 
-  // Calculate statistics - icons are component references
-  const today = new Date().toISOString().split('T')[0]
-  const todayEnquiries = enquiries.filter((e: any) => (e.created_at || e.createdAt)?.startsWith(today)).length
-  const pendingFollowups = enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length
-  const todayRegistrations = members.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(today)).length
+  // Calculate statistics - matching the image layout
+  const today = new Date()
+  const currentMonth = today.getMonth()
+  const currentYear = today.getFullYear()
+  const monthStart = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0]
+  const todayStr = today.toISOString().split('T')[0]
+  
+  // Total Active Members (all members)
+  const totalActiveMembers = members.length
+  
+  // Total New Members In Month (members created this month)
+  const newMembersThisMonth = members.filter((m: any) => {
+    const createdDate = m.created_at || m.createdAt
+    return createdDate && createdDate.startsWith(monthStart.substring(0, 7))
+  }).length
+  
+  // Total Open Enquiries (enquiries that are not closed/converted)
+  const openEnquiries = enquiries.filter((e: any) => {
+    const status = e.status || ''
+    return status !== 'converted' && status !== 'closed' && status !== 'completed'
+  }).length
+  
+  // Total Renew Members In Month (members renewed this month - checking membership_expiry updates)
+  const renewMembersThisMonth = members.filter((m: any) => {
+    const updatedDate = m.updated_at || m.updatedAt
+    const expiryDate = m.membership_expiry || m.membershipExpiry
+    // If membership was updated this month and expiry is in the future, consider it a renewal
+    return updatedDate && updatedDate.startsWith(monthStart.substring(0, 7)) && 
+           expiryDate && new Date(expiryDate) > today
+  }).length
   
   const stats = [
     { 
-      name: "Today's Enquiries", 
-      value: todayEnquiries,
-      icon: Phone,
-      change: '+12%',
-      changeType: 'increase',
-      bgColor: 'bg-brand-light-blue'
-    },
-    { 
-      name: 'Pending Follow-ups', 
-      value: pendingFollowups,
-      icon: Calendar,
-      change: '+5%',
-      changeType: 'increase',
-      bgColor: 'bg-yellow-500'
-    },
-    { 
-      name: "Today's Registrations", 
-      value: todayRegistrations,
-      icon: UserPlus,
-      change: '0%',
-      changeType: 'neutral',
-      bgColor: 'bg-green-500'
-    },
-    { 
-      name: "Today's Attendance (eSSL)", 
-      value: attendanceStats.today_checkins || 0,
-      icon: CheckCircle2,
-      change: '-2%',
-      changeType: 'decrease',
-      bgColor: 'bg-purple-500'
-    },
-    { 
-      name: 'Total Check-ins Today', 
-      value: members.filter(m => m.checkInTime && isToday(parseISO(m.checkInTime))).length,
+      name: "Total Active Members", 
+      value: totalActiveMembers,
       icon: Users,
-      change: '+12%',
-      changeType: 'increase',
-      bgColor: 'bg-brand-light-blue'
-    },
-    { 
-      name: 'Active Members', 
-      value: members.length,
-      icon: User,
-      change: '+5%',
-      changeType: 'increase',
-      bgColor: 'bg-green-500'
-    },
-    { 
-      name: 'Upcoming Classes', 
-      value: classes.filter(c => isAfter(parseISO(c.time), new Date())).length,
-      icon: Dumbbell,
-      change: '0%',
-      changeType: 'neutral',
       bgColor: 'bg-purple-500'
     },
     { 
-      name: 'Pending Payments', 
-      value: payments.filter(p => p.status === 'pending').length,
-      icon: CreditCard,
-      change: '-2%',
-      changeType: 'decrease',
-      bgColor: 'bg-yellow-500'
+      name: "Total New Members In Month", 
+      value: newMembersThisMonth,
+      icon: UserPlus,
+      bgColor: 'bg-brand-light-blue'
+    },
+    { 
+      name: "Total Open Enquiries", 
+      value: openEnquiries,
+      icon: ClipboardList,
+      bgColor: 'bg-purple-500'
+    },
+    { 
+      name: "Total Renew Members In Month", 
+      value: renewMembersThisMonth,
+      icon: UserPlus,
+      bgColor: 'bg-brand-light-blue'
     },
   ]
 
@@ -453,7 +432,6 @@ export default function FrontDeskDashboard() {
     return null
   }
 
-  const isSuperAdmin = session?.user?.role === 'super_admin' || session?.user?.role === 'superadmin'
   const userLocationName = (session?.user as any)?.location_name
 
   return (
@@ -504,46 +482,29 @@ export default function FrontDeskDashboard() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+        
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <button
+            onClick={() => router.push('/admin/enquiries/new?return=/admin/front-desk')}
+            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
+          >
+            <ClipboardList className="h-5 w-5" />
+            Create Enquiry
+          </button>
+          <button
+            onClick={() => router.push('/admin/members/new')}
+            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
+          >
+            <UserPlus className="h-5 w-5" />
+            Register New Member
+          </button>
+        </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {stats.map((stat, index) => {
-          const colorMap: Record<string, { iconColor: string; orb: string }> = {
-            'bg-brand-light-blue': { iconColor: '#87CEEB', orb: 'gradient-orb-blue' },
-            'bg-green-500': { iconColor: '#10B981', orb: 'gradient-orb-green' },
-            'bg-purple-500': { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
-            'bg-yellow-500': { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' }
-          }
-          const colors = colorMap[stat.bgColor] || colorMap['bg-brand-light-blue']
-          const IconComponent = stat.icon
-          
-          return (
-            <div key={stat.name} className="stat-card-premium group">
-              <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{stat.name}</p>
-                  <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
-                    <IconComponent className="h-6 w-6" style={{ color: colors.iconColor }} />
-                  </div>
-                </div>
-                <div className="stat-number mb-1">{stat.value}</div>
-                <div className={`text-xs font-semibold ${
-                  stat.changeType === 'increase' ? 'text-green-600' : 
-                  stat.changeType === 'decrease' ? 'text-red-600' : 'text-gray-500'
-                }`}>
-                  {stat.change}
-                </div>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Performance & Sales Targets Section - Show for all users */}
+      {/* Performance & Sales Targets Section - Show at TOP for all users */}
       <div className="mb-6">
-        <h2 className="text-2xl font-black text-gray-900 mb-6">Overall Sales Performance</h2>
+        <h2 className="text-2xl font-black text-gray-900 mb-6">Sales Targets & Performance</h2>
           
           {/* Overall Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -685,398 +646,290 @@ export default function FrontDeskDashboard() {
           </div>
         </div>
 
-      {/* Upcoming Birthdays & Anniversaries */}
-      {upcomingEvents.length > 0 && (
-        <div className="mb-6">
-          <h2 className="text-2xl font-black text-gray-900 mb-4">Upcoming Birthdays & Anniversaries</h2>
-          <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {upcomingEvents.map((event: any, index: number) => {
-                const eventDate = event.event_type === 'birthday' 
-                  ? new Date(event.date_of_birth || event.dob || event.birthday)
-                  : new Date(event.join_date || event.anniversary_date || event.anniversary)
-                eventDate.setFullYear(new Date().getFullYear())
-                const daysUntil = event.days_until !== undefined ? event.days_until : differenceInDays(eventDate, new Date())
-                const isTodayEvent = daysUntil === 0 || isToday(eventDate)
+      {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {stats.map((stat) => {
+          const colorMap: Record<string, { iconColor: string; orb: string }> = {
+            'bg-brand-light-blue': { iconColor: '#87CEEB', orb: 'gradient-orb-blue' },
+            'bg-green-500': { iconColor: '#10B981', orb: 'gradient-orb-green' },
+            'bg-purple-500': { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
+            'bg-yellow-500': { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' }
+          }
+          const colors = colorMap[stat.bgColor] || colorMap['bg-brand-light-blue']
+          const IconComponent = stat.icon
                 
                 return (
-                  <div key={index} className={`glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 hover:bg-white/30 transition-all ${isTodayEvent ? 'border-yellow-400/50' : ''}`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`stat-icon ${isTodayEvent ? 'animate-pulse' : ''}`} style={{ 
-                        background: event.event_type === 'birthday' 
-                          ? 'linear-gradient(135deg, #EC489930 0%, #EC489920 100%)' 
-                          : 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)',
-                        border: `1px solid ${event.event_type === 'birthday' ? '#EC489930' : '#3B82F630'}`
-                      }}>
-                        {event.event_type === 'birthday' ? (
-                          <Gift size={20} className="text-[#EC4899]" />
-                        ) : (
-                          <Calendar size={20} className="text-[#3B82F6]" />
-                        )}
+            <div key={stat.name} className="stat-card-premium group">
+              <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{stat.name}</p>
+                  <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+                    <IconComponent className="h-6 w-6" style={{ color: colors.iconColor }} />
+                  </div>
+                </div>
+                <div className="stat-number">{stat.value}</div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Main Content Grid - Left Column (Attendance + Enquiries), Right Column (Birthdays + Anniversaries) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Members Attendance Count */}
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+              <CheckCircle2 className="h-5 w-5 text-[#87CEEB]" />
+              <h3 className="text-xl font-black text-gray-900">Members Attendance Count</h3>
+            </div>
+            <div className="px-6 py-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Present Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.today_present || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Present Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.yesterday_present || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Absent Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.today_absent || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
+                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Absent Count</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={attendanceStats.yesterday_absent || 0}
+                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enquiry Actions */}
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+              <Phone className="h-5 w-5 text-[#87CEEB]" />
+              <h3 className="text-xl font-black text-gray-900">Enquiry Actions</h3>
+            </div>
+            <div className="px-6 py-6">
+              <div className="overflow-hidden rounded-xl border-2 border-white/60">
+                <table className="min-w-full divide-y divide-white/20">
+                  <thead className="bg-white/30 backdrop-blur-sm">
+                    <tr>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        #
+                      </th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        Name
+                      </th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                        Phone Number
+                      </th>
+                      <th scope="col" className="relative px-6 py-4">
+                        <span className="sr-only">Action</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white/20 divide-y divide-white/20">
+                    {enquiries.slice(0, 10).map((enquiry: any, index: number) => (
+                      <tr key={enquiry.id || index} className="hover:bg-white/30 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                          {index + 1}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-gray-900">
+                            {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                          {enquiry.phone || enquiry.phone_number || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <button
+                            onClick={() => router.push(`/admin/enquiries/${enquiry.id || enquiry._id}`)}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
+                            title="View/Edit Enquiry"
+                          >
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {enquiries.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
+                          No enquiries found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-gray-900 text-sm truncate">
-                          {event.first_name || event.firstName} {event.last_name || event.lastName}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column - Birthdays & Anniversaries */}
+        <div className="space-y-6">
+          {/* Birth Days */}
+          {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 0 && (
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Gift className="h-5 w-5 text-[#EC4899]" />
+                  <h3 className="text-xl font-black text-gray-900">
+                    Birth Days ({upcomingEvents.filter((e: any) => e.event_type === 'birthday').length})
                         </h3>
-                        <p className="text-xs text-gray-600 font-semibold">
-                          {event.event_type === 'birthday' ? '🎂 Birthday' : '🎊 Anniversary'}
-                        </p>
-                        <p className={`text-xs font-bold mt-1 ${
-                          isTodayEvent ? 'text-yellow-600' : daysUntil <= 3 ? 'text-orange-600' : 'text-gray-600'
-                        }`}>
-                          {isTodayEvent ? 'Today!' : daysUntil === 1 ? 'Tomorrow' : `${daysUntil} days`}
-                        </p>
-                        <p className="text-xs text-gray-500 font-semibold">
-                          {format(eventDate, 'MMM dd')}
+                </div>
+              </div>
+              <div className="px-6 py-4">
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {upcomingEvents
+                    .filter((e: any) => e.event_type === 'birthday')
+                    .slice(0, 4)
+                    .map((event: any, index: number) => {
+                      const eventDate = new Date(event.date_of_birth || event.dob || event.birthday)
+                      return (
+                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                          <p className="text-sm font-bold text-gray-900">
+                            {event.first_name || event.firstName} {event.last_name || event.lastName}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold mt-1">
+                            {format(eventDate, 'dd-MM-yyyy')}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold">
+                            {event.phone || event.phone_number || 'N/A'}
                         </p>
                       </div>
+                      )
+                    })}
                     </div>
+                {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 4 && (
+                  <button
+                    onClick={() => router.push('/front-desk/birthday-wishes')}
+                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
+                  >
+                    Show More
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Anniversaries */}
+          {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 0 && (
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Calendar className="h-5 w-5 text-[#3B82F6]" />
+                  <h3 className="text-xl font-black text-gray-900">
+                    Anniversaries ({upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length})
+                  </h3>
+                </div>
+              </div>
+              <div className="px-6 py-4">
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={format(new Date(), 'dd-MM-yyyy')}
+                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {upcomingEvents
+                    .filter((e: any) => e.event_type === 'anniversary')
+                    .slice(0, 4)
+                    .map((event: any, index: number) => {
+                      const eventDate = new Date(event.join_date || event.anniversary_date || event.anniversary)
+                      return (
+                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                          <p className="text-sm font-bold text-gray-900">
+                            {event.first_name || event.firstName} {event.last_name || event.lastName}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold mt-1">
+                            {format(eventDate, 'dd-MM-yyyy')}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold">
+                            {event.phone || event.phone_number || 'N/A'}
+                          </p>
                   </div>
                 )
               })}
             </div>
-            {upcomingEvents.length >= 10 && (
-              <div className="mt-4 text-center">
+                {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 4 && (
                 <button
                   onClick={() => router.push('/front-desk/birthday-wishes')}
-                  className="btn-glass-primary text-sm font-bold px-4 py-2"
+                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
                 >
-                  View All Birthdays & Anniversaries
+                    Show More
                 </button>
-              </div>
             )}
           </div>
         </div>
       )}
-
-      {/* Quick Actions */}
-      <div className="glass-card-premium p-6 rounded-2xl mb-6 border-2 border-white/60 relative overflow-hidden">
-        {/* Gradient orb background */}
-        <div className="absolute top-0 right-0 w-40 h-40 gradient-orb-blue opacity-30"></div>
-        
-        <div className="relative z-10">
-          <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-          
-          {/* Primary Actions - New Member & New Enquiry */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            {/* New Member Card */}
-            <button
-              onClick={() => handleQuickAction('new-member')}
-              className="group relative flex items-center gap-4 p-6 rounded-2xl border-2 border-white/60 hover:border-blue-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
-              style={{
-                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.1) 100%)',
-                backdropFilter: 'blur(10px)'
-              }}
-            >
-              {/* Shimmer effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-              
-              {/* Icon */}
-              <div className="relative z-10 flex-shrink-0 h-16 w-16 rounded-xl flex items-center justify-center"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.3) 0%, rgba(37, 99, 235, 0.2) 100%)',
-                  border: '2px solid rgba(59, 130, 246, 0.4)'
-                }}
-              >
-                <Users className="h-8 w-8 text-blue-600" />
-              </div>
-              
-              {/* Content */}
-              <div className="relative z-10 flex-1 min-w-0">
-                <h3 className="font-black text-lg text-gray-900 mb-1 group-hover:text-blue-600 transition-colors">New Member</h3>
-                <p className="text-sm text-gray-600 font-semibold">Register a new gym member</p>
-              </div>
-              
-              {/* Arrow Button */}
-              <div className="relative z-10 flex-shrink-0">
-                <div className="h-10 w-10 rounded-lg flex items-center justify-center transition-all group-hover:scale-110 group-hover:rotate-[-5deg]"
-                  style={{
-                    background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
-                  }}
-                >
-                  <span className="text-white font-black text-lg">→</span>
-                </div>
-              </div>
-            </button>
-            
-            {/* New Enquiry Card */}
-            <button
-              onClick={() => handleQuickAction('new-enquiry')}
-              className="group relative flex items-center gap-4 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
-              style={{
-                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%)',
-                backdropFilter: 'blur(10px)'
-              }}
-            >
-              {/* Shimmer effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-              
-              {/* Icon */}
-              <div className="relative z-10 flex-shrink-0 h-16 w-16 rounded-xl flex items-center justify-center"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)',
-                  border: '2px solid rgba(239, 68, 68, 0.4)'
-                }}
-              >
-                <ClipboardList className="h-8 w-8 text-red-600" />
-              </div>
-              
-              {/* Content */}
-              <div className="relative z-10 flex-1 min-w-0">
-                <h3 className="font-black text-lg text-gray-900 mb-1 group-hover:text-red-600 transition-colors">New Enquiry</h3>
-                <p className="text-sm text-gray-600 font-semibold">Record a new gym enquiry</p>
-              </div>
-              
-              {/* Arrow Button */}
-              <div className="relative z-10 flex-shrink-0">
-                <div className="h-10 w-10 rounded-lg flex items-center justify-center transition-all group-hover:scale-110 group-hover:rotate-[-5deg]"
-                  style={{
-                    background: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
-                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                  }}
-                >
-                  <span className="text-white font-black text-lg">→</span>
-                </div>
-              </div>
-            </button>
-          </div>
-          
-          {/* Other Quick Actions */}
-          <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
-            {quickActions.filter(a => a.id !== 1 && a.id !== 2).map((action) => {
-              const IconComponent = action.icon
-              const colorMap: Record<string, { bg: string; iconColor: string; border: string }> = {
-                'Check In Member': { bg: 'rgba(139, 92, 246, 0.15)', iconColor: '#8B5CF6', border: 'rgba(139, 92, 246, 0.4)' },
-                'Process Payment': { bg: 'rgba(16, 185, 129, 0.15)', iconColor: '#10B981', border: 'rgba(16, 185, 129, 0.4)' }
-              }
-              const colors = colorMap[action.name] || { bg: 'rgba(135, 206, 235, 0.15)', iconColor: '#87CEEB', border: 'rgba(135, 206, 235, 0.4)' }
-              
-              return (
-                <button
-                  key={action.id}
-                  onClick={() => handleQuickAction(action.action)}
-                  className="group relative flex items-center gap-3 p-4 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 transition-all hover:scale-105 hover:shadow-lg overflow-hidden"
-                  style={{
-                    background: `linear-gradient(135deg, ${colors.bg} 0%, rgba(255, 255, 255, 0.2) 100%)`,
-                    backdropFilter: 'blur(10px)'
-                  }}
-                >
-                  {/* Shimmer effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                  
-                  {/* Icon */}
-                  <div className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-6"
-                    style={{
-                      background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`,
-                      border: `2px solid ${colors.border}`
-                    }}
-                  >
-                    <IconComponent className="h-6 w-6" style={{ color: colors.iconColor }} />
-                  </div>
-                  
-                  {/* Label */}
-                  <span className="relative z-10 font-bold text-sm text-gray-900 group-hover:text-[#87CEEB] transition-colors flex-1 text-left">
-                    {action.name}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
         </div>
       </div>
+
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Member Check-in/out */}
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20">
-              <h3 className="text-xl font-black text-gray-900">Member Check-in/out</h3>
-            </div>
-            <div className="px-6 py-6">
-              <div className="flex gap-3 mb-6">
-                <button
-                  onClick={() => setActiveTab('check-in')}
-                  className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
-                    activeTab === 'check-in'
-                      ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
-                      : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
-                  }`}
-                >
-                  Check-in
-                </button>
-                <button
-                  onClick={() => setActiveTab('check-out')}
-                  className={`px-4 py-2.5 text-sm font-bold rounded-xl transition-all ${
-                    activeTab === 'check-out'
-                      ? 'bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white shadow-lg'
-                      : 'bg-white/50 text-gray-700 hover:bg-white/70 border-2 border-white/60'
-                  }`}
-                >
-                  Check-out
-                </button>
-              </div>
-              
-              {activeTab === 'check-in' ? (
-                <div>
-                  <div className="mb-4">
-                    <input
-                      type="text"
-                      id="member-search-check-in"
-                      name="member-search-check-in"
-                      placeholder="Search members to check in..."
-                      className="glass-input block w-full h-11 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20 text-sm font-medium transition-all"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-                  
-                  <div className="overflow-hidden rounded-xl border-2 border-white/60">
-                    <table className="min-w-full divide-y divide-white/20">
-                      <thead className="bg-white/30 backdrop-blur-sm">
-                        <tr>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Member
-                          </th>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Membership
-                          </th>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Status
-                          </th>
-                          <th scope="col" className="relative px-6 py-4">
-                            <span className="sr-only">Actions</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white/20 divide-y divide-white/20">
-                        {filteredMembers.map((member) => (
-                          <tr key={member.id}>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center">
-                                <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] flex items-center justify-center shadow-md">
-                                  <User className="h-5 w-5 text-white" />
-                                </div>
-                                <div className="ml-4">
-                                  <div className="text-sm font-bold text-gray-900">{member.name}</div>
-                                  <div className="text-sm text-gray-600">{member.email}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-semibold text-gray-900">{member.membership}</div>
-                              <div className="text-sm text-gray-600">Expires: {formatDate(member.membershipExpiry, false)}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              {member.status === 'checked-in' ? (
-                                <span className="px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full bg-green-100 text-green-800 border border-green-200">
-                                  Checked In
-                                </span>
-                              ) : (
-                                <span className="px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-100 text-gray-800 border border-gray-200">
-                                  Not Checked In
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              {member.status !== 'checked-in' ? (
-                                <button
-                                  onClick={() => {
-                                    setSelectedMember(member)
-                                    setShowCheckInModal(true)
-                                  }}
-                                  className="px-4 py-2 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md"
-                                >
-                                  Check In
-                                </button>
-                              ) : (
-                                <span className="text-gray-500 font-medium">Already checked in</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="mb-4">
-                    <input
-                      type="text"
-                      id="member-search-check-out"
-                      name="member-search-check-out"
-                      placeholder="Search members to check out..."
-                      className="glass-input block w-full h-11 rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60 py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/20 text-sm font-medium transition-all"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-                  
-                  <div className="overflow-hidden rounded-xl border-2 border-white/60">
-                    <table className="min-w-full divide-y divide-white/20">
-                      <thead className="bg-white/30 backdrop-blur-sm">
-                        <tr>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Member
-                          </th>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Check-in Time
-                          </th>
-                          <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Duration
-                          </th>
-                          <th scope="col" className="relative px-6 py-4">
-                            <span className="sr-only">Actions</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white/20 divide-y divide-white/20">
-                        {members
-                          .filter(member => member.status === 'checked-in')
-                          .map((member) => (
-                            <tr key={member.id}>
-                              <td className="px-6 py-4 whitespace-nowrap">
-                                <div className="flex items-center">
-                                  <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] flex items-center justify-center shadow-md">
-                                    <User className="h-5 w-5 text-white" />
-                                  </div>
-                                  <div className="ml-4">
-                                    <div className="text-sm font-bold text-gray-900">{member.name}</div>
-                                    <div className="text-sm text-gray-600">{member.email}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                                {formatDate(member.checkInTime || '')}
-                              </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                                {member.checkInTime 
-                                  ? `${Math.floor((new Date().getTime() - new Date(member.checkInTime).getTime()) / (1000 * 60))} min` 
-                                  : '--'}
-                              </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <button
-                                  onClick={() => {
-                                    setSelectedMember(member)
-                                    setShowCheckOutModal(true)
-                                  }}
-                                  className="px-4 py-2 bg-gradient-to-br from-green-500 to-green-600 text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-md"
-                                >
-                                  Check Out
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Upcoming Classes */}
           <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
             <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
@@ -1168,136 +1021,95 @@ export default function FrontDeskDashboard() {
 
         {/* Right Column */}
         <div className="space-y-6 relative">
-          {/* Recent Activities */}
+          {/* Recent Activities & Notifications */}
           <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20">
-              <h3 className="text-xl font-black text-gray-900">Recent Activities</h3>
+            <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
+              <h3 className="text-xl font-black text-gray-900">Recent Activities & Notifications</h3>
+              {notifications.filter((n: any) => !n.read).length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllAsRead}
+                  className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+                >
+                  Mark all as read
+                </button>
+              )}
             </div>
             <div className="px-6 py-6">
               <div className="flow-root">
                 <ul className="-mb-8">
-                  {recentActivities.map((activity, activityIdx) => (
-                    <li key={activity.id}>
-                      <div className="relative pb-8">
-                        {activityIdx !== recentActivities.length - 1 ? (
-                          <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-white/30" aria-hidden="true" />
-                        ) : null}
-                        <div className="relative flex space-x-3">
-                          <div>
-                            <span className={`h-8 w-8 rounded-full flex items-center justify-center ring-4 ring-white/50 shadow-md ${
-                              activity.status === 'success' ? 'bg-green-500' :
-                              activity.status === 'pending' ? 'bg-yellow-500' : 'bg-[#87CEEB]'
-                            }`}>
-                              {activity.type === 'check-in' || activity.type === 'check-out' ? (
-                                <User className="h-4 w-4 text-white" />
-                              ) : activity.type === 'payment' ? (
-                                <CreditCard className="h-4 w-4 text-white" />
-                              ) : activity.type === 'class' ? (
-                                <Dumbbell className="h-4 w-4 text-white" />
-                              ) : (
-                                <Bell className="h-4 w-4 text-white" />
-                              )}
-                            </span>
-                          </div>
-                          <div className="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+                  {recentActivities.length > 0 ? (
+                    recentActivities.map((activity, activityIdx) => (
+                      <li key={activity.id}>
+                        <div className="relative pb-8">
+                          {activityIdx !== recentActivities.length - 1 ? (
+                            <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-white/30" aria-hidden="true" />
+                          ) : null}
+                          <div 
+                            className={`relative flex space-x-3 ${activity.type === 'notification' && !activity.read ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
+                            onClick={() => {
+                              if (activity.type === 'notification' && activity.notificationId && !activity.read) {
+                                handleNotificationClick(activity.notificationId)
+                              }
+                            }}
+                          >
                             <div>
-                              <p className="text-sm font-semibold text-gray-900">
-                                {activity.type === 'check-in' ? `${activity.member} checked in` :
-                                 activity.type === 'check-out' ? `${activity.member} checked out` :
-                                 activity.type === 'payment' ? `Payment received from ${activity.member}` :
-                                 activity.type === 'class' ? `${activity.member} completed` :
-                                 activity.member}
-                              </p>
-                              <p className="text-sm text-gray-600">{activity.time}</p>
+                              <span className={`h-8 w-8 rounded-full flex items-center justify-center ring-4 ring-white/50 shadow-md ${
+                                activity.status === 'success' ? 'bg-green-500' :
+                                activity.status === 'pending' ? 'bg-yellow-500' :
+                                activity.status === 'info' ? 'bg-gray-400' : 'bg-[#87CEEB]'
+                              }`}>
+                                {activity.type === 'notification' ? (
+                                  <Bell className="h-4 w-4 text-white" />
+                                ) : activity.type === 'payment' ? (
+                                  <CreditCard className="h-4 w-4 text-white" />
+                                ) : activity.type === 'class' ? (
+                                  <Dumbbell className="h-4 w-4 text-white" />
+                                ) : (
+                                  <Bell className="h-4 w-4 text-white" />
+                                )}
+                              </span>
                             </div>
-                            <div className="whitespace-nowrap text-right text-sm text-gray-500">
-                              {activity.status === 'success' ? (
-                                <CheckCircle2 className="h-5 w-5 text-green-500" />
-                              ) : activity.status === 'pending' ? (
-                                <Clock3 className="h-5 w-5 text-yellow-500" />
-                              ) : (
-                                <AlertTriangle className="h-5 w-5 text-[#87CEEB]" />
-                              )}
+                            <div className="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+                              <div>
+                                <p className={`text-sm font-semibold ${activity.read ? 'text-gray-600' : 'text-gray-900'}`}>
+                                  {activity.type === 'notification' ? activity.member :
+                                   activity.type === 'payment' ? `Payment received from ${activity.member}` :
+                                   activity.type === 'class' ? `${activity.member} completed` :
+                                   activity.member}
+                                </p>
+                                <p className="text-sm text-gray-600">{activity.time}</p>
+                              </div>
+                              <div className="whitespace-nowrap text-right text-sm text-gray-500">
+                                {activity.status === 'success' ? (
+                                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                                ) : activity.status === 'pending' ? (
+                                  <Clock3 className="h-5 w-5 text-yellow-500" />
+                                ) : activity.read ? (
+                                  <MessageSquare className="h-5 w-5 text-gray-400" />
+                                ) : (
+                                  <Bell className="h-5 w-5 text-[#87CEEB]" />
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    ))
+                  ) : (
+                    <div className="text-center py-8">
+                      <Bell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm text-gray-600 font-medium">No recent activities</p>
+                    </div>
+                  )}
                 </ul>
               </div>
-              <div className="mt-6">
-                <button
-                  className="btn-glass-primary w-full flex justify-center items-center px-4 py-2.5 rounded-xl text-sm font-bold transition-all"
-                >
-                  View all
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Notifications */}
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
-              <h3 className="text-xl font-black text-gray-900">Notifications</h3>
-              <button
-                type="button"
-                className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
-              >
-                Mark all as read
-              </button>
-            </div>
-            <div className="px-6 py-6">
-              <div className="space-y-3 relative">
-                {notifications.length > 0 ? (
-                  notifications.map((notification) => (
-                    <div 
-                      key={notification.id} 
-                      className={`p-4 rounded-xl border-2 transition-all ${
-                        notification.read 
-                          ? 'bg-white/30 border-white/40' 
-                          : 'bg-[#87CEEB]/20 border-[#87CEEB]/40'
-                      }`}
-                    >
-                      <div className="flex">
-                        <div className="flex-shrink-0">
-                          {notification.type === 'info' ? (
-                            <MessageSquare className="h-5 w-5 text-[#87CEEB]" />
-                          ) : notification.type === 'warning' ? (
-                            <AlertTriangle className="h-5 w-5 text-yellow-500" />
-                          ) : (
-                            <Bell className="h-5 w-5 text-green-500" />
-                          )}
-                        </div>
-                        <div className="ml-3 flex-1">
-                          <p className="text-sm font-bold text-gray-900">
-                            {notification.message}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-600 font-medium">
-                            {formatDate(notification.time)}
-                          </p>
-                        </div>
-                        {!notification.read && (
-                          <div className="ml-4 flex-shrink-0">
-                            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#87CEEB] shadow-sm"></span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8">
-                    <Bell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                    <p className="text-sm text-gray-600 font-medium">No notifications</p>
-                  </div>
-                )}
-              </div>
-              {notifications.length > 0 && (
-                <div className="mt-4">
+              {recentActivities.length > 0 && (
+                <div className="mt-6">
                   <button
-                    className="w-full text-center block text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+                    className="btn-glass-primary w-full flex justify-center items-center px-4 py-2.5 rounded-xl text-sm font-bold transition-all"
                   >
-                    View all notifications
+                    View all
                   </button>
                 </div>
               )}
@@ -1306,133 +1118,6 @@ export default function FrontDeskDashboard() {
         </div>
       </div>
 
-      {/* Check-in Modal */}
-      {showCheckInModal && selectedMember && (
-        <div className="fixed z-50 inset-0 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckInModal(false)}>
-              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
-              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] shadow-lg sm:mx-0 sm:h-10 sm:w-10">
-                    <User className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-xl leading-6 font-black text-gray-900">
-                      Check In Member
-                    </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-600 font-medium">
-                        Are you sure you want to check in <span className="font-bold text-gray-900">{selectedMember.name}</span>?
-                      </p>
-                      <div className="mt-4 glass-card-subtle p-4 rounded-xl border-2 border-[#87CEEB]/40">
-                        <div className="flex">
-                          <div className="flex-shrink-0">
-                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] flex items-center justify-center shadow-md">
-                              <User className="h-5 w-5 text-white" />
-                            </div>
-                          </div>
-                          <div className="ml-3">
-                            <h4 className="text-sm font-bold text-gray-900">{selectedMember.name}</h4>
-                            <div className="mt-1 text-sm text-gray-700 font-medium">
-                              <p>Membership: {selectedMember.membership}</p>
-                              <p>Expires: {formatDate(selectedMember.membershipExpiry, false)}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
-                <button
-                  type="button"
-                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#87CEEB] transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => handleCheckIn(selectedMember.id)}
-                >
-                  Check In
-                </button>
-                <button
-                  type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => setShowCheckInModal(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Check-out Modal */}
-      {showCheckOutModal && selectedMember && (
-        <div className="fixed z-50 inset-0 overflow-y-auto">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowCheckOutModal(false)}>
-              <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-            <div className="inline-block align-bottom glass-card-premium rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border-2 border-white/60">
-              <div className="px-6 pt-6 pb-4 sm:p-6 sm:pb-4">
-                <div className="sm:flex sm:items-start">
-                  <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-green-600 shadow-lg sm:mx-0 sm:h-10 sm:w-10">
-                    <Check className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                    <h3 className="text-xl leading-6 font-black text-gray-900">
-                      Check Out Member
-                    </h3>
-                    <div className="mt-2">
-                      <p className="text-sm text-gray-600 font-medium">
-                        Are you sure you want to check out <span className="font-bold text-gray-900">{selectedMember.name}</span>?
-                      </p>
-                      <div className="mt-4 glass-card-subtle p-4 rounded-xl border-2 border-green-400/40">
-                        <div className="flex">
-                          <div className="flex-shrink-0">
-                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-md">
-                              <User className="h-5 w-5 text-white" />
-                            </div>
-                          </div>
-                          <div className="ml-3">
-                            <h4 className="text-sm font-bold text-gray-900">{selectedMember.name}</h4>
-                            <div className="mt-1 text-sm text-gray-700 font-medium">
-                              <p>Checked in: {selectedMember.checkInTime ? formatDate(selectedMember.checkInTime) : '--'}</p>
-                              <p>Duration: {selectedMember.checkInTime 
-                                ? `${Math.floor((new Date().getTime() - new Date(selectedMember.checkInTime).getTime()) / (1000 * 60))} minutes` 
-                                : '--'}</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm border-t border-white/20 sm:flex sm:flex-row-reverse">
-                <button
-                  type="button"
-                  className="w-full inline-flex justify-center rounded-xl border-2 border-transparent shadow-lg px-4 py-2.5 bg-gradient-to-br from-green-500 to-green-600 text-base font-bold text-white hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-transform sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => handleCheckOut(selectedMember.id)}
-                >
-                  Check Out
-                </button>
-                <button
-                  type="button"
-                  className="mt-3 w-full inline-flex justify-center rounded-xl border-2 border-gray-800 shadow-sm px-4 py-2.5 bg-white/50 backdrop-blur-sm text-base font-bold text-gray-900 hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800 transition-all sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  onClick={() => setShowCheckOutModal(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

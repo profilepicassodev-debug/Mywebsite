@@ -84,26 +84,49 @@ export default function AttendancePage() {
     try {
       const [attendanceResponse, membersResponse] = await Promise.all([
         attendanceApi.getAll({ date: selectedDate }),
-        membersApi.getAll()
+        membersApi.getAll({ limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
 
       // Attendance data now includes eSSL transaction details
       const attendanceData = Array.isArray(attendanceResponse.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
 
-      setAttendances(attendanceData.map((a: any) => ({
+      // Debug logging
+      console.log(`📊 [ATTENDANCE] Fetched data for ${selectedDate}:`, {
+        totalMembers: membersData.length,
+        attendanceRecords: attendanceData.length,
+        presentCount: attendanceData.filter((a: any) => (a.status || 'present') === 'present').length,
+        esslRecords: attendanceData.filter((a: any) => a.essl_transactions && a.essl_transactions.length > 0).length
+      })
+
+      setAttendances(attendanceData.map((a: any) => {
+        // Extract date from check_in timestamp (format: YYYY-MM-DD)
+        const checkInDate = a.check_in ? new Date(a.check_in).toISOString().split('T')[0] : a.date || selectedDate
+        return {
         id: a.id || a._id,
         memberId: a.member_id || a.memberId,
-        date: a.date,
+          date: checkInDate, // Extract date from check_in timestamp
         checkIn: a.check_in || a.checkIn,
         checkOut: a.check_out || a.checkOut,
-        status: a.status,
+          status: a.status || 'present', // Default to 'present' if status not set
         notes: a.notes,
         markedBy: a.marked_by || a.markedBy || session?.user?.email,
         createdAt: a.created_at ? new Date(a.created_at) : new Date(),
         updatedAt: a.updated_at ? new Date(a.updated_at) : new Date(),
         essl_transactions: a.essl_transactions || [], // Include eSSL transaction data
-      })))
+        }
+      }))
 
       setMembers(membersData.map((m: any) => ({
         id: m.id || m._id,
@@ -252,14 +275,23 @@ export default function AttendancePage() {
     })
   }
 
-  // Format time
+  // Format time (handles both ISO timestamps and time strings)
   const formatTime = (timeString?: string) => {
     if (!timeString) return '--:--'
-    const [hours, minutes] = timeString.split(':')
+    try {
+      // If it's an ISO timestamp, extract time part
+      let timePart = timeString
+      if (timeString.includes('T')) {
+        timePart = timeString.split('T')[1]?.split('.')[0] || timeString.split('T')[1] || timeString
+      }
+      const [hours, minutes] = timePart.split(':')
     const hour = parseInt(hours, 10)
     const ampm = hour >= 12 ? 'PM' : 'AM'
     const hour12 = hour % 12 || 12
     return `${hour12}:${minutes} ${ampm}`
+    } catch {
+      return '--:--'
+    }
   }
 
   // Filter members based on search term
@@ -520,7 +552,10 @@ export default function AttendancePage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-500">Not marked</span>
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                            <XCircle className="h-3.5 w-3.5 mr-1" />
+                            Absent
+                          </span>
                         )}
                         {!isBulkMode && (
                           <button

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import 'package:intl/intl.dart';
 
 class CallAssignmentPage extends StatefulWidget {
   const CallAssignmentPage({super.key});
@@ -14,11 +14,11 @@ class CallAssignmentPage extends StatefulWidget {
 }
 
 class _CallAssignmentPageState extends State<CallAssignmentPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _assignments = [];
   List<Map<String, dynamic>> _filteredAssignments = [];
   bool _loading = true;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -26,22 +26,51 @@ class _CallAssignmentPageState extends State<CallAssignmentPage> {
     _fetchCallAssignments();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchCallAssignments() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/call-assignments');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final assignmentsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
+      print('📡 Fetching call assignments...');
+      final assignmentsList = await api.frontDeskApi.getCallAssignments();
+      final List<Map<String, dynamic>> processedAssignments = (assignmentsList as List).map((item) {
+        if (item is Map<String, dynamic>) {
+          return item;
+        }
+        return <String, dynamic>{};
+      }).where((item) => item.isNotEmpty).cast<Map<String, dynamic>>().toList();
+      
+      print('✅ Parsed ${processedAssignments.length} call assignments');
+      setState(() {
+        _assignments = processedAssignments;
+        _filteredAssignments = processedAssignments;
+      });
+    } catch (e) {
+      print('❌ Error fetching call assignments: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch call assignments. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
         setState(() {
-          _assignments = assignmentsList;
-          _filteredAssignments = assignmentsList;
+          _assignments = [];
+          _filteredAssignments = [];
         });
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch call assignments');
     } finally {
+      if (mounted) {
       setState(() => _loading = false);
+      }
     }
   }
 
@@ -52,8 +81,8 @@ class _CallAssignmentPageState extends State<CallAssignmentPage> {
         _filteredAssignments = _assignments;
       } else {
         _filteredAssignments = _assignments.where((assignment) {
-          final enquiryName = (assignment['enquiry_name'] ?? '').toString().toLowerCase();
-          final counsellorName = (assignment['counsellor_name'] ?? '').toString().toLowerCase();
+          final enquiryName = (assignment['enquiry_name'] ?? assignment['enquiry']?['name'] ?? '').toString().toLowerCase();
+          final counsellorName = (assignment['counsellor_name'] ?? assignment['counsellor']?['name'] ?? '').toString().toLowerCase();
           final status = (assignment['status'] ?? '').toString().toLowerCase();
           final searchLower = query.toLowerCase();
           return enquiryName.contains(searchLower) || counsellorName.contains(searchLower) || status.contains(searchLower);
@@ -62,64 +91,81 @@ class _CallAssignmentPageState extends State<CallAssignmentPage> {
     });
   }
 
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return NeonTheme.neonGreen;
+      case 'pending':
+        return NeonTheme.neonOrange;
+      case 'in_progress':
+        return NeonTheme.neonBlue;
+      default:
+        return NeonTheme.textSecondary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Call Assignments',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Call Assignments', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () {
-              // TODO: Assign call
-            },
+            icon: Icon(Icons.add_rounded, color: Colors.white),
+            onPressed: () => _showCallAssignmentDialog(),
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
           : Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
+                  padding: EdgeInsets.all(NeonTheme.spacingLG),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                      decoration: InputDecoration(
                     hintText: 'Search assignments...',
-                    prefixIcon: Icons.search,
+                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
+                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16.r),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.95),
+                      ),
                     onChanged: _onSearchChanged,
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredAssignments.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
-                            padding: EdgeInsets.all(40.w),
+                          child: Container(
+                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCard,
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.phone_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                                SizedBox(height: 16.h),
+                                Icon(Icons.phone_disabled_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                SizedBox(height: NeonTheme.spacingLG),
                                 Text(
                                   'No call assignments found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
-                                  ),
+                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
                                 ),
                               ],
                             ),
@@ -127,10 +173,10 @@ class _CallAssignmentPageState extends State<CallAssignmentPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchCallAssignments,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonBlue,
                           child: ListView.builder(
                             itemCount: _filteredAssignments.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
+                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
                             itemBuilder: (context, index) {
                               return _buildAssignmentCard(_filteredAssignments[index]);
                             },
@@ -143,64 +189,504 @@ class _CallAssignmentPageState extends State<CallAssignmentPage> {
   }
 
   Widget _buildAssignmentCard(Map<String, dynamic> assignment) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
+    final enquiryName = assignment['enquiry_name'] ?? assignment['enquiry']?['name'] ?? 'Unknown';
+    final counsellorName = assignment['counsellor_name'] ?? assignment['counsellor']?['name'] ?? 'N/A';
+    final status = (assignment['status'] ?? 'pending').toString().toLowerCase();
+    final statusColor = _getStatusColor(status);
+
+    IconData statusIcon = Icons.pending_rounded;
+    switch (status) {
+      case 'completed':
+        statusIcon = Icons.check_circle_rounded;
+        break;
+      case 'in_progress':
+        statusIcon = Icons.phone_in_talk_rounded;
+        break;
+      default:
+        statusIcon = Icons.phone_rounded;
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
+      child: PremiumListCard(
+        title: enquiryName,
+        subtitle: 'Counsellor: $counsellorName',
+        trailing: status.toUpperCase(),
+        leadingIcon: statusIcon,
+        accentColor: statusColor,
+        onTap: () => _editAssignment(assignment),
+        padding: EdgeInsets.all(NeonTheme.spacingLG),
+        customTrailing: Row(
+          mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
-                ],
+              padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingSM, vertical: NeonTheme.spacingXS),
+              decoration: BoxDecoration(
+                color: statusColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8.r),
               ),
-              shape: BoxShape.circle,
+              child: Text(
+                status.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w700,
+                  color: statusColor,
+                ),
+              ),
             ),
-            child: Icon(Icons.phone, color: AppTheme.primaryBlue, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
+            SizedBox(width: NeonTheme.spacingSM),
+            GestureDetector(
+              onTap: () => _deleteAssignment(assignment),
+              child: Container(
+                padding: EdgeInsets.all(NeonTheme.spacingSM),
+            decoration: BoxDecoration(
+                  color: NeonTheme.neonRed.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(Icons.delete_rounded, color: NeonTheme.neonRed, size: 18.sp),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editAssignment(Map<String, dynamic> assignment) async {
+    String? selectedEnquiryId = assignment['enquiry_id']?.toString();
+    String? selectedCounsellorId = assignment['counsellor_id']?.toString();
+    final notesController = TextEditingController(text: assignment['notes'] ?? '');
+    List<Map<String, dynamic>> enquiries = [];
+    List<Map<String, dynamic>> counsellors = [];
+    bool isLoadingData = true;
+    bool isSaving = false;
+
+    Future<void> loadData() async {
+      try {
+        final enquiriesList = await api.frontDeskApi.getEnquiries();
+        final staffList = await api.staffApi.getAll();
+        
+        if (mounted) {
+          setState(() {
+            enquiries = (enquiriesList as List).cast<Map<String, dynamic>>();
+            counsellors = (staffList as List).where((s) {
+              final role = (s['role'] ?? '').toString().toLowerCase();
+              return role == 'front_desk' || role == 'counsellor';
+            }).cast<Map<String, dynamic>>().toList();
+            isLoadingData = false;
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => isLoadingData = false);
+          Get.snackbar('Error', 'Failed to load data: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+        }
+      }
+    }
+
+    Get.bottomSheet(
+      StatefulBuilder(
+        builder: (context, setState) {
+          if (isLoadingData && enquiries.isEmpty) {
+            loadData();
+          }
+          
+          return Container(
+            padding: EdgeInsets.all(NeonTheme.spacing2XL),
+            decoration: BoxDecoration(
+              color: NeonTheme.bgCard,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+            ),
+            child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
               children: [
-                Text(
-                  'Enquiry: ${assignment['enquiry_name'] ?? 'N/A'}',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
+                      Expanded(
+                        child: Text(
+                          'EDIT ASSIGNMENT',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 20.sp,
+                            color: Colors.white,
+                            letterSpacing: 2.0,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: NeonTheme.textSecondary),
+                        onPressed: () => Get.back(),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Counsellor: ${assignment['counsellor_name'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  'Status: ${assignment['status'] ?? 'pending'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
+                  SizedBox(height: NeonTheme.spacing2XL),
+                  if (isLoadingData)
+                    Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+                  else ...[
+                    // Enquiry dropdown
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: DropdownButton<String>(
+                        value: selectedEnquiryId,
+                        isExpanded: true,
+                        hint: Text('Select Enquiry', style: TextStyle(color: NeonTheme.textSecondary)),
+                        items: enquiries.map((e) => DropdownMenuItem(
+                          value: e['id']?.toString() ?? e['_id']?.toString(),
+                          child: Text(e['name'] ?? e['first_name'] ?? 'Unknown'),
+                        )).toList(),
+                        onChanged: (val) => setState(() => selectedEnquiryId = val),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacingLG),
+                    // Counsellor dropdown
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: DropdownButton<String>(
+                        value: selectedCounsellorId,
+                        isExpanded: true,
+                        hint: Text('Select Counsellor', style: TextStyle(color: NeonTheme.textSecondary)),
+                        items: counsellors.map((c) => DropdownMenuItem(
+                          value: c['id']?.toString() ?? c['_id']?.toString(),
+                          child: Text(c['name'] ?? 'Unknown'),
+                        )).toList(),
+                        onChanged: (val) => setState(() => selectedCounsellorId = val),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacingLG),
+                    // Notes
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: TextField(
+                        controller: notesController,
+                        maxLines: 3,
+                        style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                        decoration: InputDecoration(
+                          labelText: 'Notes',
+                          labelStyle: TextStyle(color: Colors.black54),
+                          prefixIcon: Icon(Icons.note_rounded, color: Colors.black54),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withOpacity(0.95),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacing2XL),
+                    ElevatedButton(
+                      onPressed: isSaving || selectedEnquiryId == null || selectedCounsellorId == null ? null : () async {
+                        setState(() => isSaving = true);
+                        try {
+                          await api.frontDeskApi.updateCallAssignment(assignment['id'] ?? assignment['_id'], {
+                            'enquiry_id': selectedEnquiryId,
+                            'counsellor_id': selectedCounsellorId,
+                            'notes': notesController.text.trim(),
+                          });
+                          Get.back();
+                          Get.snackbar('Success', 'Assignment updated successfully', backgroundColor: NeonTheme.success, colorText: Colors.white);
+                          _fetchCallAssignments();
+                        } catch (e) {
+                          Get.snackbar('Error', 'Failed to update: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+                        } finally {
+                          if (mounted) setState(() => isSaving = false);
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonBlue,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                        minimumSize: Size(double.infinity, 0),
+                      ),
+                      child: isSaving
+                          ? SizedBox(width: 20.w, height: 20.w, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
+                          : Text('UPDATE', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
               ],
             ),
           ),
-          GlassBadge(
-            label: assignment['status'] ?? 'pending',
-            variant: assignment['status'] == 'completed'
-                ? BadgeVariant.success
-                : BadgeVariant.warning,
+          );
+        },
+      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Future<void> _deleteAssignment(Map<String, dynamic> assignment) async {
+    final confirm = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        title: Text('DELETE ASSIGNMENT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        content: Text('Are you sure you want to delete this call assignment?', style: TextStyle(color: NeonTheme.textSecondary)),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: Text('CANCEL', style: TextStyle(color: NeonTheme.textSecondary, fontWeight: FontWeight.w700))),
+          TextButton(onPressed: () => Get.back(result: true), child: Text('DELETE', style: TextStyle(color: NeonTheme.neonRed, fontWeight: FontWeight.w700))),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await api.frontDeskApi.deleteCallAssignment(assignment['id'] ?? assignment['_id']);
+        Get.snackbar('Success', 'Assignment deleted successfully', backgroundColor: NeonTheme.success, colorText: Colors.white);
+        _fetchCallAssignments();
+      } catch (e) {
+        Get.snackbar('Error', 'Failed to delete: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+      }
+    }
+  }
+
+  void _showCallAssignmentDialog() {
+    String? selectedEnquiryId;
+    String? selectedCounsellorId;
+    final notesController = TextEditingController();
+    List<Map<String, dynamic>> enquiries = [];
+    List<Map<String, dynamic>> counsellors = [];
+    bool isLoadingData = true;
+    bool isSaving = false;
+
+    // Load enquiries and counsellors
+    Future<void> loadData() async {
+      try {
+        final enquiriesList = await api.frontDeskApi.getEnquiries();
+        final staffList = await api.staffApi.getAll();
+        
+        if (mounted) {
+          setState(() {
+            enquiries = (enquiriesList as List).cast<Map<String, dynamic>>();
+            counsellors = (staffList as List).where((s) {
+              final role = (s['role'] ?? '').toString().toLowerCase();
+              return role == 'front_desk' || role == 'counsellor';
+            }).cast<Map<String, dynamic>>().toList();
+            isLoadingData = false;
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => isLoadingData = false);
+          Get.snackbar('Error', 'Failed to load data: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+        }
+      }
+    }
+
+    Get.bottomSheet(
+      StatefulBuilder(
+        builder: (context, setState) {
+          if (isLoadingData && enquiries.isEmpty) {
+            loadData();
+          }
+          
+          return Container(
+            padding: EdgeInsets.all(NeonTheme.spacing2XL),
+            decoration: BoxDecoration(
+              color: NeonTheme.bgCard,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'ASSIGN CALL',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 20.sp,
+                            color: Colors.white,
+                            letterSpacing: 2.0,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: NeonTheme.textSecondary),
+                        onPressed: () => Get.back(),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: NeonTheme.spacing2XL),
+                  
+                  if (isLoadingData)
+                    Center(child: Padding(
+                      padding: EdgeInsets.all(NeonTheme.spacingXL),
+                      child: CircularProgressIndicator(color: NeonTheme.neonBlue),
+                    ))
+                  else ...[
+                    // Enquiry Selection
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: selectedEnquiryId,
+                        decoration: InputDecoration(
+                          labelText: 'Enquiry *',
+                          labelStyle: TextStyle(color: Colors.black54),
+                          prefixIcon: Icon(Icons.phone_rounded, color: Colors.black54),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        dropdownColor: Colors.white,
+                        style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                        items: enquiries.map((enquiry) {
+                          final name = enquiry['name'] ?? enquiry['first_name'] ?? 'Unknown';
+                          final id = enquiry['id'] ?? enquiry['_id'];
+                          return DropdownMenuItem<String>(
+                            value: id.toString(),
+                            child: Text(name),
+                          );
+                        }).toList(),
+                        onChanged: (value) => setState(() => selectedEnquiryId = value),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacingLG),
+                    
+                    // Counsellor Selection
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: DropdownButtonFormField<String>(
+                        value: selectedCounsellorId,
+                        decoration: InputDecoration(
+                          labelText: 'Assign To (Counsellor)',
+                          labelStyle: TextStyle(color: Colors.black54),
+                          prefixIcon: Icon(Icons.person_rounded, color: Colors.black54),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        dropdownColor: Colors.white,
+                        style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                        items: counsellors.map((counsellor) {
+                          final name = counsellor['name'] ?? 'Unknown';
+                          final id = counsellor['id'] ?? counsellor['_id'];
+                          return DropdownMenuItem<String>(
+                            value: id.toString(),
+                            child: Text(name),
+                          );
+                        }).toList(),
+                        onChanged: (value) => setState(() => selectedCounsellorId = value),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacingLG),
+                    
+                    // Notes
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      child: TextField(
+                        controller: notesController,
+                        maxLines: 3,
+                        style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                        decoration: InputDecoration(
+                          labelText: 'Notes',
+                          labelStyle: TextStyle(color: Colors.black54),
+                          prefixIcon: Icon(Icons.note_rounded, color: Colors.black54),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16.r),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withOpacity(0.95),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: NeonTheme.spacing2XL),
+                    
+                    // Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: isSaving ? null : () => Get.back(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: NeonTheme.bgCardLight,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                            ),
+                            child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: isSaving ? null : () async {
+                              if (selectedEnquiryId == null) {
+                                Get.snackbar('Error', 'Please select an enquiry', backgroundColor: NeonTheme.error, colorText: Colors.white);
+                                return;
+                              }
+                              
+                              setState(() => isSaving = true);
+                              try {
+                                final data = {
+                                  'enquiry_id': selectedEnquiryId,
+                                  'notes': notesController.text.trim(),
+                                };
+                                if (selectedCounsellorId != null) {
+                                  data['assigned_to'] = selectedCounsellorId;
+                                }
+                                
+                                await api.frontDeskApi.createCallAssignment(data);
+                                Get.snackbar('Success', 'Call assigned successfully', backgroundColor: NeonTheme.neonBlue, colorText: Colors.white);
+                                Get.back();
+                                _fetchCallAssignments();
+                              } catch (e) {
+                                Get.snackbar('Error', 'Failed to assign call: ${e.toString()}', backgroundColor: NeonTheme.error, colorText: Colors.white);
+                                if (mounted) setState(() => isSaving = false);
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: NeonTheme.neonBlue,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                            ),
+                            child: isSaving
+                                ? SizedBox(width: 20.w, height: 20.w, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)))
+                                : Text('Assign', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                          ),
           ),
         ],
       ),
+                    SizedBox(height: 20.h),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
     );
   }
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/services/api_service.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import 'package:get/get.dart';
 
 class OfficialEnquiryFormPage extends StatefulWidget {
   const OfficialEnquiryFormPage({super.key});
@@ -15,7 +15,6 @@ class OfficialEnquiryFormPage extends StatefulWidget {
 class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final ScrollController _scrollController = ScrollController();
-  final EnquiriesApi _enquiriesApi = EnquiriesApi();
 
   // Controllers - Personal Info
   final TextEditingController _firstNameController = TextEditingController();
@@ -44,9 +43,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   // Controllers - Medical
   final TextEditingController _medicationsController = TextEditingController();
   final TextEditingController _ailmentsController = TextEditingController();
-  final TextEditingController _purposeController = TextEditingController();
-  final TextEditingController _habitsController = TextEditingController();
-  final TextEditingController _otherConditionsController = TextEditingController();
   final TextEditingController _attendantNameController = TextEditingController();
 
   // State
@@ -56,9 +52,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   String _workoutFrequency = 'no_workout';
   String _currentMemberStatus = 'no';
   bool _isLoading = false;
-  bool _showMedicalHistory = false;
   bool _consentGiven = false;
-  bool _exercisedBefore = false;
 
   // Fitness Goals
   Map<String, bool> _fitnessGoals = {
@@ -80,36 +74,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     'other': false,
   };
 
-  // PAR-Q responses
-  Map<String, Map<String, bool>> _parQ = {
-    'doctorHeartCondition': {'year1': false, 'year2': false, 'year3': false},
-    'chestPainActivity': {'year1': false, 'year2': false, 'year3': false},
-    'chestPainPastMonth': {'year1': false, 'year2': false, 'year3': false},
-    'dizziness': {'year1': false, 'year2': false, 'year3': false},
-    'boneJointProblem': {'year1': false, 'year2': false, 'year3': false},
-  };
-
-  // Health History
-  Map<String, Map<String, bool>> _healthHistory = {
-    'heartProblems': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'bloodPressure': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'diabetes': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'chronicIllness': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'recentSurgery': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'pregnancy': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'thyroid': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'pcod': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'cholesterol': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'hernia': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'cancer': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-    'corona': {'year1Yes': false, 'year1No': false, 'year2Yes': false, 'year2No': false, 'year3Yes': false, 'year3No': false},
-  };
-
-  // Vaccination
-  bool _vaccinationFirst = false;
-  bool _vaccinationSecond = false;
-  bool _vaccinationBooster = false;
-
   void _calculateBMI() {
     final height = double.tryParse(_heightController.text);
     final weight = double.tryParse(_weightController.text);
@@ -129,8 +93,9 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppTheme.primaryBlue,
+            colorScheme: ColorScheme.dark(
+              primary: NeonTheme.neonBlue,
+              surface: NeonTheme.bgCard,
             ),
           ),
           child: child!,
@@ -140,15 +105,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     if (picked != null) {
       setState(() => _dateOfBirth = picked);
     }
-  }
-
-  bool get _hasParQYes {
-    for (var question in _parQ.values) {
-      if (question['year1'] == true || question['year2'] == true || question['year3'] == true) {
-        return true;
-      }
-    }
-    return false;
   }
 
   Future<void> _submit() async {
@@ -200,15 +156,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
         'other_source_details': _otherSourceController.text,
         'medications': _medicationsController.text,
         'ailments': _ailmentsController.text,
-        'par_q_responses': _parQ,
-        'exercised_before': _exercisedBefore,
-        'purpose_of_joining': _purposeController.text,
-        'health_history': _healthHistory,
-        'vaccination_first': _vaccinationFirst,
-        'vaccination_second': _vaccinationSecond,
-        'vaccination_booster': _vaccinationBooster,
-        'habits': _habitsController.text,
-        'other_medical_conditions': _otherConditionsController.text,
         'consent_given': _consentGiven,
         'attendant_name': _attendantNameController.text,
         'type': 'walkin',
@@ -218,19 +165,15 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
         'priority': 'medium',
       };
 
-      await _enquiriesApi.create(payload);
+      await api.enquiriesApi.create(payload);
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enquiry submitted successfully!'), backgroundColor: Colors.green),
-        );
+        Get.snackbar('Success', 'Enquiry submitted successfully!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+        Get.snackbar('Error', 'Failed to submit enquiry: ${e.toString()}');
       }
     } finally {
       if (mounted) {
@@ -241,7 +184,8 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       body: SafeArea(
         child: Column(
           children: [
@@ -268,8 +212,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
                     SizedBox(height: 16.h),
                     _buildMedicalInfoSection(),
                     SizedBox(height: 16.h),
-                    _buildMedicalHistorySection(),
-                    SizedBox(height: 16.h),
                     _buildConsentSection(),
                     SizedBox(height: 24.h),
                     _buildSubmitButton(),
@@ -288,20 +230,14 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: NeonTheme.bgCard,
+        border: Border(bottom: BorderSide(color: NeonTheme.bgCardLight, width: 1)),
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_rounded),
+            icon: Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
             padding: EdgeInsets.zero,
           ),
           Expanded(
@@ -310,15 +246,16 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
               children: [
                 Text(
                   'Enquiry Form',
-                  style: AppTheme.titleLarge.copyWith(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 18.sp,
+                    color: Colors.white,
                   ),
                 ),
                 Text(
                   'Official XL Gym Enquiry Form',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.textSecondary,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
@@ -334,15 +271,9 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         children: [
@@ -351,8 +282,8 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 12.h),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1a365d), Color(0xFF2563eb)],
+              gradient: LinearGradient(
+                colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.8)],
               ),
               borderRadius: BorderRadius.circular(12.r),
             ),
@@ -381,13 +312,13 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                        color: NeonTheme.neonBlue.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Icon(
                         Icons.fitness_center_rounded,
                         size: 30.sp,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     );
                   },
@@ -403,20 +334,21 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16.sp,
+                        color: Colors.white,
                       ),
                     ),
                     Text(
                       'Kisan Chowk, Market Yard,\nSangli 416 416',
                       style: TextStyle(
                         fontSize: 10.sp,
-                        color: AppTheme.textSecondary,
+                        color: NeonTheme.textSecondary,
                       ),
                     ),
                     Text(
                       'thexlgym@gmail.com',
                       style: TextStyle(
                         fontSize: 10.sp,
-                        color: AppTheme.primaryBlue,
+                        color: NeonTheme.neonBlue,
                       ),
                     ),
                   ],
@@ -437,15 +369,9 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +379,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              color: color.withOpacity(0.15),
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(16.r),
                 topRight: Radius.circular(16.r),
@@ -498,12 +424,12 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
       children: [
         Row(
           children: [
-            Text(
+                Text(
               label,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.textSecondary,
+                color: NeonTheme.textSecondary,
               ),
             ),
             if (required)
@@ -516,26 +442,26 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           maxLines: maxLines,
           keyboardType: keyboardType,
           onEditingComplete: onEditingComplete,
-          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: NeonTheme.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.sp),
+            hintStyle: TextStyle(color: NeonTheme.textSecondary, fontSize: 13.sp),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 20.sp, color: AppTheme.textSecondary)
+                ? Icon(prefixIcon, size: 20.sp, color: NeonTheme.textSecondary)
                 : null,
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: Colors.white.withOpacity(0.95),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+              borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.r),
-              borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 1.5),
+              borderSide: BorderSide(color: NeonTheme.neonBlue, width: 1.5),
             ),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           ),
@@ -551,7 +477,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     return _buildSectionCard(
       title: 'Personal Information',
       icon: Icons.person_rounded,
-      color: AppTheme.primaryBlue,
+      color: NeonTheme.neonBlue,
       children: [
         Row(
           children: [
@@ -600,24 +526,24 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Date of Birth', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+                  Text('Date of Birth', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
                   SizedBox(height: 6.h),
                   GestureDetector(
                     onTap: _pickDate,
                     child: Container(
                       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: Colors.white.withOpacity(0.95),
                         borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: Colors.transparent),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.calendar_today_rounded, size: 18.sp, color: AppTheme.textSecondary),
+                          Icon(Icons.calendar_today_rounded, size: 18.sp, color: NeonTheme.textSecondary),
                           SizedBox(width: 10.w),
                           Text(
                             _dateOfBirth != null ? DateFormat('dd/MM/yyyy').format(_dateOfBirth!) : 'Select',
-                            style: TextStyle(fontSize: 14.sp, color: _dateOfBirth != null ? AppTheme.pureBlack : Colors.grey.shade400),
+                            style: TextStyle(fontSize: 14.sp, color: _dateOfBirth != null ? NeonTheme.textPrimary : NeonTheme.textSecondary),
                           ),
                         ],
                       ),
@@ -645,7 +571,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Marital Status', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+              Text('Marital Status', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
               SizedBox(height: 8.h),
               Row(
                 children: [
@@ -661,7 +587,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Gender', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+              Text('Gender', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
               SizedBox(height: 8.h),
               Row(
                 children: [
@@ -689,14 +615,14 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
             height: 18.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: isSelected ? AppTheme.primaryBlue : Colors.grey.shade400, width: 2),
+              border: Border.all(color: isSelected ? NeonTheme.neonBlue : NeonTheme.textSecondary, width: 2),
             ),
             child: isSelected
-                ? Center(child: Container(width: 8.w, height: 8.w, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.primaryBlue)))
+                ? Center(child: Container(width: 8.w, height: 8.w, decoration: BoxDecoration(shape: BoxShape.circle, color: NeonTheme.neonBlue)))
                 : null,
           ),
           SizedBox(width: 6.w),
-          Text(label, style: TextStyle(fontSize: 12.sp, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400)),
+          Text(label, style: TextStyle(fontSize: 12.sp, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400, color: Colors.white)),
         ],
       ),
     );
@@ -727,17 +653,17 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('BMI', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppTheme.textSecondary)),
+              Text('BMI', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
               SizedBox(height: 6.h),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: Colors.white.withOpacity(0.95),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Text(
                   _bmiController.text.isNotEmpty ? _bmiController.text : 'Auto',
-                  style: TextStyle(fontSize: 14.sp, color: AppTheme.textSecondary),
+                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textPrimary),
                 ),
               ),
             ],
@@ -753,7 +679,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
       icon: Icons.fitness_center_rounded,
       color: Colors.green,
       children: [
-        Text('• How often do you workout?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+        Text('• How often do you workout?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
         SizedBox(height: 8.h),
         _buildRadio('1-3 days per week', 'one_to_three', _workoutFrequency, (v) => setState(() => _workoutFrequency = v)),
         SizedBox(height: 6.h),
@@ -781,7 +707,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
           ],
         ),
         SizedBox(height: 16.h),
-        Text('• Currently, are you a member of any health club?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+        Text('• Currently, are you a member of any health club?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
         SizedBox(height: 8.h),
         _buildRadio('No, but I plan to join soon', 'no', _currentMemberStatus, (v) => setState(() => _currentMemberStatus = v)),
         SizedBox(height: 6.h),
@@ -814,7 +740,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
       icon: Icons.track_changes_rounded,
       color: Colors.purple,
       children: [
-        Text('• What is your prime fitness goal?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+        Text('• What is your prime fitness goal?', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
         SizedBox(height: 8.h),
         Wrap(
           spacing: 16.w,
@@ -842,14 +768,14 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
             width: 20.w,
             height: 20.w,
             decoration: BoxDecoration(
-              color: value ? AppTheme.primaryBlue : Colors.white,
+              color: value ? NeonTheme.neonBlue : Colors.transparent,
               borderRadius: BorderRadius.circular(4.r),
-              border: Border.all(color: value ? AppTheme.primaryBlue : Colors.grey.shade300, width: 1.5),
+              border: Border.all(color: value ? NeonTheme.neonBlue : NeonTheme.textSecondary, width: 1.5),
             ),
-            child: value ? Icon(Icons.check_rounded, size: 14.sp, color: Colors.white) : null,
+            child: value ? Icon(Icons.check_rounded, size: 14.sp, color: Colors.black) : null,
           ),
           SizedBox(width: 6.w),
-          Text(label, style: TextStyle(fontSize: 12.sp, fontWeight: value ? FontWeight.w600 : FontWeight.w400)),
+          Text(label, style: TextStyle(fontSize: 12.sp, fontWeight: value ? FontWeight.w600 : FontWeight.w400, color: Colors.white)),
         ],
       ),
     );
@@ -958,127 +884,20 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     );
   }
 
-  Widget _buildMedicalHistorySection() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        children: [
-          GestureDetector(
-            onTap: () => setState(() => _showMedicalHistory = !_showMedicalHistory),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(16.r),
-                  topRight: Radius.circular(16.r),
-                  bottomLeft: Radius.circular(_showMedicalHistory ? 0 : 16.r),
-                  bottomRight: Radius.circular(_showMedicalHistory ? 0 : 16.r),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.favorite_rounded, size: 20.sp, color: Colors.red),
-                  SizedBox(width: 10.w),
-                  Text('Medical History', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp, color: Colors.red)),
-                  const Spacer(),
-                  Icon(_showMedicalHistory ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: Colors.red),
-                ],
-              ),
-            ),
-          ),
-          if (_showMedicalHistory)
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'This information is confidential and will not be shared without your consent.',
-                    style: TextStyle(fontSize: 10.sp, color: Colors.grey, fontStyle: FontStyle.italic),
-                  ),
-                  SizedBox(height: 12.h),
-                  Row(
-                    children: [
-                      Text('• Did you engage in physical exercise before?', style: TextStyle(fontSize: 12.sp)),
-                      const Spacer(),
-                      _buildCheckbox('YES', _exercisedBefore, (v) => setState(() => _exercisedBefore = true)),
-                      SizedBox(width: 12.w),
-                      _buildCheckbox('NO', !_exercisedBefore, (v) => setState(() => _exercisedBefore = false)),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  _buildTextField(controller: _purposeController, label: 'What is the purpose of joining gym?'),
-                  SizedBox(height: 16.h),
-                  
-                  // Health conditions
-                  Text('Health History - Do you have or had:', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600)),
-                  SizedBox(height: 8.h),
-                  ...['Heart problems', 'Blood pressure', 'Diabetes', 'Chronic illness', 'Recent surgery', 'Thyroid', 'P.C.O.D', 'Cholesterol', 'Hernia', 'Cancer', 'Corona'].map((condition) {
-                    final key = condition.toLowerCase().replaceAll(' ', '').replaceAll('.', '');
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: 6.h),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text('• $condition', style: TextStyle(fontSize: 11.sp))),
-                          _buildCheckbox('Y', _healthHistory[key]?['year1Yes'] ?? false, (v) {
-                            if (_healthHistory.containsKey(key)) {
-                              setState(() => _healthHistory[key]!['year1Yes'] = v);
-                            }
-                          }),
-                          SizedBox(width: 4.w),
-                          _buildCheckbox('N', _healthHistory[key]?['year1No'] ?? false, (v) {
-                            if (_healthHistory.containsKey(key)) {
-                              setState(() => _healthHistory[key]!['year1No'] = v);
-                            }
-                          }),
-                        ],
-                      ),
-                    );
-                  }),
-                  
-                  SizedBox(height: 12.h),
-                  Row(
-                    children: [
-                      Text('Vaccination:', style: TextStyle(fontSize: 12.sp)),
-                      SizedBox(width: 12.w),
-                      _buildCheckbox('1st', _vaccinationFirst, (v) => setState(() => _vaccinationFirst = v)),
-                      SizedBox(width: 8.w),
-                      _buildCheckbox('2nd', _vaccinationSecond, (v) => setState(() => _vaccinationSecond = v)),
-                      SizedBox(width: 8.w),
-                      _buildCheckbox('Booster', _vaccinationBooster, (v) => setState(() => _vaccinationBooster = v)),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  _buildTextField(controller: _habitsController, label: 'Any Habits', hint: 'Smoking, drinking, etc.'),
-                  SizedBox(height: 12.h),
-                  _buildTextField(controller: _otherConditionsController, label: 'Other medical conditions', hint: 'Please specify', maxLines: 2),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildConsentSection() {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.blue.shade50,
+        color: NeonTheme.neonBlue.withOpacity(0.1),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.blue.shade200),
+        border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'The aforesaid information is true and correct. I allow you to contact me by email, SMS, calls or through any other means for any promotion, offer, scheme and service.',
-            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
           ),
           SizedBox(height: 12.h),
           GestureDetector(
@@ -1089,17 +908,17 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
                   width: 24.w,
                   height: 24.w,
                   decoration: BoxDecoration(
-                    color: _consentGiven ? AppTheme.primaryBlue : Colors.white,
+                    color: _consentGiven ? NeonTheme.neonBlue : Colors.transparent,
                     borderRadius: BorderRadius.circular(6.r),
-                    border: Border.all(color: _consentGiven ? AppTheme.primaryBlue : Colors.grey.shade300, width: 2),
+                    border: Border.all(color: _consentGiven ? NeonTheme.neonBlue : NeonTheme.textSecondary, width: 2),
                   ),
-                  child: _consentGiven ? Icon(Icons.check_rounded, size: 18.sp, color: Colors.white) : null,
+                  child: _consentGiven ? Icon(Icons.check_rounded, size: 18.sp, color: Colors.black) : null,
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
                     'I agree to the above statement',
-                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.blue.shade800),
+                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white),
                   ),
                 ),
               ],
@@ -1122,13 +941,10 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
         padding: EdgeInsets.symmetric(vertical: 16.h),
         decoration: BoxDecoration(
           gradient: isEnabled
-              ? const LinearGradient(colors: [Color(0xFF2563eb), Color(0xFF1d4ed8)])
+              ? LinearGradient(colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.8)])
               : null,
-          color: isEnabled ? null : Colors.grey.shade300,
+          color: isEnabled ? null : NeonTheme.bgCardLight,
           borderRadius: BorderRadius.circular(16.r),
-          boxShadow: isEnabled
-              ? [BoxShadow(color: AppTheme.primaryBlue.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 8))]
-              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1178,9 +994,6 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
     _otherSourceController.dispose();
     _medicationsController.dispose();
     _ailmentsController.dispose();
-    _purposeController.dispose();
-    _habitsController.dispose();
-    _otherConditionsController.dispose();
     _attendantNameController.dispose();
     _scrollController.dispose();
     super.dispose();

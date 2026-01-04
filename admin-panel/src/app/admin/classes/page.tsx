@@ -147,15 +147,26 @@ export default function ClassesPage() {
         }),
         staffApi.getAll({ role: 'trainer', ...locationParams }).catch(() => ({ data: [] })),
         api.get('/crossfit_studio/instructors', { params: locationParams }).catch(() => ({ data: [] })),
-        membersApi.getAll(locationParams).catch(() => ({ data: [] })),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members (current: ~1834)
         api.get('/locations').catch(() => ({ data: [] }))
       ])
 
       const classesData = Array.isArray(classesResponse.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
       const trainersData = Array.isArray(trainersResponse.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
       const instructorsData = Array.isArray(instructorsResponse.data) ? instructorsResponse.data : (Array.isArray(instructorsResponse) ? instructorsResponse : [])
-      const membersData = Array.isArray(membersResponse.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
       const locationsData = Array.isArray(locationsResponse.data) ? locationsResponse.data : (Array.isArray(locationsResponse) ? locationsResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
 
       // Fetch bookings for each class to get attendees
       const classesWithBookings = await Promise.all(classesData.map(async (c: any) => {

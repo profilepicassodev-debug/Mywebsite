@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { inbodyApi } from "@/lib/services/api.service"
-import { Activity, Download, Share2, User, Calendar, TrendingUp, FileText, UserPlus } from "lucide-react"
+import { Activity, Download, Share2, User, Calendar, TrendingUp, FileText, UserPlus, AlertCircle, CheckCircle, Info } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
 
@@ -20,6 +20,8 @@ export default function InBodyPage() {
   })
   const [loading, setLoading] = useState(true)
   const [selectedMember, setSelectedMember] = useState<string | null>(null)
+  const [diagnostic, setDiagnostic] = useState<any>(null)
+  const [showDiagnostic, setShowDiagnostic] = useState(false)
 
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
@@ -49,6 +51,7 @@ export default function InBodyPage() {
       setTimeout(() => {
         fetchData()
         fetchStats()
+        fetchDiagnostic()
       }, 100)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,6 +84,16 @@ export default function InBodyPage() {
       setMeasurements([])
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchDiagnostic = async () => {
+    try {
+      const response = await inbodyApi.getDiagnostic()
+      const data = response?.data || response || {}
+      setDiagnostic(data)
+    } catch (error: any) {
+      console.error("Error fetching diagnostic:", error)
     }
   }
 
@@ -146,14 +159,144 @@ export default function InBodyPage() {
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">InBody BC Measurements</h1>
           <p className="text-base text-gray-600 font-semibold">Body composition data from InBody devices</p>
         </div>
-        <button
-          onClick={() => router.push("/admin/inbody/user-mapping")}
-          className="px-4 py-2 bg-white/50 rounded-xl border-2 border-gray-200 hover:border-[#87CEEB] text-gray-900 font-bold text-sm transition-all flex items-center gap-2"
-        >
-          <User className="h-4 w-4" />
-          Manage User Mappings
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowDiagnostic(!showDiagnostic)}
+            className="px-4 py-2 bg-white/50 rounded-xl border-2 border-gray-200 hover:border-[#87CEEB] text-gray-900 font-bold text-sm transition-all flex items-center gap-2"
+          >
+            <Info className="h-4 w-4" />
+            Connection Info
+          </button>
+          <button
+            onClick={() => router.push("/admin/inbody/user-mapping")}
+            className="px-4 py-2 bg-white/50 rounded-xl border-2 border-gray-200 hover:border-[#87CEEB] text-gray-900 font-bold text-sm transition-all flex items-center gap-2"
+          >
+            <User className="h-4 w-4" />
+            Manage User Mappings
+          </button>
+        </div>
       </div>
+
+      {/* Connection Diagnostic */}
+      {showDiagnostic && diagnostic && (
+        <div className="glass-card-premium p-6 mb-6 border-2 border-blue-200">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-black text-gray-900 flex items-center gap-2">
+              <Info className="h-5 w-5 text-blue-600" />
+              InBody Device Connection Info
+            </h2>
+            <button
+              onClick={() => setShowDiagnostic(false)}
+              className="text-gray-400 hover:text-gray-600"
+            >
+              ✕
+            </button>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-bold text-gray-700 mb-2">Configure these URLs in your InBody device:</p>
+              <div className="bg-gray-50 rounded-lg p-4 space-y-2 font-mono text-sm">
+                <div>
+                  <span className="text-gray-600 font-semibold">Server URL:</span>
+                  <div className="mt-1 p-2 bg-white rounded border border-gray-200 break-all">
+                    {diagnostic.backend_url || "https://xlgym-backend.vercel.app"}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600 font-semibold">Member Information API Path:</span>
+                  <div className="mt-1 p-2 bg-white rounded border border-gray-200">
+                    {diagnostic.endpoints?.user_info || "/getuserinfo"}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600 font-semibold">Measurement Data API Path:</span>
+                  <div className="mt-1 p-2 bg-white rounded border border-gray-200">
+                    {diagnostic.endpoints?.data || "/setinbodydata"}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600 font-semibold">Results Sheet API Path:</span>
+                  <div className="mt-1 p-2 bg-white rounded border border-gray-200">
+                    {diagnostic.endpoints?.results_sheet || "/api/BCMachineRecords"}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                <p className="text-xs font-semibold text-blue-900 mb-1">Devices</p>
+                <p className="text-lg font-black text-blue-700">
+                  {diagnostic.devices?.active || 0} / {diagnostic.devices?.total || 0}
+                </p>
+              </div>
+              <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                <p className="text-xs font-semibold text-green-900 mb-1">User Mappings</p>
+                <p className="text-lg font-black text-green-700">
+                  {diagnostic.user_mappings?.total || 0}
+                </p>
+              </div>
+              <div className="bg-purple-50 p-3 rounded-lg border border-purple-200">
+                <p className="text-xs font-semibold text-purple-900 mb-1">Total Measurements</p>
+                <p className="text-lg font-black text-purple-700">
+                  {diagnostic.measurements?.total || 0}
+                </p>
+              </div>
+              <div className="bg-orange-50 p-3 rounded-lg border border-orange-200">
+                <p className="text-xs font-semibold text-orange-900 mb-1">Last 7 Days</p>
+                <p className="text-lg font-black text-orange-700">
+                  {diagnostic.measurements?.last_7_days || 0}
+                </p>
+              </div>
+            </div>
+
+            {diagnostic.measurements?.last_7_days === 0 && diagnostic.user_mappings?.total === 0 && (
+              <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-yellow-900 mb-1">⚠️ No User Mappings Found</p>
+                    <p className="text-sm text-yellow-700">
+                      You need to create user mappings before the device can send measurements. 
+                      Go to "Manage User Mappings" to map InBody users to gym members.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {diagnostic.measurements?.last_7_days === 0 && diagnostic.user_mappings?.total > 0 && (
+              <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <Info className="h-5 w-5 text-blue-600 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-blue-900 mb-1">ℹ️ No Recent Measurements</p>
+                    <p className="text-sm text-blue-700">
+                      User mappings exist, but no measurements received in the last 7 days. 
+                      Check if your InBody device is configured with the correct Server URL and API paths above.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {diagnostic.measurements?.last_7_days > 0 && (
+              <div className="bg-green-50 border-2 border-green-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-green-900 mb-1">✅ Connection Working</p>
+                    <p className="text-sm text-green-700">
+                      {diagnostic.measurements.last_7_days} measurement(s) received in the last 7 days. Your device is connected and sending data.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

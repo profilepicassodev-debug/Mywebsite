@@ -1,8 +1,9 @@
 from datetime import datetime, date
 from fastapi import APIRouter, Depends, HTTPException
-from app.models.schemas import CafeMenu, CafeStock, StaffAttendance, CafeOrder
+from app.models.schemas import CafeMenu, CafeStock, CafeOrder
 from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user, get_location_filter
+import random
 
 router = APIRouter(prefix="/cafe", tags=["cafe"])
 
@@ -10,19 +11,38 @@ router = APIRouter(prefix="/cafe", tags=["cafe"])
 @router.get("/menu")
 async def get_menu(visible_only: bool = False, user=Depends(get_current_user)):
     """Get cafe menu items"""
-    where = []
-    if visible_only:
-        where.append(("visible", "==", True))
-    location_filter = get_location_filter(user)
-    if location_filter:
-        where.append(("location_id", "==", location_filter))
-    return list_docs("cafe_menu", limit=500, where=where or None)
+    try:
+        where = []
+        if visible_only:
+            where.append(("is_available", "==", True))
+        location_filter = get_location_filter(user)
+        if location_filter:
+            where.append(("location_id", "==", location_filter))
+        menu_items = list_docs("cafe_menu", limit=500, where=where or None)
+        # Map 'is_available' from database to 'visible' for API response
+        mapped_items = []
+        for item in menu_items:
+            mapped_item = dict(item)  # Create a copy to avoid mutation issues
+            if "is_available" in mapped_item:
+                mapped_item["visible"] = mapped_item["is_available"]
+                del mapped_item["is_available"]
+            # Ensure visible field exists even if is_available doesn't
+            if "visible" not in mapped_item:
+                mapped_item["visible"] = True
+            mapped_items.append(mapped_item)
+        return mapped_items
+    except Exception as e:
+        logger.error(f"Error fetching cafe menu: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch menu items: {str(e)}")
 
 
 @router.post("/menu")
 async def create_menu_item(payload: CafeMenu, user=Depends(get_current_user)):
     """Create new menu item"""
     data = payload.model_dump()
+    # Map 'visible' from model to 'is_available' for database
+    if "visible" in data:
+        data["is_available"] = data.pop("visible")
     # Set location_id from user context if not provided
     if not data.get("location_id"):
         location_id = get_location_filter(user)
@@ -49,41 +69,22 @@ async def delete_menu_item(menu_id: str, user=Depends(get_current_user)):
     return {"ok": True}
 
 
-@router.get("/staff_attendance")
-async def get_staff_attendance(date_filter: str = None, location_id: str = None, user=Depends(get_current_user)):
-    """Get cafe staff attendance"""
-    location_filter = get_location_filter(user)
-    where = []
-    if date_filter:
-        where.append(("date", "==", date_filter))
-    # Use explicit location_id if provided, otherwise use user's location
-    location_to_filter = location_id or location_filter
-    if location_to_filter:
-        where.append(("location_id", "==", location_to_filter))
-    return list_docs("cafe_staff_attendance", limit=500, where=where if where else None)
-
-
-@router.post("/staff_attendance")
-async def mark_staff_attendance(payload: StaffAttendance, user=Depends(get_current_user)):
-    """Mark cafe staff attendance"""
-    data = payload.model_dump()
-    # Set location_id from user context if not provided
-    if not data.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
-            data["location_id"] = location_id
-        elif user.get("role") != "superadmin":
-            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
-    attendance_id = create_doc("cafe_staff_attendance", data)
-    return {"id": attendance_id}
-
-
 @router.get("/stock")
 async def get_stock(low_stock: bool = False, user=Depends(get_current_user)):
     """Get cafe stock items"""
     location_filter = get_location_filter(user)
     where = [("location_id", "==", location_filter)] if location_filter else None
     stock_items = list_docs("cafe_stock", limit=500, where=where)
+    # Map min_quantity to reorder_level for API response
+    mapped_items = []
+    for item in stock_items:
+        mapped_item = dict(item)
+        if "min_quantity" in mapped_item:
+            mapped_item["reorder_level"] = mapped_item.pop("min_quantity")
+        elif "reorder_level" not in mapped_item:
+            mapped_item["reorder_level"] = 10  # default
+        mapped_items.append(mapped_item)
+    stock_items = mapped_items
     if low_stock:
         stock_items = [s for s in stock_items if s.get("quantity", 0) <= s.get("reorder_level", 0)]
     return stock_items
@@ -93,6 +94,16 @@ async def get_stock(low_stock: bool = False, user=Depends(get_current_user)):
 async def add_stock(payload: CafeStock, user=Depends(get_current_user)):
     """Add stock item"""
     data = payload.model_dump()
+    # Map reorder_level to min_quantity for database compatibility
+    if "reorder_level" in data:
+        data["min_quantity"] = data.pop("reorder_level")
+    # Set location_id from user context if not provided
+    if not data.get("location_id"):
+        location_id = get_location_filter(user)
+        if location_id:
+            data["location_id"] = location_id
+        elif user.get("role") not in ["superadmin", "super_admin"]:
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
     data.update({"last_updated": datetime.utcnow().isoformat()})
     stock_id = create_doc("cafe_stock", data)
     return {"id": stock_id}
@@ -101,9 +112,114 @@ async def add_stock(payload: CafeStock, user=Depends(get_current_user)):
 @router.patch("/stock/{stock_id}")
 async def update_stock(stock_id: str, payload: dict, user=Depends(get_current_user)):
     """Update stock item"""
+    # Map reorder_level to min_quantity for database compatibility
+    if "reorder_level" in payload:
+        payload["min_quantity"] = payload.pop("reorder_level")
     payload["last_updated"] = datetime.utcnow().isoformat()
     update_doc("cafe_stock", stock_id, payload)
     return {"ok": True}
+
+
+@router.delete("/stock/{stock_id}")
+async def delete_stock(stock_id: str, user=Depends(get_current_user)):
+    """Delete stock item"""
+    delete_doc("cafe_stock", stock_id)
+    return {"ok": True}
+
+
+@router.get("/stock/reports")
+async def get_stock_reports(
+    period: str = "monthly",  # monthly, yearly
+    year: int = None,
+    month: int = None,
+    user=Depends(get_current_user)
+):
+    """Generate stock reports"""
+    import calendar
+    
+    location_filter = get_location_filter(user)
+    
+    # Determine date range
+    now = datetime.now()
+    if year is None:
+        year = now.year
+    if month is None:
+        month = now.month
+    
+    if period == "monthly":
+        start_date = datetime(year, month, 1)
+        end_date = datetime(year, month, calendar.monthrange(year, month)[1], 23, 59, 59)
+        date_label = f"{start_date.strftime('%B')} {year}"
+    elif period == "yearly":
+        start_date = datetime(year, 1, 1)
+        end_date = datetime(year, 12, 31, 23, 59, 59)
+        date_label = f"{year}"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid period. Use 'monthly' or 'yearly'")
+    
+    # Get stock items for the location
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    stock_items = list_docs("cafe_stock", limit=500, where=where)
+    
+    # Get stock checkouts within date range
+    checkout_where = [
+        ("timestamp", ">=", start_date.isoformat()),
+        ("timestamp", "<=", end_date.isoformat())
+    ]
+    if location_filter:
+        # Filter checkouts by location through stock items
+        stock_ids = [item["id"] for item in stock_items]
+        checkouts = list_docs("cafe_stock_checkouts", limit=1000, where=checkout_where)
+        checkouts = [c for c in checkouts if c.get("stock_id") in stock_ids]
+    else:
+        checkouts = list_docs("cafe_stock_checkouts", limit=1000, where=checkout_where)
+    
+    # Calculate statistics
+    total_items = len(stock_items)
+    low_stock_items = [s for s in stock_items if s.get("quantity", 0) <= s.get("min_quantity", 10)]
+    total_checkouts = len(checkouts)
+    total_quantity_checked_out = sum(c.get("quantity", 0) for c in checkouts)
+    
+    # Group checkouts by stock item
+    checkout_by_item = {}
+    for checkout in checkouts:
+        stock_id = checkout.get("stock_id")
+        if stock_id not in checkout_by_item:
+            checkout_by_item[stock_id] = 0
+        checkout_by_item[stock_id] += checkout.get("quantity", 0)
+    
+    # Prepare report data - map min_quantity to reorder_level
+    report_items = []
+    for item in stock_items:
+        item_id = item.get("id")
+        checked_out_qty = checkout_by_item.get(item_id, 0)
+        min_qty = item.get("min_quantity", 10)
+        current_qty = item.get("quantity", 0)
+        report_items.append({
+            "item_id": item_id,
+            "item_name": item.get("item_name"),
+            "category": item.get("category"),
+            "current_quantity": current_qty,
+            "min_quantity": min_qty,
+            "reorder_level": min_qty,  # For API compatibility
+            "unit": item.get("unit"),
+            "quantity_checked_out": checked_out_qty,
+            "is_low_stock": current_qty <= min_qty
+        })
+    
+    return {
+        "period": period,
+        "date_label": date_label,
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "summary": {
+            "total_items": total_items,
+            "low_stock_items": len(low_stock_items),
+            "total_checkouts": total_checkouts,
+            "total_quantity_checked_out": total_quantity_checked_out
+        },
+        "items": report_items
+    }
 
 
 @router.post("/stock/checkout")
@@ -143,23 +259,66 @@ async def get_orders(status: str = None, user=Depends(get_current_user)):
     location_filter = get_location_filter(user)
     if location_filter:
         where.append(("location_id", "==", location_filter))
-    return list_docs("cafe_orders", limit=500, where=where or None)
+    orders = list_docs("cafe_orders", limit=500, where=where or None)
+    
+    # Populate member_name for orders that don't have it
+    for order in orders:
+        if not order.get("member_name") and order.get("member_id"):
+            try:
+                member = get_doc("members", order["member_id"])
+                if member:
+                    member_name = member.get("full_name") or member.get("name") or f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+                    if member_name:
+                        # Update the order in database for future queries
+                        try:
+                            update_doc("cafe_orders", order["id"], {"member_name": member_name})
+                        except Exception:
+                            pass
+                        # Update in current response
+                        order["member_name"] = member_name
+            except Exception:
+                pass
+    
+    return orders
 
 
 @router.post("/orders")
 async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
     """Create cafe order"""
-    data = payload.model_dump()
-    # Set location_id from user context if not provided
-    if not data.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
-            data["location_id"] = location_id
-        elif user.get("role") != "superadmin":
-            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
-    data.update({"created_at": datetime.utcnow().isoformat()})
-    order_id = create_doc("cafe_orders", data)
-    return {"id": order_id}
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        data = payload.model_dump()
+        # Set location_id from user context if not provided
+        if not data.get("location_id"):
+            location_id = get_location_filter(user)
+            if location_id:
+                data["location_id"] = location_id
+            elif user.get("role") != "superadmin":
+                raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
+        
+        # Ensure member_name is set if not provided (fetch from member if needed)
+        if not data.get("member_name") and data.get("member_id"):
+            try:
+                member = get_doc("members", data["member_id"])
+                if member:
+                    member_name = member.get("full_name") or member.get("name") or f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+                    if member_name:
+                        data["member_name"] = member_name
+            except Exception as e:
+                logger.warning(f"Could not fetch member name for member_id {data.get('member_id')}: {str(e)}")
+                # Continue without member_name if fetch fails
+        
+        data.update({"created_at": datetime.utcnow().isoformat()})
+        
+        order_id = create_doc("cafe_orders", data)
+        return {"id": order_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating cafe order: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to create order: {str(e)}")
 
 
 @router.patch("/orders/{order_id}")
@@ -167,159 +326,6 @@ async def update_order(order_id: str, payload: dict, user=Depends(get_current_us
     """Update order status"""
     update_doc("cafe_orders", order_id, payload)
     return {"ok": True}
-
-
-@router.get("/audit/monthly")
-async def monthly_audit(month: int, year: int, user=Depends(get_current_user)):
-    """Get monthly audit report"""
-    orders = list_docs("cafe_orders", limit=5000)
-    checkouts = list_docs("cafe_stock_checkouts", limit=5000)
-    
-    # Filter by month/year
-    target_month = f"{year}-{month:02d}"
-    monthly_orders = [o for o in orders if o.get("created_at", "").startswith(target_month)]
-    monthly_checkouts = [c for c in checkouts if c.get("timestamp", "").startswith(target_month)]
-    
-    total_revenue = sum(o.get("total_amount", 0) for o in monthly_orders)
-    total_orders = len(monthly_orders)
-    
-    return {
-        "month": month,
-        "year": year,
-        "total_orders": total_orders,
-        "total_revenue": total_revenue,
-        "stock_checkouts": len(monthly_checkouts),
-        "generated_at": datetime.utcnow().isoformat()
-    }
-
-@router.get("/asset_checklist")
-async def get_asset_checklist(location_id: str = None, user=Depends(get_current_user)):
-    """Get cafe asset checklist"""
-    location_filter = get_location_filter(user)
-    where = []
-    # Use explicit location_id if provided, otherwise use user's location
-    location_to_filter = location_id or location_filter
-    if location_to_filter:
-        where.append(("location_id", "==", location_to_filter))
-    return list_docs("cafe_asset_checklist", limit=500, where=where if where else None)
-
-@router.post("/asset_checklist")
-async def create_asset_checklist(payload: dict, user=Depends(get_current_user)):
-    """Create cafe asset checklist"""
-    # Set location_id from user context if not provided
-    if not payload.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
-            payload["location_id"] = location_id
-        elif user.get("role") != "superadmin":
-            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
-    payload["created_by"] = user.get("uid")
-    payload["created_at"] = datetime.utcnow().isoformat()
-    checklist_id = create_doc("cafe_asset_checklist", payload)
-    return {"id": checklist_id}
-
-@router.get("/monthly_audit")
-async def get_monthly_audits(month: int = None, year: int = None, location_id: str = None, user=Depends(get_current_user)):
-    """Get monthly audit records"""
-    location_filter = get_location_filter(user)
-    where = []
-    # Use explicit location_id if provided, otherwise use user's location
-    location_to_filter = location_id or location_filter
-    if location_to_filter:
-        where.append(("location_id", "==", location_to_filter))
-    audits = list_docs("cafe_monthly_audits", limit=500, where=where if where else None)
-    if month and year:
-        audits = [a for a in audits if a.get("audit_month") == month and a.get("audit_year") == year]
-    return audits
-
-@router.post("/monthly_audit")
-async def create_monthly_audit(payload: dict, user=Depends(get_current_user)):
-    """Create monthly audit record"""
-    # Set location_id from user context if not provided
-    if not payload.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
-            payload["location_id"] = location_id
-        elif user.get("role") != "superadmin":
-            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
-    payload["audited_by"] = user.get("uid")
-    payload["created_at"] = datetime.utcnow().isoformat()
-    audit_id = create_doc("cafe_monthly_audits", payload)
-    return {"id": audit_id}
-
-
-# ============================================
-# MEMBER NUTRITION PLAN VISIBILITY
-# ============================================
-
-@router.get("/member_nutrition_plans")
-async def get_member_nutrition_plans(member_id: str = None, user=Depends(get_current_user)):
-    """
-    Get member nutrition plans visible to cafe staff
-    Every member's nutrition plan should be visible to cafe app
-    """
-    where = []
-    if member_id:
-        where.append(("member_id", "==", member_id))
-    where.append(("status", "in", ["active", "approved"]))
-    
-    plans = list_docs("nutrition_plans", limit=500, where=where if len(where) > 1 else [where[0]] if where else None)
-    
-    # Format for cafe display
-    cafe_plans = []
-    for plan in plans:
-        cafe_plans.append({
-            "member_id": plan.get("member_id"),
-            "plan_type": plan.get("plan_type"),
-            "meals": plan.get("meals", []),
-            "dietary_restrictions": plan.get("dietary_restrictions", []),
-            "allergies": plan.get("allergies", []),
-            "calories_target": plan.get("calories_target"),
-            "protein_target": plan.get("protein_target"),
-            "start_date": plan.get("start_date"),
-            "end_date": plan.get("end_date"),
-            "special_instructions": plan.get("special_instructions")
-        })
-    
-    return cafe_plans
-
-
-@router.get("/member_nutrition_plan/{member_id}")
-async def get_member_nutrition_plan_detail(member_id: str, user=Depends(get_current_user)):
-    """Get specific member's active nutrition plan for cafe reference"""
-    plans = list_docs("nutrition_plans", limit=1, where=[
-        ("member_id", "==", member_id),
-        ("status", "==", "active")
-    ])
-    
-    if not plans:
-        return {"message": "No active nutrition plan found", "member_id": member_id}
-    
-    plan = plans[0]
-    
-    # Get member details
-    member = get_doc("members", member_id)
-    
-    return {
-        "member": {
-            "id": member_id,
-            "name": member.get("name") if member else "Unknown",
-            "photo_url": member.get("photo_url") if member else None
-        },
-        "nutrition_plan": {
-            "plan_type": plan.get("plan_type"),
-            "meals": plan.get("meals", []),
-            "dietary_restrictions": plan.get("dietary_restrictions", []),
-            "allergies": plan.get("allergies", []),
-            "calories_target": plan.get("calories_target"),
-            "protein_target": plan.get("protein_target"),
-            "carbs_target": plan.get("carbs_target"),
-            "fat_target": plan.get("fat_target"),
-            "special_instructions": plan.get("special_instructions"),
-            "approved_foods": plan.get("approved_foods", []),
-            "restricted_foods": plan.get("restricted_foods", [])
-        }
-    }
 
 
 # ============================================

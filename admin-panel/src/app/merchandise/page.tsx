@@ -301,14 +301,14 @@ export default function MerchandisePage() {
               placeholder="Search products..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full border-2 border-black"
+              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full"
             />
           </div>
           <div className="relative w-full sm:w-1/2">
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="glass-input pl-4 pr-4 py-2.5 rounded-xl font-medium w-full appearance-none border-2 border-black"
+              className="glass-input pl-4 pr-4 py-2.5 rounded-xl font-medium w-full appearance-none"
             >
               <option value="all">All Categories</option>
               {categories.map(cat => (
@@ -334,7 +334,7 @@ export default function MerchandisePage() {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -343,7 +343,7 @@ export default function MerchandisePage() {
                   required
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
                   <option value="">Select Category</option>
                   <option value="bags">Bags</option>
@@ -362,7 +362,7 @@ export default function MerchandisePage() {
                   step="0.01"
                   value={formData.price}
                   onChange={(e) => setFormData({...formData, price: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -373,7 +373,7 @@ export default function MerchandisePage() {
                   min="0"
                   value={formData.stock_quantity}
                   onChange={(e) => setFormData({...formData, stock_quantity: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
             </div>

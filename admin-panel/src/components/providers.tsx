@@ -10,8 +10,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60 * 1000, // 1 minute
-        refetchOnWindowFocus: false,
+        staleTime: 30 * 1000, // 30 seconds - data is considered fresh for 30s
+        gcTime: 5 * 60 * 1000, // 5 minutes - keep in cache (gcTime replaces cacheTime in React Query v5)
+        refetchOnWindowFocus: true, // Refetch when window regains focus
+        refetchOnReconnect: true, // Refetch when network reconnects
+        retry: 1, // Retry failed requests once
       },
     },
   }))

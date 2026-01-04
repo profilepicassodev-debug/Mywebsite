@@ -139,7 +139,6 @@ class _MPINSetupPageState extends State<MPINSetupPage> {
                         fontWeight: FontWeight.w800,
                         fontSize: 24.sp,
                       ),
-                      textAlign: TextAlign.center,
                     ),
                     SizedBox(height: 8.h),
                     Text(
@@ -150,7 +149,6 @@ class _MPINSetupPageState extends State<MPINSetupPage> {
                         color: AppTheme.darkGray,
                         fontSize: 14.sp,
                       ),
-                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
@@ -162,28 +160,22 @@ class _MPINSetupPageState extends State<MPINSetupPage> {
                 prefixIcon: Icons.lock,
                 obscureText: _obscureMpin,
                 keyboardType: TextInputType.number,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureMpin ? Icons.visibility : Icons.visibility_off,
-                    color: AppTheme.mediumGray,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureMpin = !_obscureMpin;
-                    });
-                  },
-                ),
-                onChanged: (_) {
+                suffixIcon: _obscureMpin ? Icons.visibility_off : Icons.visibility,
+                onSuffixIconTap: () {
+                  setState(() {
+                    _obscureMpin = !_obscureMpin;
+                  });
+                },
+                onChanged: (value) {
+                  if (value.length > 6) {
+                    _mpinController.text = value.substring(0, 6);
+                    _mpinController.selection = TextSelection.fromPosition(TextPosition(offset: 6));
+                  }
                   if (_errorMessage.isNotEmpty) {
                     setState(() {
                       _errorMessage = '';
                     });
                   }
-                },
-                onSubmitted: (_) {
-                  _confirmMpinFocus.requestFocus();
                 },
               ),
               SizedBox(height: 16.h),
@@ -193,28 +185,22 @@ class _MPINSetupPageState extends State<MPINSetupPage> {
                 prefixIcon: Icons.lock_outline,
                 obscureText: _obscureConfirmMpin,
                 keyboardType: TextInputType.number,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureConfirmMpin ? Icons.visibility : Icons.visibility_off,
-                    color: AppTheme.mediumGray,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmMpin = !_obscureConfirmMpin;
-                    });
-                  },
-                ),
-                onChanged: (_) {
+                suffixIcon: _obscureConfirmMpin ? Icons.visibility_off : Icons.visibility,
+                onSuffixIconTap: () {
+                  setState(() {
+                    _obscureConfirmMpin = !_obscureConfirmMpin;
+                  });
+                },
+                onChanged: (value) {
+                  if (value.length > 6) {
+                    _confirmMpinController.text = value.substring(0, 6);
+                    _confirmMpinController.selection = TextSelection.fromPosition(TextPosition(offset: 6));
+                  }
                   if (_errorMessage.isNotEmpty) {
                     setState(() {
                       _errorMessage = '';
                     });
                   }
-                },
-                onSubmitted: (_) {
-                  _setupMPIN();
                 },
               ),
               if (_errorMessage.isNotEmpty) ...[

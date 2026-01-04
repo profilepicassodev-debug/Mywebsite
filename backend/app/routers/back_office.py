@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, date
 from fastapi import APIRouter, Depends, HTTPException
-from app.models.schemas import DailyFollowUp, SwimmingTask, BirthdayAnniversary
+from app.models.schemas import DailyFollowUp, BirthdayAnniversary
 from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user
 
@@ -61,29 +61,6 @@ async def get_absent_members(days: int = 3, user=Depends(get_current_user)):
     # Use eSSL-based attendance check
     absent = await check_absent_members(days=days)
     return absent
-
-
-@router.post("/swimming_tasks")
-async def create_swimming_task(payload: SwimmingTask, user=Depends(get_current_user)):
-    """Create swimming task"""
-    data = payload.model_dump()
-    data.update({"created_by": user.get("userId") or user.get("id")})
-    task_id = create_doc("swimming_tasks", data)
-    return {"id": task_id}
-
-
-@router.get("/swimming_tasks")
-async def list_swimming_tasks(status: str = None, user=Depends(get_current_user)):
-    """List swimming tasks"""
-    where = [("status", "==", status)] if status else None
-    return list_docs("swimming_tasks", limit=500, where=where)
-
-
-@router.patch("/swimming_tasks/{task_id}")
-async def update_swimming_task(task_id: str, payload: dict, user=Depends(get_current_user)):
-    """Update swimming task"""
-    update_doc("swimming_tasks", task_id, payload)
-    return {"ok": True}
 
 
 @router.get("/birthdays_anniversaries")

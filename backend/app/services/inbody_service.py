@@ -135,6 +135,19 @@ def create_inbody_user_mapping(
     """Create mapping between InBody user and member"""
     supabase = get_client()
     
+    # Check if mapping already exists to avoid duplicates
+    query = supabase.table("inbody_user_mapping").select("id")
+    if inbody_user_id:
+        query = query.eq("inbody_user_id", inbody_user_id)
+    if inbody_user_token:
+        query = query.eq("inbody_user_token", inbody_user_token)
+    if inbody_user_id and inbody_user_token:
+        # If both are provided, check if either exists
+        existing = query.eq("member_id", member_id).execute()
+        if existing.data and len(existing.data) > 0:
+            logger.info(f"Mapping already exists for member {member_id}, returning existing mapping")
+            return existing.data[0].get("id")
+    
     mapping_data = {
         "member_id": member_id,
         "inbody_user_id": inbody_user_id,

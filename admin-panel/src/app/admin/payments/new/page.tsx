@@ -39,12 +39,24 @@ export default function NewPaymentPage() {
         params.location_id = locationId
       }
       
-      const response = await membersApi.getAll(params)
-      const membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ ...params, limit: 5000, page: 1 })
       
-      // Filter by location on client side if needed
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          // Paginated format: { data: [...], pagination: {...} }
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       const filteredMembers = locationId 
-        ? membersData.filter((m: any) => m.location_id === locationId)
+        ? membersData.filter((m: any) => !m.location_id || m.location_id === locationId)
         : membersData
       
       setMembers(filteredMembers)

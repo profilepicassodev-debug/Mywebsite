@@ -103,8 +103,8 @@ export default function CafeStaffShiftTimingsPage() {
         type: 'shift_timing'
       } : { ...formData, type: 'shift_timing' }
       
-      // Create staff shift timing - adjust API call as needed
-      await cafeApi.markStaffAttendance(payload)
+      // Create staff shift timing
+      await cafeApi.createStaffShiftTiming(payload)
       toast.success("Shift timing created successfully")
       setShowForm(false)
       setFormData({

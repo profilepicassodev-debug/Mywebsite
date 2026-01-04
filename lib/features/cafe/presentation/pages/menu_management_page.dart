@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class MenuManagementPage extends StatefulWidget {
   const MenuManagementPage({Key? key}) : super(key: key);
@@ -12,7 +12,7 @@ class MenuManagementPage extends StatefulWidget {
 }
 
 class _MenuManagementPageState extends State<MenuManagementPage> {
-  List<dynamic> menuItems = [];
+  List<Map<String, dynamic>> menuItems = [];
   bool isLoading = false;
   String selectedCategory = 'all';
 
@@ -25,18 +25,27 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
   Future<void> fetchMenu() async {
     setState(() => isLoading = true);
     try {
-      final response = await http.get(
-        Uri.parse('http://localhost:8080/cafe/menu'),
-      );
-      if (response.statusCode == 200) {
-        setState(() {
-          menuItems = json.decode(response.body);
-        });
+      final response = await api.cafeApi.getMenu(params: {});
+      List<Map<String, dynamic>> itemsList = [];
+      if (response is List) {
+        itemsList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final data = response['data'];
+        if (data is List) {
+          itemsList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
+      setState(() {
+        menuItems = itemsList;
+      });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      Get.snackbar('Error', 'Failed to fetch menu: ${e.toString()}');
     } finally {
       setState(() => isLoading = false);
     }
@@ -44,84 +53,103 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
 
   Future<void> deleteItem(String id) async {
     try {
-      final response = await http.delete(
-        Uri.parse('http://localhost:8080/cafe/menu/$id'),
-      );
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Item deleted successfully')),
-        );
-        fetchMenu();
-      }
+      await api.cafeApi.deleteMenuItem(id);
+      Get.snackbar('Success', 'Item deleted successfully', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
+      fetchMenu();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      Get.snackbar('Error', 'Failed to delete item: ${e.toString()}');
     }
   }
 
-  void showAddItemDialog() {
-    final nameController = TextEditingController();
-    final priceController = TextEditingController();
-    final descriptionController = TextEditingController();
-    String category = 'beverage';
-    bool available = true;
+  void showAddItemDialog({Map<String, dynamic>? item}) {
+    final nameController = TextEditingController(text: item?['name'] ?? '');
+    final priceController = TextEditingController(text: item?['price']?.toString() ?? '');
+    final descriptionController = TextEditingController(text: item?['description'] ?? '');
+    String category = item?['category'] ?? 'beverage';
+    bool available = item?['is_available'] ?? item?['available'] ?? true;
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Add Menu Item'),
+          backgroundColor: NeonTheme.bgCard,
+          title: Text(item == null ? 'Add Menu Item' : 'Edit Menu Item', style: TextStyle(color: Colors.white, fontSize: 20.sp, fontWeight: FontWeight.bold)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
+                TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                  decoration: InputDecoration(
                     labelText: 'Item Name',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: Colors.black54),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 DropdownButtonFormField<String>(
                   value: category,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                  decoration: InputDecoration(
                     labelText: 'Category',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: Colors.black54),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                   ),
+                  dropdownColor: Colors.white,
                   items: ['beverage', 'food', 'snack', 'supplement']
                       .map((cat) => DropdownMenuItem(
                             value: cat,
-                            child: Text(cat.toUpperCase()),
+                            child: Text(cat.toUpperCase(), style: TextStyle(color: Colors.black)),
                           ))
                       .toList(),
                   onChanged: (value) {
                     setDialogState(() => category = value!);
                   },
                 ),
-                const SizedBox(height: 12),
-                TextField(
+                SizedBox(height: 12.h),
+                TextFormField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                  decoration: InputDecoration(
                     labelText: 'Price (₹)',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: Colors.black54),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                TextField(
+                SizedBox(height: 12.h),
+                TextFormField(
                   controller: descriptionController,
                   maxLines: 3,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                  decoration: InputDecoration(
                     labelText: 'Description',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: Colors.black54),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
                 SwitchListTile(
-                  title: const Text('Available'),
+                  title: Text('Available', style: TextStyle(color: Colors.white)),
                   value: available,
+                  activeColor: NeonTheme.neonGreen,
                   onChanged: (value) {
                     setDialogState(() => available = value);
                   },
@@ -132,36 +160,38 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text('Cancel', style: TextStyle(color: NeonTheme.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
                 try {
-                  final response = await http.post(
-                    Uri.parse('http://localhost:8080/cafe/menu'),
-                    headers: {'Content-Type': 'application/json'},
-                    body: json.encode({
-                      'name': nameController.text,
-                      'category': category,
-                      'price': double.parse(priceController.text),
-                      'description': descriptionController.text,
-                      'available': available,
-                    }),
-                  );
-                  if (response.statusCode == 200) {
+                  final data = {
+                    'name': nameController.text,
+                    'category': category,
+                    'price': double.tryParse(priceController.text) ?? 0.0,
+                    'description': descriptionController.text,
+                    'visible': available,
+                  };
+                  
+                  if (item == null) {
+                    await api.cafeApi.createMenuItem(data);
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Item added successfully')),
-                    );
-                    fetchMenu();
+                    Get.snackbar('Success', 'Item added successfully', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
+                  } else {
+                    await api.cafeApi.updateMenuItem(item['id'] ?? item['_id'], data);
+                    Navigator.pop(context);
+                    Get.snackbar('Success', 'Item updated successfully', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
                   }
+                  fetchMenu();
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e')),
-                  );
+                  Get.snackbar('Error', 'Failed to save item: ${e.toString()}');
                 }
               },
-              child: const Text('Add'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.neonGreen,
+                foregroundColor: Colors.black,
+              ),
+              child: Text(item == null ? 'Add' : 'Update'),
             ),
           ],
         ),
@@ -175,115 +205,134 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
         ? menuItems
         : menuItems.where((item) => item['category'] == selectedCategory).toList();
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Menu Management',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => Get.back(),
+        ),
         actions: [
           PopupMenuButton<String>(
+            icon: Icon(Icons.filter_list_rounded, color: Colors.white),
+            color: NeonTheme.bgCard,
             initialValue: selectedCategory,
             onSelected: (value) {
               setState(() => selectedCategory = value);
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(value: 'all', child: Text('All')),
-              const PopupMenuItem(value: 'beverage', child: Text('Beverages')),
-              const PopupMenuItem(value: 'food', child: Text('Food')),
-              const PopupMenuItem(value: 'snack', child: Text('Snacks')),
-              const PopupMenuItem(value: 'supplement', child: Text('Supplements')),
+              PopupMenuItem(value: 'all', child: Text('All', style: TextStyle(color: Colors.white))),
+              PopupMenuItem(value: 'beverage', child: Text('Beverages', style: TextStyle(color: Colors.white))),
+              PopupMenuItem(value: 'food', child: Text('Food', style: TextStyle(color: Colors.white))),
+              PopupMenuItem(value: 'snack', child: Text('Snacks', style: TextStyle(color: Colors.white))),
+              PopupMenuItem(value: 'supplement', child: Text('Supplements', style: TextStyle(color: Colors.white))),
             ],
           ),
         ],
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
           : RefreshIndicator(
               onRefresh: fetchMenu,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
               child: GridView.builder(
-                padding: const EdgeInsets.all(16),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                padding: EdgeInsets.all(16.w),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   childAspectRatio: 0.75,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12.w,
+                  mainAxisSpacing: 12.h,
                 ),
                 itemCount: filteredItems.length,
                 itemBuilder: (context, index) {
                   final item = filteredItems[index];
-                  return Card(
+                  final price = item['price'] ?? 0.0;
+                  final priceValue = price is int ? price.toDouble() : (price is double ? price : 0.0);
+                  final isAvailable = item['is_available'] ?? item['available'] ?? true;
+                  final accentColor = isAvailable ? NeonTheme.neonGreen : NeonTheme.textSecondary;
+
+                  return Container(
+                    decoration: NeonTheme.modernCard(accentColor: accentColor),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          height: 120,
+                          height: 120.h,
                           decoration: BoxDecoration(
-                            color: Colors.orange.shade100,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                accentColor.withOpacity(0.3),
+                                accentColor.withOpacity(0.1),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
                           ),
                           child: Center(
                             child: Icon(
-                              Icons.restaurant_menu,
-                              size: 60,
-                              color: Colors.orange.shade700,
+                              Icons.restaurant_menu_rounded,
+                              size: 60.sp,
+                              color: accentColor,
                             ),
                           ),
                         ),
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
+                            padding: EdgeInsets.all(12.w),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  item['name'],
-                                  style: const TextStyle(
+                                  item['name']?.toString() ?? 'Unknown',
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                    fontSize: 16.sp,
+                                    color: Colors.white,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 4),
+                                SizedBox(height: 4.h),
                                 Text(
-                                  item['category'].toString().toUpperCase(),
+                                  (item['category']?.toString() ?? '').toUpperCase(),
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
+                                    fontSize: 12.sp,
+                                    color: NeonTheme.textSecondary,
                                   ),
                                 ),
-                                const Spacer(),
+                                Spacer(),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '₹${item['price']}',
-                                      style: const TextStyle(
-                                        fontSize: 18,
+                                      '₹${priceValue.toStringAsFixed(0)}',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.blue,
+                                        color: NeonTheme.neonGreen,
                                       ),
                                     ),
                                     Row(
                                       children: [
                                         IconButton(
-                                          icon: const Icon(Icons.edit, size: 20),
-                                          onPressed: () {},
+                                          icon: Icon(Icons.edit_rounded, size: 20.sp, color: NeonTheme.neonBlue),
+                                          onPressed: () => showAddItemDialog(item: item),
                                           padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
+                                          constraints: BoxConstraints(),
                                         ),
                                         IconButton(
-                                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                                          onPressed: () => deleteItem(item['id']),
+                                          icon: Icon(Icons.delete_rounded, size: 20.sp, color: NeonTheme.neonRed),
+                                          onPressed: () => deleteItem(item['id']?.toString() ?? ''),
                                           padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(),
+                                          constraints: BoxConstraints(),
                                         ),
                                       ],
                                     ),
@@ -301,8 +350,10 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: showAddItemDialog,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Item'),
+        backgroundColor: NeonTheme.neonGreen,
+        foregroundColor: Colors.black,
+        icon: Icon(Icons.add_rounded),
+        label: Text('Add Item', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }

@@ -12,21 +12,24 @@ export default function UnauthorizedPage() {
   const { data: session } = useSession()
 
   useEffect(() => {
-    // Redirect to appropriate dashboard after 5 seconds
+    // Don't auto-redirect trainers/PT managers (they use mobile app)
+    if (session?.user?.role === 'trainer' || session?.user?.role === 'pt_manager') {
+      return
+    }
+    
+    // Redirect to appropriate dashboard after 5 seconds for other roles
     const timer = setTimeout(() => {
       if (session?.user?.role) {
         const roleDashboards: Record<string, string> = {
           admin: '/admin/dashboard',
           super_admin: '/admin/superadmin-dashboard',
           superadmin: '/admin/superadmin-dashboard',
-          operations: '/operations',
+          // operations: '/operations', // Removed - admins handle locations
           accountant: '/accountant/dashboard',
           front_desk: '/front-desk/dashboard',
           back_office: '/back-office',
-          pt_manager: '/pt-manager/dashboard',
-          trainer: '/trainer/dashboard',
           nutritionist: '/nutritionist/dashboard',
-          cafe: '/cafe/dashboard',
+          cafe: '/cafe',
         }
         router.push(roleDashboards[session.user.role] || '/login')
       } else {
@@ -36,6 +39,8 @@ export default function UnauthorizedPage() {
 
     return () => clearTimeout(timer)
   }, [session, router])
+  
+  const isMobileOnlyRole = session?.user?.role === 'trainer' || session?.user?.role === 'pt_manager'
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 flex items-center justify-center p-4 relative overflow-hidden">
@@ -58,22 +63,28 @@ export default function UnauthorizedPage() {
           </div>
           
           <h1 className="text-4xl font-black text-gray-900 mb-4">403</h1>
-          <h2 className="text-2xl font-black text-gray-900 mb-4">Access Denied</h2>
+          <h2 className="text-2xl font-black text-gray-900 mb-4">
+            {isMobileOnlyRole ? 'Mobile App Access Only' : 'Access Denied'}
+          </h2>
           <p className="text-base text-gray-600 font-semibold mb-8">
-            You don't have permission to access this page. You'll be redirected to your dashboard shortly.
+            {isMobileOnlyRole 
+              ? `As a ${session?.user?.role === 'trainer' ? 'Trainer' : 'PT Manager'}, please use the mobile app to access your dashboard and features. The web dashboard is not available for your role.`
+              : "You don't have permission to access this page. You'll be redirected to your dashboard shortly."}
           </p>
 
           <div className="space-y-4">
-            <Link
-              href={session?.user?.role ? 
-                (session.user.role === 'admin' ? '/admin/dashboard' : 
-                 session.user.role === 'super_admin' || session.user.role === 'superadmin' ? '/admin/superadmin-dashboard' :
-                 `/${session.user.role.replace('_', '-')}/dashboard`) : '/login'}
-              className="btn-glass-primary w-full font-bold inline-flex items-center justify-center"
-            >
-              <Home className="h-5 w-5 mr-2" />
-              <span>Go to Dashboard</span>
-            </Link>
+            {!isMobileOnlyRole && (
+              <Link
+                href={session?.user?.role ? 
+                  (session.user.role === 'admin' ? '/admin/dashboard' : 
+                   session.user.role === 'super_admin' || session.user.role === 'superadmin' ? '/admin/superadmin-dashboard' :
+                   `/${session.user.role.replace('_', '-')}/dashboard`) : '/login'}
+                className="btn-glass-primary w-full font-bold inline-flex items-center justify-center"
+              >
+                <Home className="h-5 w-5 mr-2" />
+                <span>Go to Dashboard</span>
+              </Link>
+            )}
             
             <button
               onClick={() => router.back()}
@@ -82,6 +93,13 @@ export default function UnauthorizedPage() {
               <ArrowLeft className="h-5 w-5 mr-2" />
               <span>Go Back</span>
             </button>
+            
+            <Link
+              href="/login"
+              className="btn-glass-secondary w-full text-gray-700 font-bold inline-flex items-center justify-center"
+            >
+              <span>Back to Login</span>
+            </Link>
           </div>
         </div>
       </div>

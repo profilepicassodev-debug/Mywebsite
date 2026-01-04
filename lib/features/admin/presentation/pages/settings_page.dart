@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import 'dart:convert';
+import 'package:get/get.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/routing/app_routes.dart';
 
 class AdminSettingsPage extends StatefulWidget {
   const AdminSettingsPage({super.key});
@@ -13,157 +14,127 @@ class AdminSettingsPage extends StatefulWidget {
 }
 
 class _AdminSettingsPageState extends State<AdminSettingsPage> {
-  final ApiService _apiService = ApiService();
-  Map<String, dynamic>? _settings;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSettings();
-  }
-
-  Future<void> _loadSettings() async {
-    try {
-      final response = await _apiService.get('/admin/settings');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _settings = data;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
+  bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         title: Text(
-          'Settings',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
+          'SETTINGS',
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            fontSize: 18.sp,
+            letterSpacing: 2.0,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        centerTitle: true,
       ),
       body: _isLoading
           ? Center(
               child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
+                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                strokeWidth: 3,
               ),
             )
           : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.all(NeonTheme.spacingXL),
               child: Column(
                 children: [
-                  GlassCard.strong(
-                    padding: EdgeInsets.all(16.w),
-                    margin: EdgeInsets.only(bottom: 12.h),
-                    child: ListTile(
-                      leading: Container(
-                        width: 48.w,
-                        height: 48.w,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.primaryBlue.withValues(alpha: 0.3),
-                              AppTheme.primaryBlue.withValues(alpha: 0.1),
-                            ],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.business, color: AppTheme.primaryBlue, size: 24.sp),
-                      ),
-                      title: Text(
-                        'General Settings',
-                        style: AppTheme.titleMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
-                      onTap: () {
-                        // TODO: Navigate to general settings
-                      },
-                    ),
+                  _buildSettingsSection(
+                    'General Settings',
+                    Icons.business_rounded,
+                    NeonTheme.neonBlue,
+                    [
+                      _buildSettingsItem('General', 'Update gym information', Icons.store_rounded, () => Get.toNamed(AppRoutes.adminSettingsGeneral)),
+                      _buildSettingsItem('Locations', 'Manage locations', Icons.location_on_rounded, () => Get.toNamed(AppRoutes.adminLocations)),
+                      _buildSettingsItem('Membership Plans', 'Manage membership plans', Icons.card_membership_rounded, () => Get.toNamed(AppRoutes.adminMembershipPlans)),
+                      _buildSettingsItem('Equipment', 'Manage gym equipment', Icons.fitness_center_rounded, () => Get.toNamed(AppRoutes.adminEquipment)),
+                    ],
                   ),
-                  GlassCard.strong(
-                    padding: EdgeInsets.all(16.w),
-                    margin: EdgeInsets.only(bottom: 12.h),
-                    child: ListTile(
-                      leading: Container(
-                        width: 48.w,
-                        height: 48.w,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.primaryBlue.withValues(alpha: 0.3),
-                              AppTheme.primaryBlue.withValues(alpha: 0.1),
-                            ],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.email, color: AppTheme.primaryBlue, size: 24.sp),
-                      ),
-                      title: Text(
-                        'Email Settings',
-                        style: AppTheme.titleMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
-                      onTap: () {
-                        // TODO: Navigate to email settings
-                      },
-                    ),
+                  SizedBox(height: NeonTheme.spacingLG),
+                  _buildSettingsSection(
+                    'Email Settings',
+                    Icons.email_rounded,
+                    NeonTheme.neonYellow,
+                    [
+                      _buildSettingsItem('Email Templates', 'Manage email templates', Icons.email_outlined, () => Get.toNamed(AppRoutes.adminSettingsEmail)),
+                      _buildSettingsItem('Notifications', 'Email notification settings', Icons.notifications_rounded, () {}),
+                    ],
                   ),
-                  GlassCard.strong(
-                    padding: EdgeInsets.all(16.w),
-                    margin: EdgeInsets.only(bottom: 12.h),
-                    child: ListTile(
-                      leading: Container(
-                        width: 48.w,
-                        height: 48.w,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.primaryBlue.withValues(alpha: 0.3),
-                              AppTheme.primaryBlue.withValues(alpha: 0.1),
-                            ],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(Icons.integration_instructions, color: AppTheme.primaryBlue, size: 24.sp),
-                      ),
-                      title: Text(
-                        'Integrations',
-                        style: AppTheme.titleMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                      trailing: Icon(Icons.arrow_forward, color: AppTheme.primaryBlue, size: 24.sp),
-                      onTap: () {
-                        // TODO: Navigate to integrations
-                      },
-                    ),
+                  SizedBox(height: NeonTheme.spacingLG),
+                  _buildSettingsSection(
+                    'Integrations',
+                    Icons.integration_instructions_rounded,
+                    NeonTheme.neonPurple,
+                    [
+                      _buildSettingsItem('Integrations', 'Manage all integrations', Icons.power_settings_new_rounded, () => Get.toNamed(AppRoutes.adminSettingsIntegrations)),
+                      _buildSettingsItem('eSSL Integration', 'Biometric system settings', Icons.fingerprint_rounded, () => Get.toNamed(AppRoutes.adminEssl)),
+                      _buildSettingsItem('InBody Integration', 'InBody device settings', Icons.monitor_weight_rounded, () => Get.toNamed(AppRoutes.adminInBody)),
+                    ],
                   ),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildSettingsSection(String title, IconData icon, Color color, List<Widget> items) {
+    return Container(
+      margin: EdgeInsets.only(bottom: NeonTheme.spacingXL),
+      padding: EdgeInsets.all(NeonTheme.spacingXL),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 50.w,
+                height: 50.w,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: Icon(icon, color: color, size: 26.sp),
+              ),
+              SizedBox(width: NeonTheme.spacingMD),
+              Text(
+                title.toUpperCase(),
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16.sp,
+                  color: Colors.white,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: NeonTheme.spacingXL),
+          ...items,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsItem(String title, String subtitle, IconData icon, [VoidCallback? onTap]) {
+    return PremiumListCard(
+      title: title,
+      subtitle: subtitle,
+      leadingIcon: icon,
+      accentColor: NeonTheme.neonBlue,
+      onTap: onTap ?? () {
+        Get.snackbar('Info', '$title settings coming soon');
+      },
+      padding: EdgeInsets.all(NeonTheme.spacingLG),
     );
   }
 }

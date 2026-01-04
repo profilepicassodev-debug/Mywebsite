@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
 import 'package:intl/intl.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class PTSlotSheetPage extends StatefulWidget {
   const PTSlotSheetPage({super.key});
@@ -15,460 +13,412 @@ class PTSlotSheetPage extends StatefulWidget {
 }
 
 class _PTSlotSheetPageState extends State<PTSlotSheetPage> {
-  final ApiService _apiService = ApiService();
-  bool _loading = true;
-  bool _showForm = false;
-  List<Map<String, dynamic>> _slots = [];
-  List<Map<String, dynamic>> _trainers = [];
-  DateTime _selectedWeek = DateTime.now();
-  final _formKey = GlobalKey<FormState>();
-  final _trainerIdController = TextEditingController();
-  final _memberIdController = TextEditingController();
-  final _timeSlotController = TextEditingController();
-  String _sessionType = 'regular';
-  String _status = 'scheduled';
-  DateTime? _slotDate;
-
-  final List<String> _timeSlots = [
-    '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
-    '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'
-  ];
+  final RxList<dynamic> _slots = <dynamic>[].obs;
+  final RxBool _isLoading = true.obs;
+  final RxBool _showForm = false.obs;
+  final Rx<DateTime> _selectedDate = DateTime.now().obs;
+  final TextEditingController _timeSlotController = TextEditingController();
+  final TextEditingController _trainerIdController = TextEditingController();
+  final RxString _sessionType = 'regular'.obs;
+  final RxString _status = 'available'.obs;
 
   @override
   void initState() {
     super.initState();
-    _fetchData();
+    _fetchSlots();
   }
 
-  DateTime _getWeekStart(DateTime date) {
-    return date.subtract(Duration(days: date.weekday - 1));
+  @override
+  void dispose() {
+    _timeSlotController.dispose();
+    _trainerIdController.dispose();
+    super.dispose();
   }
 
-  DateTime _getWeekEnd(DateTime date) {
-    return date.add(Duration(days: 7 - date.weekday));
-  }
-
-  Future<void> _fetchData() async {
-    setState(() => _loading = true);
+  Future<void> _fetchSlots() async {
+    _isLoading.value = true;
     try {
-      final weekStart = _getWeekStart(_selectedWeek);
-      final weekEnd = _getWeekEnd(_selectedWeek);
-
-      final slotsResponse = await _apiService.get(
-        '/accountant/pt-slot-sheet',
-        queryParams: {
-          'dateFrom': DateFormat('yyyy-MM-dd').format(weekStart),
-          'dateTo': DateFormat('yyyy-MM-dd').format(weekEnd),
+      print('📡 Fetching PT slots...');
+      final response = await api.accountantApi.getPTSlotSheet(
+        params: {
+          'dateFrom': DateFormat('yyyy-MM-dd').format(_selectedDate.value.subtract(const Duration(days: 7))),
+          'dateTo': DateFormat('yyyy-MM-dd').format(_selectedDate.value.add(const Duration(days: 7))),
         },
       );
-      final trainersResponse = await _apiService.get('/staff');
-
-      if (slotsResponse.statusCode == 200) {
-        final data = json.decode(slotsResponse.body);
-        setState(() {
-          _slots = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
-      }
-      if (trainersResponse.statusCode == 200) {
-        final data = json.decode(trainersResponse.body);
-        final allStaff = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        setState(() {
-          _trainers = allStaff.where((s) =>
-            s['role']?.toString().toLowerCase().contains('trainer') == true ||
-            s['department']?.toString().toLowerCase() == 'fitness'
-          ).toList();
-        });
+      print('✅ PT slots response: ${response.runtimeType}');
+      
+      if (response is List) {
+        _slots.value = response;
+        print('✅ Loaded ${_slots.length} PT slots');
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        _slots.value = data != null && data is List ? data : <dynamic>[];
+        print('✅ Loaded ${_slots.length} PT slots from data');
+      } else {
+        _slots.value = <dynamic>[];
+        print('⚠️ Unexpected response format');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch data');
+      print('❌ Error fetching PT slots: $e');
+      Get.snackbar('Error', 'Failed to fetch slots: ${e.toString()}');
+      _slots.value = <dynamic>[];
     } finally {
-      setState(() => _loading = false);
+      _isLoading.value = false;
     }
   }
 
   Future<void> _createSlot() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_slotDate == null) {
-      Get.snackbar('Error', 'Please select date');
+    if (_timeSlotController.text.isEmpty) {
+      Get.snackbar('Error', 'Please fill time slot.');
       return;
     }
 
     try {
-      final response = await _apiService.post(
-        '/accountant/pt-slot-sheet',
-        body: {
-          'trainer_id': _trainerIdController.text,
-          'member_id': _memberIdController.text,
-          'date': _slotDate!.toIso8601String().split('T')[0],
-          'time_slot': _timeSlotController.text,
-          'session_type': _sessionType,
-          'status': _status,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'PT slot created');
-        setState(() {
-          _showForm = false;
-          _trainerIdController.clear();
-          _memberIdController.clear();
-          _timeSlotController.clear();
-          _slotDate = null;
-        });
-        _fetchData();
-      } else {
-        Get.snackbar('Error', 'Failed to create slot');
-      }
+      final payload = {
+        'date': DateFormat('yyyy-MM-dd').format(_selectedDate.value),
+        'time_slot': _timeSlotController.text,
+        'trainer_id': _trainerIdController.text.isEmpty ? null : _trainerIdController.text,
+        'session_type': _sessionType.value,
+        'status': _status.value,
+      };
+      print('📤 Creating PT slot: $payload');
+      await api.accountantApi.createPTSlot(payload);
+      Get.snackbar('Success', 'Slot created successfully!');
+      _showForm.value = false;
+      _clearForm();
+      _fetchSlots();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to create slot');
+      print('❌ Error creating PT slot: $e');
+      Get.snackbar('Error', 'Failed to create slot: ${e.toString()}');
+    }
+  }
+
+  void _clearForm() {
+    _timeSlotController.clear();
+    _trainerIdController.clear();
+    _sessionType.value = 'regular';
+    _status.value = 'available';
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'available':
+        return NeonTheme.neonGreen;
+      case 'booked':
+        return NeonTheme.warning;
+      case 'completed':
+        return NeonTheme.neonBlue;
+      default:
+        return NeonTheme.textSecondary;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final weekStart = _getWeekStart(_selectedWeek);
-    final weekEnd = _getWeekEnd(_selectedWeek);
-
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'PT Slot Sheet',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('PT Slot Sheet', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () => setState(() => _showForm = !_showForm),
+            onPressed: () => _showForm.value = !_showForm.value,
+            icon: Icon(_showForm.value ? Icons.close_rounded : Icons.add_rounded, color: Colors.white, size: 24.sp),
+            tooltip: _showForm.value ? 'Close Form' : 'Add Slot',
+          ),
+          IconButton(
+            onPressed: _fetchSlots,
+            icon: Icon(Icons.refresh_rounded, color: Colors.white, size: 24.sp),
+            tooltip: 'Refresh',
           ),
         ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GlassCard.strong(
-                    padding: EdgeInsets.all(16.w),
-                    margin: EdgeInsets.only(bottom: 16.h),
-                    child: Row(
-                      children: [
-                        Icon(Icons.calendar_today, color: AppTheme.primaryBlue, size: 24.sp),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Text(
-                            '${DateFormat('MMM dd').format(weekStart)} - ${DateFormat('MMM dd, yyyy').format(weekEnd)}',
-                            style: AppTheme.titleMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16.sp,
-                            ),
+      body: Obx(() {
+        if (_isLoading.value) {
+          return Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple));
+        }
+
+        return RefreshIndicator(
+          onRefresh: _fetchSlots,
+          color: NeonTheme.neonPurple,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(16.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  margin: EdgeInsets.only(bottom: 16.h),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCard,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(10.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(Icons.calendar_today_rounded, size: 24.sp, color: NeonTheme.neonBlue),
+                      ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate: _selectedDate.value,
+                              firstDate: DateTime(2020),
+                              lastDate: DateTime(2025),
+                              builder: (context, child) {
+                                return Theme(
+                                  data: ThemeData.dark().copyWith(
+                                    primaryColor: NeonTheme.neonBlue,
+                                    colorScheme: ColorScheme.dark(primary: NeonTheme.neonBlue),
+                                  ),
+                                  child: child!,
+                                );
+                              },
+                            );
+                            if (date != null) {
+                              _selectedDate.value = date;
+                              _fetchSlots();
+                            }
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Selected Date',
+                                style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                DateFormat('MMM dd, yyyy').format(_selectedDate.value),
+                                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ],
                           ),
                         ),
-                        IconButton(
-                          icon: Icon(Icons.chevron_left, color: AppTheme.primaryBlue),
-                          onPressed: () {
-                            setState(() {
-                              _selectedWeek = _selectedWeek.subtract(Duration(days: 7));
-                              _fetchData();
-                            });
-                          },
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.chevron_right, color: AppTheme.primaryBlue),
-                          onPressed: () {
-                            setState(() {
-                              _selectedWeek = _selectedWeek.add(Duration(days: 7));
-                              _fetchData();
-                            });
-                          },
-                        ),
-                      ],
-                    ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: NeonTheme.textSecondary),
+                    ],
                   ),
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
+                ),
+
+                Obx(() => _showForm.value
+                    ? Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Create PT Slot',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
+                            Text('Add New Slot', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
                             SizedBox(height: 20.h),
-                            DropdownButtonFormField<String>(
-                              value: _trainerIdController.text.isNotEmpty ? _trainerIdController.text : null,
+                            TextFormField(
+                              controller: _timeSlotController,
+                              style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
                               decoration: InputDecoration(
-                                labelText: 'Trainer *',
-                                prefixIcon: Icon(Icons.person),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                              ),
-                              items: _trainers.map((t) => DropdownMenuItem(
-                                value: t['id']?.toString() ?? t['_id']?.toString(),
-                                child: Text(t['name'] ?? 'Unknown'),
-                              )).toList(),
-                              onChanged: (value) => setState(() => _trainerIdController.text = value ?? ''),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Member ID *',
-                              controller: _memberIdController,
-                              hintText: 'Enter member ID',
-                              prefixIcon: Icons.person_outline,
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: () async {
-                                final date = await showDatePicker(
-                                  context: context,
-                                  initialDate: _selectedWeek,
-                                  firstDate: weekStart,
-                                  lastDate: weekEnd,
-                                );
-                                if (date != null) {
-                                  setState(() => _slotDate = date);
-                                }
-                              },
-                              child: GlassTextField(
-                                label: 'Date *',
-                                controller: TextEditingController(
-                                  text: _slotDate != null
-                                      ? DateFormat('yyyy-MM-dd').format(_slotDate!)
-                                      : '',
-                                ),
-                                hintText: 'Select date',
-                                prefixIcon: Icons.calendar_today,
-                                enabled: false,
+                                labelText: 'Time Slot (HH:mm)',
+                                labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                prefixIcon: Icon(Icons.access_time_rounded, color: NeonTheme.neonBlue),
+                                filled: true,
+                                fillColor: Colors.white.withOpacity(0.95),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
                               ),
                             ),
                             SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _timeSlotController.text.isNotEmpty ? _timeSlotController.text : null,
+                            TextFormField(
+                              controller: _trainerIdController,
+                              style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
                               decoration: InputDecoration(
-                                labelText: 'Time Slot *',
-                                prefixIcon: Icon(Icons.access_time),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
+                                labelText: 'Trainer ID (Optional)',
+                                labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                prefixIcon: Icon(Icons.person_rounded, color: NeonTheme.neonBlue),
+                                filled: true,
+                                fillColor: Colors.white.withOpacity(0.95),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
+                                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
                               ),
-                              items: _timeSlots.map((slot) => DropdownMenuItem(
-                                value: slot,
-                                child: Text(slot),
-                              )).toList(),
-                              onChanged: (value) => setState(() => _timeSlotController.text = value ?? ''),
                             ),
                             SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _sessionType,
-                              decoration: InputDecoration(
-                                labelText: 'Session Type',
-                                prefixIcon: Icon(Icons.category),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.95),
+                                borderRadius: BorderRadius.circular(16.r),
                               ),
-                              items: [
-                                DropdownMenuItem(value: 'regular', child: Text('Regular')),
-                                DropdownMenuItem(value: 'trial', child: Text('Trial')),
-                                DropdownMenuItem(value: 'renewal', child: Text('Renewal')),
-                              ],
-                              onChanged: (value) => setState(() => _sessionType = value ?? 'regular'),
+                              child: DropdownButtonFormField<String>(
+                                value: _sessionType.value,
+                                decoration: InputDecoration(
+                                  labelText: 'Session Type',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  border: InputBorder.none,
+                                ),
+                                dropdownColor: Colors.white,
+                                style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                items: const [
+                                  DropdownMenuItem(value: 'regular', child: Text('Regular')),
+                                  DropdownMenuItem(value: 'trial', child: Text('Trial')),
+                                  DropdownMenuItem(value: 'assessment', child: Text('Assessment')),
+                                ],
+                                onChanged: (value) => _sessionType.value = value ?? 'regular',
+                              ),
                             ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Create',
-                                    onPressed: _createSlot,
-                                  ),
+                            SizedBox(height: 16.h),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.95),
+                                borderRadius: BorderRadius.circular(16.r),
+                              ),
+                              child: DropdownButtonFormField<String>(
+                                value: _status.value,
+                                decoration: InputDecoration(
+                                  labelText: 'Status',
+                                  labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                  border: InputBorder.none,
                                 ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
+                                dropdownColor: Colors.white,
+                                style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                items: const [
+                                  DropdownMenuItem(value: 'available', child: Text('Available')),
+                                  DropdownMenuItem(value: 'booked', child: Text('Booked')),
+                                  DropdownMenuItem(value: 'completed', child: Text('Completed')),
+                                ],
+                                onChanged: (value) => _status.value = value ?? 'available',
+                              ),
+                            ),
+                            SizedBox(height: 24.h),
+                            ElevatedButton(
+                              onPressed: _createSlot,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: NeonTheme.neonGreen,
+                                padding: EdgeInsets.symmetric(vertical: 16.h),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                                elevation: 0,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.check_rounded, color: Colors.black, size: 20.sp),
+                                  SizedBox(width: 8.w),
+                                  Text('Add Slot', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black)),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                      ),
+                      )
+                    : const SizedBox.shrink()),
+
+                if (_slots.isEmpty)
+                  Container(
+                    padding: EdgeInsets.all(40.w),
+                    margin: EdgeInsets.only(top: 20.h),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.bgCard,
+                      borderRadius: BorderRadius.circular(20.r),
                     ),
-                  StatCard(
-                    title: 'Total Slots',
-                    value: '${_slots.length}',
-                    icon: Icons.event,
-                    color: AppTheme.primaryBlue,
-                  ),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'PT Slots',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_slots.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
+                    child: Center(
                       child: Column(
                         children: [
-                          Icon(Icons.event_busy, size: 64.sp, color: AppTheme.mediumGray),
+                          Icon(Icons.calendar_today_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                           SizedBox(height: 16.h),
                           Text(
-                            'No slots',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
+                            'No slots found',
+                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
                           ),
                         ],
                       ),
-                    )
-                  else
-                    ..._slots.map((slot) => _buildSlotCard(slot)),
-                ],
-              ),
+                    ),
+                  )
+                else
+                  ...(_slots.map((slot) {
+                    return _buildSlotCard(slot as Map<String, dynamic>);
+                  }).toList()),
+              ],
             ),
+          ),
+        );
+      }),
     );
   }
 
   Widget _buildSlotCard(Map<String, dynamic> slot) {
-    final trainer = _trainers.firstWhere(
-      (t) => (t['id'] ?? t['_id']) == slot['trainer_id'],
-      orElse: () => {'name': 'Unknown'},
-    );
-    final slotDate = slot['date'] != null
-        ? DateTime.tryParse(slot['date'].toString())
-        : null;
+    final date = slot['date'] ?? slot['slot_date'] ?? 'N/A';
+    final timeSlot = slot['time_slot'] ?? slot['start_time'] ?? 'N/A';
+    final status = (slot['status'] ?? 'available').toString();
+    final sessionType = slot['session_type'] ?? 'regular';
+    final statusColor = _getStatusColor(status);
 
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: statusColor.withOpacity(0.2), width: 1),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.fitness_center, color: AppTheme.primaryBlue, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      trainer['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      'Member: ${slot['member_name'] ?? slot['member_id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              GlassBadge(
-                label: slot['status'] ?? 'scheduled',
-                variant: slot['status'] == 'completed'
-                    ? BadgeVariant.success
-                    : slot['status'] == 'cancelled'
-                        ? BadgeVariant.error
-                        : BadgeVariant.info,
-              ),
-            ],
+          Container(
+            width: 56.w,
+            height: 56.w,
+            decoration: BoxDecoration(
+              color: NeonTheme.neonPurple.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonPurple, size: 28.sp),
           ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInfoItem('Date', slotDate != null
-                  ? DateFormat('dd MMM yyyy').format(slotDate)
-                  : 'N/A'),
-              _buildInfoItem('Time', slot['time_slot'] ?? 'N/A'),
-            ],
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  timeSlot.toString(),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  date.toString(),
+                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  '$sessionType • ${status.toUpperCase()}',
+                  style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
+                ),
+              ],
+            ),
           ),
-          SizedBox(height: 8.h),
-          _buildInfoItem('Type', slot['session_type'] ?? 'N/A'),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              color: statusColor.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              status.toUpperCase(),
+              style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: statusColor),
+            ),
+          ),
         ],
       ),
     );
   }
-
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  void dispose() {
-    _trainerIdController.dispose();
-    _memberIdController.dispose();
-    _timeSlotController.dispose();
-    super.dispose();
-  }
 }
-

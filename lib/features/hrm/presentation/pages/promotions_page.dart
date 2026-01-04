@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'dart:convert';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class PromotionsPage extends StatefulWidget {
   const PromotionsPage({super.key});
@@ -14,30 +12,52 @@ class PromotionsPage extends StatefulWidget {
 }
 
 class _PromotionsPageState extends State<PromotionsPage> {
-  final ApiService _apiService = ApiService();
   List<Map<String, dynamic>> _promotions = [];
   List<Map<String, dynamic>> _filteredPromotions = [];
   bool _loading = true;
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchPromotions();
+    _searchController.addListener(() {
+      _onSearchChanged(_searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchPromotions() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/hrm/promotions');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final promotionsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));
-        setState(() {
-          _promotions = promotionsList;
-          _filteredPromotions = promotionsList;
-        });
+      final apiService = api.ApiService();
+      final response = await apiService.get('/hrm/promotions');
+      final data = apiService.handleResponse(response);
+      List<Map<String, dynamic>> promotionsList = [];
+      if (data is Map<String, dynamic>) {
+        final promotionsData = data['data'];
+        if (promotionsData is List) {
+          promotionsList = (promotionsData as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      } else if (data is List) {
+        promotionsList = (data as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
       }
+      setState(() {
+        _promotions = promotionsList;
+        _filteredPromotions = promotionsList;
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch promotions');
     } finally {
@@ -64,61 +84,70 @@ class _PromotionsPageState extends State<PromotionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Promotions',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: () {
-              // TODO: Create promotion
+              Get.snackbar('Info', 'Create promotion functionality coming soon', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
             },
           ),
         ],
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
           : Column(
               children: [
                 Padding(
                   padding: EdgeInsets.all(16.w),
-                  child: GlassTextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    hintText: 'Search promotions...',
-                    prefixIcon: Icons.search,
-                    onChanged: _onSearchChanged,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(100.r),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
+                      decoration: InputDecoration(
+                        hintText: 'Search promotions...',
+                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
+                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _filteredPromotions.isEmpty
                       ? Center(
-                          child: GlassCard.strong(
+                          child: Container(
                             padding: EdgeInsets.all(40.w),
+                            decoration: NeonTheme.modernCard(),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.trending_up_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                                Icon(Icons.trending_up_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
                                 Text(
                                   'No promotions found',
-                                  style: AppTheme.titleMedium.copyWith(
-                                    color: AppTheme.darkGray,
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    color: NeonTheme.textSecondary,
                                   ),
                                 ),
                               ],
@@ -127,7 +156,8 @@ class _PromotionsPageState extends State<PromotionsPage> {
                         )
                       : RefreshIndicator(
                           onRefresh: _fetchPromotions,
-                          color: AppTheme.primaryBlue,
+                          color: NeonTheme.neonGreen,
+                          backgroundColor: NeonTheme.bgCard,
                           child: ListView.builder(
                             itemCount: _filteredPromotions.length,
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -143,24 +173,17 @@ class _PromotionsPageState extends State<PromotionsPage> {
   }
 
   Widget _buildPromotionCard(Map<String, dynamic> promotion) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
       child: Row(
         children: [
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.success.withValues(alpha: 0.3),
-                  AppTheme.success.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.trending_up, color: AppTheme.success, size: 24.sp),
+            decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
+            child: Icon(Icons.trending_up_rounded, color: NeonTheme.neonGreen, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -169,26 +192,34 @@ class _PromotionsPageState extends State<PromotionsPage> {
               children: [
                 Text(
                   promotion['staff_name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
                   'From: ${promotion['from_position'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
                 SizedBox(height: 2.h),
-                Text(
-                  'To: ${promotion['to_position'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
+                Row(
+                  children: [
+                    Icon(Icons.arrow_forward_rounded, size: 14.sp, color: NeonTheme.neonGreen),
+                    SizedBox(width: 4.w),
+                    Text(
+                      'To: ${promotion['to_position'] ?? 'N/A'}',
+                      style: TextStyle(
+                        color: NeonTheme.neonGreen,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

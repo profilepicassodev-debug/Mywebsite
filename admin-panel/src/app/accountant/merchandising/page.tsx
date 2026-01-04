@@ -253,7 +253,7 @@ export default function MerchandisingPage() {
                           required
                           value={formData.item_type}
                           onChange={(e) => setFormData({...formData, item_type: e.target.value})}
-                          className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white"
+                          className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                         >
                           <option value="t-shirt" className="text-gray-900">T-Shirt</option>
                           <option value="bag" className="text-gray-900">Bag</option>

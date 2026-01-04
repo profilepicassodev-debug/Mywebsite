@@ -94,6 +94,13 @@ export default function AccountantDashboard() {
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      // Set empty stats to prevent crashes
+      setStats({
+        monthlyRevenue: 0,
+        monthlyExpenses: 0,
+        pendingPayments: 0,
+        cashBalance: 0
+      })
     } finally {
       setLoading(false)
     }

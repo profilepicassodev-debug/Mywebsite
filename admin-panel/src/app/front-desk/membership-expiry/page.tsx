@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi, backOfficeApi } from "@/lib/services/api.service"
-import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Zap } from "lucide-react"
+import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Zap, ChevronLeft, ChevronRight } from "lucide-react"
 import { format, addDays, subMonths, addMonths, startOfMonth, endOfMonth, differenceInDays, isBefore } from "date-fns"
 
 export default function MembershipExpiryPage() {
@@ -15,6 +15,10 @@ export default function MembershipExpiryPage() {
   const [expiringMembers, setExpiringMembers] = useState<any[]>([])
   const [followups, setFollowups] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+  const pageSize = 50
 
   const fetchData = async () => {
     try {
@@ -54,15 +58,31 @@ export default function MembershipExpiryPage() {
 
       // Get user's location_id for filtering (front desk users are assigned to a location)
       const userLocationId = session?.user?.location_id || null
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      const locationParams: any = userLocationId ? { location_id: userLocationId } : {}
+      locationParams.page = currentPage
+      locationParams.limit = pageSize
       
-      // Fetch members
+      // Fetch members with pagination
       const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
-      // Filter by location on client side as fallback
+      // Handle paginated response
+      let membersData: any[] = []
+      let paginationInfo = null
+      
+      if (response?.data?.data) {
+        // New paginated format: { data: [...], pagination: {...} }
+        membersData = Array.isArray(response.data.data) ? response.data.data : []
+        paginationInfo = response.data.pagination
+      } else if (Array.isArray(response?.data)) {
+        // Old format: direct array
+        membersData = response.data
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       // Filter based on active tab
@@ -108,6 +128,35 @@ export default function MembershipExpiryPage() {
       })
 
       setExpiringMembers(filteredMembers)
+      
+      // Set pagination info
+      if (paginationInfo) {
+        setTotalPages(paginationInfo.total_pages || 1)
+        setTotalCount(paginationInfo.total || filteredMembers.length)
+      } else {
+        // Fallback: fetch actual count from API when no pagination info
+        // Note: This is the total count before filtering by expiry date
+        let totalCount = filteredMembers.length;
+        try {
+          const countParams: any = {};
+          if (userLocationId) {
+            countParams.location_id = userLocationId;
+          }
+          const countResponse = await membersApi.getCount(countParams);
+          const actualCount = countResponse?.count;
+          if (actualCount !== undefined && actualCount !== null) {
+            // Use actual count as base, but filteredMembers.length is already filtered by expiry
+            // So we use the larger of the two to ensure pagination works correctly
+            totalCount = Math.max(actualCount, filteredMembers.length);
+          }
+        } catch (countError) {
+          console.warn('Failed to fetch count, using filtered count:', countError);
+          totalCount = filteredMembers.length;
+        }
+        const totalPages = Math.ceil(totalCount / pageSize) || 1;
+        setTotalPages(totalPages);
+        setTotalCount(totalCount);
+      }
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch expiring members")
@@ -127,7 +176,14 @@ export default function MembershipExpiryPage() {
     }
     fetchData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, status, router, activeTab])
+  }, [session, status, router, activeTab, currentPage])
+
+  // Reset to page 1 when tab changes
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1)
+    }
+  }, [activeTab])
 
   const getDaysUntilExpiry = (expiryDate: string) => {
     const expiry = new Date(expiryDate)
@@ -343,6 +399,58 @@ export default function MembershipExpiryPage() {
                   </div>
                 )
               })}
+            </div>
+          )}
+
+          {/* Pagination */}
+          {!loading && expiringMembers.length > 0 && totalPages > 1 && (
+            <div className="mt-6 flex items-center justify-between border-t border-white/20 pt-6">
+              <div className="text-sm text-gray-600 font-semibold">
+                Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} members
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum: number
+                    if (totalPages <= 5) {
+                      pageNum = i + 1
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i
+                    } else {
+                      pageNum = currentPage - 2 + i
+                    }
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`px-4 py-2 rounded-xl font-bold transition-all ${
+                          currentPage === pageNum
+                            ? 'bg-[#87CEEB] text-white shadow-lg'
+                            : 'glass-card-subtle hover:bg-white/30 border border-white/50'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  })}
+                </div>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
         </div>

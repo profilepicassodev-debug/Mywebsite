@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { inbodyApi, membersApi } from "@/lib/services/api.service"
-import { UserPlus, User, Phone, Search } from "lucide-react"
+import { UserPlus, User, Phone, Search, RefreshCw, Download } from "lucide-react"
 
 export default function InBodyUserMappingPage() {
   const router = useRouter()
@@ -22,6 +22,7 @@ export default function InBodyUserMappingPage() {
   })
   const [searchTerm, setSearchTerm] = useState("")
   const [loading, setLoading] = useState(true)
+  const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
     if (status === "loading") return
@@ -38,11 +39,24 @@ export default function InBodyUserMappingPage() {
       setLoading(true)
       const [mappingsResponse, membersResponse, devicesResponse] = await Promise.all([
         inbodyApi.getUserMappings(),
-        membersApi.getAll(),
+        membersApi.getAll({ limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
         inbodyApi.getDevices()
       ])
       setMappings(Array.isArray(mappingsResponse?.data) ? mappingsResponse.data : (Array.isArray(mappingsResponse) ? mappingsResponse : []))
-      setMembers(Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : []))
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      setMembers(membersData)
       setDevices(Array.isArray(devicesResponse?.data) ? devicesResponse.data : (Array.isArray(devicesResponse) ? devicesResponse : []))
     } catch (error: any) {
       console.error("Error:", error)
@@ -65,6 +79,50 @@ export default function InBodyUserMappingPage() {
     }
   }
 
+  const handleSyncUsers = async (deviceId: string) => {
+    if (!deviceId) {
+      toast.error("Please select a device first")
+      return
+    }
+    
+    try {
+      setSyncing(true)
+      const response = await inbodyApi.syncDeviceUsers(deviceId)
+      
+      // Check if sync failed due to missing credentials (optional feature)
+      if (response?.data?.credentials_required) {
+        toast.info(
+          `Sync not available for "${devices.find((d: any) => d.id === deviceId)?.device_name || 'device'}". ` +
+          `Missing: ${response.data.missing_fields?.join(', ') || 'API credentials'}. ` +
+          `Manual mapping is still available. ` +
+          `To enable sync, configure LookinBody API credentials (Account Name and API Key from lookinbody.com).`,
+          { duration: 10000 }
+        )
+        return
+      }
+      
+      if (response?.data?.success !== false) {
+        toast.success(`Synced successfully! Created ${response?.data?.mappings_created || 0} mappings, skipped ${response?.data?.mappings_skipped || 0}`)
+        fetchData()
+      } else {
+        toast.info(response?.data?.message || "Sync completed with no new mappings", { duration: 5000 })
+      }
+    } catch (error: any) {
+      console.error("Error syncing users:", error)
+      if (error?.response?.status === 400) {
+        const errorDetail = error?.response?.data?.detail || "Device API credentials not configured"
+        toast.info(
+          `Sync not available. ${errorDetail} Manual mapping is still available.`,
+          { duration: 8000 }
+        )
+      } else {
+        toast.error(error?.response?.data?.detail || "Failed to sync users from InBody device")
+      }
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const filteredMappings = mappings.filter((m: any) => {
     const member = members.find((mem: any) => (mem.id || mem._id) === m.member_id)
     const memberName = member ? `${member.first_name || member.firstName} ${member.last_name || member.lastName}` : ""
@@ -81,13 +139,39 @@ export default function InBodyUserMappingPage() {
           <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">InBody User Mapping</h1>
           <p className="text-base text-gray-600 font-semibold">Map InBody UserID/UserToken to members</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2"
-        >
-          <UserPlus className="h-4 w-4" />
-          Create Mapping
-        </button>
+        <div className="flex items-center gap-3">
+          {devices.length > 0 && (
+            <select
+              id="sync-device-select"
+              className="glass-input px-4 py-2 rounded-xl font-medium text-sm"
+              onChange={(e) => {
+                const deviceId = e.target.value
+                if (deviceId) {
+                  handleSyncUsers(deviceId)
+                }
+              }}
+              disabled={syncing}
+              defaultValue=""
+            >
+              <option value="">Sync from InBody Device (Optional)...</option>
+              {devices.map((device: any) => {
+                const hasCredentials = device.api_endpoint && device.account_name && device.api_key
+                return (
+                  <option key={device.id} value={device.id}>
+                    {device.device_name} ({device.device_serial || 'No Serial'}) {hasCredentials ? '✓ Sync Available' : '📝 Manual Only'}
+                  </option>
+                )
+              })}
+            </select>
+          )}
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2"
+          >
+            <UserPlus className="h-4 w-4" />
+            Create Mapping
+          </button>
+        </div>
       </div>
 
       {/* Create Mapping Form */}

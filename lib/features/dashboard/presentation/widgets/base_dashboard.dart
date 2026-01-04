@@ -4,6 +4,7 @@ import 'package:thexl_gym/core/models/user_role.dart';
 import 'package:thexl_gym/core/providers/auth_controller.dart';
 import 'package:thexl_gym/core/theme/app_theme.dart';
 import 'package:thexl_gym/core/widgets/glass_widgets.dart';
+import 'package:thexl_gym/core/routing/app_routes.dart';
 
 class BaseDashboard extends StatelessWidget {
   final String title;
@@ -54,9 +55,9 @@ class BaseDashboard extends StatelessWidget {
             ),
             onSelected: (value) {
               if (value == 'profile') {
-                Get.toNamed('/profile');
+                Get.toNamed(AppRoutes.profile);
               } else if (value == 'settings') {
-                Get.toNamed('/settings');
+                Get.toNamed(AppRoutes.settings);
               } else if (value == 'logout') {
                 authController.logout();
               }

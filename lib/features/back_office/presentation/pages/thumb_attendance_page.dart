@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class ThumbAttendancePage extends StatefulWidget {
   const ThumbAttendancePage({super.key});
@@ -14,8 +12,7 @@ class ThumbAttendancePage extends StatefulWidget {
 }
 
 class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
-  final ApiService _apiService = ApiService();
-  List<dynamic> _attendanceRecords = [];
+  List<Map<String, dynamic>> _attendanceRecords = [];
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
 
@@ -28,13 +25,27 @@ class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
   Future<void> _fetchAttendance() async {
     setState(() => _isLoading = true);
     try {
-      final response = await _apiService.get('/back_office/thumb_attendance');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _attendanceRecords = data is List ? data : (data['data'] ?? []);
-        });
+      final response = await api.backOfficeApi.getThumbAttendance(params: {
+        'date': '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}',
+      });
+      List<Map<String, dynamic>> recordsList = [];
+      if (response is List) {
+        recordsList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        if (data != null && data is List) {
+          recordsList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
+      setState(() {
+        _attendanceRecords = recordsList;
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch attendance');
     } finally {
@@ -44,42 +55,54 @@ class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
 
   Future<void> _markAttendance(String memberId) async {
     try {
-      final response = await _apiService.post(
-        '/back_office/thumb_attendance',
-        {
+      final apiService = api.ApiService();
+      final response = await apiService.post(
+        '/back-office/thumb-attendance',
+        body: {
           'member_id': memberId,
           'timestamp': DateTime.now().toIso8601String(),
         },
       );
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Attendance marked successfully');
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
+        Get.snackbar('Success', 'Attendance marked successfully', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
         _fetchAttendance();
+      } else {
+        Get.snackbar('Error', 'Failed to mark attendance');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to mark attendance');
+      print('❌ Error marking attendance: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to mark attendance. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Thumb Attendance',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.calendar_today, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen),
             onPressed: () async {
               final date = await showDatePicker(
                 context: context,
@@ -97,26 +120,27 @@ class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
       ),
       body: _isLoading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
           : RefreshIndicator(
               onRefresh: _fetchAttendance,
-              color: AppTheme.primaryBlue,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
               child: _attendanceRecords.isEmpty
                   ? Center(
-                      child: GlassCard.strong(
+                      child: Container(
                         padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.fingerprint_outlined, size: 64.sp, color: AppTheme.mediumGray),
+                            Icon(Icons.fingerprint_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                             SizedBox(height: 16.h),
                             Text(
                               'No attendance records found',
-                              style: AppTheme.titleMedium.copyWith(
-                                color: AppTheme.darkGray,
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
                               ),
                             ),
                           ],
@@ -135,61 +159,59 @@ class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
         onPressed: () {
           showDialog(
             context: context,
-            builder: (context) => GlassCard.strong(
-              padding: EdgeInsets.all(24.w),
-              child: Column(
+            builder: (context) => AlertDialog(
+              backgroundColor: NeonTheme.bgCard,
+              title: Text(
+                'Fingerprint Scanner',
+                style: TextStyle(color: Colors.white, fontSize: 20.sp, fontWeight: FontWeight.bold),
+              ),
+              content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.fingerprint, size: 80.sp, color: AppTheme.primaryBlue),
+                  Container(
+                    padding: EdgeInsets.all(20.w),
+                    decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
+                    child: Icon(Icons.fingerprint_rounded, size: 80.sp, color: NeonTheme.neonGreen),
+                  ),
                   SizedBox(height: 16.h),
                   Text(
                     'Place finger on scanner...',
-                    style: AppTheme.titleMedium.copyWith(
-                      color: AppTheme.darkGray,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      color: Colors.white,
                     ),
-                  ),
-                  SizedBox(height: 16.h),
-                  GlassButton.secondary(
-                    label: 'Cancel',
-                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Cancel', style: TextStyle(color: NeonTheme.textSecondary)),
+                ),
+              ],
             ),
           );
         },
-        backgroundColor: AppTheme.primaryBlue,
-        icon: Icon(Icons.fingerprint, color: AppTheme.pureWhite),
-        label: Text(
-          'Scan',
-          style: AppTheme.titleMedium.copyWith(
-            color: AppTheme.pureWhite,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        backgroundColor: NeonTheme.neonGreen,
+        foregroundColor: Colors.black,
+        icon: Icon(Icons.fingerprint_rounded),
+        label: Text('Scan', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }
 
   Widget _buildAttendanceCard(Map<String, dynamic> record) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
       child: Row(
         children: [
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.success.withValues(alpha: 0.3),
-                  AppTheme.success.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.fingerprint, color: AppTheme.success, size: 24.sp),
+            decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
+            child: Icon(Icons.fingerprint_rounded, color: NeonTheme.neonGreen, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -198,36 +220,40 @@ class _ThumbAttendancePageState extends State<ThumbAttendancePage> {
               children: [
                 Text(
                   record['member_name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'Time: ${record['timestamp'] ?? ''}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  'Time: ${record['timestamp'] ?? record['time'] ?? ''}',
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   'Member ID: ${record['member_id'] ?? ''}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
+                  style: TextStyle(
+                    color: NeonTheme.textSecondary,
                     fontSize: 12.sp,
                   ),
                 ),
               ],
             ),
           ),
-          GlassBadge(
-            label: 'Present',
-            variant: BadgeVariant.success,
+          Chip(
+            label: Text('Present', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+            backgroundColor: NeonTheme.neonGreen.withOpacity(0.2),
+            labelStyle: TextStyle(color: NeonTheme.neonGreen),
+            side: BorderSide(color: NeonTheme.neonGreen.withOpacity(0.5)),
           ),
         ],
       ),
     );
   }
 }
+

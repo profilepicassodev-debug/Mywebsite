@@ -73,52 +73,66 @@ def send_fcm(notification_id: str) -> Dict[str, Any]:
         return {"ok": False, "reason": str(exc)}
 
 
+async def send_whatsapp_message(phone: str, message: str) -> Dict[str, Any]:
+    """
+    Send WhatsApp message using free WhatsApp service.
+    Uses whatsapp_service.py which supports Twilio WhatsApp API and WhatsApp Business API.
+    """
+    from app.services.whatsapp_service import send_whatsapp as send_whatsapp_impl
+    return await send_whatsapp_impl(phone, message)
+
+
 def send_whatsapp_stub(notification_id: str) -> Dict[str, Any]:
     """
-    Send WhatsApp notification (placeholder).
-    Integrate with WhatsApp Business API or Twilio for production.
+    Send WhatsApp notification by ID (legacy interface).
+    Reads notification from database and sends it.
     """
     notif = get_doc("notifications", notification_id) or {}
-    update_doc("notifications", notification_id, {"status": "sent", "provider": "whatsapp_stub"})
-    return {"ok": True, "info": "stubbed"}
+    if not notif:
+        return {"ok": False, "reason": "not_found"}
+    
+    # Extract phone and message from notification
+    phone = notif.get("phone") or notif.get("to")
+    message = notif.get("body") or notif.get("message", "")
+    
+    if not phone:
+        update_doc("notifications", notification_id, {"status": "failed", "error": "missing_phone"})
+        return {"ok": False, "reason": "missing_phone"}
+    
+    # Use async WhatsApp service
+    import asyncio
+    try:
+        result = asyncio.run(send_whatsapp_message(phone, message))
+        if result.get("ok"):
+            update_doc("notifications", notification_id, {"status": "sent", "provider": result.get("provider", "whatsapp")})
+        else:
+            update_doc("notifications", notification_id, {"status": "failed", "error": result.get("error", "unknown")})
+        return result
+    except Exception as exc:
+        update_doc("notifications", notification_id, {"status": "failed", "error": str(exc)})
+        return {"ok": False, "reason": str(exc)}
 
 
 async def send_sms(phone: str, message: str) -> Dict[str, Any]:
     """
-    Send SMS notification (placeholder).
-    Integrate with Twilio, MessageBird, or local SMS gateway.
+    SMS functionality has been removed.
     """
-    # TODO: Implement actual SMS service
-    return {"ok": True, "info": "sms_queued", "provider": "stub"}
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.warning("SMS functionality has been removed. Use WhatsApp or Email instead.")
+    return {"ok": False, "error": "SMS functionality has been removed"}
 
 
 async def send_email(
     to: str,
     subject: str,
     body: str,
-    html: str | None = None
+    html: str | None = None,
+    attachments: list[dict] | None = None
 ) -> Dict[str, Any]:
     """
-    Send email notification (placeholder).
-    Integrate with SendGrid, Mailgun, Resend, or SMTP.
+    Send email notification using free email service.
+    Uses email_service.py which supports SMTP (Gmail/Outlook) and Resend free tier.
     """
-    # TODO: Implement actual email service
-    # Example with Resend:
-    # async with httpx.AsyncClient() as client:
-    #     response = await client.post(
-    #         "https://api.resend.com/emails",
-    #         headers={
-    #             "Authorization": f"Bearer {settings.resend_api_key}",
-    #             "Content-Type": "application/json"
-    #         },
-    #         json={
-    #             "from": "noreply@thexlgym.com",
-    #             "to": to,
-    #             "subject": subject,
-    #             "text": body,
-    #             "html": html
-    #         }
-    #     )
-    #     return response.json()
-    
-    return {"ok": True, "info": "email_queued", "provider": "stub"}
+    from app.services.email_service import send_email as send_email_impl
+    return await send_email_impl(to, subject, body, html, attachments)

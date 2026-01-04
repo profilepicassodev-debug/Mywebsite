@@ -27,6 +27,7 @@ async def post_event(evt: AttendanceEvent, user=Depends(get_current_user)):
     return {"ok": True}
 
 
+@router.get("")
 @router.get("/")
 async def get_attendance(
     date: str = None,

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/providers/auth_controller.dart';
 
 class NutritionalAssessmentPage extends StatefulWidget {
@@ -40,22 +39,23 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
     
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         title: Text(
           'Nutritional Assessment',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => Get.back(),
+        ),
         actions: [
           IconButton(
-            icon: Icon(Icons.history),
+            icon: Icon(Icons.history_rounded, color: NeonTheme.neonBlue),
             onPressed: _showHistory,
             tooltip: 'View History',
           ),
@@ -67,44 +67,42 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Member Info Card
-            Card(
-              elevation: 2,
-              child: Padding(
-                padding: EdgeInsets.all(16.w),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: AppTheme.primary,
-                      child: Text(
-                        user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                        style: TextStyle(fontSize: 24.sp, color: Colors.white),
-                      ),
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: NeonTheme.neonBlue,
+                    child: Text(
+                      user?.name.substring(0, 1).toUpperCase() ?? 'M',
+                      style: TextStyle(fontSize: 24.sp, color: Colors.black, fontWeight: FontWeight.bold),
                     ),
-                    SizedBox(width: 16.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.name ?? 'Member',
-                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'ID: ${user?.id ?? 'N/A'}',
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            'Last Assessment: ${DateFormat('MMM d, yyyy').format(_assessment['lastUpdated'])}',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-                          ),
-                        ],
-                      ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Member',
+                          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          'ID: ${user?.id ?? 'N/A'}',
+                          style: TextStyle(color: NeonTheme.textSecondary),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          'Last Assessment: ${DateFormat('MMM d, yyyy').format(_assessment['lastUpdated'])}',
+                          style: TextStyle(color: NeonTheme.textSecondary, fontSize: 12.sp),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             
@@ -120,13 +118,9 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             
             // Allergies
             Container(
-              margin: EdgeInsets.only(bottom: 12),
+              margin: EdgeInsets.only(bottom: 12.h),
               padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-              ),
+              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonRed),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -134,7 +128,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                     children: [
                       Icon(Icons.warning_amber, color: Colors.red, size: 20.sp),
                       SizedBox(width: 8.w),
-                      Text('Allergies & Restrictions', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+                      Text('Allergies & Restrictions', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white)),
                     ],
                   ),
                   SizedBox(height: 8.h),
@@ -143,9 +137,10 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                     runSpacing: 8,
                     children: (_assessment['allergies'] as List<String>).map((allergy) {
                       return Chip(
-                        label: Text(allergy),
-                        backgroundColor: Colors.red.withValues(alpha: 0.1),
-                        deleteIcon: Icon(Icons.close, size: 16.sp),
+                        label: Text(allergy, style: TextStyle(color: NeonTheme.neonRed)),
+                        backgroundColor: NeonTheme.neonRed.withOpacity(0.15),
+                        deleteIcon: Icon(Icons.close_rounded, size: 16.sp, color: NeonTheme.neonRed),
+                        side: BorderSide(color: NeonTheme.neonRed.withOpacity(0.3)),
                         onDeleted: () {
                           // Handle removal
                         },
@@ -196,24 +191,20 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             SizedBox(height: 12.h),
             Container(
               padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-              ),
+              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Currently Using:', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+                  Text('Currently Using:', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white)),
                   SizedBox(height: 12.h),
                   ...(_assessment['supplementsUsed'] as List<String>).map((supplement) {
                     return Padding(
-                      padding: EdgeInsets.only(bottom: 8),
+                      padding: EdgeInsets.only(bottom: 8.h),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.green, size: 20.sp),
+                          Icon(Icons.check_circle_rounded, color: NeonTheme.neonGreen, size: 20.sp),
                           SizedBox(width: 12.w),
-                          Text(supplement),
+                          Text(supplement, style: TextStyle(color: Colors.white, fontSize: 14.sp)),
                         ],
                       ),
                     );
@@ -227,21 +218,15 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
             // Recommendations Card
             Container(
               padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppTheme.primary.withValues(alpha: 0.1), AppTheme.secondary.withValues(alpha: 0.1)],
-                ),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
-              ),
+              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonYellow),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tips_and_updates, color: AppTheme.primary, size: 24.sp),
+                      Icon(Icons.tips_and_updates_rounded, color: NeonTheme.neonYellow, size: 24.sp),
                       SizedBox(width: 12.w),
-                      Text('Nutritionist Recommendations', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                      Text('Nutritionist Recommendations', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white)),
                     ],
                   ),
                   SizedBox(height: 12.h),
@@ -261,19 +246,24 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _exportAssessment,
-                    icon: const Icon(Icons.download),
-                    label: const Text('Export'),
+                    icon: Icon(Icons.download_rounded, color: NeonTheme.neonBlue),
+                    label: Text('Export', style: TextStyle(color: NeonTheme.neonBlue)),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: NeonTheme.neonBlue),
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                    ),
                   ),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _updateAssessment,
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Update'),
+                    icon: Icon(Icons.edit_rounded),
+                    label: Text('Update'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: NeonTheme.neonGreen,
+                      foregroundColor: Colors.black,
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
                     ),
                   ),
                 ),
@@ -288,11 +278,11 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget _buildSectionHeader(String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: AppTheme.primary, size: 24.sp),
+        Icon(icon, color: NeonTheme.neonGreen, size: 24.sp),
         SizedBox(width: 12.w),
         Text(
           title,
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
       ],
     );
@@ -300,16 +290,16 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
 
   Widget _buildInfoCard(String label, String value, IconData icon, Color color) {
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+      decoration: NeonTheme.modernCard(accentColor: color),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 24.sp),
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: NeonTheme.iconContainer(color),
+            child: Icon(icon, color: color, size: 20.sp),
+          ),
           SizedBox(width: 16.w),
           Expanded(
             child: Column(
@@ -317,7 +307,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               children: [
                 Text(
                   label,
-                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp),
+                  style: TextStyle(color: NeonTheme.textSecondary, fontSize: 12.sp),
                 ),
                 SizedBox(height: 4.h),
                 Text(
@@ -339,20 +329,23 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
   Widget _buildNutritionBar(String label, num current, num target, String unit, Color color, {bool isWarning = false}) {
     final percentage = (current / target * 100).clamp(0, 150).toInt();
     final isOver = current > target;
+    final warningColor = isOver && isWarning ? NeonTheme.neonRed : color;
     
     return Container(
-      margin: EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: 16.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: NeonTheme.modernCard(accentColor: warningColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+              Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white)),
               Text(
                 '$current / $target $unit',
                 style: TextStyle(
-                  color: isOver && isWarning ? Colors.red : color,
+                  color: warningColor,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                 ),
@@ -362,14 +355,15 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
           SizedBox(height: 8.h),
           LinearProgressIndicator(
             value: (current / target).clamp(0, 1),
-            backgroundColor: Colors.grey.shade200,
-            valueColor: AlwaysStoppedAnimation(isOver && isWarning ? Colors.red : color),
+            backgroundColor: NeonTheme.bgCardLight,
+            valueColor: AlwaysStoppedAnimation(warningColor),
+            minHeight: 6.h,
           ),
           SizedBox(height: 4.h),
           Text(
             '$percentage% of target${isOver && isWarning ? ' (Reduce!)' : ''}',
             style: TextStyle(
-              color: isOver && isWarning ? Colors.red : Colors.grey.shade600,
+              color: isOver && isWarning ? NeonTheme.neonRed : NeonTheme.textSecondary,
               fontSize: 11.sp,
             ),
           ),
@@ -380,13 +374,13 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
 
   Widget _buildRecommendation(String text) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: 8.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.arrow_right, color: AppTheme.primary, size: 20.sp),
+          Icon(Icons.arrow_right_rounded, color: NeonTheme.neonYellow, size: 20.sp),
           SizedBox(width: 8.w),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14.sp))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14.sp, color: Colors.white))),
         ],
       ),
     );
@@ -396,7 +390,8 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
     Get.snackbar(
       'Coming Soon',
       'Assessment update feature will be available soon',
-      backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
+      backgroundColor: NeonTheme.neonYellow.withOpacity(0.2),
+      colorText: Colors.white,
     );
   }
 
@@ -404,14 +399,14 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
     Get.snackbar(
       'Exporting',
       'Your nutritional assessment is being exported...',
-      icon: Icon(Icons.download, color: Colors.white),
-      backgroundColor: AppTheme.primary,
+      icon: Icon(Icons.download_rounded, color: Colors.white),
+      backgroundColor: NeonTheme.neonBlue,
       colorText: Colors.white,
     );
   }
 
   void _showHistory() {
-    Get.snackbar('History', 'Viewing assessment history...');
+    Get.snackbar('History', 'Viewing assessment history...', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
   }
 }
 

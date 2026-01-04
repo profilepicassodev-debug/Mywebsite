@@ -3,14 +3,22 @@ JWT utility functions for token generation and verification.
 Compatible with the frontend JWT implementation.
 """
 import os
+import logging
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 import jwt
 from jwt import PyJWTError
 
+logger = logging.getLogger(__name__)
+
 # JWT secrets - should match frontend or use environment variables
 JWT_SECRET = os.getenv("JWT_SECRET", "your-super-secret-jwt-key-change-this-in-production")
 JWT_REFRESH_SECRET = os.getenv("JWT_REFRESH_SECRET", "your-super-secret-refresh-key-change-this-in-production")
+
+# Log JWT secret status (without exposing the actual secret)
+if not JWT_SECRET or JWT_SECRET == "your-super-secret-jwt-key-change-this-in-production":
+    logger.warning("⚠️ JWT_SECRET is using default value. This may cause authentication issues in production!")
+    logger.warning("⚠️ Set JWT_SECRET environment variable on your deployment platform (e.g., Vercel)")
 
 # Token expiration times
 ACCESS_TOKEN_EXPIRY = timedelta(minutes=15)  # 15 minutes
@@ -88,6 +96,9 @@ def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
     Returns:
         Decoded token payload if valid, None otherwise
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
     try:
         payload = jwt.decode(
             token,
@@ -97,7 +108,23 @@ def verify_access_token(token: str) -> Optional[Dict[str, Any]]:
             audience="thexl-gym-users"
         )
         return payload
-    except PyJWTError:
+    except jwt.ExpiredSignatureError:
+        logger.warning("Token expired")
+        return None
+    except jwt.InvalidIssuerError:
+        logger.warning(f"Invalid issuer in token. Expected: thexl-gym-admin, JWT_SECRET set: {bool(JWT_SECRET)}")
+        return None
+    except jwt.InvalidAudienceError:
+        logger.warning("Invalid audience in token. Expected: thexl-gym-users")
+        return None
+    except jwt.InvalidSignatureError:
+        logger.warning(f"Invalid token signature. JWT_SECRET set: {bool(JWT_SECRET)}, JWT_SECRET length: {len(JWT_SECRET) if JWT_SECRET else 0}")
+        return None
+    except PyJWTError as e:
+        logger.warning(f"JWT verification error: {str(e)}")
+        return None
+    except Exception as e:
+        logger.error(f"Unexpected error verifying token: {str(e)}", exc_info=True)
         return None
 
 
@@ -120,5 +147,21 @@ def verify_refresh_token(token: str) -> Optional[Dict[str, Any]]:
             audience="thexl-gym-users"
         )
         return payload
-    except PyJWTError:
+    except jwt.ExpiredSignatureError:
+        logger.warning("Refresh token expired")
+        return None
+    except jwt.InvalidIssuerError:
+        logger.warning(f"Invalid issuer in refresh token. Expected: thexl-gym-admin")
+        return None
+    except jwt.InvalidAudienceError:
+        logger.warning("Invalid audience in refresh token. Expected: thexl-gym-users")
+        return None
+    except jwt.InvalidSignatureError:
+        logger.warning(f"Invalid refresh token signature. JWT_REFRESH_SECRET set: {bool(JWT_REFRESH_SECRET)}")
+        return None
+    except PyJWTError as e:
+        logger.warning(f"Refresh token verification error: {str(e)}")
+        return None
+    except Exception as e:
+        logger.error(f"Unexpected error verifying refresh token: {str(e)}", exc_info=True)
         return None

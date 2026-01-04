@@ -27,10 +27,21 @@ export default function ThumbAttendancePage() {
       
       const [attendanceResponse, membersResponse] = await Promise.all([
         backOfficeApi.getThumbAttendance({ date: selectedDate }),
-        membersApi.getAll(locationParams)
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let attendanceData = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
       
       // Filter by selected date - attendance now uses check_in from eSSL
       let filtered = attendanceData.filter((record: any) => {
@@ -40,11 +51,11 @@ export default function ThumbAttendancePage() {
         return recordDate === selectedDate
       })
       
-      // Filter by location on client side as fallback
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
         filtered = filtered.filter((record: any) => {
           const member = membersData.find((m: any) => (m.id || m._id) === record.member_id)
-          return member?.location_id === userLocationId
+          return member && (!member.location_id || member.location_id === userLocationId)
         })
       }
       
@@ -76,13 +87,15 @@ export default function ThumbAttendancePage() {
   }, [session, status, router, selectedDate])
 
   const getMemberName = (memberId: string) => {
-    const member = members.find(m => (m.id || m._id) === memberId || m.member_id === memberId)
-    return member ? `${member.first_name || member.firstName} ${member.last_name || member.lastName}` : memberId
+    const safeMembers = members || []
+    const member = safeMembers.find(m => (m.id || m._id) === memberId || m.member_id === memberId)
+    return member ? `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || memberId : memberId
   }
 
   // Count check-ins and check-outs from eSSL attendance
-  const totalCheckIns = attendance.filter((r: any) => r.check_in && !r.check_out).length + attendance.filter((r: any) => r.type === 'checkin' || r.type === 'in').length
-  const totalCheckOuts = attendance.filter((r: any) => r.check_out).length + attendance.filter((r: any) => r.type === 'checkout' || r.type === 'out').length
+  const safeAttendance = attendance || []
+  const totalCheckIns = safeAttendance.filter((r: any) => r.check_in && !r.check_out).length + safeAttendance.filter((r: any) => r.type === 'checkin' || r.type === 'in').length
+  const totalCheckOuts = safeAttendance.filter((r: any) => r.check_out).length + safeAttendance.filter((r: any) => r.type === 'checkout' || r.type === 'out').length
 
   return (
     <div className="glass-container-premium p-8">
@@ -125,7 +138,7 @@ export default function ThumbAttendancePage() {
               <Fingerprint className="h-6 w-6 text-[#3B82F6]" />
             </div>
           </div>
-          <div className="stat-number mb-3">{attendance.length}</div>
+          <div className="stat-number mb-3">{(attendance || []).length}</div>
         </div>
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
@@ -160,7 +173,7 @@ export default function ThumbAttendancePage() {
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
             </div>
-          ) : attendance.length === 0 ? (
+          ) : (attendance || []).length === 0 ? (
             <div className="text-center py-12">
               <Fingerprint className="mx-auto h-12 w-12 text-gray-400" />
               <h3 className="mt-2 text-sm font-black text-gray-900">No attendance records</h3>
@@ -180,7 +193,7 @@ export default function ThumbAttendancePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {attendance.map((record: any) => (
+                  {(attendance || []).map((record: any) => (
                     <tr key={record.id || record._id} className="glass-table-row">
                       <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-black">
                         {getMemberName(record.member_id)}

@@ -109,14 +109,21 @@ export const authOptions: AuthOptions = {
                 errorData = { detail: `HTTP ${response.status}: ${response.statusText}` };
               }
             }
+            
+            // Log detailed error information
+            const errorMessage = errorData?.detail || errorData?.message || `Login failed: ${response.status} ${response.statusText}`;
             console.error('❌ [AUTH] Backend login failed:', {
               status: response.status,
               statusText: response.statusText,
               errorData,
-              responseText: responseText.substring(0, 200), // Limit log size
-              url: loginUrl
+              errorMessage,
+              responseText: responseText.substring(0, 500), // Limit log size but show more
+              url: loginUrl,
+              email: credentials.email
             });
-            throw new Error(errorData.detail || `Login failed: ${response.status} ${response.statusText}`);
+            
+            // Provide more helpful error message
+            throw new Error(errorMessage);
           }
 
           const data = await response.json();

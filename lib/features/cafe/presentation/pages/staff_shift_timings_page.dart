@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class CafeStaffShiftTimingsPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class CafeStaffShiftTimingsPage extends StatefulWidget {
 }
 
 class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _staffShifts = [];
@@ -45,15 +42,27 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
   Future<void> _fetchShifts() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/cafe/staff-shift-timings');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _staffShifts = List<Map<String, dynamic>>.from(
-            data['data'] ?? data ?? [],
-          );
-        });
+      final apiService = api.ApiService();
+      final response = await apiService.get('/cafe/staff-shift-timings');
+      final data = apiService.handleResponse(response);
+      List<Map<String, dynamic>> shiftsList = [];
+      if (data is Map<String, dynamic>) {
+        final shiftsData = data['data'];
+        if (shiftsData is List) {
+          shiftsList = (shiftsData as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      } else if (data is List) {
+        shiftsList = (data as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
       }
+      setState(() {
+        _staffShifts = shiftsList;
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch shift timings');
     } finally {
@@ -73,7 +82,8 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
     }
 
     try {
-      final response = await _apiService.post(
+      final apiService = api.ApiService();
+      final response = await apiService.post(
         '/cafe/staff-shift-timings',
         body: {
           'staff_name': _staffNameController.text,
@@ -84,8 +94,9 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
         },
       );
 
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Shift timing created');
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
+        Get.snackbar('Success', 'Shift timing created', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
         setState(() {
           _showForm = false;
           _staffNameController.clear();
@@ -102,106 +113,157 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
     }
   }
 
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: NeonTheme.statCard(color),
+      child: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: NeonTheme.iconContainer(color),
+            child: Icon(icon, color: color, size: 28.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            title,
+            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            value,
+            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final morningShifts = _staffShifts.where((s) => s['shift_type'] == 'morning').length;
     final eveningShifts = _staffShifts.where((s) => s['shift_type'] == 'evening').length;
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Cafe Staff Shift Timings',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          title: 'Morning',
-                          value: '$morningShifts',
-                          icon: Icons.wb_sunny,
-                          color: AppTheme.warning,
+          : RefreshIndicator(
+              onRefresh: _fetchShifts,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatCard(
+                            title: 'Morning',
+                            value: '$morningShifts',
+                            icon: Icons.wb_sunny_rounded,
+                            color: NeonTheme.neonYellow,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'Evening',
-                          value: '$eveningShifts',
-                          icon: Icons.nightlight,
-                          color: AppTheme.info,
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: _buildStatCard(
+                            title: 'Evening',
+                            value: '$eveningShifts',
+                            icon: Icons.nightlight_round_rounded,
+                            color: NeonTheme.neonBlue,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'New Shift Timing',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Staff Name *',
-                              controller: _staffNameController,
-                              hintText: 'Enter staff name',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _shiftType,
-                              decoration: InputDecoration(
-                                labelText: 'Shift Type',
-                                prefixIcon: Icon(Icons.access_time),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
+                      ],
+                    ),
+                    SizedBox(height: 24.h),
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'New Shift Timing',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18.sp,
+                                  color: Colors.white,
                                 ),
                               ),
-                              items: [
-                                DropdownMenuItem(value: 'morning', child: Text('Morning (07:00 - 12:00)')),
-                                DropdownMenuItem(value: 'evening', child: Text('Evening (17:00 - 21:00)')),
-                                DropdownMenuItem(value: 'custom', child: Text('Custom')),
-                              ],
-                              onChanged: (value) => setState(() => _shiftType = value ?? 'morning'),
-                            ),
+                              SizedBox(height: 20.h),
+                              TextFormField(
+                                controller: _staffNameController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Staff Name *',
+                                  hintText: 'Enter staff name',
+                                  prefixIcon: Icon(Icons.person_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter staff name';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 16.h),
+                              DropdownButtonFormField<String>(
+                                value: _shiftType,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Shift Type',
+                                  prefixIcon: Icon(Icons.access_time_rounded, color: Colors.black),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: [
+                                  DropdownMenuItem(value: 'morning', child: Text('Morning (07:00 - 12:00)', style: TextStyle(color: Colors.black))),
+                                  DropdownMenuItem(value: 'evening', child: Text('Evening (17:00 - 21:00)', style: TextStyle(color: Colors.black))),
+                                  DropdownMenuItem(value: 'custom', child: Text('Custom', style: TextStyle(color: Colors.black))),
+                                ],
+                                onChanged: (value) => setState(() => _shiftType = value ?? 'morning'),
+                              ),
                             SizedBox(height: 16.h),
                             Row(
                               children: [
@@ -216,16 +278,24 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                                         setState(() => _startTime = time);
                                       }
                                     },
-                                    child: GlassTextField(
-                                      label: 'Start Time *',
+                                    child: TextFormField(
                                       controller: TextEditingController(
                                         text: _startTime != null
                                             ? _startTime!.format(context)
                                             : '',
                                       ),
-                                      hintText: 'Select time',
-                                      prefixIcon: Icons.schedule,
+                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
                                       enabled: false,
+                                      decoration: InputDecoration(
+                                        labelText: 'Start Time *',
+                                        hintText: 'Select time',
+                                        prefixIcon: Icon(Icons.schedule_rounded, color: Colors.black),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -241,16 +311,24 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                                         setState(() => _endTime = time);
                                       }
                                     },
-                                    child: GlassTextField(
-                                      label: 'End Time *',
+                                    child: TextFormField(
                                       controller: TextEditingController(
                                         text: _endTime != null
                                             ? _endTime!.format(context)
                                             : '',
                                       ),
-                                      hintText: 'Select time',
-                                      prefixIcon: Icons.schedule,
+                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
                                       enabled: false,
+                                      decoration: InputDecoration(
+                                        labelText: 'End Time *',
+                                        hintText: 'Select time',
+                                        prefixIcon: Icon(Icons.schedule_rounded, color: Colors.black),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -259,8 +337,10 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                             SizedBox(height: 16.h),
                             Text(
                               'Working Days *',
-                              style: AppTheme.labelLarge.copyWith(
+                              style: TextStyle(
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w600,
+                                color: Colors.white,
                               ),
                             ),
                             SizedBox(height: 8.h),
@@ -270,7 +350,7 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                               children: _daysOfWeek.map((day) {
                                 final isSelected = _selectedDays.contains(day);
                                 return FilterChip(
-                                  label: Text(day),
+                                  label: Text(day, style: TextStyle(color: isSelected ? Colors.white : Colors.white)),
                                   selected: isSelected,
                                   onSelected: (selected) {
                                     setState(() {
@@ -281,8 +361,9 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                                       }
                                     });
                                   },
-                                  selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                                  checkmarkColor: AppTheme.primaryBlue,
+                                  backgroundColor: NeonTheme.bgCardLight,
+                                  selectedColor: NeonTheme.neonBlue.withOpacity(0.5),
+                                  checkmarkColor: Colors.white,
                                 );
                               }).toList(),
                             ),
@@ -290,16 +371,32 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Create',
+                                  child: ElevatedButton(
                                     onPressed: _createShift,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: NeonTheme.neonGreen,
+                                      foregroundColor: Colors.black,
+                                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    child: Text('Create', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                                 SizedBox(width: 12.w),
                                 Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
+                                  child: ElevatedButton(
                                     onPressed: () => setState(() => _showForm = false),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: NeonTheme.bgCardLight,
+                                      foregroundColor: Colors.white,
+                                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
                                   ),
                                 ),
                               ],
@@ -308,30 +405,33 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                         ),
                       ),
                     ),
-                  Text(
-                    'Shift Timings',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_staffShifts.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.access_time_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No shift timings',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Shift Timings',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.sp,
+                        color: Colors.white,
                       ),
-                    )
+                    ),
+                    SizedBox(height: 12.h),
+                    if (_staffShifts.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
+                        child: Column(
+                          children: [
+                            Icon(Icons.access_time_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'No shift timings',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
                   else
                     ..._staffShifts.map((shift) => _buildShiftCard(shift)),
                 ],
@@ -343,10 +443,12 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
   Widget _buildShiftCard(Map<String, dynamic> shift) {
     final days = List<String>.from(shift['days'] ?? []);
     final shiftType = shift['shift_type'] ?? 'morning';
+    final accentColor = shiftType == 'morning' ? NeonTheme.neonYellow : NeonTheme.neonBlue;
 
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: accentColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -355,18 +457,10 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
               Container(
                 width: 48.w,
                 height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      (shiftType == 'morning' ? AppTheme.warning : AppTheme.info).withValues(alpha: 0.3),
-                      (shiftType == 'morning' ? AppTheme.warning : AppTheme.info).withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
+                decoration: NeonTheme.iconContainer(accentColor),
                 child: Icon(
-                  shiftType == 'morning' ? Icons.wb_sunny : Icons.nightlight,
-                  color: shiftType == 'morning' ? AppTheme.warning : AppTheme.info,
+                  shiftType == 'morning' ? Icons.wb_sunny_rounded : Icons.nightlight_round_rounded,
+                  color: accentColor,
                   size: 24.sp,
                 ),
               ),
@@ -377,35 +471,39 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                   children: [
                     Text(
                       shift['staff_name'] ?? 'Unknown Staff',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
                       '${shift['start_time'] ?? ''} - ${shift['end_time'] ?? ''}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
+                      style: TextStyle(
+                        color: NeonTheme.textSecondary,
                         fontSize: 12.sp,
                       ),
                     ),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: shiftType.toUpperCase(),
-                variant: shiftType == 'morning' ? BadgeVariant.warning : BadgeVariant.info,
+              Chip(
+                label: Text(shiftType.toUpperCase(), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: accentColor.withOpacity(0.2),
+                labelStyle: TextStyle(color: accentColor),
+                side: BorderSide(color: accentColor.withOpacity(0.5)),
               ),
             ],
           ),
           SizedBox(height: 12.h),
-          Divider(),
+          Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           Text(
             'Working Days: ${days.join(', ')}',
-            style: AppTheme.bodyMedium.copyWith(
+            style: TextStyle(
               fontSize: 14.sp,
+              color: Colors.white,
             ),
           ),
         ],

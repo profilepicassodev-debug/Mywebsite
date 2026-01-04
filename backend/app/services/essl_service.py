@@ -12,8 +12,11 @@ from app.services.supabase_client import get_client
 
 # eSSL encryption key (32 characters)
 # If password is less than 32 chars, pad with '1' to make it 32 chars
-# Your password: "Thexlgym@2025" -> padded to 32 chars
-ESSL_ENCRYPTION_KEY = "Thexlgym@202511111111111111111"
+# Password from eBioserver: "Thexlgym@2025" (13 chars) -> padded to 32 chars
+# Username: thexlgymsngli@gmil.com
+# Password: Thexlgym@2025
+# Padded key: Thexlgym@2025 + (19 '1's) = 32 characters
+ESSL_ENCRYPTION_KEY = "Thexlgym@20251111111111111111111"
 
 
 def decrypt_essl_data(encrypted_data: str, key: str = ESSL_ENCRYPTION_KEY) -> Dict[str, Any]:
@@ -145,11 +148,15 @@ async def create_attendance_from_essl(
     Returns:
         Created attendance record
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
     supabase = get_client()
     
     log_datetime = datetime.strptime(transaction_data["LogDateTime"], "%Y-%m-%d %H:%M:%S")
     
     if user_mapping["user_type"] == "member":
+        logger.info(f"📋 Creating member attendance for member_id: {user_mapping['member_id']}, DateTime: {log_datetime.isoformat()}")
         # Create member attendance
         attendance_data = {
             "member_id": user_mapping["member_id"],
@@ -169,6 +176,7 @@ async def create_attendance_from_essl(
         if len(existing) > 0:
             # Update existing record with check_out
             attendance_id = existing[0]["id"]
+            logger.info(f"🔄 Updating existing attendance record {attendance_id} with check_out: {log_datetime.isoformat()}")
             supabase.table("attendance").update({
                 "check_out": log_datetime.isoformat(),
                 "check_out_transaction_id": None  # Will be updated
@@ -176,9 +184,14 @@ async def create_attendance_from_essl(
             return {"id": attendance_id, "type": "check_out", "updated": True}
         else:
             # Create new check_in record
+            logger.info(f"✨ Creating new check_in attendance record for member_id: {user_mapping['member_id']}")
             result = supabase.table("attendance").insert(attendance_data).execute()
             if result.data:
+                logger.info(f"✅ Attendance record created successfully: {result.data[0]['id']}")
                 return {"id": result.data[0]["id"], "type": "check_in", "created": True}
+            else:
+                logger.error(f"❌ Failed to create attendance record - no data returned")
+                return {"error": "Failed to create attendance record"}
     
     elif user_mapping["user_type"] == "staff":
         # Create staff attendance

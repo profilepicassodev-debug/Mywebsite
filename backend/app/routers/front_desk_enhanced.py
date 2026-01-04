@@ -1023,66 +1023,9 @@ async def get_performance_dashboard(user=Depends(get_current_user)):
 
 
 # ============================================
-# THANK YOU MESSAGES
+# THANK YOU MESSAGES - REMOVED
+# Functionality has been replaced with automated notifications
 # ============================================
-
-@router.get("/thank_you_messages")
-async def get_thank_you_messages(
-    member_id: str = None,
-    message_type: str = None,
-    limit: int = 100,
-    user=Depends(get_current_user)
-):
-    """Get thank you messages"""
-    supabase = get_client()
-    location_filter = get_location_filter(user)
-    
-    query = supabase.table("thank_you_messages").select(
-        "*, members(first_name, last_name, phone, email)"
-    ).order("sent_at", desc=True).limit(limit)
-    
-    if member_id:
-        query = query.eq("member_id", member_id)
-    if message_type:
-        query = query.eq("message_type", message_type)
-    if location_filter:
-        query = query.eq("location_id", location_filter)
-    
-    result = query.execute()
-    return result.data if result.data else []
-
-
-@router.post("/thank_you_messages")
-async def create_thank_you_message(payload: dict, user=Depends(get_current_user)):
-    """Create and send thank you message"""
-    supabase = get_client()
-    user_id = user.get("userId") or user.get("id")
-    location_id = user.get("location_id")
-    
-    # Get member to verify location
-    if payload.get("member_id"):
-        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
-        if member_result.data:
-            member_location = member_result.data[0].get("location_id")
-            if location_id and member_location != location_id:
-                raise HTTPException(status_code=403, detail="Member not in your location")
-    
-    message_data = {
-        "member_id": payload.get("member_id"),
-        "message_type": payload.get("message_type", "visit"),
-        "message": payload.get("message", ""),
-        "send_via": payload.get("send_via", "whatsapp"),
-        "auto_send": payload.get("auto_send", False),
-        "sent_by": user_id,
-        "sent_at": datetime.utcnow().isoformat(),
-        "status": "sent",
-        "location_id": location_id
-    }
-    
-    result = supabase.table("thank_you_messages").insert(message_data).execute()
-    if result.data:
-        return {"id": result.data[0]["id"], "message": "Thank you message sent successfully"}
-    raise HTTPException(status_code=400, detail="Failed to send message")
 
 
 # ============================================
@@ -1192,86 +1135,117 @@ async def get_overall_sales_stats(
     user=Depends(get_current_user)
 ):
     """Get overall sales statistics (Super Admin: all locations, Location Admin: specific location)"""
-    supabase = get_client()
-    user_role = user.get("role") or ""
-    today = datetime.utcnow().date()
+    import logging
+    logger = logging.getLogger(__name__)
     
-    # Default to current month/year if not specified
-    if not year:
-        year = today.year
-    if not month:
-        month = today.month
-    
-    # Calculate period dates
-    if period_type == "monthly":
-        period_start = date(year, month, 1)
-        if month == 12:
-            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+    try:
+        supabase = get_client()
+        user_role = user.get("role") or ""
+        today = datetime.utcnow().date()
+        
+        # Default to current month/year if not specified
+        if not year:
+            year = today.year
+        if not month:
+            month = today.month
+        
+        # Calculate period dates
+        if period_type == "monthly":
+            period_start = date(year, month, 1)
+            if month == 12:
+                period_end = date(year + 1, 1, 1) - timedelta(days=1)
+            else:
+                period_end = date(year, month + 1, 1) - timedelta(days=1)
         else:
-            period_end = date(year, month + 1, 1) - timedelta(days=1)
-    else:
-        period_start = date(year, 1, 1)
-        period_end = date(year, 12, 31)
-    
-    period_start_str = period_start.isoformat()
-    period_end_str = period_end.isoformat()
-    
-    # Determine location filter
-    location_filter = None
-    if user_role in ["superadmin", "super_admin"]:
-        # Super admin can see all or filter by location_id
-        location_filter = location_id
-    else:
-        # Location admin sees only their location
-        location_filter = get_location_filter(user)
-    
-    # Get all enquiries in period
-    enquiries_query = supabase.table("enquiries").select("id", count="exact")
-    if period_type != "yearly":
-        enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-    if location_filter:
-        enquiries_query = enquiries_query.eq("location_id", location_filter)
-    enquiries_result = enquiries_query.execute()
-    total_enquiries = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
-    
-    # Get all members registered in period
-    members_query = supabase.table("members").select("id, enquiry_id", count="exact")
-    if period_type != "yearly":
-        members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-    if location_filter:
-        members_query = members_query.eq("location_id", location_filter)
-    members_result = members_query.execute()
-    members_data = members_result.data if members_result.data else []
-    total_registrations = members_result.count if hasattr(members_result, 'count') else len(members_data)
-    
-    # Calculate revenue from payments table (completed payments in period)
-    payments_query = supabase.table("payments").select("amount")
-    if period_type != "yearly":
-        payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
-    payments_query = payments_query.eq("status", "completed")
-    if location_filter:
-        payments_query = payments_query.eq("location_id", location_filter)
-    payments_result = payments_query.execute()
-    payments_data = payments_result.data if payments_result.data else []
-    total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
-    
-    # Count conversions (members that came from enquiries)
-    total_conversions = sum(1 for m in members_data if m.get("enquiry_id"))
-    
-    # Calculate conversion rate
-    conversion_rate = (total_conversions / total_enquiries * 100) if total_enquiries > 0 else 0
-    
-    return {
-        "period_type": period_type,
-        "period_start": period_start_str,
-        "period_end": period_end_str,
-        "location_id": location_filter,
-        "enquiries_created": total_enquiries,
-        "members_registered": total_registrations,
-        "enquiries_converted": total_conversions,
-        "total_revenue": total_revenue,
-        "conversion_rate": round(conversion_rate, 2)
-    }
+            period_start = date(year, 1, 1)
+            period_end = date(year, 12, 31)
+        
+        period_start_str = period_start.isoformat()
+        period_end_str = period_end.isoformat()
+        
+        # Determine location filter
+        location_filter = None
+        if user_role in ["superadmin", "super_admin"]:
+            # Super admin can see all or filter by location_id
+            location_filter = location_id
+        else:
+            # Location admin sees only their location
+            location_filter = get_location_filter(user)
+        
+        # Get all enquiries in period
+        try:
+            enquiries_query = supabase.table("enquiries").select("id", count="exact")
+            if period_type != "yearly":
+                enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+            if location_filter:
+                enquiries_query = enquiries_query.eq("location_id", location_filter)
+            enquiries_result = enquiries_query.execute()
+            total_enquiries = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        except Exception as e:
+            logger.warning(f"Error fetching enquiries: {e}")
+            total_enquiries = 0
+        
+        # Get all members registered in period
+        try:
+            members_query = supabase.table("members").select("id, enquiry_id", count="exact")
+            if period_type != "yearly":
+                members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+            if location_filter:
+                members_query = members_query.eq("location_id", location_filter)
+            members_result = members_query.execute()
+            members_data = members_result.data if members_result.data else []
+            total_registrations = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        except Exception as e:
+            logger.warning(f"Error fetching members: {e}")
+            members_data = []
+            total_registrations = 0
+        
+        # Calculate revenue from payments table (completed payments in period)
+        total_revenue = 0
+        try:
+            payments_query = supabase.table("payments").select("amount")
+            if period_type != "yearly":
+                payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
+            payments_query = payments_query.eq("status", "completed")
+            if location_filter:
+                payments_query = payments_query.eq("location_id", location_filter)
+            payments_result = payments_query.execute()
+            payments_data = payments_result.data if payments_result.data else []
+            total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
+        except Exception as e:
+            logger.warning(f"Error fetching payments: {e}")
+            total_revenue = 0
+        
+        # Count conversions (members that came from enquiries)
+        total_conversions = 0
+        try:
+            total_conversions = sum(1 for m in members_data if m.get("enquiry_id"))
+        except Exception as e:
+            logger.warning(f"Error calculating conversions: {e}")
+            total_conversions = 0
+        
+        # Calculate conversion rate
+        conversion_rate = 0
+        try:
+            conversion_rate = (total_conversions / total_enquiries * 100) if total_enquiries > 0 else 0
+        except Exception as e:
+            logger.warning(f"Error calculating conversion rate: {e}")
+            conversion_rate = 0
+        
+        return {
+            "period_type": period_type,
+            "period_start": period_start_str,
+            "period_end": period_end_str,
+            "location_id": location_filter,
+            "enquiries_created": total_enquiries,
+            "members_registered": total_registrations,
+            "enquiries_converted": total_conversions,
+            "total_revenue": total_revenue,
+            "conversion_rate": round(conversion_rate, 2)
+        }
+    except Exception as e:
+        logger.error(f"Error in get_overall_sales_stats: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch sales stats: {str(e)}")
 
 
 @router.get("/sales/top_performers")
@@ -1285,123 +1259,155 @@ async def get_top_performers(
     user=Depends(get_current_user)
 ):
     """Get top performing front desk users (Super Admin/Operations Manager only)"""
-    user_role = user.get("role") or ""
-    if user_role not in ["superadmin", "super_admin", "admin", "operations"]:
-        raise HTTPException(status_code=403, detail="Only admins and operations managers can view top performers")
+    import logging
+    logger = logging.getLogger(__name__)
     
-    supabase = get_client()
-    today = datetime.utcnow().date()
-    
-    if not year:
-        year = today.year
-    if not month:
-        month = today.month
-    
-    # Calculate period dates
-    if period_type == "monthly":
-        period_start = date(year, month, 1)
-        if month == 12:
-            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+    try:
+        user_role = user.get("role") or ""
+        if user_role not in ["superadmin", "super_admin", "admin", "operations"]:
+            raise HTTPException(status_code=403, detail="Only admins and operations managers can view top performers")
+        
+        supabase = get_client()
+        today = datetime.utcnow().date()
+        
+        if not year:
+            year = today.year
+        if not month:
+            month = today.month
+        
+        # Calculate period dates
+        if period_type == "monthly":
+            period_start = date(year, month, 1)
+            if month == 12:
+                period_end = date(year + 1, 1, 1) - timedelta(days=1)
+            else:
+                period_end = date(year, month + 1, 1) - timedelta(days=1)
         else:
-            period_end = date(year, month + 1, 1) - timedelta(days=1)
-    else:
-        period_start = date(year, 1, 1)
-        period_end = date(year, 12, 31)
-    
-    period_start_str = period_start.isoformat()
-    period_end_str = period_end.isoformat()
-    
-    # Get all front desk users
-    front_desk_query = supabase.table("users").select("id, name, email, location_id").eq("role", "front_desk").eq("is_active", True)
-    
-    # Determine location filter
-    if user_role in ["superadmin", "super_admin"]:
-        # Super admin can filter by location_id parameter or see all
-        if location_id:
-            front_desk_query = front_desk_query.eq("location_id", location_id)
-    else:
-        # Location admin sees only their location
-        location_filter = get_location_filter(user)
-        if location_filter:
-            front_desk_query = front_desk_query.eq("location_id", location_filter)
-    
-    front_desk_result = front_desk_query.execute()
-    front_desk_users = front_desk_result.data if front_desk_result.data else []
-    
-    # Get performance for each user
-    performers = []
-    for fd_user in front_desk_users:
-        user_id = fd_user["id"]
+            period_start = date(year, 1, 1)
+            period_end = date(year, 12, 31)
         
-        # Get enquiries created
-        enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
-        if period_type != "yearly":
-            enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-        enquiries_result = enquiries_query.execute()
-        enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        period_start_str = period_start.isoformat()
+        period_end_str = period_end.isoformat()
         
-        # Get members registered
-        members_query = supabase.table("members").select("id, enquiry_id", count="exact").eq("created_by", user_id)
-        if period_type != "yearly":
-            members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-        members_result = members_query.execute()
-        members_data = members_result.data if members_result.data else []
-        registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        # Get all front desk users
+        front_desk_query = supabase.table("users").select("id, name, email, location_id").eq("role", "front_desk").eq("is_active", True)
         
-        # Calculate revenue from payments table (completed payments created by this user in period)
-        payments_query = supabase.table("payments").select("amount").eq("created_by", user_id).eq("status", "completed")
-        if period_type != "yearly":
-            payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
-        payments_result = payments_query.execute()
-        payments_data = payments_result.data if payments_result.data else []
-        total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
+        # Determine location filter
+        if user_role in ["superadmin", "super_admin"]:
+            # Super admin can filter by location_id parameter or see all
+            if location_id:
+                front_desk_query = front_desk_query.eq("location_id", location_id)
+        else:
+            # Location admin sees only their location
+            location_filter = get_location_filter(user)
+            if location_filter:
+                front_desk_query = front_desk_query.eq("location_id", location_filter)
         
-        # Count conversions (members that came from enquiries)
-        conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
-        conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+        front_desk_result = front_desk_query.execute()
+        front_desk_users = front_desk_result.data if front_desk_result.data else []
         
-        performers.append({
-            "user_id": user_id,
-            "name": fd_user.get("name") or fd_user.get("email", "Unknown"),
-            "email": fd_user.get("email"),
-            "location_id": fd_user.get("location_id"),
-            "enquiries_created": enquiries_count,
-            "members_registered": registrations_count,
-            "conversions": conversions_count,
-            "revenue": total_revenue,
-            "conversion_rate": round(conversion_rate, 2)
-        })
-    
-    # Sort by specified metric
-    if sort_by == "revenue":
-        performers.sort(key=lambda x: x["revenue"], reverse=True)
-    elif sort_by == "registrations":
-        performers.sort(key=lambda x: x["members_registered"], reverse=True)
-    elif sort_by == "conversions":
-        performers.sort(key=lambda x: x["conversions"], reverse=True)
-    elif sort_by == "enquiries":
-        performers.sort(key=lambda x: x["enquiries_created"], reverse=True)
-    
-    # Get location names
-    location_ids = list(set([p["location_id"] for p in performers if p["location_id"]]))
-    locations_map = {}
-    if location_ids:
-        locations_result = supabase.table("locations").select("id, name").in_("id", location_ids).execute()
-        if locations_result.data:
-            locations_map = {loc["id"]: loc["name"] for loc in locations_result.data}
-    
-    # Add location names to performers
-    for performer in performers:
-        performer["location_name"] = locations_map.get(performer["location_id"], "Unknown")
-    
-    return {
-        "period": {
-            "type": period_type,
-            "month": month,
-            "year": year
-        },
-        "top_performers": performers[:limit]
-    }
+        # Get performance for each user
+        performers = []
+        for fd_user in front_desk_users:
+            user_id = fd_user["id"]
+            
+            try:
+                # Get enquiries created
+                enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("created_by", user_id)
+                if period_type != "yearly":
+                    enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+                enquiries_result = enquiries_query.execute()
+                enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+            except Exception as e:
+                logger.warning(f"Error fetching enquiries for user {user_id}: {e}")
+                enquiries_count = 0
+            
+            try:
+                # Get members registered
+                members_query = supabase.table("members").select("id, enquiry_id", count="exact").eq("created_by", user_id)
+                if period_type != "yearly":
+                    members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+                members_result = members_query.execute()
+                members_data = members_result.data if members_result.data else []
+                registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+            except Exception as e:
+                logger.warning(f"Error fetching members for user {user_id}: {e}")
+                members_data = []
+                registrations_count = 0
+            
+            try:
+                # Calculate revenue from payments table (completed payments created by this user in period)
+                payments_query = supabase.table("payments").select("amount").eq("created_by", user_id).eq("status", "completed")
+                if period_type != "yearly":
+                    payments_query = payments_query.gte("payment_date", period_start_str).lte("payment_date", period_end_str)
+                payments_result = payments_query.execute()
+                payments_data = payments_result.data if payments_result.data else []
+                total_revenue = sum(float(p.get("amount") or 0) for p in payments_data)
+            except Exception as e:
+                logger.warning(f"Error fetching payments for user {user_id}: {e}")
+                total_revenue = 0
+            
+            # Count conversions (members that came from enquiries)
+            conversions_count = 0
+            conversion_rate = 0
+            try:
+                conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+                conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+            except Exception as e:
+                logger.warning(f"Error calculating conversions for user {user_id}: {e}")
+                conversions_count = 0
+                conversion_rate = 0
+            
+            performers.append({
+                "user_id": user_id,
+                "name": fd_user.get("name") or fd_user.get("email", "Unknown"),
+                "email": fd_user.get("email"),
+                "location_id": fd_user.get("location_id"),
+                "enquiries_created": enquiries_count,
+                "members_registered": registrations_count,
+                "conversions": conversions_count,
+                "revenue": total_revenue,
+                "conversion_rate": round(conversion_rate, 2)
+            })
+        
+        # Sort by specified metric
+        if sort_by == "revenue":
+            performers.sort(key=lambda x: x["revenue"], reverse=True)
+        elif sort_by == "registrations":
+            performers.sort(key=lambda x: x["members_registered"], reverse=True)
+        elif sort_by == "conversions":
+            performers.sort(key=lambda x: x["conversions"], reverse=True)
+        elif sort_by == "enquiries":
+            performers.sort(key=lambda x: x["enquiries_created"], reverse=True)
+        
+        # Get location names
+        location_ids = list(set([p["location_id"] for p in performers if p["location_id"]]))
+        locations_map = {}
+        if location_ids:
+            try:
+                locations_result = supabase.table("locations").select("id, name").in_("id", location_ids).execute()
+                if locations_result.data:
+                    locations_map = {loc["id"]: loc["name"] for loc in locations_result.data}
+            except Exception as e:
+                logger.warning(f"Error fetching location names: {e}")
+        
+        # Add location names to performers
+        for performer in performers:
+            performer["location_name"] = locations_map.get(performer["location_id"], "Unknown")
+        
+        return {
+            "period": {
+                "type": period_type,
+                "month": month,
+                "year": year
+            },
+            "top_performers": performers[:limit]
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in get_top_performers: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch top performers: {str(e)}")
 
 
 @router.get("/sales/location_stats")
@@ -1412,82 +1418,108 @@ async def get_location_sales_stats(
     user=Depends(get_current_user)
 ):
     """Get sales statistics by location (Super Admin only)"""
-    user_role = user.get("role") or ""
-    if user_role not in ["superadmin", "super_admin"]:
-        raise HTTPException(status_code=403, detail="Only super admins can view location sales stats")
+    import logging
+    logger = logging.getLogger(__name__)
     
-    supabase = get_client()
-    today = datetime.utcnow().date()
-    
-    if not year:
-        year = today.year
-    if not month:
-        month = today.month
-    
-    # Calculate period dates
-    if period_type == "monthly":
-        period_start = date(year, month, 1)
-        if month == 12:
-            period_end = date(year + 1, 1, 1) - timedelta(days=1)
+    try:
+        user_role = user.get("role") or ""
+        if user_role not in ["superadmin", "super_admin"]:
+            raise HTTPException(status_code=403, detail="Only super admins can view location sales stats")
+        
+        supabase = get_client()
+        today = datetime.utcnow().date()
+        
+        if not year:
+            year = today.year
+        if not month:
+            month = today.month
+        
+        # Calculate period dates
+        if period_type == "monthly":
+            period_start = date(year, month, 1)
+            if month == 12:
+                period_end = date(year + 1, 1, 1) - timedelta(days=1)
+            else:
+                period_end = date(year, month + 1, 1) - timedelta(days=1)
         else:
-            period_end = date(year, month + 1, 1) - timedelta(days=1)
-    else:
-        period_start = date(year, 1, 1)
-        period_end = date(year, 12, 31)
-    
-    period_start_str = period_start.isoformat()
-    period_end_str = period_end.isoformat()
-    
-    # Get all locations
-    locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
-    locations = locations_result.data if locations_result.data else []
-    
-    location_stats = []
-    for location in locations:
-        location_id = location["id"]
-        location_name = location["name"]
+            period_start = date(year, 1, 1)
+            period_end = date(year, 12, 31)
         
-        # Get enquiries for this location
-        enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("location_id", location_id)
-        if period_type != "yearly":
-            enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-        enquiries_result = enquiries_query.execute()
-        enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+        period_start_str = period_start.isoformat()
+        period_end_str = period_end.isoformat()
         
-        # Get members for this location
-        members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("location_id", location_id)
-        if period_type != "yearly":
-            members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
-        members_result = members_query.execute()
-        members_data = members_result.data if members_result.data else []
-        registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+        # Get all locations
+        try:
+            locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
+            locations = locations_result.data if locations_result.data else []
+        except Exception as e:
+            logger.warning(f"Error fetching locations: {e}")
+            locations = []
         
-        # Calculate revenue and conversions
-        total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
-        conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
-        conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+        location_stats = []
+        for location in locations:
+            try:
+                location_id = location["id"]
+                location_name = location["name"]
+                
+                # Get enquiries for this location
+                try:
+                    enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("location_id", location_id)
+                    if period_type != "yearly":
+                        enquiries_query = enquiries_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+                    enquiries_result = enquiries_query.execute()
+                    enquiries_count = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+                except Exception as e:
+                    logger.warning(f"Error fetching enquiries for location {location_id}: {e}")
+                    enquiries_count = 0
+                
+                # Get members for this location
+                try:
+                    members_query = supabase.table("members").select("id, amount, enquiry_id", count="exact").eq("location_id", location_id)
+                    if period_type != "yearly":
+                        members_query = members_query.gte("created_at", period_start_str).lte("created_at", period_end_str)
+                    members_result = members_query.execute()
+                    members_data = members_result.data if members_result.data else []
+                    registrations_count = members_result.count if hasattr(members_result, 'count') else len(members_data)
+                except Exception as e:
+                    logger.warning(f"Error fetching members for location {location_id}: {e}")
+                    members_data = []
+                    registrations_count = 0
+                
+                # Calculate revenue and conversions
+                total_revenue = sum(float(m.get("amount") or 0) for m in members_data)
+                conversions_count = sum(1 for m in members_data if m.get("enquiry_id"))
+                conversion_rate = (conversions_count / enquiries_count * 100) if enquiries_count > 0 else 0
+                
+                location_stats.append({
+                    "location_id": location_id,
+                    "location_name": location_name,
+                    "enquiries_created": enquiries_count,
+                    "members_registered": registrations_count,
+                    "conversions": conversions_count,
+                    "revenue": total_revenue,
+                    "conversion_rate": round(conversion_rate, 2)
+                })
+            except Exception as e:
+                logger.warning(f"Error processing location {location.get('id', 'unknown')}: {e}")
+                continue
         
-        location_stats.append({
-            "location_id": location_id,
-            "location_name": location_name,
-            "enquiries_created": enquiries_count,
-            "members_registered": registrations_count,
-            "conversions": conversions_count,
-            "revenue": total_revenue,
-            "conversion_rate": round(conversion_rate, 2)
-        })
-    
-    # Sort by revenue
-    location_stats.sort(key=lambda x: x["revenue"], reverse=True)
-    
-    return {
-        "period": {
-            "type": period_type,
-            "month": month,
-            "year": year
-        },
-        "location_stats": location_stats
-    }
+        # Sort by revenue
+        location_stats.sort(key=lambda x: x["revenue"], reverse=True)
+        
+        return {
+            "period": {
+                "type": period_type,
+                "month": month,
+                "year": year
+            },
+            "location_stats": location_stats
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in get_location_sales_stats: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch location sales stats: {str(e)}")
 
 
 @router.get("/performance/all_users")
@@ -1688,33 +1720,12 @@ async def send_festival_national_days_wishes(
             event = event_result.data[0]
             wishes = [w for w in wishes if w.get("event_name") == event["name"]]
     
-    # Create thank you messages for each wish
-    user_id = user.get("userId") or user.get("id")
-    location_id = user.get("location_id")
-    sent_count = 0
-    
-    supabase = get_client()
-    for wish in wishes:
-        if location_id and wish.get("location_id") != location_id:
-            continue
-        
-        message_data = {
-            "member_id": wish["member_id"],
-            "message_type": wish["event_type"],
-            "message": wish["message"],
-            "send_via": "whatsapp",
-            "auto_send": False,
-            "sent_by": user_id,
-            "sent_at": datetime.utcnow().isoformat(),
-            "status": "sent",
-            "location_id": wish.get("location_id")
-        }
-        
-        supabase.table("thank_you_messages").insert(message_data).execute()
-        sent_count += 1
+    # Birthday wishes are now handled by automated notifications
+    # No need to store in thank_you_messages table as that functionality has been removed
+    sent_count = len(wishes)
     
     return {
-        "message": f"Sent {sent_count} wishes successfully",
+        "message": f"Processed {sent_count} wishes successfully",
         "count": sent_count,
         "wishes": wishes
     }

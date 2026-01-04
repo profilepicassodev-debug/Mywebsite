@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'dart:io';
 
 class ResultSheetPage extends StatefulWidget {
@@ -16,7 +14,7 @@ class ResultSheetPage extends StatefulWidget {
 }
 
 class _ResultSheetPageState extends State<ResultSheetPage> {
-  final ApiService _apiService = ApiService();
+  final apiService = api.ApiService();
   final ImagePicker _picker = ImagePicker();
   bool _loading = true;
   bool _showForm = false;
@@ -38,16 +36,24 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
   Future<void> _fetchResultSheets() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/result-sheets');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _resultSheets = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
+      final response = await apiService.get('/nutrition/result-sheets');
+      final data = apiService.handleResponse(response);
+      List<Map<String, dynamic>> sheetsList = [];
+      if (data is Map<String, dynamic>) {
+        final sheetsData = data['data'];
+        if (sheetsData is List) {
+          sheetsList = (sheetsData as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
+      setState(() {
+        _resultSheets = sheetsList;
+        _loading = false;
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch result sheets');
-    } finally {
       setState(() => _loading = false);
     }
   }
@@ -71,20 +77,19 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
     }
 
     try {
-      // Upload file and create result sheet
-      final response = await _apiService.post(
-        '/nutritionist/result-sheets',
+      final response = await apiService.post(
+        '/nutrition/result-sheets',
         body: {
           'member_id': _memberIdController.text,
           'result_type': _resultType,
           'title': _titleController.text,
           'description': _descriptionController.text,
           'upload_to_website': _uploadToWebsite,
-          // File upload would be handled separately in a real implementation
         },
       );
 
-      if (response.statusCode == 200) {
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
         Get.snackbar('Success', 'Result sheet uploaded');
         setState(() {
           _showForm = false;
@@ -105,191 +110,258 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Result Sheets',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
           ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
+              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
             )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Upload Result Sheet',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Member ID *',
-                              controller: _memberIdController,
-                              hintText: 'Enter member ID',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _resultType,
-                              decoration: InputDecoration(
-                                labelText: 'Result Type',
-                                prefixIcon: Icon(Icons.category),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
+          : RefreshIndicator(
+              onRefresh: _fetchResultSheets,
+              color: NeonTheme.neonGreen,
+              backgroundColor: NeonTheme.bgCard,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Upload Result Sheet',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                 ),
                               ),
-                              items: [
-                                DropdownMenuItem(value: 'bc', child: Text('BC')),
-                                DropdownMenuItem(value: 'nutrition', child: Text('Nutrition')),
-                                DropdownMenuItem(value: 'progress', child: Text('Progress')),
-                              ],
-                              onChanged: (value) => setState(() => _resultType = value ?? 'bc'),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Title *',
-                              controller: _titleController,
-                              hintText: 'Enter title',
-                              prefixIcon: Icons.title,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Description',
-                              controller: _descriptionController,
-                              hintText: 'Enter description',
-                              prefixIcon: Icons.description,
-                              maxLines: 3,
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: _pickFile,
-                              child: GlassCard(
-                                padding: EdgeInsets.all(16.w),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.upload_file, color: AppTheme.primaryBlue, size: 24.sp),
-                                    SizedBox(width: 12.w),
-                                    Expanded(
-                                      child: Text(
-                                        _selectedFile != null
-                                            ? _selectedFile!.path.split('/').last
-                                            : 'Select file to upload',
-                                        style: AppTheme.bodyMedium.copyWith(
-                                          fontSize: 14.sp,
+                              SizedBox(height: 20.h),
+                              TextFormField(
+                                controller: _memberIdController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Member ID *',
+                                  hintText: 'Enter member ID',
+                                  prefixIcon: Icon(Icons.person_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter member ID';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 16.h),
+                              DropdownButtonFormField<String>(
+                                value: _resultType,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Result Type',
+                                  prefixIcon: Icon(Icons.category_rounded, color: Colors.black),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: [
+                                  DropdownMenuItem(value: 'bc', child: Text('BC')),
+                                  DropdownMenuItem(value: 'nutrition', child: Text('Nutrition')),
+                                  DropdownMenuItem(value: 'progress', child: Text('Progress')),
+                                ],
+                                onChanged: (value) => setState(() => _resultType = value ?? 'bc'),
+                              ),
+                              SizedBox(height: 16.h),
+                              TextFormField(
+                                controller: _titleController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  labelText: 'Title *',
+                                  hintText: 'Enter title',
+                                  prefixIcon: Icon(Icons.title_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter title';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              SizedBox(height: 16.h),
+                              TextFormField(
+                                controller: _descriptionController,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                maxLines: 3,
+                                decoration: InputDecoration(
+                                  labelText: 'Description',
+                                  hintText: 'Enter description',
+                                  prefixIcon: Icon(Icons.description_rounded),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              GestureDetector(
+                                onTap: _pickFile,
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.upload_file_rounded, color: NeonTheme.neonBlue, size: 24.sp),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: Text(
+                                          _selectedFile != null
+                                              ? _selectedFile!.path.split('/').last
+                                              : 'Select file to upload',
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            color: Colors.white,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
+                              SizedBox(height: 16.h),
+                              Row(
+                                children: [
+                                  Checkbox(
+                                    value: _uploadToWebsite,
+                                    onChanged: (val) => setState(() => _uploadToWebsite = val ?? false),
+                                    activeColor: NeonTheme.neonGreen,
+                                    checkColor: Colors.black,
+                                  ),
+                                  Text(
+                                    'Upload to website',
+                                    style: TextStyle(
+                                      fontSize: 14.sp,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _uploadResultSheet,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonGreen,
+                                        foregroundColor: Colors.black,
+                                        padding: EdgeInsets.symmetric(vertical: 16.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Upload', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 16.h),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Text(
+                      'Result Sheets',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    if (_resultSheets.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: NeonTheme.modernCard(),
+                        child: Column(
+                          children: [
+                            Icon(Icons.description_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                             SizedBox(height: 16.h),
-                            Row(
-                              children: [
-                                Checkbox(
-                                  value: _uploadToWebsite,
-                                  onChanged: (val) => setState(() => _uploadToWebsite = val ?? false),
-                                  activeColor: AppTheme.primaryBlue,
-                                ),
-                                Text(
-                                  'Upload to website',
-                                  style: AppTheme.bodyMedium.copyWith(
-                                    fontSize: 14.sp,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Upload',
-                                    onPressed: _uploadResultSheet,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'No result sheets',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  Text(
-                    'Result Sheets',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_resultSheets.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.description_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No result sheets',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ..._resultSheets.map((sheet) => _buildResultSheetCard(sheet)),
-                ],
+                      )
+                    else
+                      ..._resultSheets.map((sheet) => _buildResultSheetCard(sheet)),
+                  ],
+                ),
               ),
             ),
     );
   }
 
   Widget _buildResultSheetCard(Map<String, dynamic> sheet) {
-    return GlassCard.strong(
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -298,16 +370,8 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
               Container(
                 width: 48.w,
                 height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.description, color: AppTheme.primaryBlue, size: 24.sp),
+                decoration: NeonTheme.iconContainer(NeonTheme.neonBlue),
+                child: Icon(Icons.description_rounded, color: NeonTheme.neonBlue, size: 24.sp),
               ),
               SizedBox(width: 12.w),
               Expanded(
@@ -316,36 +380,40 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
                   children: [
                     Text(
                       sheet['title'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
                       sheet['member_name'] ?? 'N/A',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
+                      style: TextStyle(
+                        color: NeonTheme.textSecondary,
                         fontSize: 12.sp,
                       ),
                     ),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: sheet['result_type'] ?? 'bc',
-                variant: BadgeVariant.info,
+              Chip(
+                label: Text((sheet['result_type'] ?? 'bc').toUpperCase(), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: NeonTheme.neonBlue.withOpacity(0.2),
+                labelStyle: TextStyle(color: NeonTheme.neonBlue),
+                side: BorderSide(color: NeonTheme.neonBlue.withOpacity(0.5)),
               ),
             ],
           ),
           SizedBox(height: 12.h),
-          Divider(),
+          Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           if (sheet['description'] != null && sheet['description'].toString().isNotEmpty)
             Text(
               sheet['description'],
-              style: AppTheme.bodyMedium.copyWith(
+              style: TextStyle(
                 fontSize: 14.sp,
+                color: NeonTheme.textSecondary,
               ),
             ),
         ],

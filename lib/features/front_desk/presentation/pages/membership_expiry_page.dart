@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class MembershipExpiryPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class MembershipExpiryPage extends StatefulWidget {
 }
 
 class _MembershipExpiryPageState extends State<MembershipExpiryPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   String _selectedFilter = 'today'; // today, month, previous, next
   List<Map<String, dynamic>> _expiringMembers = [];
@@ -35,147 +32,200 @@ class _MembershipExpiryPageState extends State<MembershipExpiryPage> {
   Future<void> _fetchData() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/membership-expiry', queryParams: {
+      print('📡 Fetching membership expiry data (filter: $_selectedFilter)...');
+      final response = await api.ApiService().get('/front-desk/membership-expiry', queryParams: {
         'filter': _selectedFilter,
       });
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _expiringMembers = List<Map<String, dynamic>>.from(
-            data['data'] ?? data['members'] ?? [],
-          );
-          _stats = Map<String, dynamic>.from(data['stats'] ?? _stats);
-        });
-      }
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Membership expiry response: ${data.runtimeType}');
+      
+      setState(() {
+        if (data is Map) {
+          final dataMap = data as Map<String, dynamic>;
+          final membersData = dataMap['data'] ?? dataMap['members'] ?? [];
+          if (membersData is List) {
+            _expiringMembers = List<Map<String, dynamic>>.from((membersData as List).map((e) => e as Map<String, dynamic>));
+          }
+          final statsData = dataMap['stats'];
+          if (statsData is Map) {
+            _stats = Map<String, dynamic>.from(statsData as Map);
+          }
+        } else if (data is List) {
+          _expiringMembers = List<Map<String, dynamic>>.from((data as List).map((e) => e as Map<String, dynamic>));
+        }
+      });
+      print('✅ Parsed ${_expiringMembers.length} expiring members');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch expiry data');
+      print('❌ Error fetching expiry data: $e');
+      Get.snackbar('Error', 'Failed to fetch expiry data: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
   }
 
+  int _getIntValue(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is double) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  Color _getDaysColor(int? days) {
+    if (days == null) return NeonTheme.textSecondary;
+    if (days < 0) return NeonTheme.warning;
+    if (days == 0) return NeonTheme.warning;
+    if (days <= 7) return NeonTheme.neonOrange;
+    return NeonTheme.neonBlue;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Membership Expiry Alerts',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Membership Expiry Alerts', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: _fetchData,
+          ),
+        ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Stats Cards
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          title: 'Today',
-                          value: '${_stats['today'] ?? 0}',
-                          icon: Icons.today,
-                          color: AppTheme.error,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'This Month',
-                          value: '${_stats['this_month'] ?? 0}',
-                          icon: Icons.calendar_month,
-                          color: AppTheme.warning,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          title: 'Last 3 Months',
-                          value: '${_stats['previous_3_months'] ?? 0}',
-                          icon: Icons.history,
-                          color: AppTheme.info,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'Next Month',
-                          value: '${_stats['next_month'] ?? 0}',
-                          icon: Icons.upcoming,
-                          color: AppTheme.success,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Filter Tabs
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
+          : RefreshIndicator(
+              onRefresh: _fetchData,
+              color: NeonTheme.neonOrange,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Stats Cards
+                    Row(
                       children: [
-                        _buildFilterTab('today', 'Today'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('month', 'This Month'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('previous', 'Last 3 Months'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('next', 'Next Month'),
+                        Expanded(
+                          child: _buildStatCard(
+                            'Today',
+                            '${_getIntValue(_stats['today'])}',
+                            Icons.today_rounded,
+                            NeonTheme.warning,
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: _buildStatCard(
+                            'This Month',
+                            '${_getIntValue(_stats['this_month'])}',
+                            Icons.calendar_month_rounded,
+                            NeonTheme.neonOrange,
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Members List
-                  Text(
-                    'Expiring Members',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_expiringMembers.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.check_circle_outline, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No expiring members',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
-                            ),
+                    SizedBox(height: 12.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatCard(
+                            'Last 3 Months',
+                            '${_getIntValue(_stats['previous_3_months'])}',
+                            Icons.history_rounded,
+                            NeonTheme.neonBlue,
                           ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: _buildStatCard(
+                            'Next Month',
+                            '${_getIntValue(_stats['next_month'])}',
+                            Icons.upcoming_rounded,
+                            NeonTheme.neonGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Filter Tabs
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildFilterTab('today', 'Today'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('month', 'This Month'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('previous', 'Last 3 Months'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('next', 'Next Month'),
                         ],
                       ),
-                    )
-                  else
-                    ..._expiringMembers.map((member) => _buildMemberCard(member)),
-                ],
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Members List
+                    Text(
+                      'Expiring Members',
+                      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    SizedBox(height: 12.h),
+                    if (_expiringMembers.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.check_circle_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'No expiring members',
+                              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ...(_expiringMembers.map((member) => _buildMemberCard(member)).toList()),
+                  ],
+                ),
               ),
             ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Icon(icon, color: color, size: 20.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(value, style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+          SizedBox(height: 4.h),
+          Text(title, style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 
@@ -186,14 +236,22 @@ class _MembershipExpiryPageState extends State<MembershipExpiryPage> {
         setState(() => _selectedFilter = filter);
         _fetchData();
       },
-      child: GlassCard(
+      child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NeonTheme.neonOrange : NeonTheme.bgCard,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isSelected ? NeonTheme.neonOrange : NeonTheme.bgCardLight,
+            width: 1,
+          ),
+        ),
         child: Text(
           label,
-          style: AppTheme.labelLarge.copyWith(
-            color: isSelected ? AppTheme.primaryBlue : AppTheme.darkGray,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          style: TextStyle(
             fontSize: 14.sp,
+            color: isSelected ? Colors.black : Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ),
@@ -207,114 +265,156 @@ class _MembershipExpiryPageState extends State<MembershipExpiryPage> {
     final daysUntilExpiry = expiryDate != null
         ? expiryDate.difference(DateTime.now()).inDays
         : null;
+    final name = member['name'] ?? member['first_name'] ?? member['full_name'] ?? 'Unknown';
+    final memberId = member['member_id'] ?? member['id'] ?? 'N/A';
+    final membershipType = member['membership_type'] ?? member['plan']?['name'] ?? 'N/A';
 
-    return GlassCard.strong(
+    // Get initials for avatar
+    final initials = name.isNotEmpty
+        ? name.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    final daysColor = _getDaysColor(daysUntilExpiry);
+    final daysLabel = daysUntilExpiry == null
+        ? 'N/A'
+        : daysUntilExpiry < 0
+            ? 'Expired'
+            : daysUntilExpiry == 0
+                ? 'Today'
+                : '$daysUntilExpiry days';
+
+    return Container(
       padding: EdgeInsets.all(16.w),
       margin: EdgeInsets.only(bottom: 12.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: daysColor.withOpacity(0.2), width: 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 56.w,
+                height: 56.w,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
+                  color: daysColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: daysColor.withOpacity(0.3), width: 2),
                 ),
-                child: Icon(Icons.person, color: AppTheme.primaryBlue, size: 24.sp),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: daysColor,
+                    ),
+                  ),
+                ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      member['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
+                      name,
+                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     SizedBox(height: 4.h),
                     Text(
-                      'ID: ${member['member_id'] ?? member['id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
+                      'ID: $memberId',
+                      style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
                     ),
                   ],
                 ),
               ),
-              if (daysUntilExpiry != null)
-                GlassBadge(
-                  label: daysUntilExpiry < 0
-                      ? 'Expired'
-                      : daysUntilExpiry == 0
-                          ? 'Today'
-                          : '$daysUntilExpiry days',
-                  variant: daysUntilExpiry < 0
-                      ? BadgeVariant.error
-                      : daysUntilExpiry == 0
-                          ? BadgeVariant.warning
-                          : BadgeVariant.info,
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: daysColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20.r),
                 ),
+                child: Text(
+                  daysLabel,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                    color: daysColor,
+                  ),
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
+          SizedBox(height: 16.h),
+          Container(
+            height: 1,
+            color: NeonTheme.bgCardLight,
+          ),
+          SizedBox(height: 16.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildInfoItem('Membership', member['membership_type'] ?? 'N/A'),
-              _buildInfoItem('Expiry Date', expiryDate != null
-                  ? DateFormat('dd MMM yyyy').format(expiryDate)
-                  : 'N/A'),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Membership',
+                      style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      membershipType,
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Expiry Date',
+                      style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      expiryDate != null ? DateFormat('dd MMM yyyy').format(expiryDate) : 'N/A',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 12.h),
-          GlassButton.secondary(
-            label: 'Follow Up',
-            icon: Icons.phone,
+          SizedBox(height: 16.h),
+          ElevatedButton(
             onPressed: () {
               // Handle follow-up
             },
-            fullWidth: true,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeonTheme.neonOrange,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+              minimumSize: Size(double.infinity, 0),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.phone_rounded, size: 18.sp),
+                SizedBox(width: 8.w),
+                Text('Follow Up', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
-
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
-    );
-  }
 }
-

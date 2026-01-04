@@ -37,12 +37,23 @@ export default function NewMemberChecklistPage() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const response = await membersApi.getAll(locationParams)
-      let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       
-      // Filter by location on client side as fallback
+      // Handle both paginated and array response formats
+      let membersData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          membersData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          membersData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        membersData = response
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       // Filter members who joined in last 30 days
@@ -247,7 +258,7 @@ export default function NewMemberChecklistPage() {
                     {checklist.map((item: ChecklistItem) => (
                       <div 
                         key={item.id} 
-                        className="flex items-center justify-between p-3 bg-white border-2 border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50 transition-all"
+                        className="flex items-center justify-between p-3 glass-card-subtle rounded-xl cursor-pointer hover:border-[#87CEEB]/50 transition-all"
                         onClick={() => toggleChecklistItem(member.id || member._id, item.id)}
                       >
                         <div className="flex items-center gap-3">

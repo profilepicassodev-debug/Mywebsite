@@ -40,8 +40,19 @@ export default function DailyFollowUpReportPage() {
         
         // Filter by location on client side as fallback
         if (userLocationId) {
-          const membersResponse = await membersApi.getAll(locationParams).catch(() => ({ data: [] }))
-          let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+          const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] }))
+          
+          // Handle members response - both paginated and array formats
+          let membersData: any[] = []
+          if (membersResponse?.data) {
+            if (Array.isArray(membersResponse.data)) {
+              membersData = membersResponse.data
+            } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+              membersData = membersResponse.data.data
+            }
+          } else if (Array.isArray(membersResponse)) {
+            membersData = membersResponse
+          }
           followUpsData = followUpsData.filter((f: any) => {
             const member = membersData.find((m: any) => (m.id || m._id) === f.member_id)
             return member?.location_id === userLocationId
@@ -51,8 +62,19 @@ export default function DailyFollowUpReportPage() {
         setFollowUps(followUpsData)
       } catch {
         // Fallback to member-based approach
-        const response = await membersApi.getAll(locationParams)
-        let membersData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+        const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        
+        // Handle members response - both paginated and array formats
+        let membersData: any[] = []
+        if (response?.data) {
+          if (Array.isArray(response.data)) {
+            membersData = response.data
+          } else if (response.data?.data && Array.isArray(response.data.data)) {
+            membersData = response.data.data
+          }
+        } else if (Array.isArray(response)) {
+          membersData = response
+        }
         
         const dailyFollowUps: any[] = []
         membersData.forEach((member: any) => {

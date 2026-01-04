@@ -3,7 +3,8 @@ import csv
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from app.models.schemas import EnquiryCreate, EnquiryUpdate
-from app.services.supabase import create_doc, list_docs, update_doc
+from app.services.supabase import create_doc, list_docs, update_doc, delete_doc
+from app.services.supabase_client import get_admin_client
 from app.deps import get_current_user, get_location_filter
 from fastapi import HTTPException
 
@@ -11,43 +12,161 @@ from fastapi import HTTPException
 router = APIRouter(prefix="/enquiries", tags=["enquiries"])
 
 
+def serialize_for_json(obj):
+    """Recursively serialize objects for JSON (dates, datetimes, etc.)."""
+    from datetime import date, datetime
+    if isinstance(obj, (date, datetime)):
+        return obj.isoformat()
+    elif isinstance(obj, dict):
+        return {k: serialize_for_json(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [serialize_for_json(item) for item in obj]
+    return obj
+
+
 @router.post("")
 async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user)):
-    data = payload.model_dump()
-    # Set location_id from user context if not provided
-    if not data.get("location_id"):
-        location_id = get_location_filter(user)
-        if location_id:
-            data["location_id"] = location_id
-        elif user.get("role") != "superadmin":
-            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
-    # Track which front desk user created this enquiry
-    user_id = user.get("userId") or user.get("id")
-    if user_id:
-        data["created_by"] = user_id
-    data["status"] = "new"
-    # Don't set created_at - let database default handle it
-    eid = create_doc("enquiries", data)
+    import logging
+    logger = logging.getLogger(__name__)
     
-    # If it's a phone enquiry, create phone enquiry transfer tracking
-    if data.get("enquiry_type") == "phone":
-        from app.services.supabase_client import get_client
-        from datetime import datetime
-        from app.services.automation_service import get_current_shift
+    try:
+        import json
+        # Use model_dump_json to ensure all dates are serialized, then parse back
+        # This is the most reliable way to handle date serialization
+        json_str = payload.model_dump_json(exclude_none=True)
+        data = json.loads(json_str)
+        # Set location_id from user context if not provided
+        if not data.get("location_id"):
+            location_id = get_location_filter(user)
+            if location_id:
+                data["location_id"] = location_id
+            elif user.get("role") != "superadmin":
+                raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
+        # Track which front desk user created this enquiry
+        user_id = user.get("userId") or user.get("id")
+        if user_id:
+            data["created_by"] = user_id
+        data["status"] = "new"
+        # Don't set created_at - let database default handle it
         
-        supabase = get_client()
-        current_shift = get_current_shift()
+        # Final pass to ensure all dates are serialized before sending to Supabase
+        data = serialize_for_json(data)
         
-        transfer_data = {
-            "enquiry_id": eid,
-            "received_by": user_id,
-            "received_shift": current_shift,
-            "received_at": datetime.utcnow().isoformat(),
-            "status": "pending"
-        }
-        supabase.table("phone_enquiry_transfers").insert(transfer_data).execute()
-    
-    return {"id": eid}
+        # Force complete JSON serialization/deserialization to ensure everything is clean
+        try:
+            # This will raise if anything is not JSON serializable
+            json_str = json.dumps(data)
+            # Parse back to ensure we have clean data (all dates become strings)
+            data = json.loads(json_str)
+        except TypeError as e:
+            logger.error(f"Data contains non-serializable objects: {e}")
+            logger.error(f"Data types: {[(k, type(v).__name__) for k, v in data.items()]}")
+            # Try to find which field is causing the issue
+            for key, value in data.items():
+                try:
+                    json.dumps(value)
+                except TypeError:
+                    logger.error(f"Non-serializable field found: {key} = {value} (type: {type(value)})")
+            raise HTTPException(status_code=500, detail=f"Data serialization error: {str(e)}")
+        
+        logger.info(f"Creating enquiry with data keys: {list(data.keys())}")
+        logger.info(f"Creating enquiry with location_id: {data.get('location_id')}, status: {data.get('status')}, name: {data.get('name')}")
+        eid = create_doc("enquiries", data)
+        logger.info(f"Enquiry created successfully with ID: {eid}")
+        
+        # Create notifications for front desk/admin users about new enquiry
+        try:
+            from app.services.notification_helper import create_broadcast_notification
+            enquiry_name = data.get('name') or data.get('first_name', 'New Enquiry')
+            enquiry_type = data.get('enquiry_type', 'enquiry')
+            enquiry_location_id = data.get('location_id')
+            
+            # Create notifications for front desk and admin users in the location
+            if enquiry_location_id:
+                create_broadcast_notification(
+                    title="New Enquiry Received",
+                    body=f"New {enquiry_type} enquiry from {enquiry_name}",
+                    notification_type="info",
+                    location_id=enquiry_location_id,
+                    roles=["admin", "front_desk", "superadmin", "super_admin"]
+                )
+            else:
+                # Fallback: create a general notification
+                from app.services.notification_helper import create_notification
+                create_notification(
+                    title="New Enquiry Received",
+                    body=f"New {enquiry_type} enquiry from {enquiry_name}",
+                    notification_type="info"
+                )
+            logger.info(f"Notifications created for new enquiry: {eid}")
+        except Exception as notif_error:
+            # Don't fail enquiry creation if notification fails
+            logger.warning(f"Failed to create notification for enquiry {eid}: {str(notif_error)}")
+        
+        # Send thank you email to enquiry submitter if email is available (background task, don't block)
+        enquiry_email = data.get('email')
+        if enquiry_email:
+            try:
+                from app.services.notifications import send_email
+                from app.services.email_templates import get_enquiry_thank_you_email_template
+                
+                enquiry_name = data.get('name') or f"{data.get('first_name', '')} {data.get('surname', '')}".strip() or 'Valued Visitor'
+                
+                # Get professional HTML email template
+                email_subject, email_html = get_enquiry_thank_you_email_template(enquiry_name)
+                
+                # Plain text fallback
+                email_body = f"""
+Dear {enquiry_name},
+
+Thank you for visiting TheXL Gym and taking the time to submit your enquiry!
+
+We're excited that you're interested in joining our fitness community. Our team has received your enquiry and will get back to you soon with more information about our membership plans, facilities, and services.
+
+We're here to help you achieve your fitness goals and look forward to welcoming you to TheXL Gym family.
+
+If you have any immediate questions, please feel free to contact us at thexlgym@gmail.com.
+
+Best regards,
+TheXL Gym Team
+                """
+                
+                # Send thank you email with HTML template
+                await send_email(
+                    to=enquiry_email,
+                    subject=email_subject,
+                    body=email_body.strip(),
+                    html=email_html
+                )
+                logger.info(f"Thank you email sent to {enquiry_email} for enquiry {eid}")
+            except Exception as email_error:
+                # Don't fail enquiry creation if email fails
+                logger.warning(f"Failed to send thank you email for enquiry {eid}: {str(email_error)}")
+        
+        # If it's a phone enquiry, create phone enquiry transfer tracking
+        if data.get("enquiry_type") == "phone":
+            from app.services.supabase_client import get_client
+            from datetime import datetime
+            from app.services.automation_service import get_current_shift
+            
+            supabase = get_client()
+            current_shift = get_current_shift()
+            
+            transfer_data = {
+                "enquiry_id": eid,
+                "received_by": user_id,
+                "received_shift": current_shift,
+                "received_at": datetime.utcnow().isoformat(),
+                "status": "pending"
+            }
+            supabase.table("phone_enquiry_transfers").insert(transfer_data).execute()
+        
+        return {"id": eid}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating enquiry: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to create enquiry: {str(e)}")
 
 
 @router.get("")
@@ -81,14 +200,31 @@ async def list_enquiries(
         
         # Apply location filter (unless superadmin)
         location_filter = get_location_filter(user)
+        logger.info(f"Listing enquiries - user role: {user.get('role')}, location_filter: {location_filter}, location_id param: {location_id}, status filter: {status}")
         if location_filter:
             where.append(("location_id", "==", location_filter))
         elif location_id:
             # Allow explicit location_id for superadmin
             where.append(("location_id", "==", location_id))
         
-        # Get enquiries
-        enquiries = list_docs("enquiries", limit=limit, where=where if where else None)
+        logger.info(f"Query filters (where clauses): {where}")
+        # Get enquiries with optimized query - order by created_at DESC for latest first
+        # Use list_docs with ordering for better performance
+        from app.services.supabase_client import get_client
+        supabase = get_client()
+        
+        # Build query with proper ordering and indexing
+        query = supabase.table("enquiries").select("*").order("created_at", desc=True).limit(limit)
+        
+        # Apply filters
+        if where:
+            for field, op, value in where:
+                if op == "==":
+                    query = query.eq(field, value)
+        
+        result = query.execute()
+        enquiries = result.data if result.data else []
+        logger.info(f"Found {len(enquiries)} enquiries before search filter")
         
         # Ensure enquiries is a list
         if not isinstance(enquiries, list):
@@ -112,26 +248,234 @@ async def list_enquiries(
         raise HTTPException(status_code=500, detail=f"Failed to fetch enquiries: {str(e)}")
 
 
+@router.get("/{enquiry_id}")
+async def get_enquiry(enquiry_id: str, user=Depends(get_current_user)):
+    """Get a single enquiry by ID"""
+    import logging
+    from app.services.supabase import get_doc
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        enquiry = get_doc("enquiries", enquiry_id)
+        if not enquiry:
+            raise HTTPException(status_code=404, detail="Enquiry not found")
+        
+        # Check location access (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter and enquiry.get("location_id") != location_filter:
+            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        
+        # Serialize dates for JSON response
+        enquiry = serialize_for_json(enquiry)
+        
+        return enquiry
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching enquiry {enquiry_id}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to fetch enquiry: {str(e)}")
+
+
 @router.patch("/{enquiry_id}")
 async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(get_current_user)):
-    update_data = payload.model_dump(exclude_none=True)
-    update_doc("enquiries", enquiry_id, update_data)
+    """Update an enquiry with robust data cleaning and error handling"""
+    import logging
+    import json
+    from datetime import datetime
+    from app.services.supabase import get_doc
     
-    # If status is updated to "visited" or "converted", trigger shift transfer check
-    if update_data.get("status") in ["visited", "converted"]:
-        from app.services.supabase_client import get_client
-        from datetime import datetime
-        from app.services.automation_service import transfer_phone_enquiry_to_shift
-        
-        supabase = get_client()
-        
-        # Check if this is a phone enquiry
-        enquiry_result = supabase.table("enquiries").select("enquiry_type, created_at").eq("id", enquiry_id).execute()
-        if enquiry_result.data and enquiry_result.data[0].get("enquiry_type") == "phone":
-            visited_at = datetime.utcnow()
-            await transfer_phone_enquiry_to_shift(enquiry_id, visited_at)
+    logger = logging.getLogger(__name__)
     
-    return {"ok": True}
+    try:
+        # Check if enquiry exists and user has access
+        enquiry = get_doc("enquiries", enquiry_id)
+        if not enquiry:
+            raise HTTPException(status_code=404, detail="Enquiry not found")
+        
+        # Check location access (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter and enquiry.get("location_id") != location_filter:
+            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        
+        # Convert Pydantic model to dict and serialize dates
+        update_data = payload.model_dump(exclude_none=True)
+        
+        # Serialize dates and other non-JSON-serializable objects
+        update_data = serialize_for_json(update_data)
+        
+        # Force JSON serialization/deserialization to ensure everything is clean
+        try:
+            json_str = json.dumps(update_data)
+            update_data = json.loads(json_str)
+        except TypeError as e:
+            logger.error(f"Data contains non-serializable objects: {e}")
+            raise HTTPException(status_code=500, detail=f"Data serialization error: {str(e)}")
+        
+        # List of valid database columns (based on schema)
+        valid_columns = {
+            "id", "name", "email", "phone", "source", "interest", "status", "assigned_to",
+            "assigned_counselor_id", "created_by", "location_id", "notes", "follow_up_date",
+            "converted_to_member_id", "converted_at", "form_data", "enquiry_type",
+            "preferred_call_time", "assigned_counsellor", "created_at", "updated_at",
+            # Extended form fields
+            "first_name", "middle_name", "surname", "address", "pin_code", "date_of_birth",
+            "occupation", "gender", "marital_status", "height", "weight", "bmi",
+            "workout_frequency", "months_not_worked_out", "current_member_status",
+            "current_club_name", "fitness_goals", "other_fitness_goal", "enquiry_source",
+            "telemarketing_details", "referred_by_member", "referred_by_staff",
+            "other_source_details", "medications", "ailments", "par_q_responses",
+            "exercised_before", "purpose_of_joining", "health_history", "vaccination_first",
+            "vaccination_second", "vaccination_booster", "habits", "other_medical_conditions",
+            "services_interested", "consent_given", "attendant_name"
+        }
+        
+        # Clean payload - remove None, empty string, or undefined values
+        cleaned_payload = {}
+        for key, value in update_data.items():
+            # Skip invalid columns
+            if key not in valid_columns:
+                logger.warning(f"Skipping invalid column: {key}")
+                continue
+            
+            # Skip None, empty strings, and "undefined"
+            if value is None or value == "" or value == "undefined":
+                continue
+            
+            # Handle date fields - convert to proper format if needed
+            if key in ["date_of_birth", "follow_up_date"] and isinstance(value, str):
+                try:
+                    # If it's just a date (YYYY-MM-DD), keep it as is
+                    if len(value.strip()) == 10 and value.count("-") == 2:
+                        cleaned_payload[key] = value.strip()
+                    # If it's a datetime string, extract just the date part
+                    elif "T" in value:
+                        cleaned_payload[key] = value.split("T")[0]
+                    else:
+                        cleaned_payload[key] = value.strip()
+                except Exception as e:
+                    logger.warning(f"Error parsing date field {key}: {e}")
+                    continue
+            
+            # Handle numeric fields
+            elif key in ["height", "weight", "bmi", "months_not_worked_out"]:
+                try:
+                    if isinstance(value, str):
+                        # Try to convert to float
+                        cleaned_payload[key] = float(value) if value.strip() else None
+                    else:
+                        cleaned_payload[key] = value
+                except (ValueError, AttributeError):
+                    logger.warning(f"Invalid numeric value for {key}: {value}")
+                    continue
+            
+            # Handle boolean fields
+            elif key in ["exercised_before", "consent_given", "vaccination_first", 
+                         "vaccination_second", "vaccination_booster"]:
+                if isinstance(value, bool):
+                    cleaned_payload[key] = value
+                elif isinstance(value, str):
+                    cleaned_payload[key] = value.lower() in ("true", "1", "yes", "on")
+                else:
+                    cleaned_payload[key] = bool(value)
+            
+            # Handle JSON/object fields
+            elif key in ["form_data", "fitness_goals", "enquiry_source", "par_q_responses", 
+                        "health_history", "services_interested"]:
+                if isinstance(value, (dict, list)):
+                    cleaned_payload[key] = value
+                elif isinstance(value, str):
+                    try:
+                        # Try to parse as JSON
+                        cleaned_payload[key] = json.loads(value)
+                    except json.JSONDecodeError:
+                        # If it's not valid JSON, skip it
+                        logger.warning(f"Invalid JSON for {key}: {value}")
+                        continue
+            
+            # For all other fields, include if they have valid values
+            else:
+                if isinstance(value, str):
+                    value_stripped = value.strip()
+                    if value_stripped:
+                        cleaned_payload[key] = value_stripped
+                else:
+                    cleaned_payload[key] = value
+        
+        # Add update metadata
+        cleaned_payload["updated_at"] = datetime.utcnow().isoformat() + "+00:00"
+        user_id = user.get("userId") or user.get("id")
+        if user_id:
+            cleaned_payload["updated_by"] = user_id
+        
+        # Remove fields that shouldn't be updated
+        cleaned_payload.pop("id", None)
+        cleaned_payload.pop("created_at", None)
+        cleaned_payload.pop("created_by", None)  # Don't allow changing who created it
+        
+        logger.info(f"Updating enquiry {enquiry_id} with {len(cleaned_payload)} fields")
+        logger.debug(f"Update payload keys: {list(cleaned_payload.keys())}")
+        
+        # Attempt update with retry logic for schema cache errors
+        try:
+            update_doc("enquiries", enquiry_id, cleaned_payload)
+            logger.info(f"Enquiry {enquiry_id} updated successfully")
+        except Exception as db_error:
+            error_str = str(db_error)
+            logger.error(f"Database error updating enquiry {enquiry_id}: {error_str}")
+            
+            # Handle PGRST204 schema cache errors
+            if "PGRST204" in error_str or "schema cache" in error_str.lower():
+                # Extract the problematic column from error message
+                problematic_field = None
+                if "column" in error_str.lower():
+                    # Try to extract column name from error
+                    import re
+                    match = re.search(r"column\s+['\"]?(\w+)['\"]?", error_str, re.IGNORECASE)
+                    if match:
+                        problematic_field = match.group(1)
+                
+                if problematic_field and problematic_field in cleaned_payload:
+                    logger.warning(f"Removing problematic field {problematic_field} and retrying")
+                    cleaned_payload.pop(problematic_field, None)
+                    try:
+                        update_doc("enquiries", enquiry_id, cleaned_payload)
+                        logger.info(f"Enquiry {enquiry_id} updated successfully after removing {problematic_field}")
+                    except Exception as retry_error:
+                        logger.error(f"Retry failed: {str(retry_error)}")
+                        raise HTTPException(
+                            status_code=500,
+                            detail=f"Failed to update enquiry after retry: {str(retry_error)}"
+                        )
+                else:
+                    raise HTTPException(
+                        status_code=500,
+                        detail=f"Database schema error. Please ensure all fields exist in the database schema."
+                    )
+            else:
+                # Re-raise other database errors
+                raise
+        
+        # If status is updated to "visited" or "converted", trigger shift transfer check
+        if cleaned_payload.get("status") in ["visited", "converted"]:
+            from app.services.supabase_client import get_client
+            from app.services.automation_service import transfer_phone_enquiry_to_shift
+            
+            supabase = get_client()
+            
+            # Check if this is a phone enquiry
+            enquiry_result = supabase.table("enquiries").select("enquiry_type, created_at").eq("id", enquiry_id).execute()
+            if enquiry_result.data and enquiry_result.data[0].get("enquiry_type") == "phone":
+                visited_at = datetime.utcnow()
+                await transfer_phone_enquiry_to_shift(enquiry_id, visited_at)
+        
+        return {"ok": True, "message": "Enquiry updated successfully"}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating enquiry {enquiry_id}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to update enquiry: {str(e)}")
 
 
 @router.post("/{enquiry_id}/mark_visited")
@@ -161,6 +505,71 @@ async def mark_enquiry_visited(enquiry_id: str, user=Depends(get_current_user)):
         }
     
     return {"ok": True, "message": "Enquiry marked as visited"}
+
+
+@router.delete("/{enquiry_id}")
+async def delete_enquiry(enquiry_id: str, user=Depends(get_current_user)):
+    """Delete an enquiry and all related records"""
+    import logging
+    from app.services.supabase import get_doc
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Check if enquiry exists and user has access
+        enquiry = get_doc("enquiries", enquiry_id)
+        if not enquiry:
+            raise HTTPException(status_code=404, detail="Enquiry not found")
+        
+        # Check location access (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter and enquiry.get("location_id") != location_filter:
+            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        
+        # Delete related records first to avoid foreign key constraint violations
+        # Use admin client to bypass RLS and ensure we can delete all related records
+        supabase = get_admin_client()
+        
+        # List of tables that reference enquiries
+        related_tables = [
+            "enquiry_calls",
+            "call_assignments", 
+            "phone_enquiry_transfers"
+        ]
+        
+        # Delete from all related tables
+        for table_name in related_tables:
+            try:
+                result = supabase.table(table_name).delete().eq("enquiry_id", enquiry_id).execute()
+                deleted_count = len(result.data) if result.data else 0
+                if deleted_count > 0:
+                    logger.info(f"Deleted {deleted_count} records from {table_name} for enquiry {enquiry_id}")
+            except Exception as e:
+                error_msg = str(e)
+                # If table doesn't exist or column doesn't exist, that's okay
+                if "does not exist" in error_msg.lower() or "column" in error_msg.lower():
+                    logger.debug(f"Table {table_name} or column enquiry_id may not exist: {error_msg}")
+                else:
+                    logger.warning(f"Error deleting from {table_name} for enquiry {enquiry_id}: {error_msg}")
+                # Continue with deletion even if this fails
+        
+        # Now delete the enquiry itself
+        delete_doc("enquiries", enquiry_id)
+        logger.info(f"Enquiry {enquiry_id} deleted successfully by user {user.get('userId') or user.get('id')}")
+        return {"ok": True, "message": "Enquiry deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        error_str = str(e)
+        # Check if it's a foreign key constraint error
+        if "23503" in error_str or "foreign key" in error_str.lower():
+            logger.error(f"Foreign key constraint error deleting enquiry {enquiry_id}: {error_str}")
+            raise HTTPException(
+                status_code=500, 
+                detail="Failed to delete enquiry due to related records. Please ensure the database schema migration has been applied to enable cascade deletion."
+            )
+        logger.error(f"Error deleting enquiry {enquiry_id}: {error_str}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to delete enquiry: {error_str}")
 
 
 @router.get("/export.csv")

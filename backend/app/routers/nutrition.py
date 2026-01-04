@@ -472,12 +472,6 @@ async def delete_result_sheet(sheet_id: str, user=Depends(get_current_user)):
     supabase.table("nutrition_result_sheets").delete().eq("id", sheet_id).execute()
     
     return {"ok": True, "message": "Result sheet deleted successfully"}
-        "member_id": member_id,
-        "file_url": file_url,
-        "uploaded_by": user.get("uid"),
-        "uploaded_at": datetime.utcnow().isoformat()
-    })
-    return {"id": sheet_id, "url": file_url}
 
 
 @router.get("/reports/new_members")

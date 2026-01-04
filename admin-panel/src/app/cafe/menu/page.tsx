@@ -17,7 +17,7 @@ export default function MenuManagementPage() {
     category: "beverage",
     price: "",
     description: "",
-    available: true
+    visible: true
   })
 
   const fetchMenu = async () => {
@@ -71,7 +71,7 @@ export default function MenuManagementPage() {
       
       await cafeApi.createMenuItem(payload)
       setShowForm(false)
-      setFormData({ name: "", category: "beverage", price: "", description: "", available: true })
+      setFormData({ name: "", category: "beverage", price: "", description: "", visible: true })
       fetchMenu()
       toast.success("Menu item created successfully")
     } catch (error: any) {
@@ -165,11 +165,11 @@ export default function MenuManagementPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Available</label>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Visible</label>
                 <input
                   type="checkbox"
-                  checked={formData.available}
-                  onChange={(e) => setFormData({...formData, available: e.target.checked})}
+                  checked={formData.visible}
+                  onChange={(e) => setFormData({...formData, visible: e.target.checked})}
                   className="w-5 h-5"
                 />
               </div>
@@ -219,9 +219,9 @@ export default function MenuManagementPage() {
                   </div>
                 </div>
                 <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                  item.available ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
+                  item.visible ? "bg-green-100 text-green-800 border-green-200" : "bg-red-100 text-red-800 border-red-200"
                 }`}>
-                  {item.available ? "Available" : "Unavailable"}
+                  {item.visible ? "Available" : "Unavailable"}
                 </span>
               </div>
               

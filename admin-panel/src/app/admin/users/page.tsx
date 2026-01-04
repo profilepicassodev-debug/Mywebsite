@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { usersApi, locationsApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
-import { Users, UserPlus, Shield, Mail, Phone, Search, Filter, Edit, MapPin, Calendar, CheckCircle, XCircle, Loader2 } from "lucide-react"
+import { Users, UserPlus, Shield, Mail, Phone, Search, Filter, Edit, MapPin, Calendar, CheckCircle, XCircle, Loader2, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -64,6 +64,7 @@ export default function AdminUsersPage() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
   const [createFormData, setCreateFormData] = useState({
     name: "",
     email: "",
@@ -215,6 +216,24 @@ export default function AdminUsersPage() {
     } catch (error: any) {
       console.error("Error updating user location:", error)
       toast.error(error?.response?.data?.detail || error?.response?.data?.message || "Failed to update user location")
+    }
+  }
+
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    if (!window.confirm(`Are you sure you want to delete user "${userName}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      setDeletingUserId(userId)
+      await usersApi.delete(userId)
+      toast.success('User deleted successfully')
+      fetchUsers()
+    } catch (error: any) {
+      console.error("Error deleting user:", error)
+      toast.error(error?.response?.data?.detail || error?.response?.data?.message || "Failed to delete user")
+    } finally {
+      setDeletingUserId(null)
     }
   }
 
@@ -536,6 +555,7 @@ export default function AdminUsersPage() {
                           <SelectItem value="admin">Admin</SelectItem>
                           <SelectItem value="front_desk">Front Desk</SelectItem>
                           <SelectItem value="trainer">Trainer</SelectItem>
+                          <SelectItem value="pt_manager">PT Manager</SelectItem>
                           <SelectItem value="nutritionist">Nutritionist</SelectItem>
                           <SelectItem value="operations">Operations</SelectItem>
                           <SelectItem value="accountant">Accountant</SelectItem>
@@ -602,6 +622,20 @@ export default function AdminUsersPage() {
                             </SelectContent>
                           </Select>
                         )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteUser(user.id, user.name)}
+                          disabled={deletingUserId === user.id || (user.id === session?.user?.id)}
+                          className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          title={user.id === session?.user?.id ? "Cannot delete your own account" : "Delete user"}
+                        >
+                          {deletingUserId === user.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -697,6 +731,7 @@ export default function AdminUsersPage() {
                       <SelectItem value="admin">Admin</SelectItem>
                       <SelectItem value="front_desk">Front Desk</SelectItem>
                       <SelectItem value="trainer">Trainer</SelectItem>
+                      <SelectItem value="pt_manager">PT Manager</SelectItem>
                       <SelectItem value="nutritionist">Nutritionist</SelectItem>
                       <SelectItem value="operations">Operations</SelectItem>
                       <SelectItem value="accountant">Accountant</SelectItem>

@@ -211,7 +211,6 @@ extension UserRoleExtension on UserRole {
         return [
           'view_attendance',
           'manage_follow_ups',
-          'manage_swimming_tasks',
           'view_reports',
         ];
       case UserRole.accountant:

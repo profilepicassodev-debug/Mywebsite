@@ -17,14 +17,51 @@ async def create_massage_therapist(payload: dict, user=Depends(get_current_user)
     return {"id": therapist_id}
 
 @router.get("/appointment_slots")
-async def get_appointment_slots(date_filter: str = None, user=Depends(get_current_user)):
-    where = [("date", "==", date_filter)] if date_filter else None
+async def get_appointment_slots(
+    date_filter: str = None, 
+    therapist_id: str = None,
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get appointment slots with optional filters"""
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    
+    where = []
+    if date_filter:
+        where.append(("date", "==", date_filter))
+    if therapist_id:
+        where.append(("therapist_id", "==", therapist_id))
+    # Use provided location_id or user's location
+    final_location = location_id or location_filter
+    if final_location:
+        where.append(("location_id", "==", final_location))
+    
+    where = where if where else None
     return list_docs("appointment_slots", limit=500, where=where)
 
 @router.post("/appointment_slots")
 async def create_appointment_slot(payload: dict, user=Depends(get_current_user)):
+    """Create appointment slot. Sets location_id from user context if not provided."""
+    from app.deps import get_location_filter
+    from datetime import datetime
+    
+    location_filter = get_location_filter(user)
+    if not payload.get("location_id") and location_filter:
+        payload["location_id"] = location_filter
+    
+    if not payload.get("created_at"):
+        payload["created_at"] = datetime.utcnow().isoformat()
+    
     slot_id = create_doc("appointment_slots", payload)
     return {"id": slot_id}
+
+@router.patch("/appointment_slots/{slot_id}")
+async def update_appointment_slot(slot_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update appointment slot"""
+    from app.services.supabase import update_doc
+    update_doc("appointment_slots", slot_id, payload)
+    return {"ok": True}
 
 @router.post("/massage_notification")
 async def send_massage_notification(payload: dict, user=Depends(get_current_user)):

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 
 class DailyFollowUp {
   final String id;
@@ -59,25 +61,155 @@ class DailyFollowUpsPage extends StatefulWidget {
 }
 
 class _DailyFollowUpsPageState extends State<DailyFollowUpsPage> {
-  final List<DailyFollowUp> _followUps = <DailyFollowUp>[
-    DailyFollowUp(
-      id: '1',
-      memberId: 'M001',
-      memberName: 'John Doe',
-      phone: '+1234567890',
-      followUpType: 'Membership Renewal',
-      followUpDate: DateTime.now().add(const Duration(days: 2)),
-      status: 'Pending',
-      notes: 'Interested in annual plan',
-      assignedTo: 'Sarah Johnson',
-    ),
-    // Add more sample data as needed
-  ];
-
+  List<DailyFollowUp> _followUps = <DailyFollowUp>[];
+  bool _loading = true;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _searchController = TextEditingController();
   String _filterStatus = 'All';
   DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchFollowUps();
+    _searchController.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchFollowUps() async {
+    setState(() => _loading = true);
+    try {
+      final response = await api.backOfficeApi.getDailyFollowUps(params: {
+        'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
+      });
+      List<Map<String, dynamic>> followUpsList = [];
+      if (response is List) {
+        followUpsList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        if (data != null && data is List) {
+          followUpsList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+      setState(() {
+        _followUps = followUpsList.map((item) => DailyFollowUp(
+          id: item['id']?.toString() ?? item['_id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+          memberId: item['member_id']?.toString() ?? '',
+          memberName: item['member_name']?.toString() ?? 'Unknown',
+          phone: item['phone']?.toString() ?? item['member_phone']?.toString() ?? '',
+          followUpType: item['follow_up_type']?.toString() ?? item['type']?.toString() ?? 'General Follow-up',
+          followUpDate: item['follow_up_date'] != null
+              ? DateTime.tryParse(item['follow_up_date'].toString()) ?? DateTime.now()
+              : (item['date'] != null
+                  ? DateTime.tryParse(item['date'].toString()) ?? DateTime.now()
+                  : DateTime.now()),
+          status: item['status']?.toString() ?? 'Pending',
+          notes: item['notes']?.toString() ?? item['remarks']?.toString() ?? '',
+          assignedTo: item['assigned_to']?.toString() ?? item['assignedTo']?.toString() ?? 'N/A',
+        )).toList();
+      });
+    } catch (e) {
+      print('❌ Error fetching follow-ups: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to fetch follow-ups. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+      if (mounted) {
+        setState(() => _followUps = []);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _createFollowUp(DailyFollowUp followUp) async {
+    try {
+      final apiService = api.ApiService();
+      final response = await apiService.post(
+        '/back-office/daily-followup-report',
+        body: {
+          'member_id': followUp.memberId,
+          'date': DateFormat('yyyy-MM-dd').format(followUp.followUpDate),
+          'calling_time': DateFormat('HH:mm').format(followUp.followUpDate),
+          'remarks': followUp.notes,
+          'outcome': followUp.status.toLowerCase(),
+        },
+      );
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
+        Get.snackbar('Success', 'Follow-up created', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
+        _fetchFollowUps();
+      } else {
+        Get.snackbar('Error', 'Failed to create follow-up');
+      }
+    } catch (e) {
+      print('❌ Error creating follow-up: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to create follow-up. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateFollowUp(DailyFollowUp followUp) async {
+    try {
+      final apiService = api.ApiService();
+      final response = await apiService.patch(
+        '/back-office/daily-followup-report/${followUp.id}',
+        body: {
+          'member_id': followUp.memberId,
+          'date': DateFormat('yyyy-MM-dd').format(followUp.followUpDate),
+          'calling_time': DateFormat('HH:mm').format(followUp.followUpDate),
+          'remarks': followUp.notes,
+          'outcome': followUp.status.toLowerCase(),
+        },
+      );
+      final result = apiService.handleResponse(response);
+      if (result['success'] != false) {
+        Get.snackbar('Success', 'Follow-up updated', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
+        _fetchFollowUps();
+      } else {
+        Get.snackbar('Error', 'Failed to update follow-up');
+      }
+    } catch (e) {
+      print('❌ Error updating follow-up: $e');
+      if (mounted) {
+        Get.snackbar(
+          'Warning',
+          'Failed to update follow-up. Please try again.',
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: NeonTheme.warning.withOpacity(0.9),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,66 +228,105 @@ class _DailyFollowUpsPageState extends State<DailyFollowUpsPage> {
       return matchesSearch && matchesStatus && matchesDate;
     }).toList();
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF000000),
+        elevation: 0,
         title: Text(
           'Daily Follow-ups',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
             onPressed: _showAddFollowUpDialog,
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildFilterBar(),
-          Expanded(
-            child: ListView.builder(
-              itemCount: filteredFollowUps.length,
-              itemBuilder: (context, index) {
-                final followUp = filteredFollowUps[index];
-                return _buildFollowUpCard(followUp);
-              },
+      body: _loading
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+          : Column(
+              children: [
+                _buildFilterBar(),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _fetchFollowUps,
+                    color: NeonTheme.neonGreen,
+                    backgroundColor: NeonTheme.bgCard,
+                    child: filteredFollowUps.isEmpty
+                        ? Center(
+                            child: Container(
+                              padding: EdgeInsets.all(NeonTheme.spacing4XL),
+                              decoration: NeonTheme.modernCard(),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.phone_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                  SizedBox(height: NeonTheme.spacingLG),
+                                  Text(
+                                    'No follow-ups found',
+                                    style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: EdgeInsets.all(NeonTheme.spacingLG),
+                            itemCount: filteredFollowUps.length,
+                            itemBuilder: (context, index) {
+                              final followUp = filteredFollowUps[index];
+                              return _buildFollowUpCard(followUp);
+                            },
+                          ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddFollowUpDialog,
-        child: const Icon(Icons.add),
+        backgroundColor: NeonTheme.neonGreen,
+        foregroundColor: Colors.black,
+        icon: Icon(Icons.add_rounded),
+        label: Text('Add Follow-up', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }
 
   Widget _buildFilterBar() {
-    return Card(
-      margin: const EdgeInsets.all(8.0),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                labelText: 'Search',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
+    return Container(
+      margin: EdgeInsets.all(NeonTheme.spacingLG),
+      padding: EdgeInsets.all(NeonTheme.spacingLG),
+      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+      child: Column(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(100.r),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
+            child: TextField(
+              controller: _searchController,
+              style: TextStyle(color: Colors.black, fontSize: 15.sp),
+              decoration: InputDecoration(
+                hintText: 'Search...',
+                hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
+                prefixIcon: Icon(Icons.search_rounded, color: Colors.black),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
+              ),
+            ),
+          ),
+          SizedBox(height: NeonTheme.spacingMD),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
                   child: DropdownButtonFormField<String>(
                     value: _filterStatus,
                     items: ['All', 'Pending', 'Completed', 'Rescheduled']
@@ -169,122 +340,163 @@ class _DailyFollowUpsPageState extends State<DailyFollowUpsPage> {
                         _filterStatus = value!;
                       });
                     },
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Status',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime(2023),
-                        lastDate: DateTime(2025),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _selectedDate = date;
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today),
-                    label: Text(
-                      DateFormat('MMM dd, yyyy').format(_selectedDate),
-                    ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        side: BorderSide(color: Colors.grey[400]!), // Add border
+                      labelStyle: TextStyle(color: Colors.black54),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
+                      contentPadding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingMD, vertical: NeonTheme.spacingSM),
                     ),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              SizedBox(width: NeonTheme.spacingMD),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedDate,
+                      firstDate: DateTime(2023),
+                      lastDate: DateTime(2025),
+                    );
+                    if (date != null) {
+                      setState(() {
+                        _selectedDate = date;
+                      });
+                      _fetchFollowUps();
+                    }
+                  },
+                  icon: Icon(Icons.calendar_today_rounded, size: 18.sp),
+                  label: Text(
+                    DateFormat('MMM dd, yyyy').format(_selectedDate),
+                    style: TextStyle(fontSize: 13.sp),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: NeonTheme.neonGreen,
+                    foregroundColor: Colors.black,
+                    padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildFollowUpCard(DailyFollowUp followUp) {
-    // Create a local copy of followUp to avoid modifying the original
-    final DailyFollowUp followUpCopy = followUp;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    final statusColor = _getStatusColor(followUp.status);
+    return Container(
+      margin: EdgeInsets.only(bottom: NeonTheme.spacingMD),
+      decoration: NeonTheme.modernCard(accentColor: statusColor),
       child: ExpansionTile(
-        leading: CircleAvatar(
-          backgroundColor: _getStatusColor(followUp.status),
-          child: Text(
-            followUp.memberName[0],
-            style: const TextStyle(color: Colors.white),
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        leading: Container(
+          width: 48.w,
+          height: 48.w,
+          decoration: NeonTheme.iconContainer(statusColor),
+          child: Center(
+            child: Text(
+              followUp.memberName.isNotEmpty ? followUp.memberName[0].toUpperCase() : '?',
+              style: TextStyle(
+                color: statusColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 18.sp,
+              ),
+            ),
           ),
         ),
         title: Text(
           followUp.memberName,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16.sp,
+            color: Colors.white,
+          ),
         ),
         subtitle: Text(
           '${followUp.followUpType} • ${DateFormat('MMM dd, hh:mm a').format(followUp.followUpDate)}',
+          style: TextStyle(
+            fontSize: 12.sp,
+            color: NeonTheme.textSecondary,
+          ),
         ),
         trailing: Chip(
           label: Text(
             followUp.status,
             style: TextStyle(
-              color: _getStatusTextColor(followUp.status),
+              fontSize: 11.sp,
+              fontWeight: FontWeight.bold,
+              color: statusColor,
             ),
           ),
-          backgroundColor: _getStatusColor(followUp.status).withOpacity(0.2),
+          backgroundColor: statusColor.withOpacity(0.2),
+          side: BorderSide(color: statusColor.withOpacity(0.5)),
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: EdgeInsets.all(NeonTheme.spacingLG),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildInfoRow('Member ID', followUp.memberId),
-                _buildInfoRow('Phone', followUp.phone),
+                _buildInfoRow('Phone', followUp.phone.isNotEmpty ? followUp.phone : 'N/A'),
                 _buildInfoRow('Assigned To', followUp.assignedTo),
-                const SizedBox(height: 8),
-                const Text(
+                SizedBox(height: NeonTheme.spacingSM),
+                Text(
                   'Notes:',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: 16.sp,
+                    color: Colors.white,
                   ),
                 ),
-                Text(followUp.notes),
-                const SizedBox(height: 16),
+                SizedBox(height: NeonTheme.spacingXS),
+                Text(
+                  followUp.notes.isNotEmpty ? followUp.notes : 'No notes',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: NeonTheme.textSecondary,
+                  ),
+                ),
+                SizedBox(height: NeonTheme.spacingLG),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    TextButton(
-                      onPressed: () => _showEditFollowUpDialog(followUp),
-                      child: const Text('EDIT'),
-                    ),
-                    const SizedBox(width: 8),
                     ElevatedButton(
-                      onPressed: () {
-                        // Mark as completed action
-setState(() {
-                          // In a real app, update the status in the database
-                          final index = _followUps.indexWhere((f) => f.id == followUp.id);
-                          if (index != -1) {
-                            _followUps[index] = followUp.copyWith(status: 'Completed');
-                          }
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Follow-up marked as completed'),
-                          ),
-                        );
+                      onPressed: () => _showEditFollowUpDialog(followUp),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.bgCardLight,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text('EDIT', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    SizedBox(width: NeonTheme.spacingSM),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final updated = followUp.copyWith(status: 'Completed');
+                        await _updateFollowUp(updated);
                       },
-                      child: const Text('MARK COMPLETED'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonGreen,
+                        foregroundColor: Colors.black,
+                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text('MARK COMPLETED', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -298,19 +510,31 @@ setState(() {
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingXS),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 100.w,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14.sp,
+                color: Colors.white,
+              ),
             ),
           ),
-          const Text(': '),
-          Expanded(child: Text(value)),
+          Text(': ', style: TextStyle(color: NeonTheme.textSecondary, fontSize: 14.sp)),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: NeonTheme.textSecondary,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -319,26 +543,13 @@ setState(() {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'completed':
-        return Colors.green;
+        return NeonTheme.neonGreen;
       case 'pending':
-        return Colors.orange;
+        return NeonTheme.neonOrange;
       case 'rescheduled':
-        return Colors.blue;
+        return NeonTheme.neonBlue;
       default:
-        return Colors.grey;
-    }
-  }
-
-  Color _getStatusTextColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return Colors.green[800]!;
-      case 'pending':
-        return Colors.orange[800]!;
-      case 'rescheduled':
-        return Colors.blue[800]!;
-      default:
-        return Colors.grey[800]!;
+        return NeonTheme.textSecondary;
     }
   }
 
@@ -346,16 +557,9 @@ setState(() {
     showDialog<void>(
       context: context,
       builder: (BuildContext context) => _FollowUpForm(
-        onSave: (DailyFollowUp followUp) {
-          setState(() {
-            _followUps.add(followUp);
-          });
+        onSave: (DailyFollowUp followUp) async {
           Navigator.pop(context);
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Follow-up added successfully')),
-            );
-          }
+          await _createFollowUp(followUp);
         },
       ),
     );
@@ -366,19 +570,9 @@ setState(() {
       context: context,
       builder: (BuildContext context) => _FollowUpForm(
         followUp: followUp,
-        onSave: (DailyFollowUp updatedFollowUp) {
-          setState(() {
-            final int index = _followUps.indexWhere((f) => f.id == updatedFollowUp.id);
-            if (index != -1) {
-              _followUps[index] = updatedFollowUp;
-            }
-          });
+        onSave: (DailyFollowUp updatedFollowUp) async {
           Navigator.pop(context);
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Follow-up updated successfully')),
-            );
-          }
+          await _updateFollowUp(updatedFollowUp);
         },
       ),
     );
@@ -434,7 +628,11 @@ class __FollowUpFormState extends State<_FollowUpForm> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.followUp == null ? 'Add Follow-up' : 'Edit Follow-up'),
+      backgroundColor: NeonTheme.bgCard,
+      title: Text(
+        widget.followUp == null ? 'Add Follow-up' : 'Edit Follow-up',
+        style: TextStyle(color: Colors.white, fontSize: 20.sp, fontWeight: FontWeight.bold),
+      ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -443,7 +641,14 @@ class __FollowUpFormState extends State<_FollowUpForm> {
             children: [
               TextFormField(
                 initialValue: _memberName,
-                decoration: const InputDecoration(labelText: 'Member Name'),
+                style: TextStyle(color: Colors.black),
+                decoration: InputDecoration(
+                  labelText: 'Member Name',
+                  labelStyle: TextStyle(color: Colors.black54),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter member name';
@@ -452,9 +657,17 @@ class __FollowUpFormState extends State<_FollowUpForm> {
                 },
                 onSaved: (value) => _memberName = value!,
               ),
+                SizedBox(height: NeonTheme.spacingLG),
               TextFormField(
                 initialValue: _memberId,
-                decoration: const InputDecoration(labelText: 'Member ID'),
+                style: TextStyle(color: Colors.black),
+                decoration: InputDecoration(
+                  labelText: 'Member ID',
+                  labelStyle: TextStyle(color: Colors.black54),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter member ID';
@@ -463,10 +676,18 @@ class __FollowUpFormState extends State<_FollowUpForm> {
                 },
                 onSaved: (value) => _memberId = value!,
               ),
+                SizedBox(height: NeonTheme.spacingLG),
               TextFormField(
                 initialValue: _phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                style: TextStyle(color: Colors.black),
                 keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: 'Phone',
+                  labelStyle: TextStyle(color: Colors.black54),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter phone number';
@@ -475,87 +696,134 @@ class __FollowUpFormState extends State<_FollowUpForm> {
                 },
                 onSaved: (value) => _phone = value!,
               ),
-              DropdownButtonFormField<String>(
-                value: _followUpType,
-                decoration: const InputDecoration(labelText: 'Follow-up Type'),
-                items: _followUpTypes
-                    .map((type) => DropdownMenuItem(
-                          value: type,
-                          child: Text(type),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _followUpType = value!;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Text('Follow-up Date: '),
-                  TextButton(
-                    onPressed: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _followUpDate,
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _followUpDate = date;
-                        });
-                      }
-                    },
-                    child: Text(DateFormat('MMM dd, yyyy').format(_followUpDate)),
+                SizedBox(height: NeonTheme.spacingLG),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: DropdownButtonFormField<String>(
+                  value: _followUpType,
+                  decoration: InputDecoration(
+                    labelText: 'Follow-up Type',
+                    labelStyle: TextStyle(color: Colors.black54),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
                   ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () async {
-                      final time = await showTimePicker(
-                        context: context,
-                        initialTime: TimeOfDay.fromDateTime(_followUpDate),
-                      );
-                      if (time != null) {
-                        setState(() {
-                          _followUpDate = DateTime(
-                            _followUpDate.year,
-                            _followUpDate.month,
-                            _followUpDate.day,
-                            time.hour,
-                            time.minute,
-                          );
-                        });
-                      }
-                    },
-                    child: Text(DateFormat('hh:mm a').format(_followUpDate)),
-                  ),
-                ],
-              ),
-              TextFormField(
-                initialValue: _notes,
-                decoration: const InputDecoration(labelText: 'Notes'),
-                maxLines: 3,
-                onSaved: (value) => _notes = value ?? '',
-              ),
-              if (widget.followUp != null) ...{
-                DropdownButtonFormField<String>(
-                  value: _status,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                  items: ['Pending', 'Completed', 'Rescheduled']
-                      .map((status) => DropdownMenuItem(
-                            value: status,
-                            child: Text(status),
+                  items: _followUpTypes
+                      .map((type) => DropdownMenuItem(
+                            value: type,
+                            child: Text(type),
                           ))
                       .toList(),
                   onChanged: (value) {
                     setState(() {
-                      _status = value!;
+                      _followUpType = value!;
                     });
                   },
                 ),
-              },
+              ),
+                SizedBox(height: NeonTheme.spacingLG),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: _followUpDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        if (date != null) {
+                          setState(() {
+                            _followUpDate = date;
+                          });
+                        }
+                      },
+                      icon: Icon(Icons.calendar_today_rounded, size: 18.sp),
+                      label: Text(DateFormat('MMM dd, yyyy').format(_followUpDate), style: TextStyle(fontSize: 12.sp)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonGreen,
+                        foregroundColor: Colors.black,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay.fromDateTime(_followUpDate),
+                        );
+                        if (time != null) {
+                          setState(() {
+                            _followUpDate = DateTime(
+                              _followUpDate.year,
+                              _followUpDate.month,
+                              _followUpDate.day,
+                              time.hour,
+                              time.minute,
+                            );
+                          });
+                        }
+                      },
+                      icon: Icon(Icons.access_time_rounded, size: 18.sp),
+                      label: Text(DateFormat('hh:mm a').format(_followUpDate), style: TextStyle(fontSize: 12.sp)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NeonTheme.neonBlue,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+                SizedBox(height: NeonTheme.spacingLG),
+              TextFormField(
+                initialValue: _notes,
+                style: TextStyle(color: Colors.black),
+                decoration: InputDecoration(
+                  labelText: 'Notes',
+                  labelStyle: TextStyle(color: Colors.black54),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                maxLines: 3,
+                onSaved: (value) => _notes = value ?? '',
+              ),
+              if (widget.followUp != null) ...[
+                SizedBox(height: NeonTheme.spacingLG),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: DropdownButtonFormField<String>(
+                    value: _status,
+                    decoration: InputDecoration(
+                      labelText: 'Status',
+                      labelStyle: TextStyle(color: Colors.black54),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                    ),
+                    items: ['Pending', 'Completed', 'Rescheduled']
+                        .map((status) => DropdownMenuItem(
+                              value: status,
+                              child: Text(status),
+                            ))
+                        .toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _status = value!;
+                      });
+                    },
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -563,7 +831,7 @@ class __FollowUpFormState extends State<_FollowUpForm> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('CANCEL'),
+          child: Text('CANCEL', style: TextStyle(color: NeonTheme.textSecondary)),
         ),
         ElevatedButton(
           onPressed: () {
@@ -571,7 +839,11 @@ class __FollowUpFormState extends State<_FollowUpForm> {
               _saveForm();
             }
           },
-          child: const Text('SAVE'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NeonTheme.neonGreen,
+            foregroundColor: Colors.black,
+          ),
+          child: Text('SAVE', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

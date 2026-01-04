@@ -135,7 +135,7 @@ export default function PTTargetsPage() {
                   <select
                     value={formData.target_month}
                     onChange={(e) => setFormData({...formData, target_month: parseInt(e.target.value)})}
-                    className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
                       <option key={month} value={month}>
@@ -149,7 +149,7 @@ export default function PTTargetsPage() {
                   <select
                     value={formData.target_year}
                     onChange={(e) => setFormData({...formData, target_year: parseInt(e.target.value)})}
-                    className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
+                    className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                   >
                     {Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i).map((year) => (
                       <option key={year} value={year}>

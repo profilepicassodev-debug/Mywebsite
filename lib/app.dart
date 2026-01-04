@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'core/providers/auth_controller.dart';
 import 'core/routing/app_pages.dart';
+import 'core/routing/app_routes.dart';
 import 'core/theme/app_theme.dart';
 
 void main() async {

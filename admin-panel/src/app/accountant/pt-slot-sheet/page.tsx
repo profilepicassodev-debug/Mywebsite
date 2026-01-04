@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { accountantApi, ptSessionsApi, trainerApi, staffApi } from "@/lib/services/api.service"
+import { accountantApi, ptSessionsApi, trainerApi, staffApi, membersApi } from "@/lib/services/api.service"
 import { Calendar, Clock, User, Plus, CheckCircle } from "lucide-react"
 import { format, startOfWeek, endOfWeek, eachDayOfInterval } from "date-fns"
 
@@ -13,6 +13,7 @@ export default function PTSlotSheetPage() {
   const { data: session, status } = useSession()
   const [slots, setSlots] = useState<any[]>([])
   const [trainers, setTrainers] = useState<any[]>([])
+  const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedWeek, setSelectedWeek] = useState(new Date())
   const [showForm, setShowForm] = useState(false)
@@ -40,22 +41,36 @@ export default function PTSlotSheetPage() {
       const weekStart = startOfWeek(selectedWeek, { weekStartsOn: 1 })
       const weekEnd = endOfWeek(selectedWeek, { weekStartsOn: 1 })
       
-      const [slotsResponse, trainersResponse] = await Promise.all([
+      const [slotsResponse, trainersResponse, membersResponse] = await Promise.all([
         accountantApi.getPTSlotSheet({ 
           dateFrom: format(weekStart, 'yyyy-MM-dd'),
           dateTo: format(weekEnd, 'yyyy-MM-dd'),
           ...locationParams
         }),
-        staffApi.getAll({ role: 'trainer', ...locationParams })
+        staffApi.getAll({ role: 'trainer', ...locationParams }),
+        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       ])
       
       let slotsData = Array.isArray(slotsResponse?.data) ? slotsResponse.data : (Array.isArray(slotsResponse) ? slotsResponse : [])
       let staffData = Array.isArray(trainersResponse?.data) ? trainersResponse.data : (Array.isArray(trainersResponse) ? trainersResponse : [])
       
-      // Filter by location on client side as fallback
+      // Handle members response - both paginated and array formats
+      let membersData: any[] = []
+      if (membersResponse?.data) {
+        if (Array.isArray(membersResponse.data)) {
+          membersData = membersResponse.data
+        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
+          membersData = membersResponse.data.data
+        }
+      } else if (Array.isArray(membersResponse)) {
+        membersData = membersResponse
+      }
+      
+      // Filter by location on client side as fallback (backend should already filter)
       if (userLocationId) {
-        slotsData = slotsData.filter((s: any) => s.location_id === userLocationId)
-        staffData = staffData.filter((s: any) => s.location_id === userLocationId)
+        slotsData = slotsData.filter((s: any) => !s.location_id || s.location_id === userLocationId)
+        staffData = staffData.filter((s: any) => !s.location_id || s.location_id === userLocationId)
+        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       // Filter trainers
@@ -66,11 +81,13 @@ export default function PTSlotSheetPage() {
       )
       setSlots(slotsData)
       setTrainers(trainersData)
+      setMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch data")
       setSlots([])
       setTrainers([])
+      setMembers([])
     } finally {
       setLoading(false)
     }
@@ -224,11 +241,11 @@ export default function PTSlotSheetPage() {
                   required
                   value={formData.trainer_id}
                   onChange={(e) => setFormData({...formData, trainer_id: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
-                  <option value="" className="text-gray-900 bg-white">Select trainer</option>
+                  <option value="">Select trainer</option>
                   {trainers.map((trainer: any) => (
-                    <option key={trainer.id || trainer._id} value={trainer.id || trainer._id} className="text-gray-900 bg-white">
+                    <option key={trainer.id || trainer._id} value={trainer.id || trainer._id}>
                       {trainer.first_name || trainer.firstName} {trainer.last_name || trainer.lastName}
                     </option>
                   ))}
@@ -241,7 +258,7 @@ export default function PTSlotSheetPage() {
                   required
                   value={formData.date}
                   onChange={(e) => setFormData({...formData, date: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
               </div>
               <div>
@@ -250,12 +267,34 @@ export default function PTSlotSheetPage() {
                   required
                   value={formData.time_slot}
                   onChange={(e) => setFormData({...formData, time_slot: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
-                  <option value="" className="text-gray-900 bg-white">Select time</option>
+                  <option value="">Select time</option>
                   {timeSlots.map((time) => (
-                    <option key={time} value={time} className="text-gray-900 bg-white">{time}</option>
+                    <option key={time} value={time}>{time}</option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
+                <select
+                  required
+                  value={formData.member_id}
+                  onChange={(e) => setFormData({...formData, member_id: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="">Select Member</option>
+                  {members.map((member: any) => {
+                    const memberId = member.id || member._id
+                    const firstName = member.first_name || member.firstName || ""
+                    const lastName = member.last_name || member.lastName || ""
+                    const fullName = `${firstName} ${lastName}`.trim() || member.name || "Unknown"
+                    return (
+                      <option key={memberId} value={memberId}>
+                        {fullName} - {member.phone || member.email || 'No contact'}
+                      </option>
+                    )
+                  })}
                 </select>
               </div>
               <div>
@@ -264,11 +303,11 @@ export default function PTSlotSheetPage() {
                   required
                   value={formData.session_type}
                   onChange={(e) => setFormData({...formData, session_type: e.target.value})}
-                  className="glass-select w-full px-4 py-2.5 rounded-xl font-medium text-gray-900 bg-white border-2 border-gray-300"
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 >
-                  <option value="regular" className="text-gray-900 bg-white">Regular</option>
-                  <option value="trial" className="text-gray-900 bg-white">Trial</option>
-                  <option value="renewal" className="text-gray-900 bg-white">Renewal</option>
+                  <option value="regular">Regular</option>
+                  <option value="trial">Trial</option>
+                  <option value="renewal">Renewal</option>
                 </select>
               </div>
             </div>

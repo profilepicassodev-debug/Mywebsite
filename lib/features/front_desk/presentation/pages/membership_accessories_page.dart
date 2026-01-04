@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/theme/neon_theme.dart';
 import 'package:intl/intl.dart';
 
 class MembershipAccessoriesPage extends StatefulWidget {
@@ -15,7 +13,6 @@ class MembershipAccessoriesPage extends StatefulWidget {
 }
 
 class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   bool _showForm = false;
   List<Map<String, dynamic>> _members = [];
@@ -32,20 +29,39 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
     _fetchMembers();
   }
 
+  @override
+  void dispose() {
+    _memberIdController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchMembers() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/front-desk/membership-accessories');
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _members = List<Map<String, dynamic>>.from(
-            data['data'] ?? data ?? [],
-          );
-        });
+      print('📡 Fetching members for accessories...');
+      final response = await api.ApiService().get('/front-desk/membership-accessories');
+      final data = api.ApiService().handleResponse(response);
+      print('✅ Membership accessories response: ${data.runtimeType}');
+      
+      List<Map<String, dynamic>> membersList = [];
+      if (data is List) {
+        membersList = List<Map<String, dynamic>>.from(data.map((e) => e as Map<String, dynamic>));
+      } else if (data is Map) {
+        final dataMap = data as Map<String, dynamic>;
+        final listData = dataMap['data'];
+        if (listData is List) {
+          membersList = List<Map<String, dynamic>>.from(listData.map((e) => e as Map<String, dynamic>));
+        }
       }
+      
+      print('✅ Parsed ${membersList.length} members');
+      setState(() {
+        _members = membersList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch members');
+      print('❌ Error fetching members: $e');
+      Get.snackbar('Error', 'Failed to fetch members: ${e.toString()}');
     } finally {
       setState(() => _loading = false);
     }
@@ -94,7 +110,7 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
     }
 
     try {
-      final response = await _apiService.post(
+      await api.ApiService().post(
         '/front-desk/membership-accessories',
         body: {
           'member_id': _memberIdController.text,
@@ -103,21 +119,16 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
           'notes': _notesController.text,
         },
       );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Accessory issued successfully');
-        setState(() {
-          _showForm = false;
-          _memberIdController.clear();
-          _notesController.clear();
-          _issueDate = null;
-        });
-        _fetchMembers();
-      } else {
-        Get.snackbar('Error', 'Failed to issue accessory');
-      }
+      Get.snackbar('Success', 'Accessory issued successfully!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+      setState(() {
+        _showForm = false;
+        _memberIdController.clear();
+        _notesController.clear();
+        _issueDate = null;
+      });
+      _fetchMembers();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to issue accessory');
+      Get.snackbar('Error', 'Failed to issue accessory: ${e.toString()}');
     }
   }
 
@@ -126,188 +137,244 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
     final filteredMembers = _getFilteredMembers();
     final eligibleCount = _getEligibleMembers().length;
 
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
-        title: Text(
-          'Membership Accessories',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF000000),
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
+        title: Text('Membership Accessories', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
+            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
             onPressed: () => setState(() => _showForm = !_showForm),
           ),
         ],
       ),
       body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Stats
-                  StatCard(
-                    title: 'Eligible Members',
-                    value: '$eligibleCount',
-                    icon: Icons.card_giftcard,
-                    color: AppTheme.warning,
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Filter Tabs
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterTab('eligible', 'Eligible'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('received', 'Received'),
-                        SizedBox(width: 8.w),
-                        _buildFilterTab('all', 'All'),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // Form
-                  if (_showForm)
-                    GlassCard.strong(
+          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
+          : RefreshIndicator(
+              onRefresh: _fetchMembers,
+              color: NeonTheme.neonOrange,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Stats Card
+                    Container(
                       padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Issue Accessory',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
-                              ),
-                            ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Member ID *',
-                              controller: _memberIdController,
-                              hintText: 'Enter member ID',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _accessoryType,
-                              decoration: InputDecoration(
-                                labelText: 'Accessory Type',
-                                prefixIcon: Icon(Icons.card_giftcard),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                              ),
-                              items: [
-                                DropdownMenuItem(value: 't-shirt', child: Text('T-Shirt')),
-                                DropdownMenuItem(value: 'bag', child: Text('Bag')),
-                                DropdownMenuItem(value: 'water_bottle', child: Text('Water Bottle')),
-                              ],
-                              onChanged: (value) => setState(() => _accessoryType = value ?? 't-shirt'),
-                            ),
-                            SizedBox(height: 16.h),
-                            GestureDetector(
-                              onTap: () async {
-                                final date = await showDatePicker(
-                                  context: context,
-                                  initialDate: DateTime.now(),
-                                  firstDate: DateTime.now().subtract(Duration(days: 365)),
-                                  lastDate: DateTime.now(),
-                                );
-                                if (date != null) {
-                                  setState(() => _issueDate = date);
-                                }
-                              },
-                              child: GlassTextField(
-                                label: 'Issue Date *',
-                                controller: TextEditingController(
-                                  text: _issueDate != null
-                                      ? DateFormat('yyyy-MM-dd').format(_issueDate!)
-                                      : '',
-                                ),
-                                hintText: 'Select date',
-                                prefixIcon: Icons.calendar_today,
-                                enabled: false,
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Notes',
-                              controller: _notesController,
-                              hintText: 'Additional notes',
-                              prefixIcon: Icons.note,
-                              maxLines: 3,
-                            ),
-                            SizedBox(height: 20.h),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Issue',
-                                    onPressed: _issueAccessory,
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.bgCard,
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(color: NeonTheme.neonOrange.withOpacity(0.2), width: 1),
                       ),
-                    ),
-
-                  // Members List
-                  Text(
-                    'Members',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (filteredMembers.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
+                      child: Row(
                         children: [
-                          Icon(Icons.card_giftcard, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No members found',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonOrange.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(Icons.card_giftcard_rounded, color: NeonTheme.neonOrange, size: 28.sp),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Eligible Members',
+                                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  '$eligibleCount',
+                                  style: TextStyle(fontSize: 32.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    )
-                  else
-                    ...filteredMembers.map((member) => _buildMemberCard(member)),
-                ],
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Filter Tabs
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildFilterTab('eligible', 'Eligible'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('received', 'Received'),
+                          SizedBox(width: 8.w),
+                          _buildFilterTab('all', 'All'),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+
+                    // Form
+                    if (_showForm)
+                      Container(
+                        padding: EdgeInsets.all(20.w),
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Issue Accessory', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                              SizedBox(height: 20.h),
+                              _buildFormField(
+                                controller: _memberIdController,
+                                label: 'Member ID *',
+                                icon: Icons.person_rounded,
+                                validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                              ),
+                              SizedBox(height: 16.h),
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.95),
+                                  borderRadius: BorderRadius.circular(16.r),
+                                ),
+                                child: DropdownButtonFormField<String>(
+                                  value: _accessoryType,
+                                  decoration: InputDecoration(
+                                    labelText: 'Accessory Type',
+                                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                    border: InputBorder.none,
+                                    prefixIcon: Icon(Icons.card_giftcard_rounded, color: NeonTheme.textSecondary),
+                                  ),
+                                  dropdownColor: Colors.white,
+                                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                  items: const [
+                                    DropdownMenuItem(value: 't-shirt', child: Text('T-Shirt')),
+                                    DropdownMenuItem(value: 'bag', child: Text('Bag')),
+                                    DropdownMenuItem(value: 'water_bottle', child: Text('Water Bottle')),
+                                  ],
+                                  onChanged: (value) => setState(() => _accessoryType = value ?? 't-shirt'),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              GestureDetector(
+                                onTap: () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate: DateTime.now(),
+                                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                                    lastDate: DateTime.now(),
+                                    builder: (context, child) {
+                                      return Theme(
+                                        data: Theme.of(context).copyWith(
+                                          colorScheme: ColorScheme.dark(
+                                            primary: NeonTheme.neonOrange,
+                                            surface: NeonTheme.bgCard,
+                                          ),
+                                        ),
+                                        child: child!,
+                                      );
+                                    },
+                                  );
+                                  if (date != null) {
+                                    setState(() => _issueDate = date);
+                                  }
+                                },
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.95),
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.calendar_today_rounded, color: NeonTheme.textSecondary),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        _issueDate != null
+                                            ? DateFormat('yyyy-MM-dd').format(_issueDate!)
+                                            : 'Select Issue Date *',
+                                        style: TextStyle(
+                                          color: _issueDate != null ? NeonTheme.textPrimary : NeonTheme.textSecondary,
+                                          fontSize: 15.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 16.h),
+                              _buildFormField(
+                                controller: _notesController,
+                                label: 'Notes',
+                                icon: Icons.note_rounded,
+                                maxLines: 3,
+                              ),
+                              SizedBox(height: 20.h),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _issueAccessory,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.neonOrange,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Issue', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () => setState(() => _showForm = false),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        foregroundColor: Colors.white,
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                      ),
+                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // Members List
+                    Text('Members', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                    SizedBox(height: 12.h),
+                    if (filteredMembers.isEmpty)
+                      Container(
+                        padding: EdgeInsets.all(40.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(Icons.card_giftcard_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                            SizedBox(height: 16.h),
+                            Text('No members found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                          ],
+                        ),
+                      )
+                    else
+                      ...(filteredMembers.map((member) => _buildMemberCard(member)).toList()),
+                  ],
+                ),
               ),
             ),
     );
@@ -317,94 +384,169 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
     final isSelected = _filter == filter;
     return GestureDetector(
       onTap: () => setState(() => _filter = filter),
-      child: GlassCard(
+      child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NeonTheme.neonOrange : NeonTheme.bgCard,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isSelected ? NeonTheme.neonOrange : NeonTheme.bgCardLight,
+            width: 1,
+          ),
+        ),
         child: Text(
           label,
-          style: AppTheme.labelLarge.copyWith(
-            color: isSelected ? AppTheme.primaryBlue : AppTheme.darkGray,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          style: TextStyle(
             fontSize: 14.sp,
+            color: isSelected ? Colors.black : Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
       ),
     );
   }
 
+  Widget _buildFormField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    int maxLines = 1,
+    String? Function(String?)? validator,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        validator: validator,
+        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+          prefixIcon: Icon(icon, color: NeonTheme.textSecondary),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16.r),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.white.withOpacity(0.95),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMemberCard(Map<String, dynamic> member) {
+    final name = member['name'] ?? 'Unknown';
+    final memberId = member['member_id'] ?? member['id'] ?? 'N/A';
     final accessories = List<Map<String, dynamic>>.from(member['yearly_accessories'] ?? []);
     final hasTshirt = accessories.any((a) => a['type'] == 't-shirt' && a['received'] == true);
 
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
+    // Get initials for avatar
+    final initials = name.isNotEmpty
+        ? name.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
+        : '?';
+
+    return Container(
       margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgCard,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: hasTshirt ? NeonTheme.neonGreen.withOpacity(0.2) : NeonTheme.neonOrange.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 56.w,
+                height: 56.w,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.warning.withValues(alpha: 0.3),
-                      AppTheme.warning.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
+                  color: NeonTheme.neonOrange.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(28.r),
+                  border: Border.all(color: NeonTheme.neonOrange.withOpacity(0.3), width: 2),
                 ),
-                child: Icon(Icons.card_giftcard, color: AppTheme.warning, size: 24.sp),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: NeonTheme.neonOrange,
+                    ),
+                  ),
+                ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      member['name'] ?? 'Unknown',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
+                    Text(name, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white)),
                     SizedBox(height: 4.h),
-                    Text(
-                      'ID: ${member['member_id'] ?? member['id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
+                    Text('ID: $memberId', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: hasTshirt ? 'Received' : 'Eligible',
-                variant: hasTshirt ? BadgeVariant.success : BadgeVariant.warning,
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: hasTshirt ? NeonTheme.neonGreen.withOpacity(0.15) : NeonTheme.neonOrange.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Text(
+                  hasTshirt ? 'Received' : 'Eligible',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                    color: hasTshirt ? NeonTheme.neonGreen : NeonTheme.neonOrange,
+                  ),
+                ),
               ),
             ],
           ),
           if (accessories.isNotEmpty) ...[
-            SizedBox(height: 12.h),
-            Divider(),
-            SizedBox(height: 12.h),
+            SizedBox(height: 16.h),
+            Container(height: 1, color: NeonTheme.bgCardLight),
+            SizedBox(height: 16.h),
             ...accessories.map((accessory) => Padding(
-                  padding: EdgeInsets.only(bottom: 8.h),
+                  padding: EdgeInsets.only(bottom: 12.h),
                   child: Row(
                     children: [
                       Icon(
-                        accessory['received'] == true ? Icons.check_circle : Icons.circle_outlined,
-                        color: accessory['received'] == true ? AppTheme.success : AppTheme.mediumGray,
+                        accessory['received'] == true ? Icons.check_circle_rounded : Icons.circle_outlined,
+                        color: accessory['received'] == true ? NeonTheme.neonGreen : NeonTheme.textSecondary,
                         size: 20.sp,
                       ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        '${accessory['type'] ?? 'N/A'} - ${accessory['issue_date'] ?? 'N/A'}',
-                        style: AppTheme.bodyMedium.copyWith(
-                          fontSize: 13.sp,
-                          decoration: accessory['received'] == true ? TextDecoration.lineThrough : null,
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              accessory['type']?.toString().replaceAll('_', ' ').toUpperCase() ?? 'N/A',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                                color: accessory['received'] == true ? NeonTheme.neonGreen : Colors.white,
+                                decoration: accessory['received'] == true ? TextDecoration.lineThrough : null,
+                              ),
+                            ),
+                            if (accessory['issue_date'] != null) ...[
+                              SizedBox(height: 2.h),
+                              Text(
+                                'Issued: ${accessory['issue_date']}',
+                                style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
@@ -415,12 +557,4 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
       ),
     );
   }
-
-  @override
-  void dispose() {
-    _memberIdController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
 }
-
