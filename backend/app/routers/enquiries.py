@@ -190,9 +190,9 @@ async def list_enquiries(
         if status:
             where.append(("status", "==", status))
         
-        # Filter by counselor
+        # Filter by counselor (map assigned_counselor_id to assigned_to)
         if counselor_id:
-            where.append(("assigned_counselor_id", "==", counselor_id))
+            where.append(("assigned_to", "==", counselor_id))
         
         # Filter by enquiry type
         if type:
@@ -313,11 +313,17 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
             raise HTTPException(status_code=500, detail=f"Data serialization error: {str(e)}")
         
         # List of valid database columns (based on schema)
+        # Note: assigned_counselor_id is mapped to assigned_to in the update handler
         valid_columns = {
             "id", "name", "email", "phone", "source", "interest", "status", "assigned_to",
-            "assigned_counselor_id", "created_by", "location_id", "notes", "follow_up_date",
+            "created_by", "location_id", "notes", "follow_up_date",
             "converted_to_member_id", "converted_at", "form_data", "enquiry_type",
             "preferred_call_time", "assigned_counsellor", "created_at", "updated_at",
+            # Follow-up fields
+            "callback_date", "callback_time", "followup_history", "last_followup_at",
+            "next_followup_date", "completed_at", "priority",
+            "followup_notification_sent", "followup_overdue_warning_sent",
+            "updated_by", "transfer_history",
             # Extended form fields
             "first_name", "middle_name", "surname", "address", "pin_code", "date_of_birth",
             "occupation", "gender", "marital_status", "height", "weight", "bmi",
@@ -333,6 +339,10 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
         # Clean payload - remove None, empty string, or undefined values
         cleaned_payload = {}
         for key, value in update_data.items():
+            # Map assigned_counselor_id to assigned_to (schema uses assigned_to)
+            if key == "assigned_counselor_id":
+                key = "assigned_to"
+            
             # Skip invalid columns
             if key not in valid_columns:
                 logger.warning(f"Skipping invalid column: {key}")
@@ -343,7 +353,7 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
                 continue
             
             # Handle date fields - convert to proper format if needed
-            if key in ["date_of_birth", "follow_up_date"] and isinstance(value, str):
+            if key in ["date_of_birth", "follow_up_date", "callback_date", "next_followup_date"] and isinstance(value, str):
                 try:
                     # If it's just a date (YYYY-MM-DD), keep it as is
                     if len(value.strip()) == 10 and value.count("-") == 2:
@@ -356,6 +366,29 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
                 except Exception as e:
                     logger.warning(f"Error parsing date field {key}: {e}")
                     continue
+            
+            # Handle timestamp fields - ensure proper ISO format
+            elif key in ["completed_at", "last_followup_at", "converted_at", "created_at", "updated_at"] and isinstance(value, str):
+                try:
+                    # If it's already an ISO string, use it as is
+                    if "T" in value or value.endswith("+00:00") or value.endswith("Z"):
+                        # Ensure it has timezone info
+                        if not value.endswith("+00:00") and not value.endswith("Z"):
+                            cleaned_payload[key] = value + "+00:00"
+                        else:
+                            cleaned_payload[key] = value
+                    else:
+                        # Try to parse and reformat
+                        from datetime import datetime
+                        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                        cleaned_payload[key] = dt.isoformat() + "+00:00"
+                except Exception as e:
+                    logger.warning(f"Error parsing timestamp field {key}: {e}")
+                    # If parsing fails, try to use as-is if it looks like a valid timestamp
+                    if "T" in value:
+                        cleaned_payload[key] = value
+                    else:
+                        continue
             
             # Handle numeric fields
             elif key in ["height", "weight", "bmi", "months_not_worked_out"]:
@@ -371,7 +404,8 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
             
             # Handle boolean fields
             elif key in ["exercised_before", "consent_given", "vaccination_first", 
-                         "vaccination_second", "vaccination_booster"]:
+                         "vaccination_second", "vaccination_booster", "followup_notification_sent",
+                         "followup_overdue_warning_sent"]:
                 if isinstance(value, bool):
                     cleaned_payload[key] = value
                 elif isinstance(value, str):
@@ -381,7 +415,7 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
             
             # Handle JSON/object fields
             elif key in ["form_data", "fitness_goals", "enquiry_source", "par_q_responses", 
-                        "health_history", "services_interested"]:
+                        "health_history", "services_interested", "followup_history"]:
                 if isinstance(value, (dict, list)):
                     cleaned_payload[key] = value
                 elif isinstance(value, str):

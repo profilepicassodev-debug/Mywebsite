@@ -229,3 +229,79 @@ async def get_superadmin_overview(user=Depends(get_current_user)):
         "overall": overall,
         "last_updated": datetime.utcnow().isoformat()
     }
+
+
+@router.get("/frontdesk-overview")
+async def get_frontdesk_overview(user=Depends(get_current_user)):
+    """
+    Aggregated overview for Front Desk users.
+    Provides stats for the user's location to drive the front desk dashboard.
+    """
+    role = (user.get("role") or "").lower()
+    if role not in ("front_desk", "frontdesk", "front desk", "admin", "superadmin", "super_admin"):
+        raise HTTPException(status_code=403, detail="Only front desk, admin, or superadmin can access this endpoint")
+
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    if not location_filter:
+        # If user doesn't have a location, return empty stats
+        return {
+            "todayCheckins": 0,
+            "currentlyInGym": 0,
+            "todayRegistrations": 0,
+            "todayCollected": 0.0,
+            "todayBookings": 0,
+            "todayEnquiries": 0,
+            "pendingFollowups": 0,
+            "last_updated": datetime.utcnow().isoformat()
+        }
+
+    today = datetime.utcnow().date().isoformat()
+    today_start = f"{today} 00:00:00"
+    today_end = f"{today} 23:59:59"
+    
+    # Today's check-ins
+    checkins_query = supabase.table("attendance").select("id, check_out", count="exact").eq("location_id", location_filter).gte("check_in", today_start).lte("check_in", today_end)
+    checkins_result = checkins_query.execute()
+    today_checkins = checkins_result.count if hasattr(checkins_result, 'count') else len(checkins_result.data or [])
+    
+    # Currently in gym (checked in but not checked out)
+    checkins_data = checkins_result.data or []
+    currently_in_gym = sum(1 for att in checkins_data if att.get("check_out") is None or att.get("check_out") == "")
+    
+    # Today's registrations (new members created today)
+    registrations_query = supabase.table("members").select("id", count="exact").eq("location_id", location_filter).gte("created_at", today_start).lte("created_at", today_end)
+    registrations_result = registrations_query.execute()
+    today_registrations = registrations_result.count if hasattr(registrations_result, 'count') else len(registrations_result.data or [])
+    
+    # Today's collected amount (payments completed today)
+    payments_query = supabase.table("payments").select("amount").eq("location_id", location_filter).eq("status", "completed").gte("payment_date", today).lte("payment_date", today)
+    payments_result = payments_query.execute()
+    today_collected = sum(float(p.get("amount") or 0) for p in (payments_result.data or []))
+    
+    # Today's bookings
+    bookings_query = supabase.table("bookings").select("id", count="exact").eq("location_id", location_filter).eq("date", today)
+    bookings_result = bookings_query.execute()
+    today_bookings = bookings_result.count if hasattr(bookings_result, 'count') else len(bookings_result.data or [])
+    
+    # Today's enquiries
+    enquiries_query = supabase.table("enquiries").select("id", count="exact").eq("location_id", location_filter).gte("created_at", today_start).lte("created_at", today_end)
+    enquiries_result = enquiries_query.execute()
+    today_enquiries = enquiries_result.count if hasattr(enquiries_result, 'count') else len(enquiries_result.data or [])
+    
+    # Pending followups
+    followups_query = supabase.table("enquiries").select("id", count="exact").eq("location_id", location_filter).in_("status", ["followup", "follow_up", "pending"])
+    followups_result = followups_query.execute()
+    pending_followups = followups_result.count if hasattr(followups_result, 'count') else len(followups_result.data or [])
+
+    return {
+        "todayCheckins": today_checkins,
+        "currentlyInGym": currently_in_gym,
+        "todayRegistrations": today_registrations,
+        "todayCollected": today_collected,
+        "todayBookings": today_bookings,
+        "todayEnquiries": today_enquiries,
+        "pendingFollowups": pending_followups,
+        "last_updated": datetime.utcnow().isoformat()
+    }

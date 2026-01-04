@@ -8,29 +8,7 @@ from typing import Optional
 # Contact email for support and queries
 CONTACT_EMAIL = "thexlgymsangli@gmail.com"
 
-# Logo - Try to load as base64 first, then fallback to URL
-# This ensures the logo displays in email clients that block external images
-LOGO_DATA = ""
-try:
-    from app.services.logo_loader import get_logo_base64
-    LOGO_DATA = get_logo_base64()
-    import logging
-    logger = logging.getLogger(__name__)
-    if LOGO_DATA:
-        logger.info("Logo loaded successfully as base64")
-    else:
-        logger.warning("Logo base64 loading returned empty, using URL fallback")
-except Exception as e:
-    import logging
-    logger = logging.getLogger(__name__)
-    logger.warning(f"Error loading logo as base64: {str(e)}")
-
-# Fallback to URL if base64 loading fails or returns empty
-if not LOGO_DATA:
-    LOGO_DATA = os.getenv(
-        "EMAIL_LOGO_URL",
-        "https://thexlgym.com/TheXlGymlogo.png"
-    )
+# Logo removed from email templates
 
 
 def _get_membership_details_html(
@@ -157,15 +135,10 @@ def get_email_base_template(
                 <!-- Main Container -->
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); overflow: hidden;">
                     
-                    <!-- Header with Logo -->
+                    <!-- Header -->
                     <tr>
                         <td style="background: linear-gradient(135deg, #87CEEB 0%, #5BA8D3 100%); padding: 50px 30px; text-align: center;">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                <tr>
-                                    <td align="center" style="padding-bottom: 25px;">
-                                        <img src="{LOGO_DATA}" alt="TheXL Gym Logo" width="140" height="140" style="display: block; margin: 0 auto; border-radius: 50%; background-color: #ffffff; padding: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); max-width: 140px; height: auto; border: 3px solid rgba(255, 255, 255, 0.3);" />
-                                    </td>
-                                </tr>
                                 <tr>
                                     <td align="center">
                                         <h1 style="margin: 0; font-size: 36px; font-weight: 800; color: #ffffff; letter-spacing: 2px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">

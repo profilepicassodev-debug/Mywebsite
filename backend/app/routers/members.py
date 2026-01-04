@@ -305,7 +305,8 @@ async def list_members(
             # For very large datasets, consider implementing server-side search with pagination
             search_query = supabase.table("members").select("*").order("created_at", desc=True).limit(10000)  # Increased to fetch all members (current: ~1834)
             if final_location:
-                search_query = search_query.eq("location_id", final_location)
+                # Include members with matching location_id OR NULL location_id
+                search_query = search_query.or_(f"location_id.eq.{final_location},location_id.is.null")
             if status:
                 search_query = search_query.eq("status", status)
             
@@ -333,7 +334,8 @@ async def list_members(
             # First get the total count
             count_query = supabase.table("members").select("id", count="exact")
             if final_location:
-                count_query = count_query.eq("location_id", final_location)
+                # Include members with matching location_id OR NULL location_id
+                count_query = count_query.or_(f"location_id.eq.{final_location},location_id.is.null")
             if status:
                 count_query = count_query.eq("status", status)
             
@@ -351,9 +353,10 @@ async def list_members(
             # Now get the paginated data
             query = supabase.table("members").select("*").order("created_at", desc=True)
             
-            # Apply location filter
+            # Apply location filter - include members with matching location_id OR NULL location_id
             if final_location:
-                query = query.eq("location_id", final_location)
+                # Use .or() to include both matching location_id and NULL location_id
+                query = query.or_(f"location_id.eq.{final_location},location_id.is.null")
             
             # Apply status filter
             if status:

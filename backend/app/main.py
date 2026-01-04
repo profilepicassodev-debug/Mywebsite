@@ -38,18 +38,14 @@ routers_to_load = [
     ('operations', 'operations'),
     ('locations', 'locations'),
     ('payments', 'payments'),
-    ('essl_webhook', 'essl_webhook'),
-    ('essl_management', 'essl_management'),
-    ('essl_database', 'essl_database'),
     ('dashboard_stats', 'dashboard_stats'),
     ('analytics', 'analytics'),
-    ('inbody_webhook', 'inbody_webhook'),
-    ('inbody_management', 'inbody_management'),
-    ('inbody_reports', 'inbody_reports'),
-    ('inbody_diagnostic', 'inbody_diagnostic'),
     ('staff', 'staff'),
     ('settings', 'settings'),
     ('announcements', 'announcements'),
+    ('configuration', 'configuration'),
+    ('bookings_enhanced', 'bookings_enhanced'),
+    ('crossfit_studio', 'crossfit_studio'),
 ]
 
 loaded_routers = []
@@ -91,7 +87,6 @@ def create_app() -> FastAPI:
         {"name": "merchandise", "description": "Merchandise sales"},
         {"name": "registrations", "description": "Member registration and onboarding"},
         {"name": "locations", "description": "Gym location management"},
-        {"name": "inbody", "description": "InBody BC machine integration"},
         {"name": "announcements", "description": "Announcements and in-app notifications"},
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
@@ -205,13 +200,6 @@ def create_app() -> FastAPI:
             "version": "1.0.0",
             "docs": "/docs",
             "health": "/health",
-            "webhooks": {
-                "essl": "/webhook/essl/punch",
-                "inbody": {
-                    "data": "/webhook/inbody/setinbodydata",
-                    "user_info": "/webhook/inbody/getuserinfo"
-                }
-            }
         }
 
     @app.get("/health")
@@ -238,25 +226,6 @@ def create_app() -> FastAPI:
         from fastapi.responses import Response
         return Response(status_code=204)  # No Content
     
-    # InBody webhook endpoints (also available at root level for compatibility)
-    @app.post("/setinbodydata")
-    async def setinbodydata_root(request: Request):
-        """InBody webhook endpoint (root level for compatibility with device config - receives data at /setinbodydata)"""
-        from app.routers.inbody_webhook import receive_inbody_data
-        return await receive_inbody_data(request)
-    
-    @app.get("/getuserinfo")
-    @app.post("/getuserinfo")
-    async def getuserinfo_root(request: Request):
-        """InBody member information endpoint (root level for compatibility with device config)"""
-        from app.routers.inbody_webhook import get_user_info
-        return await get_user_info(request)
-    
-    @app.post("/api/BCMachineRecords")
-    async def bcmachinerecords_root(request: Request):
-        """InBody ResultsSheet endpoint (root level for compatibility with device config)"""
-        from app.routers.inbody_webhook import receive_inbody_result_sheet
-        return await receive_inbody_result_sheet(request)
 
     # Include all successfully loaded routers
     for router_name, router in loaded_routers:

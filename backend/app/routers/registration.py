@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
 from fastapi.responses import JSONResponse
 from typing import Optional, List, Dict, Any
 from datetime import date, datetime
@@ -170,71 +170,88 @@ def calculate_next_payment_date(start_date: date, payment_plan: PaymentPlan) -> 
 
 
 @router.get("/plans", response_model=List[Dict[str, Any]])
-async def get_membership_plans():
-    """Get available membership plans"""
-    plans = [
-        {
-            "id": "basic",
-            "name": "Basic",
-            "price": 1999,
-            "currency": "INR",
-            "billing_cycle": "monthly",
-            "features": [
-                "Gym Access",
-                "Locker Access",
-                "Basic Classes"
-            ],
-            "description": "Perfect for beginners who want to start their fitness journey"
-        },
-        {
-            "id": "standard",
-            "name": "Standard",
-            "price": 2999,
-            "currency": "INR",
-            "billing_cycle": "monthly",
-            "features": [
-                "Gym Access",
-                "Locker",
-                "All Classes",
-                "1 PT Session"
-            ],
-            "description": "Great for regular gym-goers who want more flexibility"
-        },
-        {
-            "id": "premium",
-            "name": "Premium",
-            "price": 4999,
-            "currency": "INR",
-            "billing_cycle": "monthly",
-            "features": [
-                "24/7 Access",
-                "All Classes",
-                "5 PT Sessions",
-                "Nutrition Plan",
-                "Towel Service"
-            ],
-            "description": "The ultimate fitness experience with all the perks"
-        },
-        {
-            "id": "annual",
-            "name": "Annual (Save 15%)",
-            "price": 50988,
-            "currency": "INR",
-            "billing_cycle": "yearly",
-            "features": [
-                "24/7 Access",
-                "All Classes",
-                "12 PT Sessions",
-                "Nutrition Plan",
-                "Towel Service",
-                "Free Shaker Bottle",
-                "1 Month Free"
-            ],
-            "description": "Best value with significant savings and exclusive benefits"
-        }
-    ]
-    
-    return plans
+async def get_membership_plans(
+    location_id: str = Query(None, description="Filter by location"),
+    user=Depends(get_current_user)
+):
+    """Get available membership plans from database"""
+    try:
+        supabase = get_client()
+        
+        # Get location filter from user if not provided
+        location_filter = get_location_filter(user)
+        final_location = location_id if location_id else location_filter
+        
+        # Build query
+        query = supabase.table("membership_rates").select("*").eq("is_active", True)
+        
+        # Apply location filter if exists
+        if final_location:
+            query = query.eq("location_id", final_location)
+        
+        result = query.order("price", desc=False).execute()
+        
+        if not result.data:
+            # Return default plans if no data in database
+            return [
+                {
+                    "id": "basic",
+                    "name": "Basic",
+                    "price": 1999,
+                    "currency": "INR",
+                    "duration_months": 1,
+                    "features": ["Gym Access", "Locker Access", "Basic Classes"],
+                    "description": "Perfect for beginners"
+                },
+                {
+                    "id": "standard",
+                    "name": "Standard",
+                    "price": 2999,
+                    "currency": "INR",
+                    "duration_months": 1,
+                    "features": ["Gym Access", "Locker", "All Classes", "1 PT Session"],
+                    "description": "Great for regular gym-goers"
+                },
+                {
+                    "id": "premium",
+                    "name": "Premium",
+                    "price": 4999,
+                    "currency": "INR",
+                    "duration_months": 1,
+                    "features": ["24/7 Access", "All Classes", "5 PT Sessions", "Nutrition Plan"],
+                    "description": "The ultimate fitness experience"
+                }
+            ]
+        
+        # Transform database records to API format
+        plans = []
+        for plan in result.data:
+            # Parse features from JSONB
+            features = plan.get("features", [])
+            if isinstance(features, str):
+                import json
+                try:
+                    features = json.loads(features)
+                except:
+                    features = []
+            
+            plans.append({
+                "id": plan["id"],
+                "name": plan["name"],
+                "price": float(plan["price"]),
+                "currency": "INR",
+                "duration_months": plan.get("duration_months", 1),
+                "plan_type": plan.get("plan_type", "standard"),
+                "features": features if isinstance(features, list) else [],
+                "description": f"{plan['name']} - {plan.get('duration_months', 1)} month{'s' if plan.get('duration_months', 1) > 1 else ''} plan",
+                "location_id": plan.get("location_id")
+            })
+        
+        return plans
+        
+    except Exception as e:
+        print(f"Error fetching membership plans: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch membership plans: {str(e)}")
 
 
 @router.get("/check-email")

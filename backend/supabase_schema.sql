@@ -372,18 +372,305 @@ BEGIN
 END $$;
 
 -- Bookings
+-- Booking Slots Configuration (for defining available time slots)
+CREATE TABLE IF NOT EXISTS booking_slots (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    slot_name VARCHAR(100) NOT NULL,
+    service_type VARCHAR(100) NOT NULL, -- 'spa', 'pt', 'nutrition', 'massage', 'physiotherapy', etc.
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    day_of_week INTEGER, -- 0=Sunday, 1=Monday, ..., 6=Saturday (NULL for specific dates)
+    specific_date DATE, -- For one-time slots (NULL for recurring)
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    duration_minutes INTEGER DEFAULT 60,
+    max_capacity INTEGER DEFAULT 1, -- How many members can book this slot
+    therapist_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    therapist_name VARCHAR(255),
+    lane_number INTEGER, -- For spa/massage lanes
+    is_active BOOLEAN DEFAULT true,
+    price DECIMAL(10, 2),
+    description TEXT,
+    color VARCHAR(20), -- For calendar display
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_slots_service ON booking_slots(service_type);
+CREATE INDEX IF NOT EXISTS idx_booking_slots_location ON booking_slots(location_id);
+CREATE INDEX IF NOT EXISTS idx_booking_slots_day ON booking_slots(day_of_week);
+CREATE INDEX IF NOT EXISTS idx_booking_slots_date ON booking_slots(specific_date);
+CREATE INDEX IF NOT EXISTS idx_booking_slots_therapist ON booking_slots(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_booking_slots_active ON booking_slots(is_active);
+
+-- Bookings (Enhanced for Google Calendar style)
 CREATE TABLE IF NOT EXISTS bookings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    member_id UUID REFERENCES members(id),
-    service_type VARCHAR(100),
-    trainer_id UUID,
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE,
+    booking_slot_id UUID REFERENCES booking_slots(id) ON DELETE SET NULL,
+    service_type VARCHAR(100) NOT NULL,
+    therapist_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    therapist_name VARCHAR(255),
     location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
-    date DATE,
-    time_slot VARCHAR(50),
-    status VARCHAR(50) DEFAULT 'pending',
+    booking_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    duration_minutes INTEGER DEFAULT 60,
+    lane_number INTEGER,
+    status VARCHAR(50) DEFAULT 'confirmed', -- 'confirmed', 'completed', 'cancelled', 'no_show', 'rescheduled'
+    booking_source VARCHAR(50) DEFAULT 'front_desk', -- 'front_desk', 'mobile_app', 'web', 'admin'
     notes TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    cancellation_reason TEXT,
+    cancelled_at TIMESTAMP WITH TIME ZONE,
+    cancelled_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    booked_by UUID REFERENCES users(id) ON DELETE SET NULL, -- Staff who created the booking
+    reminder_sent BOOLEAN DEFAULT false,
+    reminder_sent_at TIMESTAMP WITH TIME ZONE,
+    checked_in BOOLEAN DEFAULT false,
+    checked_in_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add missing columns to existing bookings table (safe to run multiple times)
+DO $$ 
+BEGIN
+    -- Add therapist_id if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'therapist_id') THEN
+        ALTER TABLE bookings ADD COLUMN therapist_id UUID REFERENCES users(id) ON DELETE SET NULL;
+    END IF;
+    
+    -- Add booking_slot_id if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'booking_slot_id') THEN
+        ALTER TABLE bookings ADD COLUMN booking_slot_id UUID REFERENCES booking_slots(id) ON DELETE SET NULL;
+    END IF;
+    
+    -- Add service_type if not exists (with default)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'service_type') THEN
+        ALTER TABLE bookings ADD COLUMN service_type VARCHAR(100) DEFAULT 'spa';
+    END IF;
+    
+    -- Add therapist_name if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'therapist_name') THEN
+        ALTER TABLE bookings ADD COLUMN therapist_name VARCHAR(255);
+    END IF;
+    
+    -- Add booking_date if not exists (with default)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'booking_date') THEN
+        ALTER TABLE bookings ADD COLUMN booking_date DATE DEFAULT CURRENT_DATE;
+    ELSE
+        -- Column exists, set default if it doesn't have one
+        ALTER TABLE bookings ALTER COLUMN booking_date SET DEFAULT CURRENT_DATE;
+    END IF;
+    
+    -- Add start_time if not exists (with default)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'start_time') THEN
+        ALTER TABLE bookings ADD COLUMN start_time TIME DEFAULT '09:00:00';
+    ELSE
+        -- Column exists, set default if it doesn't have one
+        ALTER TABLE bookings ALTER COLUMN start_time SET DEFAULT '09:00:00';
+    END IF;
+    
+    -- Add end_time if not exists (with default)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'end_time') THEN
+        ALTER TABLE bookings ADD COLUMN end_time TIME DEFAULT '10:00:00';
+    ELSE
+        -- Column exists, set default if it doesn't have one
+        ALTER TABLE bookings ALTER COLUMN end_time SET DEFAULT '10:00:00';
+    END IF;
+    
+    -- Add duration_minutes if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'duration_minutes') THEN
+        ALTER TABLE bookings ADD COLUMN duration_minutes INTEGER DEFAULT 60;
+    END IF;
+    
+    -- Add lane_number if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'lane_number') THEN
+        ALTER TABLE bookings ADD COLUMN lane_number INTEGER;
+    END IF;
+    
+    -- Add booking_source if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'booking_source') THEN
+        ALTER TABLE bookings ADD COLUMN booking_source VARCHAR(50) DEFAULT 'front_desk';
+    END IF;
+    
+    -- Add cancellation_reason if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'cancellation_reason') THEN
+        ALTER TABLE bookings ADD COLUMN cancellation_reason TEXT;
+    END IF;
+    
+    -- Add cancelled_at if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'cancelled_at') THEN
+        ALTER TABLE bookings ADD COLUMN cancelled_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+    
+    -- Add cancelled_by if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'cancelled_by') THEN
+        ALTER TABLE bookings ADD COLUMN cancelled_by UUID REFERENCES users(id) ON DELETE SET NULL;
+    END IF;
+    
+    -- Add booked_by if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'booked_by') THEN
+        ALTER TABLE bookings ADD COLUMN booked_by UUID REFERENCES users(id) ON DELETE SET NULL;
+    END IF;
+    
+    -- Add reminder_sent if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'reminder_sent') THEN
+        ALTER TABLE bookings ADD COLUMN reminder_sent BOOLEAN DEFAULT false;
+    END IF;
+    
+    -- Add reminder_sent_at if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'reminder_sent_at') THEN
+        ALTER TABLE bookings ADD COLUMN reminder_sent_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+    
+    -- Add checked_in if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'checked_in') THEN
+        ALTER TABLE bookings ADD COLUMN checked_in BOOLEAN DEFAULT false;
+    END IF;
+    
+    -- Add checked_in_at if not exists
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'checked_in_at') THEN
+        ALTER TABLE bookings ADD COLUMN checked_in_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+END $$;
+
+-- Update NULL values for required fields (runs every time, safe)
+-- Update service_type from 'service' column if it exists
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'service') THEN
+        UPDATE bookings SET service_type = service WHERE service_type IS NULL OR service_type = '';
+    END IF;
+END $$;
+UPDATE bookings SET service_type = 'spa' WHERE service_type IS NULL OR service_type = '';
+
+-- Update booking_date from 'date' or 'slot_date' if they exist
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'date') THEN
+        UPDATE bookings SET booking_date = date WHERE booking_date IS NULL;
+    ELSIF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'slot_date') THEN
+        UPDATE bookings SET booking_date = slot_date WHERE booking_date IS NULL;
+    END IF;
+END $$;
+UPDATE bookings SET booking_date = CURRENT_DATE WHERE booking_date IS NULL;
+
+-- Update start_time from 'time_slot' if it exists
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'time_slot') THEN
+        UPDATE bookings SET start_time = time_slot::TIME WHERE start_time IS NULL;
+    END IF;
+END $$;
+UPDATE bookings SET start_time = '09:00:00' WHERE start_time IS NULL;
+
+-- Calculate end_time from start_time
+UPDATE bookings SET end_time = (start_time::TIME + INTERVAL '1 hour')::TIME WHERE end_time IS NULL AND start_time IS NOT NULL;
+UPDATE bookings SET end_time = '10:00:00' WHERE end_time IS NULL;
+
+-- Finally, set NOT NULL constraints (only after all NULLs are fixed)
+DO $$
+BEGIN
+    -- Make service_type NOT NULL
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'service_type' AND is_nullable = 'YES') THEN
+        ALTER TABLE bookings ALTER COLUMN service_type SET NOT NULL;
+    END IF;
+    
+    -- Make booking_date NOT NULL
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'booking_date' AND is_nullable = 'YES') THEN
+        ALTER TABLE bookings ALTER COLUMN booking_date SET NOT NULL;
+    END IF;
+    
+    -- Make start_time NOT NULL
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'start_time' AND is_nullable = 'YES') THEN
+        ALTER TABLE bookings ALTER COLUMN start_time SET NOT NULL;
+    END IF;
+    
+    -- Make end_time NOT NULL
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'end_time' AND is_nullable = 'YES') THEN
+        ALTER TABLE bookings ALTER COLUMN end_time SET NOT NULL;
+    END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_bookings_member ON bookings(member_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(booking_date);
+CREATE INDEX IF NOT EXISTS idx_bookings_location ON bookings(location_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_therapist ON bookings(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(booking_slot_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_service ON bookings(service_type);
+CREATE INDEX IF NOT EXISTS idx_bookings_location_date ON bookings(location_id, booking_date);
+CREATE INDEX IF NOT EXISTS idx_bookings_member_date ON bookings(member_id, booking_date);
+
+-- Insert default booking slots for all services
+INSERT INTO booking_slots (slot_name, service_type, day_of_week, start_time, end_time, duration_minutes, max_capacity, is_active, color) VALUES
+    -- Spa slots (Monday to Saturday, multiple times)
+    ('Morning Spa', 'spa', 1, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Morning Spa', 'spa', 2, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Morning Spa', 'spa', 3, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Morning Spa', 'spa', 4, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Morning Spa', 'spa', 5, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Morning Spa', 'spa', 6, '09:00:00', '10:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 1, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 2, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 3, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 4, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 5, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    ('Afternoon Spa', 'spa', 6, '14:00:00', '15:00:00', 60, 2, true, '#EC4899'),
+    
+    -- Massage slots
+    ('Massage Session', 'massage', 1, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    ('Massage Session', 'massage', 2, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    ('Massage Session', 'massage', 3, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    ('Massage Session', 'massage', 4, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    ('Massage Session', 'massage', 5, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    ('Massage Session', 'massage', 6, '10:00:00', '11:00:00', 60, 3, true, '#8B5CF6'),
+    
+    -- Swimming slots
+    ('Morning Swim', 'swimming', 1, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Morning Swim', 'swimming', 2, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Morning Swim', 'swimming', 3, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Morning Swim', 'swimming', 4, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Morning Swim', 'swimming', 5, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Morning Swim', 'swimming', 6, '06:00:00', '07:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 1, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 2, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 3, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 4, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 5, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    ('Evening Swim', 'swimming', 6, '18:00:00', '19:00:00', 60, 10, true, '#06B6D4'),
+    
+    -- PT slots
+    ('PT Morning', 'pt', 1, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Morning', 'pt', 2, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Morning', 'pt', 3, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Morning', 'pt', 4, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Morning', 'pt', 5, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Morning', 'pt', 6, '07:00:00', '08:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 1, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 2, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 3, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 4, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 5, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    ('PT Evening', 'pt', 6, '17:00:00', '18:00:00', 60, 1, true, '#F59E0B'),
+    
+    -- Physiotherapy slots
+    ('Physio Session', 'physiotherapy', 1, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    ('Physio Session', 'physiotherapy', 2, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    ('Physio Session', 'physiotherapy', 3, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    ('Physio Session', 'physiotherapy', 4, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    ('Physio Session', 'physiotherapy', 5, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    ('Physio Session', 'physiotherapy', 6, '11:00:00', '12:00:00', 60, 2, true, '#3B82F6'),
+    
+    -- Nutrition slots
+    ('Nutrition Consult', 'nutrition', 1, '15:00:00', '16:00:00', 60, 1, true, '#10B981'),
+    ('Nutrition Consult', 'nutrition', 2, '15:00:00', '16:00:00', 60, 1, true, '#10B981'),
+    ('Nutrition Consult', 'nutrition', 3, '15:00:00', '16:00:00', 60, 1, true, '#10B981'),
+    ('Nutrition Consult', 'nutrition', 4, '15:00:00', '16:00:00', 60, 1, true, '#10B981'),
+    ('Nutrition Consult', 'nutrition', 5, '15:00:00', '16:00:00', 60, 1, true, '#10B981'),
+    ('Nutrition Consult', 'nutrition', 6, '15:00:00', '16:00:00', 60, 1, true, '#10B981')
+ON CONFLICT DO NOTHING;
 
 -- =====================================================
 -- PAYMENTS & FINANCE
@@ -1383,11 +1670,40 @@ CREATE TABLE IF NOT EXISTS membership_accessories (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Buddy Referrals (Structured table for buddy referral management)
+CREATE TABLE IF NOT EXISTS buddy_referrals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE,
+    referral_name VARCHAR(255) NOT NULL,
+    referral_phone VARCHAR(50),
+    referral_email VARCHAR(255),
+    preferred_call_time VARCHAR(50),
+    notes TEXT,
+    status VARCHAR(50) DEFAULT 'pending', -- pending, called, transferred, converted
+    called BOOLEAN DEFAULT false,
+    called_at TIMESTAMP WITH TIME ZONE,
+    assigned_counsellor VARCHAR(255),
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    member_admission_date TIMESTAMP WITH TIME ZONE,
+    transferred_at TIMESTAMP WITH TIME ZONE,
+    converted_at TIMESTAMP WITH TIME ZONE,
+    converted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_buddy_referrals_member_id ON buddy_referrals(member_id);
+CREATE INDEX IF NOT EXISTS idx_buddy_referrals_status ON buddy_referrals(status);
+CREATE INDEX IF NOT EXISTS idx_buddy_referrals_location_id ON buddy_referrals(location_id);
+CREATE INDEX IF NOT EXISTS idx_buddy_referrals_created_at ON buddy_referrals(created_at);
+
 -- Referral Extensions (Buddy Referral 1-month extension)
 CREATE TABLE IF NOT EXISTS referral_extensions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     member_id UUID REFERENCES members(id),
     referral_id UUID REFERENCES referrals(id),
+    buddy_referral_id UUID REFERENCES buddy_referrals(id) ON DELETE SET NULL,
     extension_days INTEGER DEFAULT 30,
     processed_by UUID REFERENCES users(id),
     processed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -2531,7 +2847,9 @@ DECLARE
         'whatsapp_greetings',
         'call_assignments',
         'gym_stock',
-        'maintenance_requests'
+        'maintenance_requests',
+        'buddy_referrals',
+        'checklist_templates'
     ];
     tbl_name TEXT;
 BEGIN
@@ -3081,7 +3399,7 @@ DECLARE
     tables_with_updated_at TEXT[] := ARRAY[
         'locations', 'users', 'members', 'payments', 'membership_rates',
         'cafe_menu', 'merchandise', 'offer_letters', 'appointment_letters',
-        'studio_instructors', 'studio_classes', 'enquiries'
+        'studio_instructors', 'studio_classes', 'enquiries', 'buddy_referrals'
     ];
 BEGIN
     FOREACH table_name IN ARRAY tables_with_updated_at
@@ -3420,6 +3738,7 @@ DELETE FROM payments;
 DELETE FROM pt_sessions;
 DELETE FROM pt_trials;
 DELETE FROM bookings;
+DELETE FROM booking_slots;
 DELETE FROM nutrition_appointments;
 DELETE FROM nutrition_member_assignments;
 DELETE FROM nutrition_plans;
@@ -3434,6 +3753,7 @@ DELETE FROM freezes;
 DELETE FROM new_member_checklist;
 DELETE FROM referral_extensions;
 DELETE FROM referral_call_tracking;
+DELETE FROM buddy_referrals;
 DELETE FROM referrals;
 DELETE FROM appointments;
 DELETE FROM followups;
@@ -6666,6 +6986,102 @@ INSERT INTO system_settings (key, value, description) VALUES
     ('notifications', '{"email_enabled": true, "whatsapp_enabled": true, "membership_reminders": true, "birthday_wishes": true}'::jsonb, 'Notification settings'),
     ('features', '{"essl_integration": true, "inbody_integration": true, "cafe_management": true, "nutrition_management": true}'::jsonb, 'Feature flags')
 ON CONFLICT (key) DO NOTHING;
+
+-- =====================================================
+-- CONFIGURATION TABLES
+-- =====================================================
+
+-- Class Types Configuration
+CREATE TABLE IF NOT EXISTS class_types (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    value VARCHAR(50) UNIQUE NOT NULL,
+    description TEXT,
+    icon VARCHAR(50),
+    color VARCHAR(20),
+    is_active BOOLEAN DEFAULT true,
+    display_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_class_types_value ON class_types(value);
+CREATE INDEX IF NOT EXISTS idx_class_types_is_active ON class_types(is_active);
+
+-- Insert default class types
+INSERT INTO class_types (name, value, description, icon, color, display_order) VALUES
+    ('Yoga', 'yoga', 'Mind-body practice combining physical postures, breathing, and meditation', 'lotus', '#9333EA', 1),
+    ('HIIT', 'hiit', 'High-Intensity Interval Training for maximum calorie burn', 'zap', '#EF4444', 2),
+    ('Pilates', 'pilates', 'Low-impact exercises focusing on core strength and flexibility', 'activity', '#EC4899', 3),
+    ('Spinning', 'spinning', 'Indoor cycling class with varying intensity levels', 'bike', '#F59E0B', 4),
+    ('Zumba', 'zumba', 'Dance fitness program with Latin-inspired music', 'music', '#10B981', 5),
+    ('CrossFit', 'crossfit', 'High-intensity functional fitness training', 'dumbbell', '#3B82F6', 6),
+    ('Boxing', 'boxing', 'Combat sport training for fitness and technique', 'shield', '#DC2626', 7),
+    ('Dance', 'dance', 'Various dance styles for fitness and fun', 'music', '#8B5CF6', 8),
+    ('Functional Training', 'functional', 'Exercises that train muscles for daily activities', 'target', '#06B6D4', 9),
+    ('Other', 'other', 'Other fitness classes', 'more-horizontal', '#6B7280', 10)
+ON CONFLICT (value) DO NOTHING;
+
+-- Checklist Templates Configuration
+CREATE TABLE IF NOT EXISTS checklist_templates (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    template_name VARCHAR(100) NOT NULL,
+    template_type VARCHAR(50) NOT NULL, -- 'new_member', 'monthly_maintenance', 'equipment', etc.
+    items JSONB NOT NULL, -- Array of checklist items with {id, label, required, description}
+    is_active BOOLEAN DEFAULT true,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_checklist_templates_type ON checklist_templates(template_type);
+CREATE INDEX IF NOT EXISTS idx_checklist_templates_location ON checklist_templates(location_id);
+
+-- Insert default new member checklist template
+INSERT INTO checklist_templates (template_name, template_type, items, is_active) VALUES
+    (
+        'New Member Onboarding',
+        'new_member',
+        '[
+            {"id": "bc", "label": "BC (Body Composition)", "required": true, "description": "Complete body composition analysis"},
+            {"id": "nutrition", "label": "Nutrition Counselling", "required": true, "description": "Initial nutrition consultation"},
+            {"id": "workout_card", "label": "Workout Card", "required": true, "description": "Personalized workout plan creation"},
+            {"id": "diet_plan", "label": "Diet Plan", "required": true, "description": "Customized diet plan"},
+            {"id": "orientation", "label": "Gym Orientation", "required": false, "description": "Tour of gym facilities and equipment"},
+            {"id": "locker_assignment", "label": "Locker Assignment", "required": false, "description": "Assign locker to member"}
+        ]'::jsonb,
+        true
+    )
+ON CONFLICT DO NOTHING;
+
+-- Payment Methods Configuration
+CREATE TABLE IF NOT EXISTS payment_methods (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    value VARCHAR(50) UNIQUE NOT NULL,
+    description TEXT,
+    icon VARCHAR(50),
+    is_active BOOLEAN DEFAULT true,
+    requires_reference BOOLEAN DEFAULT false, -- Does this method require transaction/reference ID?
+    display_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_methods_value ON payment_methods(value);
+CREATE INDEX IF NOT EXISTS idx_payment_methods_is_active ON payment_methods(is_active);
+
+-- Insert default payment methods
+INSERT INTO payment_methods (name, value, description, icon, requires_reference, display_order) VALUES
+    ('Cash', 'cash', 'Cash payment', 'banknote', false, 1),
+    ('Credit Card', 'credit_card', 'Credit card payment', 'credit-card', true, 2),
+    ('Debit Card', 'debit_card', 'Debit card payment', 'credit-card', true, 3),
+    ('Bank Transfer', 'bank_transfer', 'Direct bank transfer', 'building-2', true, 4),
+    ('UPI', 'upi', 'UPI payment (PhonePe, GPay, Paytm)', 'smartphone', true, 5),
+    ('Cheque', 'cheque', 'Cheque payment', 'file-text', true, 6),
+    ('Other', 'other', 'Other payment methods', 'more-horizontal', false, 7)
+ON CONFLICT (value) DO NOTHING;
 
 -- =====================================================
 -- GRANT PERMISSIONS

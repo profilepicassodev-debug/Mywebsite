@@ -693,6 +693,163 @@ async def record_accessory_given(payload: dict, user=Depends(get_current_user)):
 
 
 # ============================================
+# BUDDY REFERRALS CRUD
+# ============================================
+
+@router.post("/buddy_referrals")
+async def create_buddy_referral(payload: dict, user=Depends(get_current_user)):
+    """Create a new buddy referral"""
+    location_filter = get_location_filter(user)
+    payload["created_by"] = user.get("userId") or user.get("id")
+    payload["status"] = "pending"
+    payload["called"] = False
+    
+    if not payload.get("location_id"):
+        if location_filter:
+            payload["location_id"] = location_filter
+        elif user.get("role") != "superadmin":
+            raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
+    
+    # Get member admission date
+    if payload.get("member_id"):
+        member = get_doc("members", payload["member_id"])
+        if member:
+            payload["member_admission_date"] = member.get("created_at") or member.get("join_date") or datetime.utcnow().isoformat()
+    
+    referral_id = create_doc("buddy_referrals", payload)
+    return {"id": referral_id}
+
+
+@router.get("/buddy_referrals")
+async def get_buddy_referrals(
+    member_id: str = None,
+    status: str = None,
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get buddy referrals with filters"""
+    try:
+        location_filter = get_location_filter(user)
+        where = []
+        
+        if member_id:
+            where.append(("member_id", "==", member_id))
+        if status:
+            where.append(("status", "==", status))
+        
+        # Apply location filter
+        final_location = location_id if location_id else location_filter
+        if final_location:
+            where.append(("location_id", "==", final_location))
+        
+        referrals = list_docs("buddy_referrals", limit=1000, where=where if where else None, order_by="created_at", order_desc=True)
+        
+        # Enrich with member names
+        for ref in referrals:
+            if ref.get("member_id"):
+                member = get_doc("members", ref["member_id"])
+                if member:
+                    ref["member_name"] = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+        
+        return referrals
+    except Exception as e:
+        error_msg = str(e)
+        # Check if table doesn't exist
+        if "does not exist" in error_msg.lower() or "relation" in error_msg.lower() and "not found" in error_msg.lower():
+            raise HTTPException(
+                status_code=500,
+                detail=f"Database table 'buddy_referrals' does not exist. Please run the migration script: backend/migrations/create_buddy_referrals_table.sql"
+            )
+        raise HTTPException(status_code=500, detail=f"Error fetching buddy referrals: {error_msg}")
+
+
+@router.get("/buddy_referrals/{referral_id}")
+async def get_buddy_referral(referral_id: str, user=Depends(get_current_user)):
+    """Get a single buddy referral by ID"""
+    referral = get_doc("buddy_referrals", referral_id)
+    if not referral:
+        raise HTTPException(status_code=404, detail="Buddy referral not found")
+    
+    # Enrich with member name
+    if referral.get("member_id"):
+        member = get_doc("members", referral["member_id"])
+        if member:
+            referral["member_name"] = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+    
+    return referral
+
+
+@router.patch("/buddy_referrals/{referral_id}")
+async def update_buddy_referral(referral_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update a buddy referral"""
+    referral = get_doc("buddy_referrals", referral_id)
+    if not referral:
+        raise HTTPException(status_code=404, detail="Buddy referral not found")
+    
+    # Don't allow changing member_id or location_id
+    payload.pop("member_id", None)
+    payload.pop("location_id", None)
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    
+    update_doc("buddy_referrals", referral_id, payload)
+    return {"ok": True, "id": referral_id}
+
+
+@router.delete("/buddy_referrals/{referral_id}")
+async def delete_buddy_referral(referral_id: str, user=Depends(get_current_user)):
+    """Delete a buddy referral"""
+    referral = get_doc("buddy_referrals", referral_id)
+    if not referral:
+        raise HTTPException(status_code=404, detail="Buddy referral not found")
+    
+    from app.services.supabase import delete_doc
+    delete_doc("buddy_referrals", referral_id)
+    return {"ok": True}
+
+
+@router.post("/buddy_referrals/{referral_id}/call")
+async def mark_buddy_referral_called(referral_id: str, payload: dict = None, user=Depends(get_current_user)):
+    """Mark buddy referral as called"""
+    update_data = {
+        "called": True,
+        "called_at": datetime.utcnow().isoformat(),
+        "status": "called",
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    if payload and payload.get("notes"):
+        update_data["notes"] = (get_doc("buddy_referrals", referral_id).get("notes") or "") + f"\n[Call Notes: {payload['notes']}]"
+    
+    update_doc("buddy_referrals", referral_id, update_data)
+    return {"ok": True}
+
+
+@router.post("/buddy_referrals/{referral_id}/convert")
+async def convert_buddy_referral(referral_id: str, user=Depends(get_current_user)):
+    """Mark buddy referral as converted"""
+    update_data = {
+        "status": "converted",
+        "converted_at": datetime.utcnow().isoformat(),
+        "converted_by": user.get("userId") or user.get("id"),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    update_doc("buddy_referrals", referral_id, update_data)
+    return {"ok": True}
+
+
+@router.post("/buddy_referrals/{referral_id}/transfer")
+async def transfer_buddy_referral(referral_id: str, payload: dict, user=Depends(get_current_user)):
+    """Transfer buddy referral to another counsellor"""
+    update_data = {
+        "assigned_counsellor": payload.get("counsellor", ""),
+        "status": "transferred",
+        "transferred_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    update_doc("buddy_referrals", referral_id, update_data)
+    return {"ok": True}
+
+
+# ============================================
 # BUDDY REFERRAL EXTENSION (1 month)
 # ============================================
 
@@ -1258,14 +1415,15 @@ async def get_top_performers(
     location_id: str = None,
     user=Depends(get_current_user)
 ):
-    """Get top performing front desk users (Super Admin/Operations Manager only)"""
+    """Get top performing front desk users"""
     import logging
     logger = logging.getLogger(__name__)
     
     try:
         user_role = user.get("role") or ""
-        if user_role not in ["superadmin", "super_admin", "admin", "operations"]:
-            raise HTTPException(status_code=403, detail="Only admins and operations managers can view top performers")
+        # Allow front_desk users to see their own location's performers
+        if user_role not in ["superadmin", "super_admin", "admin", "operations", "front_desk"]:
+            raise HTTPException(status_code=403, detail="Access denied")
         
         supabase = get_client()
         today = datetime.utcnow().date()
@@ -1298,7 +1456,7 @@ async def get_top_performers(
             if location_id:
                 front_desk_query = front_desk_query.eq("location_id", location_id)
         else:
-            # Location admin sees only their location
+            # Location admin or front_desk sees only their location
             location_filter = get_location_filter(user)
             if location_filter:
                 front_desk_query = front_desk_query.eq("location_id", location_filter)
@@ -1417,14 +1575,23 @@ async def get_location_sales_stats(
     year: int = None,
     user=Depends(get_current_user)
 ):
-    """Get sales statistics by location (Super Admin only)"""
+    """Get sales statistics by location"""
     import logging
     logger = logging.getLogger(__name__)
     
     try:
         user_role = user.get("role") or ""
-        if user_role not in ["superadmin", "super_admin"]:
-            raise HTTPException(status_code=403, detail="Only super admins can view location sales stats")
+        # Allow front_desk users to see their own location's stats
+        if user_role not in ["superadmin", "super_admin", "admin", "front_desk"]:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # For front_desk users, only show their location
+        if user_role == "front_desk":
+            location_filter = get_location_filter(user)
+            if location_filter:
+                # Return stats for only their location
+                # This will be handled in the loop below
+                pass
         
         supabase = get_client()
         today = datetime.utcnow().date()
@@ -1448,9 +1615,18 @@ async def get_location_sales_stats(
         period_start_str = period_start.isoformat()
         period_end_str = period_end.isoformat()
         
-        # Get all locations
+        # Get locations based on user role
         try:
-            locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
+            if user_role == "front_desk":
+                # Front desk users only see their location
+                location_filter = get_location_filter(user)
+                if location_filter:
+                    locations_result = supabase.table("locations").select("id, name").eq("id", location_filter).eq("is_active", True).execute()
+                else:
+                    locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
+            else:
+                # Super admins and admins see all locations
+                locations_result = supabase.table("locations").select("id, name").eq("is_active", True).execute()
             locations = locations_result.data if locations_result.data else []
         except Exception as e:
             logger.warning(f"Error fetching locations: {e}")
