@@ -582,11 +582,56 @@ export default function FrontDeskDashboard() {
         <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
       </div>
 
-      {/* Sales Targets & Performance Section - Show at TOP */}
+      {/* Primary Action Buttons */}
       <div className="mb-6">
-        <h2 className="text-2xl font-black text-gray-900 mb-6">Sales Targets & Performance</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* New Enquiry Button */}
+          <button
+            onClick={() => router.push('/front-desk/enquiries/new')}
+            className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%)',
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 to-red-600/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div
+              className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center border-2 border-white/60 group-hover:scale-110 transition-transform"
+              style={{
+                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)',
+              }}
+            >
+              <ClipboardList className="h-6 w-6 text-red-600" />
+            </div>
+            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-red-600 transition-colors">New Enquiry</span>
+          </button>
+
+          {/* Add Member Button */}
+          <button
+            onClick={() => router.push('/front-desk/registrations/new')}
+            className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-green-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(21, 128, 61, 0.1) 100%)',
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 to-green-600/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div
+              className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center border-2 border-white/60 group-hover:scale-110 transition-transform"
+              style={{
+                background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(21, 128, 61, 0.2) 100%)',
+              }}
+            >
+              <UserPlus className="h-6 w-6 text-green-600" />
+            </div>
+            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-green-600 transition-colors">Add Member</span>
+          </button>
+        </div>
+      </div>
+
+      {/* My Sales Targets & Performance */}
+      <div className="mb-6">
+        <h2 className="text-2xl font-black text-gray-900 mb-6">My Sales Targets & Performance</h2>
           
-        {/* Overall Stats Cards */}
+        {/* Individual Performance Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <PerformanceCard
             title="Enquiries Created"
@@ -620,90 +665,10 @@ export default function FrontDeskDashboard() {
         </div>
         
         {(salesStats?.conversion_rate !== undefined || performance?.stats?.conversion_rate || performance?.conversion_rate) && (
-          <div className="mb-6 glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+          <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
             <p className="text-sm font-bold text-gray-600">
-              Overall Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats?.conversion_rate || performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
+              My Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats?.conversion_rate || performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
             </p>
-          </div>
-        )}
-        
-        {/* Top Performers and Location Stats Grid */}
-        {(topPerformers.length > 0 || locationSalesStats.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Top Performers */}
-            {topPerformers.length > 0 && (
-              <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-                <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
-                    <Target className="h-5 w-5 text-[#87CEEB]" />
-                  </div>
-                  Top Performers
-                </h3>
-                <div className="space-y-3">
-                  {topPerformers.slice(0, 20).map((performer: any, index: number) => ( // Increased from 5 to show more performers
-                    <div key={performer.user_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-lg flex items-center justify-center font-black text-white text-sm"
-                            style={{
-                              background: index === 0 ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' :
-                                         index === 1 ? 'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)' :
-                                         index === 2 ? 'linear-gradient(135deg, #CD7F32 0%, #A0522D 100%)' :
-                                         'linear-gradient(135deg, #87CEEB 0%, #5FB8E8 100%)'
-                            }}>
-                            {index + 1}
-                          </div>
-                          <div>
-                            <p className="font-bold text-gray-900">{performer.name}</p>
-                            <p className="text-xs text-gray-500">{performer.location_name}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-black text-gray-900">₹{performer.revenue.toLocaleString()}</p>
-                          <p className="text-xs text-gray-500">{performer.members_registered} members</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {/* Location Sales Stats */}
-            {locationSalesStats.length > 0 && (
-              <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-                <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
-                    <Users className="h-5 w-5 text-[#87CEEB]" />
-                  </div>
-                  Location Sales Stats
-                </h3>
-                <div className="space-y-3">
-                  {locationSalesStats.map((location: any) => (
-                    <div key={location.location_id} className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="font-black text-gray-900">{location.location_name}</p>
-                        <p className="font-black text-[#87CEEB]">₹{location.revenue.toLocaleString()}</p>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs">
-                        <div>
-                          <p className="text-gray-500">Enquiries</p>
-                          <p className="font-bold text-gray-900">{location.enquiries_created}</p>
-                        </div>
-                        <div>
-                          <p className="text-gray-500">Members</p>
-                          <p className="font-bold text-gray-900">{location.members_registered}</p>
-                        </div>
-                        <div>
-                          <p className="text-gray-500">Conversion</p>
-                          <p className="font-bold text-gray-900">{location.conversion_rate}%</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -840,52 +805,100 @@ export default function FrontDeskDashboard() {
           </div>
         </div>
 
-        {/* Birthdays & Anniversaries Combined - CLICKABLE */}
+        {/* Birthdays & Anniversaries - Show Member Details */}
         <div 
           onClick={() => router.push('/front-desk/birthday-wishes')}
           className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden cursor-pointer hover:scale-[1.02] hover:shadow-2xl transition-all duration-300 hover:border-[#EC4899]/50"
         >
           <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
             <Gift className="h-5 w-5 text-[#EC4899]" />
-            <h3 className="text-lg font-black text-gray-900">Celebrations</h3>
+            <h3 className="text-lg font-black text-gray-900">Celebrations Today</h3>
             <ArrowRight className="ml-auto h-4 w-4 text-[#EC4899] opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <div className="px-6 py-6">
-            <div className="space-y-3">
-              {/* Today's Birthdays Count */}
-              <div className="glass-card-subtle p-3 rounded-xl border-2 border-[#EC4899]/30 hover:border-[#EC4899]/60 transition-colors">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-gray-600">Today's Birthdays</label>
-                  <Gift className="h-4 w-4 text-[#EC4899]" />
-                </div>
-                <div className="text-2xl font-black text-[#EC4899] mt-1">
-                  {upcomingEvents.filter((e: any) => {
-                    if (e.event_type !== 'birthday') return false
-                    const eventDate = new Date(e.date_of_birth || e.dob || e.birthday)
-                    const today = new Date()
-                    return eventDate.getDate() === today.getDate() && eventDate.getMonth() === today.getMonth()
-                  }).length}
-                </div>
-              </div>
+            {/* Today's Birthdays */}
+            {(() => {
+              const todayBirthdays = upcomingEvents.filter((e: any) => {
+                if (e.event_type !== 'birthday') return false
+                const eventDate = new Date(e.date_of_birth || e.dob || e.birthday)
+                const today = new Date()
+                return eventDate.getDate() === today.getDate() && eventDate.getMonth() === today.getMonth()
+              })
               
-              {/* Upcoming This Week */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#EC4899]/50 transition-colors">
-                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Birthdays</label>
-                  <div className="text-xl font-black text-gray-900">
-                    {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length}
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">This week</p>
+              const todayAnniversaries = upcomingEvents.filter((e: any) => {
+                if (e.event_type !== 'anniversary') return false
+                const eventDate = new Date(e.join_date || e.anniversary_date || e.anniversary)
+                const today = new Date()
+                return eventDate.getDate() === today.getDate() && eventDate.getMonth() === today.getMonth()
+              })
+
+              return (
+                <div className="space-y-4">
+                  {/* Birthdays */}
+                  {todayBirthdays.length > 0 ? (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Gift className="h-4 w-4 text-[#EC4899]" />
+                        <h4 className="font-black text-sm text-gray-900">Birthdays ({todayBirthdays.length})</h4>
+                      </div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {todayBirthdays.slice(0, 5).map((event: any, index: number) => (
+                          <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-[#EC4899]/30 hover:border-[#EC4899]/60 transition-colors">
+                            <p className="text-sm font-bold text-gray-900">
+                              🎂 {event.first_name || event.firstName} {event.last_name || event.lastName}
+                            </p>
+                            <p className="text-xs text-gray-600 font-semibold mt-1">
+                              📱 {event.phone || event.phone_number || 'N/A'}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      {todayBirthdays.length > 5 && (
+                        <p className="text-xs text-gray-500 mt-2 text-center font-semibold">
+                          +{todayBirthdays.length - 5} more birthdays
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {/* Anniversaries */}
+                  {todayAnniversaries.length > 0 ? (
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Calendar className="h-4 w-4 text-[#3B82F6]" />
+                        <h4 className="font-black text-sm text-gray-900">Anniversaries ({todayAnniversaries.length})</h4>
+                      </div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {todayAnniversaries.slice(0, 5).map((event: any, index: number) => (
+                          <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-[#3B82F6]/30 hover:border-[#3B82F6]/60 transition-colors">
+                            <p className="text-sm font-bold text-gray-900">
+                              🎊 {event.first_name || event.firstName} {event.last_name || event.lastName}
+                            </p>
+                            <p className="text-xs text-gray-600 font-semibold mt-1">
+                              📱 {event.phone || event.phone_number || 'N/A'}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      {todayAnniversaries.length > 5 && (
+                        <p className="text-xs text-gray-500 mt-2 text-center font-semibold">
+                          +{todayAnniversaries.length - 5} more anniversaries
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {/* No celebrations today */}
+                  {todayBirthdays.length === 0 && todayAnniversaries.length === 0 && (
+                    <div className="text-center py-6">
+                      <Gift className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm text-gray-600 font-medium">No celebrations today</p>
+                      <p className="text-xs text-gray-500 mt-1">Check upcoming birthdays & anniversaries</p>
+                    </div>
+                  )}
                 </div>
-                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#3B82F6]/50 transition-colors">
-                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Anniversaries</label>
-                  <div className="text-xl font-black text-gray-900">
-                    {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length}
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">This week</p>
-                </div>
-              </div>
-            </div>
+              )
+            })()}
           </div>
         </div>
       </div>
