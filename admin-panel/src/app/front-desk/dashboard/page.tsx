@@ -708,7 +708,7 @@ export default function FrontDeskDashboard() {
         )}
       </div>
 
-      {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members */}
+      {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members - CLICKABLE */}
       {(() => {
         const today = new Date()
         const currentMonth = today.getMonth()
@@ -742,278 +742,244 @@ export default function FrontDeskDashboard() {
         
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <StatCard title="Total Active Members" value={totalActiveMembers} icon={Users} color="purple" />
-            <StatCard title="Total New Members In Month" value={newMembersThisMonth} icon={UserPlus} color="blue" />
-            <StatCard title="Total Open Enquiries" value={openEnquiries} icon={ClipboardList} color="purple" />
-            <StatCard title="Total Renew Members In Month" value={renewMembersThisMonth} icon={UserPlus} color="blue" />
+            <ClickableStatCard 
+              title="Total Active Members" 
+              value={totalActiveMembers} 
+              icon={Users} 
+              color="purple" 
+              onClick={() => router.push('/admin/members')}
+            />
+            <ClickableStatCard 
+              title="Total New Members In Month" 
+              value={newMembersThisMonth} 
+              icon={UserPlus} 
+              color="blue" 
+              onClick={() => router.push('/front-desk/registrations/new')}
+            />
+            <ClickableStatCard 
+              title="Total Open Enquiries" 
+              value={openEnquiries} 
+              icon={ClipboardList} 
+              color="orange" 
+              onClick={() => router.push('/front-desk/enquiries')}
+            />
+            <ClickableStatCard 
+              title="Total Renew Members In Month" 
+              value={renewMembersThisMonth} 
+              icon={UserPlus} 
+              color="green" 
+              onClick={() => router.push('/front-desk/membership-expiry')}
+            />
           </div>
         )
       })()}
 
-      {/* Main Content Grid - Left Column (Attendance + Payments + Enquiries), Right Column (Birthdays + Anniversaries) */}
+      {/* Main Content Grid - Three Columns: Attendance, Payments, Birthdays & Anniversaries */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Members Attendance Count & Today's Payments */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Members Attendance Count */}
-            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-              <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
-                <CheckCircle className="h-5 w-5 text-[#87CEEB]" />
-                <h3 className="text-lg font-black text-gray-900">Attendance</h3>
-              </div>
-              <div className="px-6 py-6">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Present</label>
-                    <div className="text-2xl font-black text-gray-900">{attendanceStats.today_present || 0}</div>
-                  </div>
-                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
-                    <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_present || 0}</div>
-                  </div>
-                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Absent</label>
-                    <div className="text-2xl font-black text-gray-900">{attendanceStats.today_absent || 0}</div>
-                  </div>
-                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
-                    <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_absent || 0}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Today's Payments */}
-            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-              <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
-                <DollarSign className="h-5 w-5 text-[#10B981]" />
-                <h3 className="text-lg font-black text-gray-900">Today's Payments</h3>
-              </div>
-              <div className="px-6 py-6">
-                <div className="space-y-3">
-                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Total Revenue</label>
-                    <div className="text-2xl font-black text-green-600">
-                      ₹{(salesStats?.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                      <label className="text-xs font-bold text-gray-600 mb-1.5 block">Completed</label>
-                      <div className="text-xl font-black text-gray-900">{salesStats?.completed_payments || 0}</div>
-                    </div>
-                    <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                      <label className="text-xs font-bold text-gray-600 mb-1.5 block">Pending</label>
-                      <div className="text-xl font-black text-yellow-600">{salesStats?.pending_payments || 0}</div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => router.push('/front-desk/payments')}
-                    className="w-full btn-glass-primary text-sm font-bold py-2"
-                  >
-                    View All Payments
-                  </button>
-                </div>
-              </div>
-            </div>
+        {/* Members Attendance Count - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/front-desk/attendance')}
+          className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden cursor-pointer hover:scale-[1.02] hover:shadow-2xl transition-all duration-300 hover:border-[#87CEEB]/50"
+        >
+          <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-[#87CEEB]" />
+            <h3 className="text-lg font-black text-gray-900">Attendance</h3>
+            <ArrowRight className="ml-auto h-4 w-4 text-[#87CEEB] opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-
-          {/* Enquiry Actions */}
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
-              <Phone className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-xl font-black text-gray-900">Enquiry Actions</h3>
-            </div>
-            <div className="px-6 py-6">
-              <div className="overflow-hidden rounded-xl border-2 border-white/60">
-                <table className="min-w-full divide-y divide-white/20">
-                  <thead className="bg-white/30 backdrop-blur-sm">
-                    <tr>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                        #
-                      </th>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                        Name
-                      </th>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                        Phone Number
-                      </th>
-                      <th scope="col" className="relative px-6 py-4">
-                        <span className="sr-only">Action</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white/20 divide-y divide-white/20">
-                    {enquiries.slice(0, 10).map((enquiry: any, index: number) => (
-                      <tr key={enquiry.id || index} className="hover:bg-white/30 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
-                          {index + 1}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-bold text-gray-900">
-                            {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                          {enquiry.phone || enquiry.phone_number || 'N/A'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <button
-                            onClick={() => router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
-                            title="View/Edit Enquiry"
-                          >
-                            <ArrowRight className="h-4 w-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {enquiries.length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
-                          No enquiries found
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+          <div className="px-6 py-6">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-colors">
+                <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Present</label>
+                <div className="text-2xl font-black text-gray-900">{attendanceStats.today_present || 0}</div>
+              </div>
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-colors">
+                <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
+                <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_present || 0}</div>
+              </div>
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-colors">
+                <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Absent</label>
+                <div className="text-2xl font-black text-gray-900">{attendanceStats.today_absent || 0}</div>
+              </div>
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-colors">
+                <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
+                <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_absent || 0}</div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column - Birthdays & Anniversaries */}
-        <div className="space-y-6">
-          {/* Birth Days */}
-          {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 0 && (
-            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Gift className="h-5 w-5 text-[#EC4899]" />
-                  <h3 className="text-xl font-black text-gray-900">
-                    Birth Days ({upcomingEvents.filter((e: any) => e.event_type === 'birthday').length})
-                  </h3>
+        {/* Today's Payments - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/front-desk/payments')}
+          className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden cursor-pointer hover:scale-[1.02] hover:shadow-2xl transition-all duration-300 hover:border-[#10B981]/50"
+        >
+          <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+            <DollarSign className="h-5 w-5 text-[#10B981]" />
+            <h3 className="text-lg font-black text-gray-900">Today's Payments</h3>
+            <ArrowRight className="ml-auto h-4 w-4 text-[#10B981] opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+          <div className="px-6 py-6">
+            <div className="space-y-3">
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#10B981]/50 transition-colors">
+                <label className="text-xs font-bold text-gray-600 mb-1.5 block">Total Revenue</label>
+                <div className="text-2xl font-black text-green-600">
+                  ₹{(salesStats?.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
-              <div className="px-6 py-4">
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={format(new Date(), 'dd-MM-yyyy')}
-                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={format(new Date(), 'dd-MM-yyyy')}
-                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
-                    />
-                  </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#10B981]/50 transition-colors">
+                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Completed</label>
+                  <div className="text-xl font-black text-gray-900">{salesStats?.completed_payments || 0}</div>
                 </div>
-                <div className="space-y-3">
-                  {upcomingEvents
-                    .filter((e: any) => e.event_type === 'birthday')
-                    .slice(0, 20) // Increased from 4 to show more
-                    .map((event: any, index: number) => {
-                      const eventDate = new Date(event.date_of_birth || event.dob || event.birthday)
-                      return (
-                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                          <p className="text-sm font-bold text-gray-900">
-                            {event.first_name || event.firstName} {event.last_name || event.lastName}
-                          </p>
-                          <p className="text-xs text-gray-600 font-semibold mt-1">
-                            {format(eventDate, 'dd-MM-yyyy')}
-                          </p>
-                          <p className="text-xs text-gray-600 font-semibold">
-                            {event.phone || event.phone_number || 'N/A'}
-                          </p>
-                        </div>
-                      )
-                    })}
+                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-yellow-600/50 transition-colors">
+                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Pending</label>
+                  <div className="text-xl font-black text-yellow-600">{salesStats?.pending_payments || 0}</div>
                 </div>
-                {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length > 4 && (
-                  <button
-                    onClick={() => router.push('/front-desk/birthday-wishes')}
-                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
-                  >
-                    Show More
-                  </button>
-                )}
               </div>
             </div>
-          )}
+          </div>
+        </div>
 
-          {/* Anniversaries */}
-          {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 0 && (
-            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-              <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Calendar className="h-5 w-5 text-[#3B82F6]" />
-                  <h3 className="text-xl font-black text-gray-900">
-                    Anniversaries ({upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length})
-                  </h3>
+        {/* Birthdays & Anniversaries Combined - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/front-desk/birthday-wishes')}
+          className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden cursor-pointer hover:scale-[1.02] hover:shadow-2xl transition-all duration-300 hover:border-[#EC4899]/50"
+        >
+          <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+            <Gift className="h-5 w-5 text-[#EC4899]" />
+            <h3 className="text-lg font-black text-gray-900">Celebrations</h3>
+            <ArrowRight className="ml-auto h-4 w-4 text-[#EC4899] opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+          <div className="px-6 py-6">
+            <div className="space-y-3">
+              {/* Today's Birthdays Count */}
+              <div className="glass-card-subtle p-3 rounded-xl border-2 border-[#EC4899]/30 hover:border-[#EC4899]/60 transition-colors">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-600">Today's Birthdays</label>
+                  <Gift className="h-4 w-4 text-[#EC4899]" />
+                </div>
+                <div className="text-2xl font-black text-[#EC4899] mt-1">
+                  {upcomingEvents.filter((e: any) => {
+                    if (e.event_type !== 'birthday') return false
+                    const eventDate = new Date(e.date_of_birth || e.dob || e.birthday)
+                    const today = new Date()
+                    return eventDate.getDate() === today.getDate() && eventDate.getMonth() === today.getMonth()
+                  }).length}
                 </div>
               </div>
-              <div className="px-6 py-4">
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label className="text-xs font-bold text-gray-600 mb-1 block">From Date</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={format(new Date(), 'dd-MM-yyyy')}
-                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
-                    />
+              
+              {/* Upcoming This Week */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#EC4899]/50 transition-colors">
+                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Birthdays</label>
+                  <div className="text-xl font-black text-gray-900">
+                    {upcomingEvents.filter((e: any) => e.event_type === 'birthday').length}
                   </div>
-                  <div>
-                    <label className="text-xs font-bold text-gray-600 mb-1 block">To Date</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={format(new Date(), 'dd-MM-yyyy')}
-                      className="glass-input w-full px-3 py-2 rounded-xl border-2 border-white/60 text-sm font-semibold text-gray-900 bg-white/30"
-                    />
+                  <p className="text-xs text-gray-500 mt-1">This week</p>
+                </div>
+                <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#3B82F6]/50 transition-colors">
+                  <label className="text-xs font-bold text-gray-600 mb-1.5 block">Anniversaries</label>
+                  <div className="text-xl font-black text-gray-900">
+                    {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length}
                   </div>
+                  <p className="text-xs text-gray-500 mt-1">This week</p>
                 </div>
-                <div className="space-y-3">
-                  {upcomingEvents
-                    .filter((e: any) => e.event_type === 'anniversary')
-                    .slice(0, 20) // Increased from 4 to show more
-                    .map((event: any, index: number) => {
-                      const eventDate = new Date(event.join_date || event.anniversary_date || event.anniversary)
-                      return (
-                        <div key={index} className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
-                          <p className="text-sm font-bold text-gray-900">
-                            {event.first_name || event.firstName} {event.last_name || event.lastName}
-                          </p>
-                          <p className="text-xs text-gray-600 font-semibold mt-1">
-                            {format(eventDate, 'dd-MM-yyyy')}
-                          </p>
-                          <p className="text-xs text-gray-600 font-semibold">
-                            {event.phone || event.phone_number || 'N/A'}
-                          </p>
-                        </div>
-                      )
-                    })}
-                </div>
-                {upcomingEvents.filter((e: any) => e.event_type === 'anniversary').length > 4 && (
-                  <button
-                    onClick={() => router.push('/front-desk/birthday-wishes')}
-                    className="mt-4 w-full btn-glass-primary text-sm font-bold py-2"
-                  >
-                    Show More
-                  </button>
-                )}
               </div>
             </div>
-          )}
+          </div>
+        </div>
+      </div>
+
+      {/* Enquiry Actions - Full Width */}
+      <div className="mt-6">
+        <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+          <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Phone className="h-5 w-5 text-[#87CEEB]" />
+              <h3 className="text-xl font-black text-gray-900">Recent Enquiries</h3>
+            </div>
+            <button
+              onClick={() => router.push('/front-desk/enquiries')}
+              className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+            >
+              View All <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="px-6 py-6">
+            <div className="overflow-hidden rounded-xl border-2 border-white/60">
+              <table className="min-w-full divide-y divide-white/20">
+                <thead className="bg-white/30 backdrop-blur-sm">
+                  <tr>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      #
+                    </th>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Name
+                    </th>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Phone Number
+                    </th>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th scope="col" className="relative px-6 py-4">
+                      <span className="sr-only">Action</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white/20 divide-y divide-white/20">
+                  {enquiries.slice(0, 8).map((enquiry: any, index: number) => (
+                    <tr 
+                      key={enquiry.id || index} 
+                      className="hover:bg-white/30 transition-colors cursor-pointer" 
+                      onClick={() => router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                        {index + 1}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-bold text-gray-900">
+                          {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        {enquiry.phone || enquiry.phone_number || 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-3 py-1 text-xs font-bold rounded-full ${
+                          enquiry.status === 'converted' ? 'bg-green-100 text-green-800' :
+                          enquiry.status === 'followup' || enquiry.status === 'follow_up' ? 'bg-yellow-100 text-yellow-800' :
+                          enquiry.status === 'new' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {enquiry.status || 'N/A'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)
+                          }}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
+                          title="View/Edit Enquiry"
+                        >
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {enquiries.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
+                        No enquiries found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1092,6 +1058,37 @@ function StatCard({ title, value, icon: Icon, color }: any) {
           </div>
         </div>
         <div className="stat-number mb-3">{value}</div>
+      </div>
+    </div>
+  )
+}
+
+function ClickableStatCard({ title, value, icon: Icon, color, onClick }: any) {
+  const colorMap: Record<string, { iconColor: string; orb: string }> = {
+    blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
+    orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
+    green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' }
+  }
+  const colors = colorMap[color] || colorMap.blue
+
+  return (
+    <div 
+      onClick={onClick}
+      className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+    >
+      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50 group-hover:opacity-70 transition-opacity`}></div>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
+          <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+          </div>
+        </div>
+        <div className="stat-number mb-3 flex items-center gap-2">
+          {value}
+          <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: colors.iconColor }} />
+        </div>
       </div>
     </div>
   )
