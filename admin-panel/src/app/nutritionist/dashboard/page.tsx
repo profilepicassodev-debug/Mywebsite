@@ -34,6 +34,7 @@ export default function NutritionistDashboard() {
     todayAppointments: number;
     pendingApprovals: number;
     lowStock: number;
+    todayInBodyMeasurements: number;
   }>(
     ['nutritionist-dashboard', userLocationId],
     async () => {
@@ -68,7 +69,17 @@ export default function NutritionistDashboard() {
         todayInBodyMeasurements: 0
       };
     },
-    {}
+    {
+      enabled: !!session,
+      refetchInterval: 30000, // Refetch every 30 seconds
+      initialData: {
+        pendingMembers: 0,
+        todayAppointments: 0,
+        pendingApprovals: 0,
+        lowStock: 0,
+        todayInBodyMeasurements: 0
+      }
+    }
   )
 
   // Update local state when query data changes
