@@ -1164,6 +1164,11 @@ class DashboardApi {
     final response = await _api.get('/dashboard/superadmin-overview');
     return _api.handleResponse(response);
   }
+
+  Future<Map<String, dynamic>> getFrontdeskOverview() async {
+    final response = await _api.get('/dashboard/frontdesk-overview');
+    return _api.handleResponse(response);
+  }
 }
 
 // Analytics API
@@ -1327,60 +1332,6 @@ class EquipmentApi {
   }
 }
 
-// InBody API
-class InBodyApi {
-  final ApiService _api = ApiService();
-
-  Future<List<dynamic>> getDevices() async {
-    final response = await _api.get('/inbody/devices');
-    final data = _api.handleResponse(response);
-    return data['data'] ?? (data is List ? data : []);
-  }
-
-  Future<List<dynamic>> getUserMappings({Map<String, String>? params}) async {
-    final response = await _api.get('/inbody/user-mappings', queryParams: params);
-    final data = _api.handleResponse(response);
-    return data['data'] ?? (data is List ? data : []);
-  }
-
-  Future<Map<String, dynamic>> createUserMapping(Map<String, dynamic> data) async {
-    final response = await _api.post('/inbody/user-mappings', body: data);
-    return _api.handleResponse(response);
-  }
-
-  Future<List<dynamic>> getMeasurements({Map<String, String>? params}) async {
-    final response = await _api.get('/inbody/measurements', queryParams: params);
-    final data = _api.handleResponse(response);
-    return data['data'] ?? (data is List ? data : []);
-  }
-
-  Future<List<dynamic>> getMemberMeasurements(String memberId, int limit) async {
-    final response = await _api.get('/inbody/measurements', queryParams: {'member_id': memberId, 'limit': limit.toString()});
-    final data = _api.handleResponse(response);
-    return data['data'] ?? (data is List ? data : []);
-  }
-}
-
-// eSSL API
-class EsslApi {
-  final ApiService _api = ApiService();
-
-  Future<List<dynamic>> getDatabase({Map<String, String>? params}) async {
-    final response = await _api.get('/essl/database', queryParams: params);
-    final data = _api.handleResponse(response);
-    return data['data'] ?? (data is List ? data : []);
-  }
-
-  Future<Map<String, dynamic>> syncDatabase() async {
-    final response = await _api.post('/essl/sync');
-    return _api.handleResponse(response);
-  }
-
-  Future<Map<String, dynamic>> testConnection(Map<String, dynamic> data) async {
-    final response = await _api.post('/essl/test-connection', body: data);
-    return _api.handleResponse(response);
-  }
-}
 
 // Announcements API
 class AnnouncementsApi {
@@ -1455,8 +1406,6 @@ final dashboardApi = DashboardApi();
 final locationsApi = LocationsApi();
 final membershipPlansApi = MembershipPlansApi();
 final equipmentApi = EquipmentApi();
-final inBodyApi = InBodyApi();
-final esslApi = EsslApi();
 final announcementsApi = AnnouncementsApi();
 final settingsApi = SettingsApi();
 

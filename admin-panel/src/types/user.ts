@@ -138,6 +138,9 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Financial
     { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
     
+    // Bookings & Scheduling
+    { title: 'Slot Bookings', href: '/front-desk/bookings', icon: 'Calendar', permissions: ['member:read'] },
+    
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
     // { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] }, // HRM disabled
@@ -152,10 +155,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
     { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
     { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
-    
-    // Integrations
-    { title: 'eSSL Integration', href: '/admin/essl', icon: 'Fingerprint', permissions: ['member:read'] },
-    { title: 'eSSL Database', href: '/admin/essl-database', icon: 'Database', permissions: ['member:read'] },
     
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
@@ -175,6 +174,9 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
     { title: 'Membership Freeze', href: '/admin/membership-freeze', icon: 'Pause', permissions: ['member:read'] },
     
+    // Bookings & Scheduling
+    { title: 'Slot Bookings', href: '/front-desk/bookings', icon: 'Calendar', permissions: ['member:read'] },
+    
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
     { title: 'Nutrition', href: '/nutritionist/dashboard', icon: 'Salad', permissions: ['member:read'] },
@@ -189,42 +191,36 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
     { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
     
-    // Integrations
-    { title: 'eSSL Integration', href: '/admin/essl', icon: 'Fingerprint', permissions: ['member:read'] },
-    { title: 'eSSL Database', href: '/admin/essl-database', icon: 'Database', permissions: ['member:read'] },
-    
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },
   ],
   // operations: removed - functionality moved to admin/superadmin
   accountant: [
     { title: 'Dashboard', href: '/accountant/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'PT Sessions', href: '/accountant/pt-sessions', icon: 'Calendar', permissions: ['payment:read'] },
-    { title: 'Staff Attendance', href: '/accountant/staff-attendance', icon: 'Users', permissions: ['payment:read'] },
-    { title: 'Appointment Letters', href: '/accountant/appointment-letters', icon: 'FileText', permissions: ['payment:read'] },
-    { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['payment:read'] },
-    { title: 'Gym Checklist', href: '/accountant/gym-checklist', icon: 'ClipboardCheck', permissions: ['payment:read'] },
-    { title: 'Gym Stock', href: '/accountant/gym-stock', icon: 'Package', permissions: ['payment:read'] },
+    
+    // Financial Management
+    { title: 'Payments', href: '/front-desk/payments', icon: 'CreditCard', permissions: ['payment:read'] },
+    { title: 'Sales Tracking', href: '/accountant/sales-tracking', icon: 'TrendingUp', permissions: ['payment:read'] },
     { title: 'Gym Expenses', href: '/accountant/gym-expenses', icon: 'DollarSign', permissions: ['payment:read'] },
-    { title: 'PT Slot Sheet', href: '/accountant/pt-slot-sheet', icon: 'Calendar', permissions: ['payment:read'] },
     { title: 'Cash Handover', href: '/accountant/cash-handover', icon: 'DollarSign', permissions: ['payment:read'] },
+    
+    // HR & Operations
+    { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['payment:read'] },
+    
+    // Reports
     { title: 'Reports', href: '/accountant/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
   front_desk: [
     { title: 'Dashboard', href: '/front-desk/dashboard', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
-    { title: 'Attendance (eSSL)', href: '/front-desk/attendance', icon: 'Fingerprint', permissions: ['member:read'] },
-    { title: 'eSSL Database', href: '/admin/essl-database', icon: 'Database', permissions: ['member:read'] },
+    { title: 'Classes', href: '/front-desk/classes', icon: 'Dumbbell', permissions: ['class:read'] },
     { title: 'Enquiries', href: '/front-desk/enquiries', icon: 'FileText', permissions: ['member:read'] },
     { title: 'Registrations', href: '/front-desk/registrations', icon: 'UserPlus', permissions: ['member:create'] },
+    { title: 'Payments', href: '/front-desk/payments', icon: 'CreditCard', permissions: ['payment:read'] },
     { title: 'Slot Bookings', href: '/front-desk/bookings', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Membership Expiry', href: '/front-desk/membership-expiry', icon: 'AlertTriangle', permissions: ['member:read'] },
     { title: 'Buddy Referrals', href: '/front-desk/buddy-referrals', icon: 'UserPlus', permissions: ['member:read'] },
     { title: 'New Member Checklist', href: '/front-desk/new-member-checklist', icon: 'ClipboardCheck', permissions: ['member:read'] },
     { title: 'Birthday Wishes', href: '/front-desk/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
-    { title: 'Membership Accessories', href: '/front-desk/membership-accessories', icon: 'Gift', permissions: ['member:read'] },
-    { title: 'BC & Nutrition Appointment', href: '/front-desk/bc-nutrition-appointment', icon: 'Calendar', permissions: ['member:read'] },
-    { title: 'Referral Extension', href: '/front-desk/buddy-referral-extension', icon: 'Gift', permissions: ['member:read'] },
   ],
   back_office: [
     { title: 'Dashboard', href: '/back-office', icon: 'LayoutDashboard', permissions: [] },
@@ -240,27 +236,23 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   pt_manager: [
     // Dashboard removed - PT Managers use mobile app only
     { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
-    { title: 'InBody BC', href: '/admin/inbody', icon: 'Activity', permissions: ['member:read'] },
     { title: 'PT Sessions', href: '/pt-manager/sessions', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['report:view'] },
     { title: 'PT Trial', href: '/pt-manager/pt-trial', icon: 'PlayCircle', permissions: ['member:read'] },
     { title: 'Massage', href: '/pt-manager/massage', icon: 'Spa', permissions: ['member:read'] },
     { title: 'Therapist Profiles', href: '/pt-manager/massage/therapist-profiles', icon: 'User', permissions: ['member:read'] },
-    { title: 'Appointment Sheet', href: '/pt-manager/massage/appointment-sheet', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Massage Checklist', href: '/pt-manager/massage/checklist', icon: 'ClipboardCheck', permissions: ['member:read'] },
     { title: 'Massage Stock', href: '/pt-manager/massage/stock', icon: 'Package', permissions: ['member:read'] },
     { title: 'Reports', href: '/pt-manager/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
   trainer: [
     // Dashboard removed - Trainers use mobile app only
-    { title: 'InBody BC', href: '/admin/inbody', icon: 'Activity', permissions: ['member:read'] },
     { title: 'PT Sessions', href: '/trainer/pt-sessions', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Profile', href: '/trainer/profile', icon: 'User', permissions: [] },
   ],
   nutritionist: [
     { title: 'Dashboard', href: '/nutritionist/dashboard', icon: 'LayoutDashboard', permissions: [] },
     { title: 'BC Reports', href: '/nutritionist/bc-reports', icon: 'FileText', permissions: ['member:read'] },
-    { title: 'Appointments', href: '/nutritionist/appointments', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Supplements', href: '/nutritionist/supplements', icon: 'Package', permissions: ['member:read'] },
     { title: 'Plan Notifications', href: '/nutritionist/plan-notifications', icon: 'Bell', permissions: ['member:read'] },
     { title: 'Result Sheet Upload', href: '/nutritionist/result-sheet', icon: 'Upload', permissions: ['member:read'] },
@@ -286,6 +278,9 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // Financial
     { title: 'Payments', href: '/admin/payments', icon: 'CreditCard', permissions: ['payment:read'] },
     
+    // Bookings & Scheduling
+    { title: 'Slot Bookings', href: '/front-desk/bookings', icon: 'Calendar', permissions: ['member:read'] },
+    
     // Departments
     { title: 'Front Desk', href: '/admin/front-desk', icon: 'MonitorSmartphone', permissions: ['member:read'] },
     // { title: 'HRM', href: '/hrm/dashboard', icon: 'UserCheck', permissions: ['staff:read'] }, // HRM disabled
@@ -300,10 +295,6 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:create'] },
     { title: 'Front Office Performance', href: '/operations/front-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
     { title: 'Back Office Performance', href: '/operations/back-office-performance', icon: 'TrendingUp', permissions: ['targets:read'] },
-    
-    // Integrations
-    { title: 'eSSL Integration', href: '/admin/essl', icon: 'Fingerprint', permissions: ['member:read'] },
-    { title: 'eSSL Database', href: '/admin/essl-database', icon: 'Database', permissions: ['member:read'] },
     
     // Settings
     { title: 'Settings', href: '/admin/settings', icon: 'Settings', permissions: ['settings:manage'] },

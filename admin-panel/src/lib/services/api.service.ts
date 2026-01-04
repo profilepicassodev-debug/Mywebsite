@@ -110,24 +110,87 @@ export const staffApi = {
 
 // Bookings API
 export const bookingsApi = {
-  getAll: async (params?: { date?: string; status?: string; memberId?: string; member_id?: string; service_type?: string; location_id?: string }) => {
-    const response = await api.get('/bookings', { params });
-    return response;
+  // Enhanced bookings endpoints
+  getAll: async (params?: { 
+    member_id?: string; 
+    location_id?: string; 
+    service_type?: string; 
+    therapist_id?: string; 
+    date_from?: string; 
+    date_to?: string; 
+    status?: string; 
+    booking_source?: string;
+    limit?: number;
+    offset?: number;
+  }) => {
+    const response = await api.get('/bookings_enhanced', { params });
+    return response.data;
   },
   getById: async (id: string) => {
-    const response = await api.get(`/bookings/${id}`);
+    const response = await api.get(`/bookings_enhanced/${id}`);
     return response.data;
   },
   create: async (data: any) => {
-    const response = await api.post('/bookings', data);
+    const response = await api.post('/bookings_enhanced', data);
     return response.data;
   },
   update: async (id: string, data: any) => {
-    const response = await api.patch(`/bookings/${id}`, data);
+    const response = await api.patch(`/bookings_enhanced/${id}`, data);
     return response.data;
   },
-  cancel: async (id: string) => {
-    const response = await api.post(`/bookings/${id}/cancel`);
+  cancel: async (id: string, cancellation_reason?: string) => {
+    const response = await api.delete(`/bookings_enhanced/${id}`, { 
+      params: { cancellation_reason } 
+    });
+    return response.data;
+  },
+  // Booking slots management
+  getSlots: async (params?: {
+    service_type?: string;
+    location_id?: string;
+    day_of_week?: number;
+    specific_date?: string;
+    therapist_id?: string;
+    is_active?: boolean;
+  }) => {
+    const response = await api.get('/bookings_enhanced/slots', { params });
+    return response.data;
+  },
+  createSlot: async (data: any) => {
+    const response = await api.post('/bookings_enhanced/slots', data);
+    return response.data;
+  },
+  updateSlot: async (id: string, data: any) => {
+    const response = await api.patch(`/bookings_enhanced/slots/${id}`, data);
+    return response.data;
+  },
+  deleteSlot: async (id: string) => {
+    const response = await api.delete(`/bookings_enhanced/slots/${id}`);
+    return response.data;
+  },
+  // Availability checking
+  checkAvailability: async (params: {
+    service_type: string;
+    booking_date: string;
+    location_id?: string;
+    therapist_id?: string;
+  }) => {
+    const response = await api.get('/bookings_enhanced/availability', { params });
+    return response.data;
+  },
+  // Mobile app endpoints
+  getMyBookings: async (params?: {
+    status?: string;
+    date_from?: string;
+    date_to?: string;
+  }) => {
+    const response = await api.get('/bookings_enhanced/member/my-bookings', { params });
+    return response.data;
+  },
+  getAvailableServices: async (params?: {
+    location_id?: string;
+  }) => {
+    const response = await api.get('/bookings_enhanced/member/available-services', { params });
     return response.data;
   },
 };
@@ -1011,11 +1074,38 @@ export const frontDeskApi = {
       return { data: { id: 'temp-' + Date.now() } };
     }
   },
-  getBuddyReferrals: async (params?: { location_id?: string }) => {
-    // Backend doesn't have a dedicated buddy referrals endpoint
-    // Buddy referrals are stored in members.buddy_referrals array
-    // Return empty array - frontend will fetch from members API
-    return { data: [] };
+  // Buddy Referrals CRUD
+  getBuddyReferrals: async (params?: { member_id?: string; status?: string; location_id?: string }) => {
+    const response = await api.get('/front_desk/buddy_referrals', { params });
+    return response;
+  },
+  getBuddyReferral: async (referralId: string) => {
+    const response = await api.get(`/front_desk/buddy_referrals/${referralId}`);
+    return response;
+  },
+  createBuddyReferral: async (data: any) => {
+    const response = await api.post('/front_desk/buddy_referrals', data);
+    return response;
+  },
+  updateBuddyReferral: async (referralId: string, data: any) => {
+    const response = await api.patch(`/front_desk/buddy_referrals/${referralId}`, data);
+    return response;
+  },
+  deleteBuddyReferral: async (referralId: string) => {
+    const response = await api.delete(`/front_desk/buddy_referrals/${referralId}`);
+    return response;
+  },
+  callBuddyReferral: async (referralId: string, notes?: string) => {
+    const response = await api.post(`/front_desk/buddy_referrals/${referralId}/call`, { notes });
+    return response;
+  },
+  convertBuddyReferral: async (referralId: string) => {
+    const response = await api.post(`/front_desk/buddy_referrals/${referralId}/convert`);
+    return response;
+  },
+  transferBuddyReferral: async (referralId: string, counsellor: string) => {
+    const response = await api.post(`/front_desk/buddy_referrals/${referralId}/transfer`, { counsellor });
+    return response;
   },
   grantReferralExtension: async (referralId: string, data: any) => {
     // Backend endpoint: /front_desk/buddy_referral_extension
@@ -1077,134 +1167,6 @@ export const frontDeskApi = {
   },
 };
 
-// InBody API
-export const inbodyApi = {
-  getDevices: async () => {
-    const response = await api.get('/inbody/devices');
-    return response;
-  },
-  createDevice: async (data: any) => {
-    const response = await api.post('/inbody/devices', data);
-    return response;
-  },
-  updateDevice: async (deviceId: string, data: any) => {
-    const response = await api.patch(`/inbody/devices/${deviceId}`, data);
-    return response;
-  },
-  getMeasurements: async (params?: { member_id?: string; limit?: number }) => {
-    const response = await api.get('/inbody/measurements', { params });
-    return response;
-  },
-  getMeasurement: async (measurementId: string) => {
-    const response = await api.get(`/inbody/measurements/${measurementId}`);
-    return response;
-  },
-  getMemberMeasurements: async (memberId: string, limit?: number) => {
-    const response = await api.get(`/inbody/members/${memberId}/measurements`, { params: { limit } });
-    return response;
-  },
-  createUserMapping: async (data: { member_id: string; inbody_user_id: string; inbody_user_token?: string; device_id?: string }) => {
-    const response = await api.post('/inbody/user-mapping', data);
-    return response;
-  },
-  getUserMappings: async (params?: { member_id?: string }) => {
-    const response = await api.get('/inbody/user-mapping', { params });
-    return response;
-  },
-  getStats: async () => {
-    const response = await api.get('/inbody/stats');
-    return response;
-  },
-  getDiagnostic: async () => {
-    const response = await api.get('/inbody/diagnostic');
-    return response;
-  },
-  downloadReport: async (reportId: string) => {
-    const response = await api.get(`/inbody/reports/${reportId}/download`, { responseType: 'blob' });
-    return response;
-  },
-  shareReport: async (reportId: string, data: { share_with_member?: boolean }) => {
-    const response = await api.post(`/inbody/reports/${reportId}/share`, data);
-    return response;
-  },
-  fetchDeviceUsers: async (deviceId: string) => {
-    const response = await api.get(`/inbody/devices/${deviceId}/users`);
-    return response;
-  },
-  syncDeviceUsers: async (deviceId: string) => {
-    const response = await api.post(`/inbody/devices/${deviceId}/sync-users`);
-    return response;
-  },
-};
-
-// eSSL Management API
-export const esslApi = {
-  getDiagnostics: async () => {
-    const response = await api.get('/essl/diagnostics');
-    return response.data;
-  },
-  // Devices
-  getDevices: async (params?: { location_id?: string }) => {
-    const response = await api.get('/essl/devices', { params });
-    return response;
-  },
-  createDevice: async (data: any) => {
-    const response = await api.post('/essl/devices', data);
-    return response;
-  },
-  // User Mappings
-  getUserMappings: async (params?: { device_serial?: string }) => {
-    const response = await api.get('/essl/user-mapping', { params });
-    return response;
-  },
-  createUserMapping: async (data: any) => {
-    const response = await api.post('/essl/user-mapping', data);
-    return response;
-  },
-  // Database (MS Access)
-  testDatabaseConnection: async (db_path?: string) => {
-    const response = await api.get('/essl/database/test-connection', { params: { db_path } });
-    return response;
-  },
-  getDatabaseInfo: async (db_path?: string) => {
-    const response = await api.get('/essl/database/info', { params: { db_path } });
-    return response;
-  },
-  getDatabaseTables: async (db_path?: string) => {
-    const response = await api.get('/essl/database/tables', { params: { db_path } });
-    return response;
-  },
-  getDatabaseAttendance: async (params?: { db_path?: string; start_date?: string; end_date?: string; user_id?: string; limit?: number }) => {
-    const response = await api.get('/essl/database/attendance', { params });
-    return response;
-  },
-  getDatabaseUsers: async (db_path?: string) => {
-    const response = await api.get('/essl/database/users', { params: { db_path } });
-    return response;
-  },
-  syncDatabaseAttendance: async (data?: { db_path?: string; start_date?: string; end_date?: string; device_serial?: string; auto_map?: boolean }) => {
-    const response = await api.post('/essl/database/sync-attendance', data);
-    return response;
-  },
-  autoMapESSLUsers: async (db_path?: string, device_serial?: string) => {
-    const response = await api.post('/essl/database/auto-map', { db_path, device_serial });
-    return response;
-  },
-  // Transactions
-  getTransactions: async (params?: { limit?: number; processed?: boolean }) => {
-    const response = await api.get('/essl/transactions', { params });
-    return response;
-  },
-  getRawTransactions: async (params?: { limit?: number }) => {
-    const response = await api.get('/essl/transactions/raw-data', { params });
-    return response;
-  },
-  // Stats
-  getStats: async () => {
-    const response = await api.get('/essl/stats');
-    return response;
-  },
-};
 
 // Back Office API
 export const backOfficeApi = {
@@ -1493,6 +1455,10 @@ export const dashboardApi = {
     const response = await api.get('/dashboard/superadmin-overview');
     return response;
   },
+  getFrontdeskOverview: async () => {
+    const response = await api.get('/dashboard/frontdesk-overview');
+    return response;
+  },
 };
 
 // Vendors API
@@ -1607,6 +1573,74 @@ export const announcementsApi = {
   },
   schedule: async (id: string, scheduled_at: string) => {
     const response = await api.post(`/announcements/${id}/schedule`, { scheduled_at });
+    return response.data;
+  },
+};
+
+// Registration API
+export const registrationApi = {
+  getMembershipPlans: async (params?: { location_id?: string }) => {
+    const response = await api.get('/registration/plans', { params });
+    return response.data;
+  },
+  checkEmailAvailability: async (email: string) => {
+    const response = await api.get('/registration/check-email', { params: { email } });
+    return response.data;
+  },
+  register: async (data: any) => {
+    const response = await api.post('/registration/register', data);
+    return response.data;
+  },
+};
+
+// Configuration API
+export const configurationApi = {
+  getClassTypes: async (params?: { is_active?: boolean }) => {
+    const response = await api.get('/configuration/class-types', { params });
+    return response.data;
+  },
+  createClassType: async (data: any) => {
+    const response = await api.post('/configuration/class-types', data);
+    return response.data;
+  },
+  updateClassType: async (id: string, data: any) => {
+    const response = await api.patch(`/configuration/class-types/${id}`, data);
+    return response.data;
+  },
+  deleteClassType: async (id: string) => {
+    const response = await api.delete(`/configuration/class-types/${id}`);
+    return response.data;
+  },
+  getChecklistTemplates: async (params?: { template_type?: string; location_id?: string }) => {
+    const response = await api.get('/configuration/checklist-templates', { params });
+    return response.data;
+  },
+  createChecklistTemplate: async (data: any) => {
+    const response = await api.post('/configuration/checklist-templates', data);
+    return response.data;
+  },
+  updateChecklistTemplate: async (id: string, data: any) => {
+    const response = await api.patch(`/configuration/checklist-templates/${id}`, data);
+    return response.data;
+  },
+  deleteChecklistTemplate: async (id: string) => {
+    const response = await api.delete(`/configuration/checklist-templates/${id}`);
+    return response.data;
+  },
+  getPaymentMethods: async (params?: { is_active?: boolean }) => {
+    const response = await api.get('/configuration/payment-methods', { params });
+    return response.data;
+  },
+  createPaymentMethod: async (data: any) => {
+    const response = await api.post('/configuration/payment-methods', data);
+    return response.data;
+  },
+  updatePaymentMethod: async (id: string, data: any) => {
+    const response = await api.patch(`/configuration/payment-methods/${id}`, data);
+    return response.data;
+  },
+  deletePaymentMethod: async (id: string) => {
+    const response = await api.delete(`/configuration/payment-methods/${id}`);
     return response.data;
   },
 };

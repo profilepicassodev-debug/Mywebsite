@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { inbodyApi, nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { nutritionistApi, membersApi } from "@/lib/services/api.service"
 import { Activity, Download, Search, Calendar, User, FileText, Filter, X } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
@@ -42,11 +42,12 @@ export default function BCReportsPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       // Fetch all data in parallel
-      const [measurementsResponse, resultSheetsResponse, membersResponse] = await Promise.all([
-        inbodyApi.getMeasurements({ limit: 500 }).catch(() => ({ data: [] })),
+      const [resultSheetsResponse, membersResponse] = await Promise.all([
         nutritionistApi.getResultSheets().catch(() => ({ data: [] })),
         membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       ])
+      
+      const measurementsResponse = { data: [] } // InBody integration removed
       
       let measurementsData = Array.isArray(measurementsResponse?.data) ? measurementsResponse.data : []
       let resultSheetsData = Array.isArray(resultSheetsResponse?.data) ? resultSheetsResponse.data : (Array.isArray(resultSheetsResponse) ? resultSheetsResponse : [])

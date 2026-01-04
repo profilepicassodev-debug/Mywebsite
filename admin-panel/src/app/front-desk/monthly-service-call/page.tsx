@@ -156,8 +156,10 @@ export default function MonthlyServiceCallPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
+                <label htmlFor="member_id" className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
+                  id="member_id"
+                  name="member_id"
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
@@ -172,8 +174,10 @@ export default function MonthlyServiceCallPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Assign to Front Desk Employee *</label>
+                <label htmlFor="assigned_to_front_desk_id" className="block text-sm font-bold text-gray-900 mb-2">Assign to Front Desk Employee *</label>
                 <select
+                  id="assigned_to_front_desk_id"
+                  name="assigned_to_front_desk_id"
                   value={formData.assigned_to_front_desk_id}
                   onChange={(e) => setFormData({...formData, assigned_to_front_desk_id: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
@@ -188,8 +192,10 @@ export default function MonthlyServiceCallPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
+                <label htmlFor="call_date" className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
+                  id="call_date"
+                  name="call_date"
                   type="date"
                   required
                   value={formData.call_date}
@@ -198,8 +204,10 @@ export default function MonthlyServiceCallPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Time *</label>
+                <label htmlFor="call_time" className="block text-sm font-bold text-gray-900 mb-2">Call Time *</label>
                 <input
+                  id="call_time"
+                  name="call_time"
                   type="time"
                   required
                   value={formData.call_time}
@@ -208,8 +216,10 @@ export default function MonthlyServiceCallPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Status</label>
+                <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">Status</label>
                 <select
+                  id="status"
+                  name="status"
                   value={formData.status}
                   onChange={(e) => setFormData({...formData, status: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
@@ -221,8 +231,10 @@ export default function MonthlyServiceCallPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
+              <label htmlFor="notes" className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
+                id="notes"
+                name="notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"

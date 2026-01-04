@@ -4,61 +4,114 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi, backOfficeApi } from "@/lib/services/api.service"
-import { Gift, Calendar, Phone, MessageCircle, Send, CheckCircle, RefreshCw } from "lucide-react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
+import { membersApi, backOfficeApi, notificationsApi } from "@/lib/services/api.service"
+import { Gift, Calendar, Phone, MessageCircle, Send, CheckCircle, RefreshCw, Bell, BellOff } from "lucide-react"
 import { format, isToday, addDays, differenceInDays } from "date-fns"
 
 export default function BirthdayWishesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [members, setMembers] = useState<any[]>([])
-  const [wishes, setWishes] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [filter, setFilter] = useState<'today' | 'upcoming' | 'this-month'>('today')
   const [wishType, setWishType] = useState<'birthday' | 'anniversary' | 'all'>('all')
 
-  const fetchData = async () => {
-    try {
-      setLoading(true)
-      // Get user's location_id for filtering (front desk users are assigned to a location)
-      const userLocationId = session?.user?.location_id || null
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      
-      const [membersResponse, wishesResponse] = await Promise.all([
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members (current: ~1834)
-        backOfficeApi.getBirthdayWishes().catch(() => ({ data: [] }))
-      ])
-      // Handle members response - both paginated and array formats
-      let membersData: any[] = []
-      if (membersResponse?.data) {
-        if (Array.isArray(membersResponse.data)) {
-          membersData = membersResponse.data
-        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
-          membersData = membersResponse.data.data
-        }
-      } else if (Array.isArray(membersResponse)) {
-        membersData = membersResponse
-      }
-      
-      const wishesData = Array.isArray(wishesResponse?.data) ? wishesResponse.data : (Array.isArray(wishesResponse) ? wishesResponse : [])
-      
-      // Filter by location on client side as fallback (backend should already filter)
-      if (userLocationId) {
-        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
-      }
-      
-      setMembers(membersData)
-      setWishes(wishesData)
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
-      setMembers([])
-      setWishes([])
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Get user's location_id for filtering
+  const userLocationId = session?.user?.location_id || null
+  const locationParams = userLocationId ? { location_id: userLocationId } : {}
 
+  // Real-time data fetching with React Query
+  const { data: membersData = [], isLoading: membersLoading } = useRealtimeQuery(
+    ['birthday-members', userLocationId],
+    async () => {
+      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      
+      let data: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          data = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          data = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        data = response
+      }
+      
+      // Filter by location on client side as fallback
+      if (userLocationId) {
+        data = data.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+      }
+      
+      return data
+    },
+    { refetchInterval: 30000 } // Refetch every 30 seconds
+  )
+
+  const { data: wishesData = [], isLoading: wishesLoading } = useRealtimeQuery(
+    ['birthday-wishes', userLocationId],
+    async () => {
+      const response = await backOfficeApi.getBirthdayWishes().catch(() => ({ data: [] }))
+      return Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+    },
+    { refetchInterval: 30000 } // Refetch every 30 seconds
+  )
+
+  // Fetch notifications for birthday/anniversary reminders
+  const { data: notificationsData = [] } = useQuery({
+    queryKey: ['birthday-notifications', userLocationId],
+    queryFn: async () => {
+      const response = await notificationsApi.getAll({ 
+        read: false 
+      }).catch(() => ({ data: [] }))
+      // Filter for birthday reminders on client side
+      const allData = Array.isArray(response?.data) ? response.data : []
+      return allData.filter((n: any) => n.type === 'birthday_reminder' || n.message?.toLowerCase().includes('birthday'))
+    },
+    refetchInterval: 60000, // Refetch every minute
+  })
+
+  // Send wish mutation
+  const sendWishMutation = useMutation({
+    mutationFn: async ({ member, type }: { member: any; type: 'birthday' | 'anniversary' }) => {
+      let message = ""
+      if (type === 'birthday') {
+        message = `🎉 Happy Birthday ${member.first_name || member.firstName}! 🎂 Wishing you a year full of health, happiness, and amazing fitness achievements! 💪`
+      } else if (type === 'anniversary') {
+        message = `🎊 Happy Anniversary ${member.first_name || member.firstName}! Thank you for being part of The XL Gym family! Here's to another year of fitness success! 💪`
+      }
+
+      // Open WhatsApp
+      if (member.phone) {
+        const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`
+        window.open(whatsappUrl, '_blank')
+      }
+
+      // Record wish
+      const wishData: any = {
+        member_id: member.id || member._id,
+        wish_type: type,
+        message,
+        sent_via: 'whatsapp',
+        sent_by: session?.user?.email || session?.user?.name
+      }
+      if (userLocationId) {
+        wishData.location_id = userLocationId
+      }
+      
+      return await backOfficeApi.sendBirthdayWish(wishData)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['birthday-wishes', userLocationId] })
+      toast.success('Wish sent successfully')
+    },
+    onError: (error: any) => {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to send wish")
+    }
+  })
+
+  // Auth check
   useEffect(() => {
     if (status === "loading") return
     const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
@@ -66,8 +119,11 @@ export default function BirthdayWishesPage() {
       router.push("/login")
       return
     }
-    fetchData()
   }, [session, status, router])
+
+  const members = membersData
+  const wishes = wishesData
+  const loading = membersLoading || wishesLoading
 
   const getMembersWithBirthdays = () => {
     const today = new Date()
@@ -121,46 +177,8 @@ export default function BirthdayWishesPage() {
     })
   }
 
-  const handleSendWish = async (member: any, type: 'birthday' | 'anniversary') => {
-    try {
-      let message = ""
-      if (type === 'birthday') {
-        message = `🎉 Happy Birthday ${member.first_name || member.firstName}! 🎂 Wishing you a year full of health, happiness, and amazing fitness achievements! 💪`
-      } else if (type === 'anniversary') {
-        message = `🎊 Happy Anniversary ${member.first_name || member.firstName}! Thank you for being part of The XL Gym family! Here's to another year of fitness success! 💪`
-      }
-
-      // Open WhatsApp
-      if (member.phone) {
-        const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`
-        window.open(whatsappUrl, '_blank')
-      }
-
-      // Record wish
-      const userLocationId = session?.user?.location_id
-      try {
-        const wishData: any = {
-          member_id: member.id || member._id,
-          wish_type: type,
-          message,
-          sent_via: 'whatsapp',
-          sent_by: session?.user?.email || session?.user?.name
-        }
-        if (userLocationId) {
-          wishData.location_id = userLocationId
-        }
-        await backOfficeApi.sendBirthdayWish(wishData)
-      } catch (error) {
-        // If API fails, still allow sending via WhatsApp
-        console.warn("Failed to record wish in database:", error)
-      }
-
-      toast.success(`${type === 'birthday' ? 'Birthday' : 'Anniversary'} wish sent successfully`)
-      await fetchData()
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to send wish")
-    }
+  const handleSendWish = (member: any, type: 'birthday' | 'anniversary') => {
+    sendWishMutation.mutate({ member, type })
   }
 
   const handleCall = (phone: string) => {
@@ -191,17 +209,31 @@ export default function BirthdayWishesPage() {
                 {(session?.user as any)?.location_name}
               </span>
             )}
+            {notificationsData.length > 0 && (
+              <span className="relative inline-flex items-center px-3 py-1 rounded-xl bg-red-100 border-2 border-red-300 text-sm font-bold text-red-600 animate-pulse">
+                <Bell size={16} className="mr-1" />
+                {notificationsData.length} Pending
+              </span>
+            )}
           </div>
           <button
-            onClick={fetchData}
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ['birthday-members', userLocationId] })
+              queryClient.invalidateQueries({ queryKey: ['birthday-wishes', userLocationId] })
+              queryClient.invalidateQueries({ queryKey: ['birthday-notifications', userLocationId] })
+            }}
             className="btn-glass-premium font-bold flex items-center"
+            disabled={loading}
           >
-            <RefreshCw size={18} className="mr-2" />
+            <RefreshCw size={18} className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
         </div>
         <p className="text-base text-gray-600 font-semibold">
           Send wishes to members on their special days
+          {notificationsData.length > 0 && (
+            <span className="ml-2 text-red-600">• {notificationsData.length} reminder{notificationsData.length > 1 ? 's' : ''} pending</span>
+          )}
         </p>
       </div>
 

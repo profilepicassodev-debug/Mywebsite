@@ -38,8 +38,6 @@ import 'package:thexl_gym/features/admin/presentation/pages/locations_page.dart'
 import 'package:thexl_gym/features/admin/presentation/pages/membership_plans_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/equipment_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/admin_enquiries_page.dart';
-import 'package:thexl_gym/features/admin/presentation/pages/inbody_management_page.dart';
-import 'package:thexl_gym/features/admin/presentation/pages/essl_management_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/announcements_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/general_settings_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/email_settings_page.dart';
@@ -177,7 +175,6 @@ import 'package:thexl_gym/features/member/presentation/pages/my_workouts_page.da
 import 'package:thexl_gym/features/member/presentation/pages/my_progress_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_membership_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_diet_plans_page.dart';
-import 'package:thexl_gym/features/member/presentation/pages/my_inbody_reports_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/qr_checkin_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_bookings_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/billing_invoices_page.dart';
@@ -262,11 +259,6 @@ class AppPages {
     GetPage(
       name: AppRoutes.memberDietPlans,
       page: () => const MyDietPlansPage(),
-      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
-    ),
-    GetPage(
-      name: AppRoutes.memberInBodyReports,
-      page: () => const MyInBodyReportsPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
     ),
     GetPage(
@@ -405,16 +397,6 @@ class AppPages {
       name: AppRoutes.adminEnquiries,
       page: () => const AdminEnquiriesPage(),
       middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin, UserRole.frontDesk])],
-    ),
-    GetPage(
-      name: AppRoutes.adminInBody,
-      page: () => const InBodyManagementPage(),
-      middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin, UserRole.nutritionist])],
-    ),
-    GetPage(
-      name: AppRoutes.adminEssl,
-      page: () => const EsslManagementPage(),
-      middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin])],
     ),
     GetPage(
       name: AppRoutes.adminAnnouncements,

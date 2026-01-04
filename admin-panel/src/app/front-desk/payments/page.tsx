@@ -1,171 +1,1528 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
 import { toast } from "sonner"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { paymentsApi, membersApi } from "@/lib/services/api.service"
-import { CreditCard, DollarSign, Search } from "lucide-react"
-import { format } from 'date-fns'
+import { useLocation } from "@/contexts/LocationContext"
+import { useDebounce } from "@/hooks/useDebounce"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
+import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit, ChevronDown } from "lucide-react"
+
+type PaymentStatus = "completed" | "pending" | "failed" | "refunded"
+type PaymentMethod = "credit_card" | "debit_card" | "bank_transfer" | "cash" | "other"
+
+const paymentSchema = z.object({
+  id: z.string().optional(),
+  memberId: z.string().min(1, "Member is required"),
+  amount: z.number().min(0.01, "Amount must be greater than 0"),
+  paymentDate: z.string().or(z.date()),
+  dueDate: z.string().or(z.date()).optional(),
+  status: z.enum(["completed", "pending", "failed", "refunded"]).default("pending"),
+  paymentMethod: z.enum(["credit_card", "debit_card", "bank_transfer", "cash", "other"]).default("cash"),
+  transactionId: z.string().optional(),
+  description: z.string().optional(), // Made optional to match database schema
+  invoiceNumber: z.string().optional(),
+  receiptNumber: z.string().optional(),
+  notes: z.string().optional(),
+})
+
+type Payment = z.infer<typeof paymentSchema>
+
+type Member = {
+  id: string
+  name: string
+  email: string
+  phone: string
+  membershipType: string
+  membershipStatus: string
+  joinDate: string
+  photoUrl?: string
+}
+
+// Mock data removed - using API calls
 
 export default function FrontDeskPaymentsPage() {
   const router = useRouter()
-  const { data: session, status } = useSession()
-  const [payments, setPayments] = useState<any[]>([])
-  const [members, setMembers] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  // User info from session (already defined above)
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [members, setMembers] = useState<Member[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [dateRange, setDateRange] = useState({
+    start: new Date(new Date().setDate(1)).toISOString().split('T')[0],
+    end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0]
+  })
+  const [amountRange, setAmountRange] = useState({ min: "", max: "" })
+  const [selectedPayments, setSelectedPayments] = useState<string[]>([])
+  const [isBulkAction, setIsBulkAction] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [showMemberDropdown, setShowMemberDropdown] = useState(false)
+  const [memberSearchTerm, setMemberSearchTerm] = useState("")
+  const [stats, setStats] = useState({
+    totalRevenue: 0,
+    pendingPayments: 0,
+    completedPayments: 0,
+    averagePayment: 0,
+  })
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<Payment>({
+    resolver: zodResolver(paymentSchema),
+    defaultValues: {
+      paymentDate: new Date().toISOString().split('T')[0],
+      dueDate: undefined, // No default - let it be optional
+      status: "pending",
+      paymentMethod: "cash",
+      amount: 0,
+      description: "",
+    },
+  })
+
+  const { data: session, status } = useSession()
+  const { selectedLocation, isSuperAdmin } = useLocation()
+  const queryClient = useQueryClient()
+
+  // Get location_id for queries
+  const userLocationId = session?.user?.location_id || null
+  const locationId = isSuperAdmin ? selectedLocation : userLocationId
+
+  // Real-time data fetching with React Query
+  const { data: paymentsData, isLoading: paymentsLoading, error: paymentsError, refetch: refetchPayments } = useRealtimeQuery<{
+    payments: any[];
+    members: any[];
+    stats: {
+      totalRevenue: number;
+      pendingPayments: number;
+      completedPayments: number;
+      averagePayment: number;
+    };
+  }>(
+    ['payments', statusFilter, dateRange.start, dateRange.end, locationId],
+    async () => {
+      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      const userLocationId = session?.user?.location_id || null
+      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      
+      console.log('🔍 [PAYMENTS] Fetching payments with filters:', { 
+        statusFilter, 
+        dateRange, 
+        locationId,
+        isSuperAdmin
+      })
+      
+      // Build params
+      const paymentsParams: any = {
+          status: statusFilter !== "all" ? statusFilter : undefined,
+          dateFrom: dateRange.start,
+          dateTo: dateRange.end,
+      };
+      
+      const membersParams: any = { limit: 10000, page: 1 };
+      const statsParams: any = {
+          dateFrom: dateRange.start,
+          dateTo: dateRange.end,
+      };
+      
+      // Add location_id if we have one
+      if (locationId) {
+        paymentsParams.location_id = locationId;
+        membersParams.location_id = locationId;
+        statsParams.location_id = locationId;
+      }
+      
+      // Fetch payments and members in parallel
+      const [paymentsResponse, membersResponse, statsResponse] = await Promise.allSettled([
+        paymentsApi.getAll(paymentsParams),
+        membersApi.getAll(membersParams),
+        paymentsApi.getStats(statsParams),
+      ])
+
+      // Handle responses with error checking
+      let paymentsData: any[] = [];
+      let membersData: any[] = [];
+      let statsData: any = null;
+      
+      if (paymentsResponse.status === 'fulfilled') {
+        paymentsData = Array.isArray(paymentsResponse.value.data) 
+          ? paymentsResponse.value.data 
+          : (Array.isArray(paymentsResponse.value) ? paymentsResponse.value : []);
+      } else {
+        console.error('❌ [PAYMENTS] Error fetching payments:', paymentsResponse.reason);
+        if (paymentsResponse.reason?.response?.status === 403 && locationId) {
+          try {
+            const retryResponse = await paymentsApi.getAll({
+              status: statusFilter !== "all" ? statusFilter : undefined,
+              dateFrom: dateRange.start,
+              dateTo: dateRange.end,
+            });
+            paymentsData = Array.isArray(retryResponse.data) ? retryResponse.data : (Array.isArray(retryResponse) ? retryResponse : []);
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+        throw paymentsResponse.reason;
+      }
+      
+      if (membersResponse.status === 'fulfilled') {
+        const responseValue = membersResponse.value
+        if (responseValue?.data) {
+          if (Array.isArray(responseValue.data)) {
+            membersData = responseValue.data
+          } else if (responseValue.data?.data && Array.isArray(responseValue.data.data)) {
+            membersData = responseValue.data.data
+          }
+        } else if (Array.isArray(responseValue)) {
+          membersData = responseValue
+        }
+      } else {
+        console.error('Error fetching members:', membersResponse.reason);
+        if (membersResponse.reason?.response?.status === 403 && locationId) {
+          try {
+            const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
+            if (retryResponse?.data) {
+              if (Array.isArray(retryResponse.data)) {
+                membersData = retryResponse.data;
+              } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
+                membersData = retryResponse.data.data;
+              }
+            } else if (Array.isArray(retryResponse)) {
+              membersData = retryResponse;
+            }
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+      }
+      
+      if (statsResponse.status === 'fulfilled') {
+        statsData = statsResponse.value.data || statsResponse.value;
+      } else {
+        console.error('Error fetching stats:', statsResponse.reason);
+        if (statsResponse.reason?.response?.status === 403 && locationId) {
+          try {
+            const retryResponse = await paymentsApi.getStats({
+              dateFrom: dateRange.start,
+              dateTo: dateRange.end,
+            });
+            statsData = retryResponse.data || retryResponse;
+          } catch (e) {
+            console.error('Retry failed:', e);
+          }
+        }
+      }
+      
+      // Filter by location on client side as fallback
+      if (!isSuperAdmin && userLocationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId);
+        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
+      } else if (isSuperAdmin && locationId) {
+        paymentsData = paymentsData.filter((p: any) => p.location_id === locationId);
+        membersData = membersData.filter((m: any) => m.location_id === locationId);
+      }
+      
+      const mappedPayments = paymentsData.map((p: any) => ({
+        id: p.id || p._id,
+        memberId: p.member_id || p.memberId,
+        amount: p.amount || 0,
+        description: p.description || p.notes || 'Payment',
+        paymentDate: p.payment_date || p.paymentDate,
+        dueDate: p.due_date || p.dueDate,
+        status: p.status || 'pending',
+        paymentMethod: p.payment_method || p.paymentMethod || 'cash',
+        transactionId: p.transaction_id || p.transactionId,
+        invoiceNumber: p.invoice_number || p.invoiceNumber,
+        receiptNumber: p.receipt_number || p.receiptNumber,
+        notes: p.notes,
+        createdAt: p.created_at || p.createdAt,
+        updatedAt: p.updated_at || p.updatedAt,
+      }))
+
+      const mappedMembers = membersData.map((m: any) => ({
+        id: m.id || m._id,
+        name: `${m.first_name || m.firstName || ''} ${m.last_name || m.lastName || ''}`.trim() || 'Unknown Member',
+        email: m.email || '',
+        phone: m.phone || m.mobile || '',
+        membershipType: m.membership_type || m.membershipType || 'regular',
+        membershipStatus: m.membership_status || m.membershipStatus || 'active',
+        joinDate: m.join_date || m.joinDate || new Date().toISOString(),
+      }))
+
+      // Calculate stats
+      let calculatedStats = {
+        totalRevenue: 0,
+        pendingPayments: 0,
+        completedPayments: 0,
+        averagePayment: 0,
+      };
+
+      if (statsData) {
+        calculatedStats = {
+          totalRevenue: statsData.totalRevenue || statsData.total_revenue || 0,
+          pendingPayments: statsData.pendingPayments || statsData.pending_payments || 0,
+          completedPayments: statsData.completedPayments || statsData.completed_payments || 0,
+          averagePayment: statsData.averagePayment || statsData.average_payment || 0,
+        };
+      } else {
+        const completedPayments = paymentsData.filter((p: any) => p.status === "completed");
+        const totalRevenue = completedPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
+        calculatedStats = {
+          totalRevenue,
+          pendingPayments: paymentsData.filter((p: any) => p.status === "pending").length,
+          completedPayments: completedPayments.length,
+          averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
+        };
+      }
+
+      return {
+        payments: mappedPayments,
+        members: mappedMembers,
+        stats: calculatedStats,
+      };
+    },
+    {}
+  )
+
+  // Update local state when query data changes
+  useEffect(() => {
+    if (paymentsData) {
+      setPayments(paymentsData.payments)
+      setMembers(paymentsData.members)
+      setStats(paymentsData.stats)
+    }
+  }, [paymentsData])
+
+  // Set loading state
+  useEffect(() => {
+    setIsLoading(paymentsLoading)
+  }, [paymentsLoading])
+
+  // Handle errors
+  useEffect(() => {
+    if (paymentsError) {
+      const error: any = paymentsError
+      console.error('❌ [PAYMENTS] Error fetching data:', error);
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to view payments.');
+      } else {
+        toast.error(error?.response?.data?.message || 'Failed to fetch payments');
+      }
+    }
+  }, [paymentsError])
+
+  // Auth check
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
-    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+    const userRole = session?.user?.role?.toLowerCase() || ''
+    const allowedRoles = ['front_desk', 'admin', 'superadmin', 'super_admin', 'accountant']
+    if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
       router.push("/login")
       return
     }
-    fetchData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, status, router])
+  }, [status, session, router])
 
-  const fetchData = async () => {
-    try {
-      setLoading(true)
-      // Get user's location_id for filtering (front desk users are assigned to a location)
-      const userLocationId = session?.user?.location_id || null
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+  // Close member dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('[data-member-dropdown]')) {
+        setShowMemberDropdown(false)
+      }
+    }
+    if (showMemberDropdown) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [showMemberDropdown])
+
+  // Populate form when editing payment
+  useEffect(() => {
+    if (editingPayment && isDialogOpen) {
+      // Reset form first
+      reset()
       
-      const [paymentsResponse, membersResponse] = await Promise.all([
-        paymentsApi.getAll(locationParams),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
-      ])
+      // Set all form values
+      setValue('id', editingPayment.id)
+      setValue('memberId', editingPayment.memberId, { shouldValidate: true })
+      setValue('amount', editingPayment.amount, { shouldValidate: true })
+      setValue('status', editingPayment.status || 'pending', { shouldValidate: true })
+      setValue('paymentMethod', editingPayment.paymentMethod || 'cash', { shouldValidate: true })
       
-      // Handle payments response (array format)
-      let paymentsData = Array.isArray(paymentsResponse?.data) ? paymentsResponse.data : (Array.isArray(paymentsResponse) ? paymentsResponse : [])
-      
-      // Handle members response - both paginated and array formats
-      let membersData: any[] = []
-      if (membersResponse?.data) {
-        if (Array.isArray(membersResponse.data)) {
-          membersData = membersResponse.data
-        } else if (membersResponse.data?.data && Array.isArray(membersResponse.data.data)) {
-          // Paginated format: { data: [...], pagination: {...} }
-          membersData = membersResponse.data.data
+      // Handle dates - convert to YYYY-MM-DD format if they exist
+      if (editingPayment.paymentDate) {
+        let paymentDate: string
+        if (editingPayment.paymentDate instanceof Date) {
+          paymentDate = editingPayment.paymentDate.toISOString().split('T')[0]
+        } else if (typeof editingPayment.paymentDate === 'string') {
+          // Handle ISO timestamp strings like "2026-01-03T12:00:00+00:00" or "2026-01-03T12:00:00Z"
+          paymentDate = editingPayment.paymentDate.split('T')[0]
+        } else {
+          paymentDate = String(editingPayment.paymentDate)
         }
-      } else if (Array.isArray(membersResponse)) {
-        membersData = membersResponse
+        setValue('paymentDate', paymentDate, { shouldValidate: true })
       }
       
-      // Filter by location on client side as fallback (backend should already filter, but ensure consistency)
-      if (userLocationId) {
-        paymentsData = paymentsData.filter((p: any) => !p.location_id || p.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+      if (editingPayment.dueDate) {
+        let dueDate: string
+        if (editingPayment.dueDate instanceof Date) {
+          dueDate = editingPayment.dueDate.toISOString().split('T')[0]
+        } else if (typeof editingPayment.dueDate === 'string') {
+          // Handle ISO timestamp strings like "2026-01-03T12:00:00+00:00" or "2026-01-03T12:00:00Z"
+          dueDate = editingPayment.dueDate.split('T')[0]
+        } else {
+          dueDate = String(editingPayment.dueDate)
+        }
+        setValue('dueDate', dueDate)
       }
       
-      setPayments(paymentsData)
-      setMembers(membersData)
+      // Set optional fields
+      if (editingPayment.description) {
+        setValue('description', editingPayment.description)
+      }
+      if (editingPayment.transactionId) {
+        setValue('transactionId', editingPayment.transactionId)
+      }
+      if (editingPayment.invoiceNumber) {
+        setValue('invoiceNumber', editingPayment.invoiceNumber)
+      }
+      if (editingPayment.receiptNumber) {
+        setValue('receiptNumber', editingPayment.receiptNumber)
+      }
+      if (editingPayment.notes) {
+        setValue('notes', editingPayment.notes)
+      }
+    } else if (!editingPayment && isDialogOpen) {
+      // Reset form for new payment
+      reset({
+        paymentDate: new Date().toISOString().split('T')[0],
+        dueDate: undefined,
+        status: 'pending',
+        paymentMethod: 'cash',
+        amount: 0,
+        description: '',
+      })
+    }
+  }, [editingPayment, isDialogOpen, setValue, reset])
+
+
+  // Handle form submission
+  const onSubmit = async (data: Payment) => {
+    try {
+      setIsProcessing(true)
+      
+      if (editingPayment) {
+        // Update existing payment
+        // Build update data - only include fields that have values
+        const updateData: any = {
+          member_id: data.memberId,
+          amount: data.amount,
+          payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
+          status: data.status,
+        }
+        
+        // Add optional fields only if they have values
+        if (data.dueDate && data.dueDate !== '' && data.dueDate !== null && data.dueDate !== undefined) {
+          const dueDateValue = typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0]
+          if (dueDateValue && dueDateValue.trim() !== '') {
+            updateData.due_date = dueDateValue
+          }
+        }
+        if (data.paymentMethod) {
+          updateData.payment_method = data.paymentMethod
+        }
+        if (data.description) {
+          updateData.description = data.description
+        }
+        if (data.transactionId && data.transactionId.trim() !== '') {
+          updateData.transaction_id = data.transactionId.trim()
+        }
+        if (data.invoiceNumber) {
+          updateData.invoice_number = data.invoiceNumber
+        }
+        if (data.receiptNumber) {
+          updateData.receipt_number = data.receiptNumber
+        }
+        if (data.notes) {
+          updateData.notes = data.notes
+        }
+        
+        if (!editingPayment.id) return
+        await paymentsApi.update(editingPayment.id, updateData)
+        
+        // Refresh data after update
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
+        toast.success("Payment updated successfully")
+      } else {
+        // Create new payment
+        // Filter out empty/undefined values to avoid backend errors
+        const paymentData: any = {
+          member_id: data.memberId,
+          amount: data.amount,
+          payment_date: typeof data.paymentDate === 'string' ? data.paymentDate : (data.paymentDate as Date).toISOString().split('T')[0],
+          status: data.status || 'completed',
+          location_id: session?.user?.location_id || undefined,
+        }
+        
+        // Add optional fields only if they have values
+        if (data.dueDate && data.dueDate !== '' && data.dueDate !== null && data.dueDate !== undefined) {
+          const dueDateValue = typeof data.dueDate === 'string' ? data.dueDate : (data.dueDate as Date).toISOString().split('T')[0]
+          if (dueDateValue && dueDateValue.trim() !== '') {
+            paymentData.due_date = dueDateValue
+          }
+        }
+        if (data.paymentMethod) {
+          paymentData.payment_method = data.paymentMethod
+        }
+        if (data.description) {
+          paymentData.description = data.description
+        }
+        if (data.transactionId && data.transactionId.trim() !== '') {
+          paymentData.transaction_id = data.transactionId.trim()
+        }
+        if (data.invoiceNumber) {
+          paymentData.invoice_number = data.invoiceNumber
+        }
+        if (data.receiptNumber) {
+          paymentData.receipt_number = data.receiptNumber
+        }
+        if (data.notes) {
+          paymentData.notes = data.notes
+        }
+        
+        const response = await paymentsApi.create(paymentData)
+        const newPaymentId = response.data?.id || (response.data as any)?.id
+        
+        // Refresh data after creation
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
+        toast.success("Payment recorded successfully")
+      }
+      
+      // Reset form and close dialog
+      reset()
+      setEditingPayment(null)
+      setMemberSearchTerm("")
+      setShowMemberDropdown(false)
+      setIsDialogOpen(false)
     } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch data")
-      setPayments([])
-      setMembers([])
+      console.error("Error saving payment:", error)
+      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || error?.message || "Failed to save payment"
+      toast.error(errorMessage)
+      
+      // Log detailed error for debugging
+      if (error?.response?.data) {
+        console.error("Payment creation error details:", {
+          status: error.response.status,
+          data: error.response.data,
+          detail: error.response.data.detail,
+          message: error.response.data.message
+        })
+      }
     } finally {
-      setLoading(false)
+      setIsProcessing(false)
     }
   }
 
-  const filteredPayments = payments.filter((payment) => {
-    const member = members.find(m => m.id === payment.member_id)
-    return (
-      member?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      payment.id?.toLowerCase().includes(searchTerm.toLowerCase())
+  // Update statistics
+  const updateStats = (paymentList: Payment[]) => {
+    const completedPayments = paymentList.filter(p => p.status === "completed")
+    const totalRevenue = completedPayments.reduce((sum, p) => sum + (p.amount || 0), 0)
+    
+    setStats({
+      totalRevenue,
+      pendingPayments: paymentList.filter(p => p.status === "pending").length,
+      completedPayments: completedPayments.length,
+      averagePayment: completedPayments.length > 0 ? totalRevenue / completedPayments.length : 0,
+    })
+  }
+
+  // Handle delete payment
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Are you sure you want to delete this payment?")) {
+      try {
+        setIsProcessing(true)
+        
+        await paymentsApi.delete(id)
+        
+        // Refresh data after deletion
+        queryClient.invalidateQueries({ queryKey: ['payments'] })
+        toast.success("Payment deleted successfully")
+      } catch (error: any) {
+        console.error("Error deleting payment:", error)
+        toast.error(error?.response?.data?.detail || "Failed to delete payment")
+      } finally {
+        setIsProcessing(false)
+      }
+    }
+  }
+
+  // Toggle payment selection for bulk actions
+  const togglePaymentSelection = (id: string) => {
+    setSelectedPayments(prev => 
+      prev.includes(id)
+        ? prev.filter(paymentId => paymentId !== id)
+        : [...prev, id]
     )
+  }
+
+  // Toggle select all payments
+  const toggleSelectAllPayments = () => {
+    if (selectedPayments.length === filteredPayments.length) {
+      setSelectedPayments([])
+    } else {
+      setSelectedPayments(filteredPayments.map(payment => payment.id!))
+    }
+  }
+
+  // Handle bulk status update
+  const handleBulkStatusUpdate = async (status: PaymentStatus) => {
+    if (selectedPayments.length === 0) {
+      toast.warning("Please select at least one payment")
+      return
+    }
+
+    try {
+      setIsProcessing(true)
+      
+      // In a real app, you would make an API call here
+      // await api.put('/api/payments/bulk', { ids: selectedPayments, status })
+      
+      // For demo purposes, update local state
+      const updatedPayments = payments.map(payment => 
+        selectedPayments.includes(payment.id!)
+          ? { 
+              ...payment, 
+              status,
+              paymentDate: status === "completed" ? new Date().toISOString().split('T')[0] : payment.paymentDate,
+              transactionId: status === "completed" && !payment.transactionId 
+                ? "TXN" + Math.floor(100000 + Math.random() * 900000) 
+                : payment.transactionId,
+              receiptNumber: status === "completed" && !payment.receiptNumber
+                ? "RCPT" + Math.floor(1000 + Math.random() * 9000)
+                : payment.receiptNumber,
+              updatedAt: new Date()
+            }
+          : payment
+      )
+      
+      setPayments(updatedPayments)
+      setSelectedPayments([])
+      setIsBulkAction(false)
+      toast.success(`Updated status for ${selectedPayments.length} payment(s) to ${status}`)
+      
+      // Update stats
+      updateStats(updatedPayments)
+    } catch (error) {
+      console.error("Error updating payments in bulk:", error)
+      toast.error("Failed to update payments")
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  // Format currency in Indian Rupees
+  const formatCurrency = (amount: number) => {
+    return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+
+  // Format date
+  const formatDate = (dateString?: string | Date) => {
+    if (!dateString) return '--/--/----'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  // Get status badge
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+            <Check className="h-3.5 w-3.5 mr-1" />
+            Completed
+          </span>
+        )
+      case 'pending':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+            <Clock className="h-3.5 w-3.5 mr-1" />
+            Pending
+          </span>
+        )
+      case 'failed':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+            <X className="h-3.5 w-3.5 mr-1" />
+            Failed
+          </span>
+        )
+      case 'refunded':
+        return (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
+            <Receipt className="h-3.5 w-3.5 mr-1" />
+            Refunded
+          </span>
+        )
+      default:
+        return null
+    }
+  }
+
+  // Get payment method icon
+  const getPaymentMethodIcon = (method: string) => {
+    switch (method) {
+      case 'credit_card':
+        return <CreditCard className="h-4 w-4 text-gray-500 mr-1" />
+      case 'debit_card':
+        return <CreditCard className="h-4 w-4 text-brand-light-blue mr-1" />
+      case 'bank_transfer':
+        return <Wallet className="h-4 w-4 text-green-500 mr-1" />
+      case 'cash':
+        return <DollarSign className="h-4 w-4 text-yellow-500 mr-1" />
+      default:
+        return <DollarSign className="h-4 w-4 text-gray-400 mr-1" />
+    }
+  }
+
+  // Filter payments based on search and filters
+  const filteredPayments = payments.filter(payment => {
+    const member = members.find(m => m.id === payment.memberId)
+    const matchesSearch = 
+      !searchTerm ||
+      payment.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.transactionId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.invoiceNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      member?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      member?.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (payment.description || '').toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = statusFilter === "all" || payment.status === statusFilter
+    
+    const matchesDateRange = 
+      (!dateRange.start || (payment.paymentDate && payment.paymentDate >= dateRange.start)) &&
+      (!dateRange.end || (payment.paymentDate && payment.paymentDate <= dateRange.end))
+    
+    const matchesAmountRange = 
+      (!amountRange.min || (payment.amount && payment.amount >= parseFloat(amountRange.min))) &&
+      (!amountRange.max || (payment.amount && payment.amount <= parseFloat(amountRange.max)))
+    
+    return matchesSearch && matchesStatus && matchesDateRange && matchesAmountRange
   })
+
+  // Calculate total for filtered payments
+  const filteredTotal = filteredPayments
+    .filter(p => p.status === "completed")
+    .reduce((sum, p) => sum + (p.amount || 0), 0)
+
+  // Get member name by ID
+  const getMemberName = (memberId: string) => {
+    const member = members.find(m => m.id === memberId)
+    return member ? member.name : "Unknown Member"
+  }
+
+  // Get member email by ID
+  const getMemberEmail = (memberId: string) => {
+    const member = members.find(m => m.id === memberId)
+    return member?.email || ""
+  }
+
+  // Handle export to CSV
+  const handleExportCSV = () => {
+    // In a real app, you would generate a CSV file with the payment data
+    const headers = [
+      "Payment ID",
+      "Date",
+      "Member",
+      "Description",
+      "Amount",
+      "Status",
+      "Payment Method",
+      "Transaction ID",
+      "Invoice Number",
+      "Processed By"
+    ]
+    
+    const csvContent = [
+      headers.join(","),
+      ...filteredPayments.map(payment => {
+        const member = members.find(m => m.id === payment.memberId)
+        return [
+          `"${payment.id || ''}"`,
+          `"${payment.paymentDate ? formatDate(payment.paymentDate) : ''}"`,
+          `"${member?.name || 'Unknown Member'}"`,
+          `"${payment.description || ''}"`,
+          `"${payment.amount?.toFixed(2) || '0.00'}"`,
+          `"${payment.status?.charAt(0).toUpperCase() + payment.status?.slice(1) || ''}"`,
+          `"${payment.paymentMethod?.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || ''}"`,
+          `"${payment.transactionId || ''}"`,
+          `"${payment.invoiceNumber || ''}"`,
+          `"${(payment as any).processedBy || ''}"`
+        ].join(",")
+      })
+    ].join("\n")
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `payments_${new Date().toISOString().split('T')[0]}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    toast.success("Export completed successfully")
+  }
+
+  if (status === "loading") {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      </div>
+    )
+  }
+  
+  const userRole = session?.user?.role?.toLowerCase() || ''
+  const allowedRoles = ['front_desk', 'admin', 'superadmin', 'super_admin', 'accountant']
+  
+  if (status === "unauthenticated" || !allowedRoles.includes(userRole)) {
+    router.push("/login")
+    return null
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Payments</h1>
-          {(session?.user as any)?.location_name && (
-            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
-              {(session?.user as any)?.location_name}
-            </span>
-          )}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+            Payments
+          </h1>
+          <p className="text-base text-gray-600 font-medium">
+            Manage and track all payments
+          </p>
         </div>
-        <p className="text-base text-gray-600 font-semibold">
-          View and manage member payments
-        </p>
+        <div className="flex gap-3">
+          <button
+            onClick={() => {
+              reset()
+              setEditingPayment(null)
+              setMemberSearchTerm("")
+              setShowMemberDropdown(false)
+              setIsDialogOpen(true)
+            }}
+            className="btn-glass-primary flex items-center"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            Record Payment
+          </button>
+          <button
+            onClick={handleExportCSV}
+            className="btn-glass-premium flex items-center"
+          >
+            <Download className="h-5 w-5 mr-2" />
+            Export
+          </button>
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="glass-card-premium p-6 mb-6">
-        <div className="flex items-center space-x-4">
-          <Search className="h-5 w-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search payments..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="glass-input flex-1 px-4 py-2.5 rounded-xl font-medium"
-          />
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <DollarSign className="h-6 w-6 text-[#3B82F6]" />
+              </div>
+                    </div>
+            <div className="stat-number">{formatCurrency(stats.totalRevenue)}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Pending Payments</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <Clock className="h-6 w-6 text-[#F59E0B]" />
+              </div>
+                    </div>
+            <div className="stat-number">{stats.pendingPayments}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Completed Payments</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                <Check className="h-6 w-6 text-[#10B981]" />
+              </div>
+                    </div>
+            <div className="stat-number">{stats.completedPayments}</div>
+          </div>
+        </div>
+
+        <div className="stat-card-premium group">
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Avg. Payment</p>
+              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <TrendingUp className="h-6 w-6 text-[#8B5CF6]" />
+              </div>
+                    </div>
+            <div className="stat-number">{formatCurrency(stats.averagePayment)}</div>
+          </div>
         </div>
       </div>
 
-      {/* Payments Table */}
-      {loading ? (
-        <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+      {/* Search and filter */}
+      <div className="glass-card-premium p-4 md:p-5 rounded-2xl overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          {/* Search */}
+          <div className="relative min-w-0">
+            <label htmlFor="search-payments" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+              Search
+            </label>
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" style={{ top: '1.5rem' }}>
+              <Search className="h-4 w-4 text-gray-400" />
+            </div>
+            <input
+              id="search-payments"
+              type="text"
+              placeholder="Search..."
+              className="block w-full pl-10 pr-3 py-2.5 h-11 text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          {/* Status Filter */}
+          <div className="relative min-w-0">
+            <label htmlFor="status-filter" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+              Status
+            </label>
+            <select
+              id="status-filter"
+              className="block w-full pl-3 pr-10 py-2.5 h-11 text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-semibold transition-all appearance-none"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="all">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="pending">Pending</option>
+              <option value="failed">Failed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none" style={{ top: '1.5rem' }}>
+              <svg className="h-4 w-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+          
+          {/* Date Range */}
+          <fieldset className="min-w-0">
+            <legend className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+              Date Range
+            </legend>
+            <div className="flex gap-1.5 min-w-0">
+              <input
+                type="date"
+                id="date-start"
+                name="date-start"
+                aria-label="Start date"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={dateRange.start}
+                onChange={(e) => setDateRange({...dateRange, start: e.target.value})}
+              />
+              <input
+                type="date"
+                id="date-end"
+                name="date-end"
+                aria-label="End date"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={dateRange.end}
+                onChange={(e) => setDateRange({...dateRange, end: e.target.value})}
+              />
+            </div>
+          </fieldset>
+          
+          {/* Amount Range */}
+          <fieldset className="min-w-0">
+            <legend className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
+              Amount Range
+            </legend>
+            <div className="flex gap-1.5 min-w-0">
+              <input
+                type="number"
+                id="amount-min"
+                name="amount-min"
+                aria-label="Minimum amount"
+                placeholder="Min"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={amountRange.min}
+                onChange={(e) => setAmountRange({...amountRange, min: e.target.value})}
+                min="0"
+                step="0.01"
+              />
+              <input
+                type="number"
+                id="amount-max"
+                name="amount-max"
+                aria-label="Maximum amount"
+                placeholder="Max"
+                className="flex-1 min-w-0 h-11 px-1.5 text-xs md:text-sm border-2 border-gray-800 rounded-xl bg-white/50 backdrop-blur-sm focus:ring-2 focus:ring-[#87CEEB] focus:border-gray-900 font-medium transition-all"
+                value={amountRange.max}
+                onChange={(e) => setAmountRange({...amountRange, max: e.target.value})}
+                min={amountRange.min || "0"}
+                step="0.01"
+              />
+            </div>
+          </fieldset>
         </div>
-      ) : (
-        <div className="glass-card-premium overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-white/30 border-b-2 border-white/50">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Method</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-white/50">
-              {filteredPayments.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No payments found</td>
-                </tr>
-              ) : (
-                filteredPayments.map((payment) => {
-                  const member = members.find(m => m.id === payment.member_id)
-                  return (
-                    <tr key={payment.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">
-                        {member?.full_name || `${member?.first_name || ''} ${member?.last_name || ''}`.trim() || member?.name || payment.member_id}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">${payment.amount || 0}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{payment.payment_method || payment.paymentMethod || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                        {payment.payment_date ? format(new Date(payment.payment_date), 'MMM dd, yyyy') : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                          payment.status === "completed" || payment.status === "paid"
-                            ? "bg-green-100 text-green-800 border-green-200"
-                            : "bg-yellow-100 text-yellow-800 border-yellow-200"
-                        }`}>
-                          {payment.status || 'pending'}
+        
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-white/20">
+          <div className="text-sm font-semibold text-gray-700">
+            <span className="font-bold text-gray-900">{filteredPayments.length}</span> payments found • Total: <span className="font-bold text-gray-900">{formatCurrency(filteredTotal)}</span>
+          </div>
+          <div className="flex space-x-2">
+            {isBulkAction ? (
+              <div className="flex space-x-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
+                  {selectedPayments.length} selected
+                </span>
+                <button
+                  onClick={() => handleBulkStatusUpdate("completed")}
+                  disabled={isProcessing}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
+                >
+                  <Check className="h-3 w-3 mr-1" />
+                  Mark as Paid
+                </button>
+                <button
+                  onClick={() => handleBulkStatusUpdate("pending")}
+                  disabled={isProcessing}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-yellow-700 bg-yellow-100 hover:bg-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 disabled:opacity-50"
+                >
+                  <Clock className="h-3 w-3 mr-1" />
+                  Mark as Pending
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedPayments([])
+                    setIsBulkAction(false)
+                  }}
+                  className="inline-flex items-center px-2.5 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
+                >
+                  <X className="h-3 w-3 mr-1" />
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsBulkAction(true)}
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
+              >
+                Bulk Actions
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Payments list */}
+      <div className="glass-card-premium rounded-2xl overflow-hidden">
+        {isLoading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue"></div>
+          </div>
+        ) : filteredPayments.length === 0 ? (
+          <div className="text-center py-12">
+            <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-sm font-bold text-gray-900">No payments found</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              {searchTerm || statusFilter !== 'all' || dateRange.start || dateRange.end || amountRange.min || amountRange.max
+                ? 'Try adjusting your search or filter criteria.'
+                : 'Get started by recording a new payment.'}
+            </p>
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  reset()
+                  setEditingPayment(null)
+                  setMemberSearchTerm("")
+                  setShowMemberDropdown(false)
+                  setIsDialogOpen(true)
+                }}
+                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
+              >
+                <Plus className="-ml-1 mr-2 h-5 w-5" />
+                Record Payment
+              </button>
+            </div>
+          </div>
+        ) : (
+          <ul className="divide-y divide-white/20">
+            {filteredPayments.map((payment) => (
+              <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-[#87CEEB]/20' : 'bg-white/5'} hover:bg-white/10 transition-colors duration-200`}>
+                <div className="px-4 py-4 sm:px-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      {isBulkAction && (
+                        <input
+                          type="checkbox"
+                          checked={selectedPayments.includes(payment.id!)}
+                          onChange={() => togglePaymentSelection(payment.id!)}
+                          className="h-4 w-4 text-brand-light-blue focus:ring-brand-light-blue border-gray-300 rounded mr-3"
+                        />
+                      )}
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-brand-light-blue/20 flex items-center justify-center text-brand-light-blue font-medium">
+                        {getPaymentMethodIcon(payment.paymentMethod as PaymentMethod)}
+                      </div>
+                      <div className="ml-4">
+                        <div className="flex items-center">
+                          <p className="text-sm font-medium text-brand-light-blue truncate">
+                            {payment.description || 'Payment'}
+                          </p>
+                          <span className="ml-2">
+                            {getStatusBadge(payment.status)}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-sm text-gray-600">
+                          <span className="font-semibold text-gray-900">{getMemberName(payment.memberId)}</span> • {payment.invoiceNumber && `Invoice #${payment.invoiceNumber}`}
+                          {payment.transactionId && ` • ${payment.transactionId}`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="ml-2 flex-shrink-0 flex flex-col items-end">
+                      <p className="text-sm font-bold text-gray-900">
+                        {formatCurrency(payment.amount || 0)}
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {payment.paymentDate ? formatDate(payment.paymentDate) : '--/--/----'}
+                      </p>
+                      {!isBulkAction && (
+                        <div className="mt-1 flex space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPayment(payment)
+                              setIsDialogOpen(true)
+                            }}
+                            className="text-brand-light-blue hover:text-brand-light-blue"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(payment.id!)}
+                            className="text-red-600 hover:text-red-900"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Add/Edit Payment Dialog */}
+      {isDialogOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto" style={{ minHeight: '100vh' }}>
+          <div className="glass-card-premium rounded-2xl shadow-xl w-full max-w-2xl border-2 border-white/60 my-auto max-h-[90vh] flex flex-col" style={{ marginTop: 'auto', marginBottom: 'auto' }}>
+            <div className="px-6 py-4 border-b border-white/20">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-black text-gray-900">
+                  {editingPayment ? 'Edit Payment' : 'Record New Payment'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDialogOpen(false)
+                    setEditingPayment(null)
+                    setMemberSearchTerm("")
+                    setShowMemberDropdown(false)
+                    reset()
+                  }}
+                  className="text-gray-400 hover:text-gray-500"
+                >
+                  <span className="sr-only">Close</span>
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+              <div className="px-6 py-4 space-y-6 overflow-y-auto flex-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="relative" data-member-dropdown>
+                    <label htmlFor="memberId" className="block text-sm font-bold text-gray-900 mb-2">
+                      Member *
+                    </label>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowMemberDropdown(!showMemberDropdown)}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.memberId ? 'border-red-500' : 'border-white/60'
+                        } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium text-left flex items-center justify-between`}
+                      disabled={!!editingPayment}
+                    >
+                        <span className="truncate">
+                          {watch('memberId') 
+                            ? members.find(m => m.id === watch('memberId'))?.name || 'Select a member'
+                            : 'Select a member'}
                         </span>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
+                        <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform ${showMemberDropdown ? 'rotate-180' : ''}`} />
+                      </button>
+                      
+                      {/* Searchable Dropdown */}
+                      {showMemberDropdown && (
+                        <div 
+                          className="absolute z-50 w-full mt-2 glass-card-premium rounded-xl border-2 border-white/60 shadow-2xl max-h-80 overflow-hidden animate-fade-in-up"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {/* Search Input */}
+                          <div className="p-3 border-b border-white/20">
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <input
+                                type="text"
+                                placeholder="Search members by name, email, or phone..."
+                                value={memberSearchTerm}
+                                onChange={(e) => setMemberSearchTerm(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 text-sm border-2 border-white/60 rounded-lg bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 font-medium"
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+                          
+                          {/* Member List */}
+                          <div className="max-h-64 overflow-y-auto p-2">
+                            {members
+                              .filter((member) => {
+                                if (!memberSearchTerm) return true
+                                const search = memberSearchTerm.toLowerCase()
+                                return (
+                                  member.name.toLowerCase().includes(search) ||
+                                  member.email.toLowerCase().includes(search) ||
+                                  member.phone.includes(search) ||
+                                  member.membershipType.toLowerCase().includes(search)
+                                )
+                              })
+                              .map((member) => (
+                                <button
+                                  key={member.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setValue('memberId', member.id, { shouldValidate: true })
+                                    setShowMemberDropdown(false)
+                                    setMemberSearchTerm("")
+                                  }}
+                                  className={`w-full text-left px-4 py-3 rounded-lg hover:bg-[#87CEEB]/20 transition-all duration-200 group ${
+                                    watch('memberId') === member.id ? 'bg-[#87CEEB]/10 border border-[#87CEEB]/30' : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-bold text-gray-900 group-hover:text-[#87CEEB] transition-colors truncate">
+                                        {member.name}
+                                      </p>
+                                      <p className="text-xs text-gray-600 mt-1 truncate">{member.email}</p>
+                                      <div className="flex items-center gap-2 mt-1">
+                                        <span className="text-xs px-2 py-0.5 rounded-full bg-[#87CEEB]/20 text-[#87CEEB] font-semibold">
+                                          {member.membershipType}
+                                        </span>
+                                        {member.phone && (
+                                          <span className="text-xs text-gray-500">{member.phone}</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {watch('memberId') === member.id && (
+                                      <Check className="h-5 w-5 text-[#87CEEB] flex-shrink-0 ml-2" />
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                            {members.filter((member) => {
+                              if (!memberSearchTerm) return true
+                              const search = memberSearchTerm.toLowerCase()
+                              return (
+                                member.name.toLowerCase().includes(search) ||
+                                member.email.toLowerCase().includes(search) ||
+                                member.phone.includes(search) ||
+                                member.membershipType.toLowerCase().includes(search)
+                              )
+                            }).length === 0 && (
+                              <div className="text-center py-8">
+                                <User className="mx-auto h-8 w-8 text-gray-400" />
+                                <p className="mt-2 text-sm text-gray-600">No members found</p>
+                                <p className="text-xs text-gray-500 mt-1">Try a different search term</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    {errors.memberId && (
+                      <p className="mt-1 text-sm text-red-600">{errors.memberId.message}</p>
+                    )}
+                    {/* Hidden input for form validation */}
+                    <input
+                      type="hidden"
+                      id="memberId"
+                      {...register('memberId')}
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="amount" className="block text-sm font-bold text-gray-900 mb-2">
+                      Amount *
+                    </label>
+                    <div className="mt-1 relative rounded-xl">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <span className="text-gray-600 sm:text-sm font-semibold">₹</span>
+                      </div>
+                      <input
+                        type="number"
+                        id="amount"
+                        step="0.01"
+                        min="0"
+                        {...register('amount', { valueAsNumber: true })}
+                        className={`block w-full pl-7 pr-12 py-3 border-2 ${
+                          errors.amount ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
+                        placeholder="0.00"
+                      />
+                    </div>
+                    {errors.amount && (
+                      <p className="mt-1 text-sm text-red-600">{errors.amount.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="paymentDate" className="block text-sm font-bold text-gray-900 mb-2">
+                      Payment Date
+                    </label>
+                    <div className="mt-1 relative rounded-xl">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <CalendarIcon className="h-5 w-5 text-gray-600" />
+                      </div>
+                      <input
+                        type="date"
+                        id="paymentDate"
+                        {...register('paymentDate')}
+                        className={`block w-full pl-10 pr-3 py-3 border-2 ${
+                          errors.paymentDate ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
+                      />
+                    </div>
+                    {errors.paymentDate && (
+                      <p className="mt-1 text-sm text-red-600">{errors.paymentDate.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="dueDate" className="block text-sm font-bold text-gray-900 mb-2">
+                      Due Date
+                    </label>
+                    <div className="mt-1 relative rounded-xl">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <CalendarIcon className="h-5 w-5 text-gray-600" />
+                      </div>
+                      <input
+                        type="date"
+                        id="dueDate"
+                        {...register('dueDate')}
+                        className={`block w-full pl-10 pr-3 py-3 border-2 ${
+                          errors.dueDate ? 'border-red-500' : 'border-white/60'
+                        } rounded-xl bg-white/50 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
+                      />
+                    </div>
+                    {errors.dueDate && (
+                      <p className="mt-1 text-sm text-red-600">{errors.dueDate.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">
+                      Status *
+                    </label>
+                    <select
+                      id="status"
+                      {...register('status')}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.status ? 'border-red-500' : 'border-white/60'
+                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="completed">Completed</option>
+                      <option value="failed">Failed</option>
+                      <option value="refunded">Refunded</option>
+                    </select>
+                    {errors.status && (
+                      <p className="mt-1 text-sm text-red-600">{errors.status.message}</p>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="paymentMethod" className="block text-sm font-bold text-gray-900 mb-2">
+                      Payment Method *
+                    </label>
+                    <select
+                      id="paymentMethod"
+                      {...register('paymentMethod')}
+                      className={`mt-1 block w-full pl-3 pr-10 py-3 text-base border-2 ${
+                        errors.paymentMethod ? 'border-red-500' : 'border-white/60'
+                      } focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm rounded-xl bg-white/50 backdrop-blur-sm font-medium`}
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="credit_card">Credit Card</option>
+                      <option value="debit_card">Debit Card</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="other">Other</option>
+                    </select>
+                    {errors.paymentMethod && (
+                      <p className="mt-1 text-sm text-red-600">{errors.paymentMethod.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <label htmlFor="description" className="block text-sm font-bold text-gray-900 mb-2">
+                    Description
+                  </label>
+                  <div className="mt-1">
+                    <input
+                      type="text"
+                      id="description"
+                      {...register('description')}
+                      className={`block w-full border-2 ${
+                        errors.description ? 'border-red-500' : 'border-white/60'
+                      } rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium`}
+                      placeholder="e.g., Monthly Membership Fee - March 2023"
+                    />
+                  </div>
+                  {errors.description && (
+                    <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
+                  )}
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="transactionId" className="block text-sm font-bold text-gray-900 mb-2">
+                      Transaction ID
+                    </label>
+                    <div className="mt-1">
+                      <input
+                        type="text"
+                        id="transactionId"
+                        {...register('transactionId')}
+                        className="block w-full border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium"
+                        placeholder="e.g., TXN123456"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="invoiceNumber" className="block text-sm font-bold text-gray-900 mb-2">
+                      Invoice Number
+                    </label>
+                    <div className="mt-1">
+                      <input
+                        type="text"
+                        id="invoiceNumber"
+                        {...register('invoiceNumber')}
+                        className="block w-full border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 sm:text-sm font-medium"
+                        placeholder="e.g., INV2023-001"
+                      />
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <label htmlFor="notes" className="block text-sm font-bold text-gray-900 mb-2">
+                    Notes
+                  </label>
+                  <div className="mt-1">
+                    <textarea
+                      id="notes"
+                      rows={3}
+                      {...register('notes')}
+                      className="focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]/60 block w-full sm:text-sm border-2 border-white/60 rounded-xl bg-white/50 backdrop-blur-sm py-3 px-4 font-medium"
+                      placeholder="Add any additional notes about this payment..."
+                    />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="px-6 py-4 bg-white/10 backdrop-blur-sm text-right border-t border-white/20">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDialogOpen(false)
+                    setEditingPayment(null)
+                    setMemberSearchTerm("")
+                    setShowMemberDropdown(false)
+                    reset()
+                  }}
+                  className="btn-glass-secondary py-2 px-4 text-sm font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="ml-3 btn-glass-primary py-2 px-4 text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" />
+                      {editingPayment ? 'Updating...' : 'Processing...'}
+                    </>
+                  ) : editingPayment ? (
+                    'Update Payment'
+                  ) : (
+                    'Record Payment'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
   )
 }
-

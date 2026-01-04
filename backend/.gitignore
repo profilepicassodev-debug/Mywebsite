@@ -13,3 +13,6 @@ ENV/
 .venv
 *.log
 serviceAccountKey.json
+
+.vercel
+.env*.local

@@ -213,8 +213,10 @@ export default function FollowUpPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Enquiry *</label>
+                <label htmlFor="enquiry_id" className="block text-sm font-bold text-gray-900 mb-2">Enquiry *</label>
                 <select
+                  id="enquiry_id"
+                  name="enquiry_id"
                   required
                   value={formData.enquiry_id}
                   onChange={(e) => setFormData({...formData, enquiry_id: e.target.value})}
@@ -229,8 +231,10 @@ export default function FollowUpPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Type *</label>
+                <label htmlFor="call_type" className="block text-sm font-bold text-gray-900 mb-2">Call Type *</label>
                 <select
+                  id="call_type"
+                  name="call_type"
                   required
                   value={formData.call_type}
                   onChange={(e) => setFormData({...formData, call_type: e.target.value})}
@@ -242,8 +246,10 @@ export default function FollowUpPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
+                <label htmlFor="call_date" className="block text-sm font-bold text-gray-900 mb-2">Call Date *</label>
                 <input
+                  id="call_date"
+                  name="call_date"
                   type="date"
                   required
                   value={formData.call_date}
@@ -252,8 +258,10 @@ export default function FollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
+                <label htmlFor="preferred_call_time" className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
                 <input
+                  id="preferred_call_time"
+                  name="preferred_call_time"
                   type="time"
                   value={formData.preferred_call_time}
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
@@ -261,8 +269,10 @@ export default function FollowUpPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Outcome</label>
+                <label htmlFor="outcome" className="block text-sm font-bold text-gray-900 mb-2">Outcome</label>
                 <select
+                  id="outcome"
+                  name="outcome"
                   value={formData.outcome}
                   onChange={(e) => setFormData({...formData, outcome: e.target.value})}
                   className="glass-select w-full px-4 py-2.5 rounded-xl font-medium"
@@ -276,8 +286,10 @@ export default function FollowUpPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
+              <label htmlFor="notes" className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
+                id="notes"
+                name="notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 rows={3}

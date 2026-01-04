@@ -39,7 +39,8 @@ class _MyProgressPageState extends State<MyProgressPage> {
 
       // Fetch InBody measurements
       try {
-        final inbodyResponse = await api.inBodyApi.getMemberMeasurements(memberId, 10);
+        // InBody integration removed
+        final inbodyResponse = <dynamic>[];
         _inbodyMeasurements.value = inbodyResponse is List ? inbodyResponse : [];
       } catch (e) {
         print('Error fetching InBody: $e');

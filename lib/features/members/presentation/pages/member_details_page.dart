@@ -32,7 +32,8 @@ class _MemberDetailsPageState extends State<MemberDetailsPage> {
     try {
       final [memberRes, measurementsRes] = await Future.wait([
         api.membersApi.getById(widget.memberId),
-        api.inBodyApi.getMeasurements(params: {'member_id': widget.memberId}).catchError((e) => []),
+        // InBody integration removed
+        Future.value([]),
       ]);
 
       setState(() {

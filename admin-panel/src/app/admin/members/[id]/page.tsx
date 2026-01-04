@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi, inbodyApi } from "@/lib/services/api.service"
+import { membersApi } from "@/lib/services/api.service"
 import { ArrowLeft, User, Mail, Phone, Calendar, Activity, Download, Share2, Edit } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
@@ -32,12 +32,9 @@ export default function MemberDetailPage() {
   const fetchData = async () => {
     try {
       setLoading(true)
-      const [memberResponse, measurementsResponse] = await Promise.all([
-        membersApi.getById(params.id as string),
-        inbodyApi.getMemberMeasurements(params.id as string, 5)
-      ])
+      const memberResponse = await membersApi.getById(params.id as string)
       setMember(memberResponse)
-      setInbodyMeasurements(Array.isArray(measurementsResponse?.data) ? measurementsResponse.data : (Array.isArray(measurementsResponse) ? measurementsResponse : []))
+      setInbodyMeasurements([]) // InBody integration removed
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch member data")
@@ -125,70 +122,7 @@ export default function MemberDetailPage() {
         </div>
       </div>
 
-      {/* InBody Measurements Section */}
-      <div className="glass-card-premium p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Activity className="h-6 w-6 text-[#87CEEB]" />
-            <h2 className="text-xl font-black text-gray-900">InBody BC Measurements</h2>
-          </div>
-          <Link
-            href="/admin/inbody"
-            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all"
-          >
-            View All Measurements
-          </Link>
-        </div>
-
-        {inbodyMeasurements.length === 0 ? (
-          <div className="text-center py-12">
-            <Activity className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 font-semibold">No InBody measurements found</p>
-            <p className="text-sm text-gray-500 mt-1">Measurements will appear here once taken</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {inbodyMeasurements.map((measurement: any) => (
-              <div key={measurement.id} className="glass-card-subtle p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4 flex-1">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-                      <Activity className="h-6 w-6 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-4 text-sm font-semibold text-gray-900">
-                        <span>{format(new Date(measurement.measurement_date), 'MMM dd, yyyy HH:mm')}</span>
-                        {measurement.weight && <span>Weight: {measurement.weight} kg</span>}
-                        {measurement.body_fat_percentage && <span>Body Fat: {measurement.body_fat_percentage}%</span>}
-                        {measurement.bmi && <span>BMI: {measurement.bmi}</span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/admin/inbody/${measurement.id}`}
-                      className="px-3 py-2 bg-white/50 rounded-lg border border-gray-200 hover:bg-white transition-all text-sm font-bold text-gray-900"
-                    >
-                      View Details
-                    </Link>
-                    {measurement.inbody_reports && measurement.inbody_reports.length > 0 && (
-                      <>
-                        <button
-                          onClick={() => window.open(measurement.inbody_reports[0].file_url, '_blank')}
-                          className="p-2 bg-blue-50 rounded-lg border border-blue-200 hover:bg-blue-100 transition-all"
-                          title="Download Report"
-                        >
-                          <Download className="h-4 w-4 text-blue-600" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* InBody Measurements Section - Removed (integration disabled) */}
     </div>
   )
 }

@@ -22,13 +22,60 @@ export default function NewMemberChecklistPage() {
   const [members, setMembers] = useState<any[]>([])
   const [selectedMember, setSelectedMember] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [checklistTemplate, setChecklistTemplate] = useState<ChecklistItem[]>([])
+  const [templateLoading, setTemplateLoading] = useState(true)
 
-  const defaultChecklist: ChecklistItem[] = [
-    { id: 'bc', label: 'BC (Body Composition)', completed: false },
-    { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
-    { id: 'workout_card', label: 'Workout Card', completed: false },
-    { id: 'diet_plan', label: 'Diet Plan', completed: false },
-  ]
+  // Fetch checklist template dynamically
+  useEffect(() => {
+    const fetchChecklistTemplate = async () => {
+      try {
+        setTemplateLoading(true)
+        const userLocationId = session?.user?.location_id || null
+        const params = {
+          template_type: 'new_member',
+          ...(userLocationId && { location_id: userLocationId })
+        }
+        
+        const { configurationApi } = await import('@/lib/services/api.service')
+        const templates = await configurationApi.getChecklistTemplates(params)
+        
+        if (templates && templates.length > 0) {
+          // Use the first active template
+          const template = templates[0]
+          const items = Array.isArray(template.items) ? template.items : JSON.parse(template.items || '[]')
+          setChecklistTemplate(items.map((item: any) => ({
+            id: item.id,
+            label: item.label,
+            completed: false,
+            description: item.description
+          })))
+        } else {
+          // Fallback to default checklist
+          setChecklistTemplate([
+            { id: 'bc', label: 'BC (Body Composition)', completed: false },
+            { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
+            { id: 'workout_card', label: 'Workout Card', completed: false },
+            { id: 'diet_plan', label: 'Diet Plan', completed: false },
+          ])
+        }
+      } catch (error) {
+        console.error('Error fetching checklist template:', error)
+        // Fallback to default checklist
+        setChecklistTemplate([
+          { id: 'bc', label: 'BC (Body Composition)', completed: false },
+          { id: 'nutrition', label: 'Nutrition Counselling', completed: false },
+          { id: 'workout_card', label: 'Workout Card', completed: false },
+          { id: 'diet_plan', label: 'Diet Plan', completed: false },
+        ])
+      } finally {
+        setTemplateLoading(false)
+      }
+    }
+
+    if (session) {
+      fetchChecklistTemplate()
+    }
+  }, [session])
 
   const fetchMembers = async () => {
     try {
@@ -89,7 +136,7 @@ export default function NewMemberChecklistPage() {
     }
     
     // Return default checklist (will be initialized on first toggle)
-    return defaultChecklist.map(item => ({
+    return checklistTemplate.map(item => ({
       ...item,
       completed: false
     }))
@@ -102,7 +149,7 @@ export default function NewMemberChecklistPage() {
     }
     
     // If no checklist exists, initialize it in the database
-    const initialChecklist = defaultChecklist.map(item => ({
+    const initialChecklist = checklistTemplate.map(item => ({
       ...item,
       completed: false
     }))
@@ -218,7 +265,7 @@ export default function NewMemberChecklistPage() {
               // Get checklist synchronously for display (will be initialized if needed on first click)
               const checklist = member.new_member_checklist && Array.isArray(member.new_member_checklist) && member.new_member_checklist.length > 0
                 ? member.new_member_checklist
-                : defaultChecklist.map(item => ({ ...item, completed: false }))
+                : checklistTemplate.map(item => ({ ...item, completed: false }))
               const completion = getCompletionPercentage(checklist)
 
               return (

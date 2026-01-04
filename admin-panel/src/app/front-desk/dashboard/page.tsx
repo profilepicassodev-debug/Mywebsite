@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
-import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi } from "@/lib/services/api.service"
+import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi, dashboardApi } from "@/lib/services/api.service"
 import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
 import { DashboardLoader } from "@/components/dashboard-loader"
@@ -77,195 +77,103 @@ export default function FrontDeskDashboard() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      // Fetch all data - remove limits for accurate stats calculations
-      const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
-        frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
-        frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
-        frontDeskApi.getPerformanceDashboard().catch(() => null), // Optional, may not be available
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members for accurate stats (current: ~1834)
-        backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })), // Get upcoming birthdays/anniversaries
-        classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
-        notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
-        frontDeskApi.getOverallSalesStats({
-          period_type: "monthly",
-          month: new Date().getMonth() + 1,
-          year: new Date().getFullYear(),
-          ...locationParams
-        }).catch(() => null),
-        frontDeskApi.getTopPerformers({
-          period_type: "monthly",
-          month: new Date().getMonth() + 1,
-          year: new Date().getFullYear(),
-          limit: 10,
-          sort_by: "revenue",
-          ...locationParams
-        }).catch(() => null),
-        frontDeskApi.getLocationSalesStats({
-          period_type: "monthly",
-          month: new Date().getMonth() + 1,
-          year: new Date().getFullYear()
-        }).catch(() => null),
-      ])
-      
-      // Store performance response for later use
-      setPerformanceResponse(performanceResponseData)
-      let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
-      const attendanceStatsData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
-      setAttendanceStats(attendanceStatsData)
-      setEnquiries(enquiries)
-      
-      // Get members data - handle both paginated and non-paginated responses
-      let membersData = []
-      if (membersResponse?.data?.data) {
-        membersData = Array.isArray(membersResponse.data.data) ? membersResponse.data.data : []
-      } else if (membersResponse?.data) {
-        membersData = Array.isArray(membersResponse.data) ? membersResponse.data : []
-      } else if (Array.isArray(membersResponse)) {
-        membersData = membersResponse
+      // Try frontdesk overview endpoint first
+      let overviewResponse
+      try {
+        overviewResponse = await dashboardApi.getFrontdeskOverview()
+      } catch (error: any) {
+        console.warn("Front desk overview endpoint not available, using fallback:", error?.response?.status)
+        overviewResponse = null
       }
-      
-      // Store member count for accurate stats
-      const totalMembersCount = membersData.length
-      setMembersCount(totalMembersCount)
-      
-      // Set sales stats
-      if (overallSalesResponse?.data || overallSalesResponse) {
-        setSalesStats(overallSalesResponse?.data || overallSalesResponse)
-      }
-      if (topPerformersResponse?.data || topPerformersResponse) {
-        setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
-      }
-      if (locationStatsResponse?.data || locationStatsResponse) {
-        const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
-        if (userLocationId) {
-          const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
-          setLocationSalesStats(currentLocationStats)
-        } else {
-          setLocationSalesStats(allLocationStats)
-        }
-      }
-      
-      // Filter by location on client side as fallback (backend should already filter)
-      if (userLocationId) {
-        enquiries = enquiries.filter((e: any) => !e.location_id || e.location_id === userLocationId)
-        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
-      }
-      
-      setMembers(membersData)
-      
-      const today = new Date().toISOString().split('T')[0]
-      const todayEnquiries = enquiries.filter((e: any) => (e.created_at || e.createdAt)?.startsWith(today)).length
-      const todayRegistrations = membersData.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(today)).length
-      
-      setStats({
-        todayEnquiries,
-        pendingFollowups: enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
-        todayRegistrations,
-        todayAttendance: attendanceStatsData.today_checkins || 0
-      })
-      
-      // Handle performance response - show stats even if no targets
-      console.log("Performance Response Data:", performanceResponseData) // Debug
-      console.log("Current User ID:", session?.user?.id) // Debug
-      
-      if (performanceResponseData?.data) {
-        console.log("Setting performance from data:", performanceResponseData.data) // Debug
-        setPerformance(performanceResponseData.data)
-      } else if (performanceResponseData) {
-        // Handle case where response is not wrapped in data
-        console.log("Setting performance directly:", performanceResponseData) // Debug
-        setPerformance(performanceResponseData)
-      } else {
-        // If no performance data, still try to fetch stats and targets separately
-        // This ensures the section shows even if dashboard endpoint fails
-        console.log("No performance dashboard response, fetching separately...") // Debug
-        try {
-          const [statsResponse, targetsResponse] = await Promise.all([
-            frontDeskApi.getMyPerformanceStats({
-              period_type: "monthly",
-              month: new Date().getMonth() + 1,
-              year: new Date().getFullYear()
-            }).catch((err) => {
-              console.error("Error fetching stats:", err)
-              return null
-            }),
-            frontDeskApi.getMyTargets({
-              period_type: "monthly",
-              month: new Date().getMonth() + 1,
-              year: new Date().getFullYear()
-            }).catch((err) => {
-              console.error("Error fetching targets:", err)
-              return null
-            })
-          ])
-          
-          console.log("Stats Response:", statsResponse) // Debug
-          console.log("Targets Response:", targetsResponse) // Debug
-          
-          const stats = statsResponse?.data || statsResponse || {}
-          const targets = targetsResponse?.data || targetsResponse || null
-          
-          console.log("Parsed Stats:", stats) // Debug
-          console.log("Parsed Targets:", targets) // Debug
-          
-          // Always set performance if we have stats, even if targets are null
-          // This ensures the performance section shows with actual stats
-          if (stats && (Object.keys(stats).length > 0 || stats.enquiries_created !== undefined || stats.members_registered !== undefined)) {
-            console.log("Setting performance with stats and targets") // Debug
-            setPerformance({
-              stats: stats,
-              targets: targets
-            })
-          } else {
-            console.log("No stats found, performance section will not show") // Debug
-          }
-        } catch (err) {
-          console.error("Error fetching individual performance:", err)
-        }
-      }
-      
-      // Process upcoming events
-      const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
-      setUpcomingEvents(eventsData.slice(0, 50)) // Show more upcoming events (increased from 10)
 
-      // Transform classes - handle backend response format
-      const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
-      setClasses(classesData.map((c: any) => {
-        // Backend uses session_date + start_time, combine them for time field
-        const sessionDate = c.session_date || c.date
-        const startTime = c.start_time || c.time
-        const combinedTime = sessionDate && startTime ? `${sessionDate}T${startTime}` : (c.time || c.start_time)
+      if (overviewResponse?.data || overviewResponse) {
+        const overviewData = overviewResponse?.data || overviewResponse || {}
         
-        return {
-          id: c.id || c._id,
-          name: c.class_name || c.title || c.name,
-          instructor: c.instructor_name || c.trainer_name || c.instructor || 'TBD',
-          time: combinedTime,
-          duration: c.duration || (c.end_time && c.start_time ? 
-            Math.round((new Date(`2000-01-01T${c.end_time}`).getTime() - new Date(`2000-01-01T${c.start_time}`).getTime()) / (1000 * 60)) : 60),
-          capacity: c.max_capacity || c.capacity || 20,
-          booked: c.current_enrollment || c.attendees?.length || c.booked || 0,
-          status: c.status || 'scheduled',
+        // Set stats from overview endpoint
+        setStats({
+          todayEnquiries: overviewData.todayEnquiries || 0,
+          pendingFollowups: overviewData.pendingFollowups || 0,
+          todayRegistrations: overviewData.todayRegistrations || 0,
+          todayAttendance: overviewData.todayCheckins || 0
+        })
+        
+        // Still fetch additional data for other sections
+        const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
+          frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
+          frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
+          frontDeskApi.getPerformanceDashboard().catch(() => null),
+          membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+          backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
+          classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
+          notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
+          frontDeskApi.getOverallSalesStats({
+            period_type: "monthly",
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear(),
+            ...locationParams
+          }).catch(() => null),
+          frontDeskApi.getTopPerformers({
+            period_type: "monthly",
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear(),
+            limit: 10,
+            sort_by: "revenue",
+            ...locationParams
+          }).catch(() => null),
+          frontDeskApi.getLocationSalesStats({
+            period_type: "monthly",
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+          }).catch(() => null),
+        ])
+        
+        // Process additional data
+        setPerformanceResponse(performanceResponseData)
+        let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+        const attendanceStatsData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
+        setAttendanceStats(attendanceStatsData)
+        setEnquiries(enquiries)
+        
+        let membersData = []
+        if (membersResponse?.data?.data) {
+          membersData = Array.isArray(membersResponse.data.data) ? membersResponse.data.data : []
+        } else if (membersResponse?.data) {
+          membersData = Array.isArray(membersResponse.data) ? membersResponse.data : []
+        } else if (Array.isArray(membersResponse)) {
+          membersData = membersResponse
         }
-      }))
-
-      // Transform notifications
-      const notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
-      setNotifications(notificationsData.map((n: any) => ({
-        id: n.id || n._id,
-        message: n.message || n.title || n.body,
-        type: n.type || 'info',
-        time: n.created_at || n.time,
-        read: n.read_at ? true : false, // Check if read_at is set
-        read_at: n.read_at,
-      })))
-
-      // Fetch recent activity dynamically (async now) - include notifications
-      await fetchRecentActivity(enquiries, membersData, attendanceStatsData, notificationsData)
+        
+        setMembersCount(membersData.length)
+        setMembers(membersData)
+        
+        if (overallSalesResponse?.data || overallSalesResponse) {
+          setSalesStats(overallSalesResponse?.data || overallSalesResponse)
+        }
+        if (topPerformersResponse?.data || topPerformersResponse) {
+          setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
+        }
+        if (locationStatsResponse?.data || locationStatsResponse) {
+          const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+          if (userLocationId) {
+            const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
+            setLocationSalesStats(currentLocationStats)
+          } else {
+            setLocationSalesStats(allLocationStats)
+          }
+        }
+        
+        // Process performance, events, classes, notifications, and recent activity
+        await processAdditionalData(performanceResponseData, eventsResponse, classesResponse, notificationsResponse, enquiries, membersData, attendanceStatsData)
+        
+        setLoading(false)
+        return
+      }
+      
+      // Fallback to legacy method
+      await fetchWithFallback(locationParams, userLocationId)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
-      // Set empty stats to prevent crashes
       setStats({
         todayEnquiries: 0,
         pendingFollowups: 0,
@@ -275,6 +183,204 @@ export default function FrontDeskDashboard() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const processAdditionalData = async (
+    performanceResponseData: any,
+    eventsResponse: any,
+    classesResponse: any,
+    notificationsResponse: any,
+    enquiries: any[],
+    membersData: any[],
+    attendanceStatsData: any
+  ) => {
+    // Handle performance response
+    console.log("Performance Response Data:", performanceResponseData)
+    console.log("Current User ID:", session?.user?.id)
+    
+    if (performanceResponseData?.data) {
+      console.log("Setting performance from data:", performanceResponseData.data)
+      setPerformance(performanceResponseData.data)
+    } else if (performanceResponseData) {
+      console.log("Setting performance directly:", performanceResponseData)
+      setPerformance(performanceResponseData)
+    } else {
+      console.log("No performance dashboard response, fetching separately...")
+      try {
+        const [statsResponse, targetsResponse] = await Promise.all([
+          frontDeskApi.getMyPerformanceStats({
+            period_type: "monthly",
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+          }).catch((err) => {
+            console.error("Error fetching stats:", err)
+            return null
+          }),
+          frontDeskApi.getMyTargets({
+            period_type: "monthly",
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+          }).catch((err) => {
+            console.error("Error fetching targets:", err)
+            return null
+          })
+        ])
+        
+        console.log("Stats Response:", statsResponse)
+        console.log("Targets Response:", targetsResponse)
+        
+        const stats = statsResponse?.data || statsResponse || {}
+        const targets = targetsResponse?.data || targetsResponse || null
+        
+        console.log("Parsed Stats:", stats)
+        console.log("Parsed Targets:", targets)
+        
+        if (stats && (Object.keys(stats).length > 0 || stats.enquiries_created !== undefined || stats.members_registered !== undefined)) {
+          console.log("Setting performance with stats and targets")
+          setPerformance({
+            stats: stats,
+            targets: targets
+          })
+        } else {
+          console.log("No stats found, performance section will not show")
+        }
+      } catch (err) {
+        console.error("Error fetching individual performance:", err)
+      }
+    }
+    
+    // Process upcoming events
+    const eventsData = Array.isArray(eventsResponse?.data) ? eventsResponse.data : (Array.isArray(eventsResponse) ? eventsResponse : [])
+    setUpcomingEvents(eventsData.slice(0, 50))
+
+    // Transform classes
+    const classesData = Array.isArray(classesResponse?.data) ? classesResponse.data : (Array.isArray(classesResponse) ? classesResponse : [])
+    setClasses(classesData.map((c: any) => {
+      const sessionDate = c.session_date || c.date
+      const startTime = c.start_time || c.time
+      const combinedTime = sessionDate && startTime ? `${sessionDate}T${startTime}` : (c.time || c.start_time)
+      
+      return {
+        id: c.id || c._id,
+        name: c.class_name || c.title || c.name,
+        instructor: c.instructor_name || c.trainer_name || c.instructor || 'TBD',
+        time: combinedTime,
+        duration: c.duration || (c.end_time && c.start_time ? 
+          Math.round((new Date(`2000-01-01T${c.end_time}`).getTime() - new Date(`2000-01-01T${c.start_time}`).getTime()) / (1000 * 60)) : 60),
+        capacity: c.max_capacity || c.capacity || 20,
+        booked: c.current_enrollment || c.attendees?.length || c.booked || 0,
+        status: c.status || 'scheduled',
+      }
+    }))
+
+    // Transform notifications
+    const notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
+    setNotifications(notificationsData.map((n: any) => ({
+      id: n.id || n._id,
+      message: n.message || n.title || n.body,
+      type: n.type || 'info',
+      time: n.created_at || n.time,
+      read: n.read_at ? true : false,
+      read_at: n.read_at,
+    })))
+
+    // Fetch recent activity
+    await fetchRecentActivity(enquiries, membersData, attendanceStatsData, notificationsData)
+  }
+
+  const fetchWithFallback = async (locationParams: any, userLocationId: string | null) => {
+    // Fetch all data - remove limits for accurate stats calculations
+    const [enquiriesResponse, attendanceStatsResponse, performanceResponseData, membersResponse, eventsResponse, classesResponse, notificationsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
+      frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
+      frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
+      frontDeskApi.getPerformanceDashboard().catch(() => null),
+      membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+      backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
+      classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
+      notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
+      frontDeskApi.getOverallSalesStats({
+        period_type: "monthly",
+        month: new Date().getMonth() + 1,
+        year: new Date().getFullYear(),
+        ...locationParams
+      }).catch(() => null),
+      frontDeskApi.getTopPerformers({
+        period_type: "monthly",
+        month: new Date().getMonth() + 1,
+        year: new Date().getFullYear(),
+        limit: 10,
+        sort_by: "revenue",
+        ...locationParams
+      }).catch(() => null),
+      frontDeskApi.getLocationSalesStats({
+        period_type: "monthly",
+        month: new Date().getMonth() + 1,
+        year: new Date().getFullYear()
+      }).catch(() => null),
+    ])
+    
+    // Store performance response for later use
+    setPerformanceResponse(performanceResponseData)
+    let enquiries = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
+    const attendanceStatsData = attendanceStatsResponse?.data || attendanceStatsResponse || {}
+    setAttendanceStats(attendanceStatsData)
+    setEnquiries(enquiries)
+    
+    // Get members data - handle both paginated and non-paginated responses
+    let membersData = []
+    if (membersResponse?.data?.data) {
+      membersData = Array.isArray(membersResponse.data.data) ? membersResponse.data.data : []
+    } else if (membersResponse?.data) {
+      membersData = Array.isArray(membersResponse.data) ? membersResponse.data : []
+    } else if (Array.isArray(membersResponse)) {
+      membersData = membersResponse
+    }
+    
+    // Store member count for accurate stats
+    const totalMembersCount = membersData.length
+    setMembersCount(totalMembersCount)
+    
+    // Set sales stats
+    if (overallSalesResponse?.data || overallSalesResponse) {
+      setSalesStats(overallSalesResponse?.data || overallSalesResponse)
+    }
+    if (topPerformersResponse?.data || topPerformersResponse) {
+      setTopPerformers((topPerformersResponse?.data || topPerformersResponse)?.top_performers || [])
+    }
+    if (locationStatsResponse?.data || locationStatsResponse) {
+      const allLocationStats = (locationStatsResponse?.data || locationStatsResponse)?.location_stats || []
+      if (userLocationId) {
+        const currentLocationStats = allLocationStats.filter((loc: any) => loc.location_id === userLocationId)
+        setLocationSalesStats(currentLocationStats)
+      } else {
+        setLocationSalesStats(allLocationStats)
+      }
+    }
+    
+    // Filter by location on client side as fallback (backend should already filter)
+    if (userLocationId) {
+      enquiries = enquiries.filter((e: any) => !e.location_id || e.location_id === userLocationId)
+      membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+    }
+    
+    setMembers(membersData)
+    
+    const today = new Date().toISOString().split('T')[0]
+    const todayEnquiries = enquiries.filter((e: any) => (e.created_at || e.createdAt)?.startsWith(today)).length
+    const todayRegistrations = membersData.filter((m: any) => (m.created_at || m.createdAt)?.startsWith(today)).length
+    
+    setStats({
+      todayEnquiries,
+      pendingFollowups: enquiries.filter((e: any) => e.status === "followup" || e.status === "follow_up").length,
+      todayRegistrations,
+      todayAttendance: attendanceStatsData.today_checkins || 0
+    })
+    
+    // Process performance, events, classes, notifications, and recent activity
+    await processAdditionalData(performanceResponseData, eventsResponse, classesResponse, notificationsResponse, enquiries, membersData, attendanceStatsData)
+    
+    // Process performance, events, classes, notifications, and recent activity
+    await processAdditionalData(performanceResponseData, eventsResponse, classesResponse, notificationsResponse, enquiries, membersData, attendanceStatsData)
   }
 
   const fetchRecentActivity = async (
@@ -644,53 +750,70 @@ export default function FrontDeskDashboard() {
         )
       })()}
 
-      {/* Main Content Grid - Left Column (Attendance + Enquiries), Right Column (Birthdays + Anniversaries) */}
+      {/* Main Content Grid - Left Column (Attendance + Payments + Enquiries), Right Column (Birthdays + Anniversaries) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Members Attendance Count */}
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
-              <CheckCircle className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-xl font-black text-gray-900">Members Attendance Count</h3>
+          {/* Members Attendance Count & Today's Payments */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Members Attendance Count */}
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+                <CheckCircle className="h-5 w-5 text-[#87CEEB]" />
+                <h3 className="text-lg font-black text-gray-900">Attendance</h3>
+              </div>
+              <div className="px-6 py-6">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Present</label>
+                    <div className="text-2xl font-black text-gray-900">{attendanceStats.today_present || 0}</div>
+                  </div>
+                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
+                    <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_present || 0}</div>
+                  </div>
+                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Absent</label>
+                    <div className="text-2xl font-black text-gray-900">{attendanceStats.today_absent || 0}</div>
+                  </div>
+                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Yesterday</label>
+                    <div className="text-2xl font-black text-gray-900">{attendanceStats.yesterday_absent || 0}</div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="px-6 py-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
-                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Present Count</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={attendanceStats.today_present || 0}
-                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
-                  />
-                </div>
-                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
-                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Present Count</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={attendanceStats.yesterday_present || 0}
-                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
-                  />
-                </div>
-                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
-                  <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Absent Count</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={attendanceStats.today_absent || 0}
-                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
-                  />
-                </div>
-                <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
-                  <label className="text-sm font-bold text-gray-600 mb-2 block">Yesterday's Absent Count</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={attendanceStats.yesterday_absent || 0}
-                    className="glass-input w-full px-4 py-3 rounded-xl border-2 border-white/60 text-lg font-black text-gray-900 bg-white/30"
-                  />
+
+            {/* Today's Payments */}
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+              <div className="px-6 py-5 border-b border-white/20 flex items-center gap-3">
+                <DollarSign className="h-5 w-5 text-[#10B981]" />
+                <h3 className="text-lg font-black text-gray-900">Today's Payments</h3>
+              </div>
+              <div className="px-6 py-6">
+                <div className="space-y-3">
+                  <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                    <label className="text-xs font-bold text-gray-600 mb-1.5 block">Total Revenue</label>
+                    <div className="text-2xl font-black text-green-600">
+                      ₹{(salesStats?.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                      <label className="text-xs font-bold text-gray-600 mb-1.5 block">Completed</label>
+                      <div className="text-xl font-black text-gray-900">{salesStats?.completed_payments || 0}</div>
+                    </div>
+                    <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50">
+                      <label className="text-xs font-bold text-gray-600 mb-1.5 block">Pending</label>
+                      <div className="text-xl font-black text-yellow-600">{salesStats?.pending_payments || 0}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => router.push('/front-desk/payments')}
+                    className="w-full btn-glass-primary text-sm font-bold py-2"
+                  >
+                    View All Payments
+                  </button>
                 </div>
               </div>
             </div>

@@ -24,7 +24,6 @@ class AppRoutes {
   static const String memberProgress = '/member/progress';
   static const String memberMembership = '/member/membership';
   static const String memberDietPlans = '/member/diet-plans';
-  static const String memberInBodyReports = '/member/inbody-reports';
   static const String memberQRCheckIn = '/member/qr-checkin';
   static const String memberBookings = '/member/bookings';
   static const String memberBilling = '/member/billing';
@@ -51,10 +50,6 @@ class AppRoutes {
   static const String adminLocations = '/admin/locations';
   static const String adminMembershipPlans = '/admin/membership-plans';
   static const String adminEquipment = '/admin/equipment';
-  static const String adminInBody = '/admin/inbody';
-  static const String adminInBodyUserMapping = '/admin/inbody/user-mapping';
-  static const String adminEssl = '/admin/essl';
-  static const String adminEsslDatabase = '/admin/essl-database';
   static const String adminAnnouncements = '/admin/announcements';
   static const String adminClasses = '/admin/classes';
   static const String adminEnquiries = '/admin/enquiries';

@@ -714,12 +714,13 @@ export default function NewRegistrationPage() {
                         <li key={idx} className="text-sm font-semibold text-gray-900/70 flex items-center gap-2">
                           <Check size={14} />
                           {feature}
-                      </li>
+                        </li>
                     ))}
                   </ul>
                 </div>
               ))}
             </div>
+            )}
             {errors.membershipType && (
               <p className="mt-1 text-sm text-red-600">{errors.membershipType.message}</p>
             )}

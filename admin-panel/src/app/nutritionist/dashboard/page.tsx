@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
-import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
+import { nutritionistApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
 import { DashboardLoader } from "@/components/dashboard-loader"
@@ -34,24 +34,21 @@ export default function NutritionistDashboard() {
     todayAppointments: number;
     pendingApprovals: number;
     lowStock: number;
-    todayInBodyMeasurements: number;
   }>(
     ['nutritionist-dashboard', userLocationId],
     async () => {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const [pendingResponse, appointmentsResponse, supplementsResponse, inbodyStatsResponse, plansResponse] = await Promise.all([
+      const [pendingResponse, appointmentsResponse, supplementsResponse, plansResponse] = await Promise.all([
         nutritionistApi.getPendingMembers(locationParams),
         nutritionistApi.getAppointments(locationParams),
         nutritionistApi.getSupplementStock(locationParams),
-        inbodyApi.getStats(),
         nutritionistApi.getNutritionPlans({ status: 'pending', ...locationParams }).catch(() => ({ data: [] }))
       ])
       let pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
       let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
       let supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
-      const inbodyStats = inbodyStatsResponse?.data || inbodyStatsResponse || {}
       let plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
       
       // Filter by location on client side as fallback
@@ -68,7 +65,7 @@ export default function NutritionistDashboard() {
         todayAppointments: appointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
         pendingApprovals: plans.filter((p: any) => !p.approved || p.status === 'pending').length,
         lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
-        todayInBodyMeasurements: inbodyStats.today_measurements || 0
+        todayInBodyMeasurements: 0
       };
     },
     {}

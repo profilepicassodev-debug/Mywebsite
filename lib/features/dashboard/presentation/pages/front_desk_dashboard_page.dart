@@ -69,225 +69,26 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage>
     });
     
     try {
-      final today = DateTime.now();
-      final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-      
-      // Fetch all data in parallel for better performance
-      final results = await Future.wait([
-        // Dashboard stats
-        api.dashboardApi.getStats().catchError((e) {
-          print('⚠️ Dashboard stats API error: $e');
-          return <String, dynamic>{};
-        }),
-        // Attendance
-        api.attendanceApi.getAll(params: {'date': todayStr}).catchError((e) {
-          print('⚠️ Attendance API error: $e');
-          return <dynamic>[];
-        }),
-        // Enquiries
-        api.frontDeskApi.getEnquiries().catchError((e) {
-          print('⚠️ Enquiries API error: $e');
-          return <dynamic>[];
-        }),
-        // Payments
-        api.paymentsApi.getAll().catchError((e) {
-          print('⚠️ Payments API error: $e');
-          return <dynamic>[];
-        }),
-        // Bookings
-        api.bookingsApi.getAll().catchError((e) {
-          print('⚠️ Bookings API error: $e');
-          return <dynamic>[];
-        }),
-        // Members
-        api.membersApi.getAll(params: {'limit': '10000', 'page': '1'}).catchError((e) {
-          print('⚠️ Members API error: $e');
-          return <dynamic>[];
-        }),
-      ]);
-
-      // Parse dashboard stats
+      // Try frontdesk overview endpoint first
       try {
-        final dashboardStats = results[0];
-        if (dashboardStats is Map) {
-          setState(() {
-            _todayCheckins = dashboardStats['today_member_checkins'] ?? dashboardStats['today_checkins'] ?? 0;
-            _pendingFollowups = dashboardStats['pending_followups'] ?? 0;
-          });
-        }
-      } catch (e) {
-        print('❌ Error parsing dashboard stats: $e');
-      }
-
-      // Parse attendance - calculate check-ins and currently in gym
-      try {
-        final attendanceResponse = results[1];
-        List<dynamic> attendanceList = [];
-        if (attendanceResponse is List) {
-          attendanceList = attendanceResponse;
-        } else if (attendanceResponse is Map) {
-          final data = attendanceResponse['data'];
-          if (data is List) {
-            attendanceList = data;
-          } else if (data is Map && data['data'] is List) {
-            attendanceList = data['data'];
-          }
-        }
+        final overviewResponse = await api.dashboardApi.getFrontdeskOverview();
+        final overviewData = overviewResponse['data'] ?? overviewResponse;
         
-        int checkinsCount = 0;
-        int inGymCount = 0;
-        for (var att in attendanceList) {
-          if (att is Map) {
-            final date = att['date']?.toString() ?? att['created_at']?.toString() ?? '';
-            if (date.contains(todayStr)) {
-              checkinsCount++;
-              final checkOut = att['check_out'];
-              if (checkOut == null || checkOut.toString().isEmpty) {
-                inGymCount++;
-              }
-            }
+        if (overviewData is Map) {
+          _processOverviewData(Map<String, dynamic>.from(overviewData));
+          print('✅ Front desk dashboard stats loaded successfully');
+          if (mounted) {
+            setState(() => _loading = false);
           }
+          return;
         }
-        setState(() {
-          _todayCheckins = checkinsCount;
-          _currentlyInGym = inGymCount;
-        });
       } catch (e) {
-        print('❌ Error parsing attendance: $e');
-      }
-
-      // Parse enquiries - count today's enquiries
-      try {
-        final enquiriesResponse = results[2];
-        List<dynamic> enquiriesList = [];
-        if (enquiriesResponse is List) {
-          enquiriesList = enquiriesResponse;
-        } else if (enquiriesResponse is Map) {
-          final data = enquiriesResponse['data'];
-          if (data is List) {
-            enquiriesList = data;
-          } else if (data is Map && data['data'] is List) {
-            enquiriesList = data['data'];
-          }
-        }
-        
-        int todayEnquiriesCount = 0;
-        int pendingFollowupsCount = 0;
-        for (var enquiry in enquiriesList) {
-          if (enquiry is Map) {
-            final createdAt = enquiry['created_at']?.toString() ?? '';
-            if (createdAt.contains(todayStr)) {
-              todayEnquiriesCount++;
-            }
-            final status = (enquiry['status'] ?? '').toString().toLowerCase();
-            if (status == 'followup' || status == 'follow_up' || status == 'pending') {
-              pendingFollowupsCount++;
-            }
-          }
-        }
-        setState(() {
-          _todayEnquiries = todayEnquiriesCount;
-          _pendingFollowups = pendingFollowupsCount;
-        });
-      } catch (e) {
-        print('❌ Error parsing enquiries: $e');
-      }
-
-      // Parse payments - calculate today's collected amount
-      try {
-        final paymentsResponse = results[3];
-        List<dynamic> paymentsList = [];
-        if (paymentsResponse is List) {
-          paymentsList = paymentsResponse;
-        } else if (paymentsResponse is Map) {
-          final data = paymentsResponse['data'];
-          if (data is List) {
-            paymentsList = data;
-          } else if (data is Map && data['data'] is List) {
-            paymentsList = data['data'];
-          }
-        }
-        
-        double collected = 0.0;
-        for (var payment in paymentsList) {
-          if (payment is Map) {
-            final paymentDate = payment['created_at']?.toString() ?? payment['date']?.toString() ?? '';
-            if (paymentDate.contains(todayStr)) {
-              final amount = payment['amount'] ?? payment['total_amount'] ?? 0.0;
-              collected += amount is int ? amount.toDouble() : (amount is double ? amount : 0.0);
-            }
-          }
-        }
-        setState(() {
-          _todayCollected = collected;
-        });
-      } catch (e) {
-        print('❌ Error parsing payments: $e');
-      }
-
-      // Parse bookings - count today's bookings
-      try {
-        final bookingsResponse = results[4];
-        List<dynamic> bookingsList = [];
-        if (bookingsResponse is List) {
-          bookingsList = bookingsResponse;
-        } else if (bookingsResponse is Map) {
-          final data = bookingsResponse['data'];
-          if (data is List) {
-            bookingsList = data;
-          } else if (data is Map && data['data'] is List) {
-            bookingsList = data['data'];
-          }
-        }
-        
-        int todayBookingsCount = 0;
-        for (var booking in bookingsList) {
-          if (booking is Map) {
-            final bookingDate = booking['date']?.toString() ?? booking['booking_date']?.toString() ?? booking['created_at']?.toString() ?? '';
-            if (bookingDate.contains(todayStr)) {
-              todayBookingsCount++;
-            }
-          }
-        }
-        setState(() {
-          _todayBookings = todayBookingsCount;
-        });
-      } catch (e) {
-        print('❌ Error parsing bookings: $e');
-      }
-
-      // Parse members - count today's registrations
-      try {
-        final membersResponse = results[5];
-        List<dynamic> membersList = [];
-        if (membersResponse is List) {
-          membersList = membersResponse;
-        } else if (membersResponse is Map) {
-          final data = membersResponse['data'];
-          if (data is List) {
-            membersList = data;
-          } else if (data is Map && data['data'] is List) {
-            membersList = data['data'];
-          }
-        }
-        
-        int todayRegCount = 0;
-        for (var member in membersList) {
-          if (member is Map) {
-            final createdAt = member['created_at']?.toString() ?? member['join_date']?.toString() ?? '';
-            if (createdAt.contains(todayStr)) {
-              todayRegCount++;
-            }
-          }
-        }
-        setState(() {
-          _todayRegistrations = todayRegCount;
-        });
-      } catch (e) {
-        print('❌ Error parsing members: $e');
+        print('⚠️ Front desk overview endpoint not available, using fallback: $e');
       }
       
-      print('✅ Front desk dashboard stats loaded successfully');
+      // Fallback to legacy method
+      await _fetchWithFallback();
+      print('✅ Front desk dashboard stats loaded successfully (fallback method)');
     } catch (e, stackTrace) {
       print('❌ Error fetching front desk stats: $e');
       print('Stack trace: $stackTrace');
@@ -305,6 +106,238 @@ class _FrontDeskDashboardPageState extends State<FrontDeskDashboardPage>
       if (mounted) {
         setState(() => _loading = false);
       }
+    }
+  }
+
+  void _processOverviewData(Map<String, dynamic> data) {
+    setState(() {
+      _todayCheckins = data['todayCheckins'] ?? 0;
+      _currentlyInGym = data['currentlyInGym'] ?? 0;
+      _todayRegistrations = data['todayRegistrations'] ?? 0;
+      _todayCollected = (data['todayCollected'] ?? 0).toDouble();
+      _todayBookings = data['todayBookings'] ?? 0;
+      _todayEnquiries = data['todayEnquiries'] ?? 0;
+      _pendingFollowups = data['pendingFollowups'] ?? 0;
+    });
+  }
+
+  Future<void> _fetchWithFallback() async {
+    final today = DateTime.now();
+    final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    
+    // Fetch all data in parallel for better performance
+    final results = await Future.wait([
+      // Dashboard stats
+      api.dashboardApi.getStats().catchError((e) {
+        print('⚠️ Dashboard stats API error: $e');
+        return <String, dynamic>{};
+      }),
+      // Attendance
+      api.attendanceApi.getAll(params: {'date': todayStr}).catchError((e) {
+        print('⚠️ Attendance API error: $e');
+        return <dynamic>[];
+      }),
+      // Enquiries
+      api.frontDeskApi.getEnquiries().catchError((e) {
+        print('⚠️ Enquiries API error: $e');
+        return <dynamic>[];
+      }),
+      // Payments
+      api.paymentsApi.getAll().catchError((e) {
+        print('⚠️ Payments API error: $e');
+        return <dynamic>[];
+      }),
+      // Bookings
+      api.bookingsApi.getAll().catchError((e) {
+        print('⚠️ Bookings API error: $e');
+        return <dynamic>[];
+      }),
+      // Members
+      api.membersApi.getAll(params: {'limit': '10000', 'page': '1'}).catchError((e) {
+        print('⚠️ Members API error: $e');
+        return <dynamic>[];
+      }),
+    ]);
+
+    // Parse dashboard stats
+    try {
+      final dashboardStats = results[0];
+      if (dashboardStats is Map) {
+        setState(() {
+          _todayCheckins = dashboardStats['today_member_checkins'] ?? dashboardStats['today_checkins'] ?? 0;
+          _pendingFollowups = dashboardStats['pending_followups'] ?? 0;
+        });
+      }
+    } catch (e) {
+      print('❌ Error parsing dashboard stats: $e');
+    }
+
+    // Parse attendance - calculate check-ins and currently in gym
+    try {
+      final attendanceResponse = results[1];
+      List<dynamic> attendanceList = [];
+      if (attendanceResponse is List) {
+        attendanceList = attendanceResponse;
+      } else if (attendanceResponse is Map) {
+        final data = attendanceResponse['data'];
+        if (data is List) {
+          attendanceList = data;
+        } else if (data is Map && data['data'] is List) {
+          attendanceList = data['data'];
+        }
+      }
+      
+      int checkinsCount = 0;
+      int inGymCount = 0;
+      for (var att in attendanceList) {
+        if (att is Map) {
+          final date = att['date']?.toString() ?? att['created_at']?.toString() ?? '';
+          if (date.contains(todayStr)) {
+            checkinsCount++;
+            final checkOut = att['check_out'];
+            if (checkOut == null || checkOut.toString().isEmpty) {
+              inGymCount++;
+            }
+          }
+        }
+      }
+      setState(() {
+        _todayCheckins = checkinsCount;
+        _currentlyInGym = inGymCount;
+      });
+    } catch (e) {
+      print('❌ Error parsing attendance: $e');
+    }
+
+    // Parse enquiries - count today's enquiries
+    try {
+      final enquiriesResponse = results[2];
+      List<dynamic> enquiriesList = [];
+      if (enquiriesResponse is List) {
+        enquiriesList = enquiriesResponse;
+      } else if (enquiriesResponse is Map) {
+        final data = enquiriesResponse['data'];
+        if (data is List) {
+          enquiriesList = data;
+        } else if (data is Map && data['data'] is List) {
+          enquiriesList = data['data'];
+        }
+      }
+      
+      int todayEnquiriesCount = 0;
+      int pendingFollowupsCount = 0;
+      for (var enquiry in enquiriesList) {
+        if (enquiry is Map) {
+          final createdAt = enquiry['created_at']?.toString() ?? '';
+          if (createdAt.contains(todayStr)) {
+            todayEnquiriesCount++;
+          }
+          final status = (enquiry['status'] ?? '').toString().toLowerCase();
+          if (status == 'followup' || status == 'follow_up' || status == 'pending') {
+            pendingFollowupsCount++;
+          }
+        }
+      }
+      setState(() {
+        _todayEnquiries = todayEnquiriesCount;
+        _pendingFollowups = pendingFollowupsCount;
+      });
+    } catch (e) {
+      print('❌ Error parsing enquiries: $e');
+    }
+
+    // Parse payments - calculate today's collected amount
+    try {
+      final paymentsResponse = results[3];
+      List<dynamic> paymentsList = [];
+      if (paymentsResponse is List) {
+        paymentsList = paymentsResponse;
+      } else if (paymentsResponse is Map) {
+        final data = paymentsResponse['data'];
+        if (data is List) {
+          paymentsList = data;
+        } else if (data is Map && data['data'] is List) {
+          paymentsList = data['data'];
+        }
+      }
+      
+      double collected = 0.0;
+      for (var payment in paymentsList) {
+        if (payment is Map) {
+          final paymentDate = payment['created_at']?.toString() ?? payment['date']?.toString() ?? '';
+          if (paymentDate.contains(todayStr)) {
+            final amount = payment['amount'] ?? payment['total_amount'] ?? 0.0;
+            collected += amount is int ? amount.toDouble() : (amount is double ? amount : 0.0);
+          }
+        }
+      }
+      setState(() {
+        _todayCollected = collected;
+      });
+    } catch (e) {
+      print('❌ Error parsing payments: $e');
+    }
+
+    // Parse bookings - count today's bookings
+    try {
+      final bookingsResponse = results[4];
+      List<dynamic> bookingsList = [];
+      if (bookingsResponse is List) {
+        bookingsList = bookingsResponse;
+      } else if (bookingsResponse is Map) {
+        final data = bookingsResponse['data'];
+        if (data is List) {
+          bookingsList = data;
+        } else if (data is Map && data['data'] is List) {
+          bookingsList = data['data'];
+        }
+      }
+      
+      int todayBookingsCount = 0;
+      for (var booking in bookingsList) {
+        if (booking is Map) {
+          final bookingDate = booking['date']?.toString() ?? booking['booking_date']?.toString() ?? booking['created_at']?.toString() ?? '';
+          if (bookingDate.contains(todayStr)) {
+            todayBookingsCount++;
+          }
+        }
+      }
+      setState(() {
+        _todayBookings = todayBookingsCount;
+      });
+    } catch (e) {
+      print('❌ Error parsing bookings: $e');
+    }
+
+    // Parse members - count today's registrations
+    try {
+      final membersResponse = results[5];
+      List<dynamic> membersList = [];
+      if (membersResponse is List) {
+        membersList = membersResponse;
+      } else if (membersResponse is Map) {
+        final data = membersResponse['data'];
+        if (data is List) {
+          membersList = data;
+        } else if (data is Map && data['data'] is List) {
+          membersList = data['data'];
+        }
+      }
+      
+      int todayRegCount = 0;
+      for (var member in membersList) {
+        if (member is Map) {
+          final createdAt = member['created_at']?.toString() ?? member['join_date']?.toString() ?? '';
+          if (createdAt.contains(todayStr)) {
+            todayRegCount++;
+          }
+        }
+      }
+      setState(() {
+        _todayRegistrations = todayRegCount;
+      });
+    } catch (e) {
+      print('❌ Error parsing members: $e');
     }
   }
 

@@ -123,7 +123,7 @@ class _BackOfficeDashboardPageState extends State<BackOfficeDashboardPage>
           }
         }
       }
-
+      
       setState(() {
         _todayAttendance = todayCount;
         _pendingFollowUps = pendingCount;

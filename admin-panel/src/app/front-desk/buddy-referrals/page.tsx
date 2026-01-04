@@ -4,17 +4,18 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { membersApi } from "@/lib/services/api.service"
-import { UserPlus, Phone, Clock, Gift, Calendar, Plus, AlertCircle } from "lucide-react"
-import { format, addMinutes, differenceInMinutes } from "date-fns"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { frontDeskApi, membersApi } from "@/lib/services/api.service"
+import { UserPlus, Phone, Clock, Gift, Calendar, Plus, AlertCircle, Loader2, CheckCircle, Edit, Trash2, X, Save } from "lucide-react"
+import { format, differenceInMinutes } from "date-fns"
 
 export default function BuddyReferralsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [referrals, setReferrals] = useState<any[]>([])
-  const [members, setMembers] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
+  const [editingReferral, setEditingReferral] = useState<any>(null)
+  const [deletingReferral, setDeletingReferral] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     member_id: "",
     referral_name: "",
@@ -24,127 +25,145 @@ export default function BuddyReferralsPage() {
     notes: ""
   })
 
-  const fetchReferrals = async () => {
-    try {
-      setLoading(true)
-      // Get user's location_id for filtering (front desk users are assigned to a location)
       const userLocationId = session?.user?.location_id || null
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      
-      // Fetch referrals from members who have buddy referrals
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
-      
-      // Handle both paginated and array response formats
-      let membersData: any[] = []
-      if (response?.data) {
-        if (Array.isArray(response.data)) {
-          membersData = response.data
-        } else if (response.data?.data && Array.isArray(response.data.data)) {
-          membersData = response.data.data
-        }
-      } else if (Array.isArray(response)) {
-        membersData = response
-      }
-      
-      // Filter by location on client side as fallback (backend should already filter)
-      if (userLocationId) {
-        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
-      }
-      
-      setMembers(membersData)
-      
-      // Extract referrals from members
-      const allReferrals: any[] = []
-      membersData.forEach((member: any) => {
-        if (member.buddy_referrals && Array.isArray(member.buddy_referrals)) {
-          member.buddy_referrals.forEach((ref: any) => {
-            allReferrals.push({
-              ...ref,
-              member_id: member.id || member._id,
-              member_name: `${member.first_name || member.firstName} ${member.last_name || member.lastName}`
-            })
-          })
-        }
-      })
-      setReferrals(allReferrals)
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to fetch referrals")
-      setReferrals([])
-    } finally {
-      setLoading(false)
-    }
-  }
 
+  // Fetch buddy referrals from API
+  const { data: referralsData, isLoading: referralsLoading, error: referralsError } = useQuery({
+    queryKey: ['buddy-referrals', userLocationId],
+    queryFn: async () => {
+      try {
+        const response = await frontDeskApi.getBuddyReferrals({ location_id: userLocationId || undefined })
+        console.log('🔍 [BUDDY-REFERRALS] Raw API Response:', response)
+        console.log('🔍 [BUDDY-REFERRALS] response.data:', response?.data)
+        console.log('🔍 [BUDDY-REFERRALS] response.data type:', typeof response?.data)
+        console.log('🔍 [BUDDY-REFERRALS] Is array?', Array.isArray(response?.data))
+        console.log('🔍 [BUDDY-REFERRALS] Full response keys:', Object.keys(response || {}))
+        
+        // Handle different response formats
+        let referrals: any[] = []
+        if (Array.isArray(response?.data)) {
+          referrals = response.data
+          console.log('✅ [BUDDY-REFERRALS] Found array in response.data:', referrals.length)
+      } else if (Array.isArray(response)) {
+          referrals = response
+          console.log('✅ [BUDDY-REFERRALS] Response is direct array:', referrals.length)
+        } else if (response?.data?.data && Array.isArray(response.data.data)) {
+          referrals = response.data.data
+          console.log('✅ [BUDDY-REFERRALS] Found array in response.data.data:', referrals.length)
+        } else {
+          console.warn('⚠️ [BUDDY-REFERRALS] Unexpected response structure. Full response:', JSON.stringify(response, null, 2))
+        }
+        
+        console.log('✅ [BUDDY-REFERRALS] Final referrals count:', referrals.length)
+        if (referrals.length > 0) {
+          console.log('✅ [BUDDY-REFERRALS] Sample referral:', referrals[0])
+        } else {
+          console.warn('⚠️ [BUDDY-REFERRALS] No referrals returned. Check if table exists in database.')
+        }
+        return referrals
+      } catch (error: any) {
+        console.error('❌ [BUDDY-REFERRALS] Error fetching referrals:', error)
+        console.error('❌ [BUDDY-REFERRALS] Error response:', error?.response?.data)
+        toast.error(error?.response?.data?.message || error?.message || 'Failed to fetch referrals')
+        return []
+      }
+    },
+    enabled: status === "authenticated" && !!session,
+    refetchInterval: 30000,
+    staleTime: 10 * 1000,
+  })
+
+  // Fetch members for dropdown
+  const { data: membersData, isLoading: membersLoading } = useQuery({
+    queryKey: ['members', 'buddy-referrals', userLocationId],
+    queryFn: async () => {
+      if (!session) throw new Error('No session');
+      const params: any = { page: 1, limit: 10000 };
+      if (userLocationId) params.location_id = userLocationId;
+      
+      let allMembers: any[] = [];
+      let currentPage = 1;
+      let hasMorePages = true;
+      
+      while (hasMorePages) {
+        const pageParams = { ...params, page: currentPage };
+        const response = await membersApi.getAll(pageParams);
+        
+        let pageMembers: any[] = [];
+        if (response?.data?.data && response.data.pagination) {
+          pageMembers = response.data.data;
+          hasMorePages = currentPage < response.data.pagination.total_pages;
+          currentPage++;
+        } else if (Array.isArray(response?.data)) {
+          pageMembers = response.data;
+          hasMorePages = false;
+        } else {
+          hasMorePages = false;
+        }
+        
+        allMembers = [...allMembers, ...pageMembers];
+        if (pageMembers.length === 0 || currentPage > 100) hasMorePages = false;
+      }
+      
+      if (userLocationId && allMembers.length > 0) {
+        allMembers = allMembers.filter((m: any) => {
+          const memberLocationId = m.location_id || m.locationId
+          return !memberLocationId || memberLocationId === userLocationId
+        })
+      }
+      
+      if (allMembers.length > 0) {
+        allMembers.sort((a: any, b: any) => {
+          const nameA = `${a.first_name || a.firstName || ''} ${a.last_name || a.lastName || ''}`.trim().toLowerCase()
+          const nameB = `${b.first_name || b.firstName || ''} ${b.last_name || b.lastName || ''}`.trim().toLowerCase()
+          return nameA.localeCompare(nameB)
+        })
+      }
+      
+      return allMembers
+    },
+    enabled: status === "authenticated" && !!session,
+    staleTime: 10 * 1000,
+  })
+
+  // Enrich referrals with member names
+  const referrals = referralsData?.map((ref: any) => {
+    const member = membersData?.find((m: any) => (m.id || m._id) === ref.member_id)
+    return {
+      ...ref,
+      member_name: member ? `${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() : 'Unknown Member'
+    }
+  }) || []
+
+  // Debug: Log referrals data changes
+  useEffect(() => {
+    console.log('📊 [BUDDY-REFERRALS] referralsData changed:', referralsData?.length || 0, 'referrals')
+    console.log('📊 [BUDDY-REFERRALS] referralsData:', referralsData)
+    console.log('📊 [BUDDY-REFERRALS] Final referrals count:', referrals.length)
+  }, [referralsData, referrals.length])
+
+  // Auth check
   useEffect(() => {
     if (status === "loading") return
     const allowedRoles = ['front_desk', 'admin', 'super_admin', 'superadmin']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
-      return
     }
-    fetchReferrals()
-  }, [session, status, router])
+  }, [status, session, router])
 
-  // Check for referrals that need to be called within 30 minutes
-  useEffect(() => {
-    const checkReferralCalls = () => {
-      referrals.forEach((referral: any) => {
-        if (referral.status === 'pending' && referral.member_admission_date) {
-          const admissionDate = new Date(referral.member_admission_date)
-          const now = new Date()
-          const minutesSinceAdmission = differenceInMinutes(now, admissionDate)
-          
-          // If 30 minutes passed and not called, transfer to another counsellor
-          if (minutesSinceAdmission >= 30 && !referral.called) {
-            toast.warning(`Referral ${referral.referral_name} needs to be transferred - 30 minutes passed`)
-          }
-        }
-      })
-    }
-    
-    const interval = setInterval(checkReferralCalls, 60000) // Check every minute
-    return () => clearInterval(interval)
-  }, [referrals])
-
-  const handleAddReferral = async (e: React.FormEvent) => {
-    e.preventDefault()
-    try {
-      // Add referral to member's buddy_referrals array
-      const member = members.find(m => (m.id || m._id) === formData.member_id)
-      if (!member) {
-        toast.error("Member not found")
-        return
-      }
-
-      const newReferral = {
-        id: `ref_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        referral_name: formData.referral_name,
-        referral_phone: formData.referral_phone,
-        referral_email: formData.referral_email,
-        preferred_call_time: formData.preferred_call_time,
-        notes: formData.notes,
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        member_admission_date: member.join_date || member.created_at || new Date().toISOString(),
-        called: false,
-        called_at: null,
-        assigned_counsellor: session?.user?.email || session?.user?.name || '',
-        created_by: session?.user?.id || session?.user?.email
-      }
-
-      const updatedReferrals = [...(member.buddy_referrals || []), newReferral]
-      const userLocationId = session?.user?.location_id
-      const updateData: any = {
-        buddy_referrals: updatedReferrals
-      }
-      if (userLocationId) {
-        updateData.location_id = userLocationId
-      }
-      await membersApi.update(member.id || member._id, updateData)
-
-      toast.success("Referral added successfully")
+  // Create referral mutation
+  const createReferralMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await frontDeskApi.createBuddyReferral(data)
+    },
+    onSuccess: (response) => {
+      console.log('✅ [BUDDY-REFERRALS] Create success, response:', response)
+      // Invalidate and refetch immediately - match the exact query key
+      queryClient.invalidateQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      queryClient.refetchQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      toast.success("Referral created successfully")
       setShowForm(false)
+      setEditingReferral(null)
       setFormData({
         member_id: "",
         referral_name: "",
@@ -153,85 +172,116 @@ export default function BuddyReferralsPage() {
         preferred_call_time: "",
         notes: ""
       })
-      await fetchReferrals()
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to add referral")
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to create referral")
     }
-  }
+  })
 
-  const handleCallReferral = async (referral: any, memberId: string) => {
-    try {
-      const member = members.find(m => (m.id || m._id) === memberId)
-      if (!member) {
-        toast.error("Member not found")
-        return
-      }
+  // Update referral mutation
+  const updateReferralMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      return await frontDeskApi.updateBuddyReferral(id, data)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      queryClient.refetchQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      toast.success("Referral updated successfully")
+      setEditingReferral(null)
+      setShowForm(false)
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to update referral")
+    }
+  })
 
-      if (!member.buddy_referrals || !Array.isArray(member.buddy_referrals)) {
-        toast.error("No referrals found for this member")
-        return
-      }
+  // Delete referral mutation
+  const deleteReferralMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await frontDeskApi.deleteBuddyReferral(id)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      queryClient.refetchQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      toast.success("Referral deleted successfully")
+      setDeletingReferral(null)
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to delete referral")
+    }
+  })
 
-      const updatedReferrals = member.buddy_referrals.map((ref: any) => 
-        (ref.referral_phone === referral.referral_phone || ref.referral_name === referral.referral_name)
-          ? { ...ref, called: true, called_at: new Date().toISOString(), status: 'called' }
-          : ref
-      )
-
-      const userLocationId = session?.user?.location_id
-      const updateData: any = {
-        buddy_referrals: updatedReferrals
-      }
-      if (userLocationId) {
-        updateData.location_id = userLocationId
-      }
-
-      await membersApi.update(memberId, updateData)
-
-      toast.success("Referral call recorded successfully")
-      await fetchReferrals()
-    } catch (error: any) {
-      console.error("Error:", error)
+  // Call referral mutation
+  const callReferralMutation = useMutation({
+    mutationFn: async ({ id, notes }: { id: string; notes?: string }) => {
+      return await frontDeskApi.callBuddyReferral(id, notes)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      queryClient.refetchQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      toast.success("Call recorded successfully")
+    },
+    onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Failed to record call")
     }
+  })
+
+  // Convert referral mutation
+  const convertReferralMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await frontDeskApi.convertBuddyReferral(id)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      queryClient.refetchQueries({ queryKey: ['buddy-referrals', userLocationId] })
+      toast.success("Referral marked as converted")
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Failed to convert referral")
+    }
+  })
+
+  const handleAddReferral = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!formData.member_id || !formData.referral_name || !formData.referral_phone) {
+      toast.error("Please fill in required fields (Member, Name, and Phone)")
+        return
+    }
+    console.log('🔍 [BUDDY-REFERRALS] Submitting form data:', formData)
+    createReferralMutation.mutate(formData)
   }
 
-  const handleTransferReferral = async (referral: any, memberId: string) => {
-    try {
-      const member = members.find(m => (m.id || m._id) === memberId)
-      if (!member) {
-        toast.error("Member not found")
-        return
-      }
+  const handleEditReferral = (referral: any) => {
+    setEditingReferral(referral)
+    setFormData({
+      member_id: referral.member_id || "",
+      referral_name: referral.referral_name || "",
+      referral_phone: referral.referral_phone || "",
+      referral_email: referral.referral_email || "",
+      preferred_call_time: referral.preferred_call_time || "",
+      notes: referral.notes || ""
+    })
+    setShowForm(true)
+  }
 
-      if (!member.buddy_referrals || !Array.isArray(member.buddy_referrals)) {
-        toast.error("No referrals found for this member")
-        return
-      }
+  const handleUpdateReferral = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingReferral?.id) return
+    updateReferralMutation.mutate({ id: editingReferral.id, data: formData })
+  }
 
-      const updatedReferrals = member.buddy_referrals.map((ref: any) => 
-        (ref.referral_phone === referral.referral_phone || ref.referral_name === referral.referral_name)
-          ? { ...ref, assigned_counsellor: '', status: 'transferred', transferred_at: new Date().toISOString() }
-          : ref
-      )
-
-      const userLocationId = session?.user?.location_id
-      const updateData: any = {
-        buddy_referrals: updatedReferrals
-      }
-      if (userLocationId) {
-        updateData.location_id = userLocationId
-      }
-
-      await membersApi.update(memberId, updateData)
-
-      toast.success("Referral transferred to another counsellor")
-      await fetchReferrals()
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error?.response?.data?.message || "Failed to transfer referral")
+  const handleDeleteReferral = async (id: string) => {
+    if (window.confirm("Are you sure you want to delete this referral?")) {
+      deleteReferralMutation.mutate(id)
     }
+  }
+
+  const handleCallReferral = async (referral: any) => {
+    callReferralMutation.mutate({ id: referral.id })
+  }
+
+  const handleConvertReferral = async (referral: any) => {
+    convertReferralMutation.mutate(referral.id)
   }
 
   const getMinutesUntilCall = (admissionDate: string) => {
@@ -243,57 +293,124 @@ export default function BuddyReferralsPage() {
     return remaining > 0 ? remaining : 0
   }
 
+  const getStatusBadge = (referral: any) => {
+    const minutesRemaining = referral.member_admission_date ? getMinutesUntilCall(referral.member_admission_date) : null
+    const isUrgent = minutesRemaining !== null && minutesRemaining > 0 && minutesRemaining <= 30
+    const isOverdue = minutesRemaining !== null && minutesRemaining === 0 && !referral.called
+
+    if (referral.status === 'converted') {
+      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300">Converted</span>
+    }
+    if (referral.status === 'transferred') {
+      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">Transferred</span>
+    }
+    if (referral.called) {
+      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Called</span>
+    }
+    if (isOverdue) {
+      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 animate-pulse">Overdue</span>
+    }
+    if (isUrgent) {
+      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"><AlertCircle size={12} className="inline mr-1" />{minutesRemaining}m left</span>
+    }
+    return <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-800 border border-gray-300">Pending</span>
+  }
+
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="space-y-6 animate-fade-in-up min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 shadow-lg">
+              <UserPlus size={28} className="text-white" />
+            </div>
+            <div>
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">Buddy Referrals</h1>
+              <p className="text-sm text-gray-600 font-semibold mt-1">Manage member referrals with 30-minute call requirement</p>
+            </div>
             {(session?.user as any)?.location_name && (
-              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              <span className="px-3 py-1 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-sm font-bold text-blue-700">
                 {(session?.user as any)?.location_name}
               </span>
             )}
           </div>
           <button
-            onClick={() => setShowForm(!showForm)}
-            className="btn-glass-primary font-bold flex items-center"
+            onClick={() => {
+              setEditingReferral(null)
+              setFormData({
+                member_id: "",
+                referral_name: "",
+                referral_phone: "",
+                referral_email: "",
+                preferred_call_time: "",
+                notes: ""
+              })
+              setShowForm(!showForm)
+            }}
+            className="btn-glass-primary font-bold flex items-center gap-2 px-6 py-3 shadow-lg hover:shadow-xl transition-all"
           >
-            <Plus size={20} className="mr-2" />
-            New Buddy Referral
+            <Plus size={20} />
+            {editingReferral ? "Edit Referral" : "New Referral"}
           </button>
         </div>
-        <p className="text-base text-gray-600 font-semibold">
-          Manage buddy referrals with 30-minute call requirement
-        </p>
       </div>
 
-      {/* Add Referral Form */}
+      {/* Add/Edit Referral Form */}
       {showForm && (
-        <div className="rounded-2xl border-2 border-gray-300 p-6 mb-6 bg-white shadow-lg">
-          <h2 className="text-xl font-black text-gray-900 mb-6">Add New Buddy Referral</h2>
-          <form onSubmit={handleAddReferral} className="space-y-4">
+        <div className="rounded-2xl border-2 border-gray-200 bg-white/90 backdrop-blur-sm p-6 mb-6 shadow-xl">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-black text-gray-900">{editingReferral ? "Edit Buddy Referral" : "Add New Buddy Referral"}</h2>
+            <button
+              onClick={() => {
+                setShowForm(false)
+                setEditingReferral(null)
+              }}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <X size={20} className="text-gray-500" />
+            </button>
+          </div>
+          <form onSubmit={editingReferral ? handleUpdateReferral : handleAddReferral} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
+                <label htmlFor="member_id" className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
+                  id="member_id"
+                  name="member_id"
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  disabled={membersLoading}
                 >
-                  <option value="" className="text-gray-900 bg-white">Select member</option>
-                  {members.map((member: any) => (
-                    <option key={member.id || member._id} value={member.id || member._id} className="text-gray-900 bg-white">
-                      {member.first_name || member.firstName} {member.last_name || member.lastName}
+                  <option value="">{membersLoading ? "Loading members..." : "Select member"}</option>
+                  {membersData && Array.isArray(membersData) && membersData.length > 0 && membersData.map((member: any) => {
+                    const memberId = member.id || member._id
+                    if (!memberId) return null
+                    const firstName = member.first_name || member.firstName || ''
+                    const lastName = member.last_name || member.lastName || ''
+                    const memberName = `${firstName} ${lastName}`.trim() || 'Unknown Member'
+                    const memberPhone = member.phone || member.contact_number || member.mobile || ''
+                    const memberEmail = member.email || ''
+                    const displayText = memberPhone 
+                      ? `${memberName} - ${memberPhone}${memberEmail ? ` (${memberEmail})` : ''}`
+                      : memberEmail
+                      ? `${memberName} - ${memberEmail}`
+                      : memberName
+                    return (
+                      <option key={memberId} value={memberId}>
+                        {displayText}
                     </option>
-                  ))}
+                    )
+                  })}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Referral Name *</label>
+                <label htmlFor="referral_name" className="block text-sm font-bold text-gray-900 mb-2">Referral Name *</label>
                 <input
+                  id="referral_name"
+                  name="referral_name"
                   type="text"
                   required
                   value={formData.referral_name}
@@ -303,8 +420,10 @@ export default function BuddyReferralsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Referral Phone *</label>
+                <label htmlFor="referral_phone" className="block text-sm font-bold text-gray-900 mb-2">Referral Phone *</label>
                 <input
+                  id="referral_phone"
+                  name="referral_phone"
                   type="tel"
                   required
                   value={formData.referral_phone}
@@ -314,8 +433,10 @@ export default function BuddyReferralsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Referral Email</label>
+                <label htmlFor="referral_email" className="block text-sm font-bold text-gray-900 mb-2">Referral Email</label>
                 <input
+                  id="referral_email"
+                  name="referral_email"
                   type="email"
                   value={formData.referral_email}
                   onChange={(e) => setFormData({...formData, referral_email: e.target.value})}
@@ -324,8 +445,10 @@ export default function BuddyReferralsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
+                <label htmlFor="preferred_call_time" className="block text-sm font-bold text-gray-900 mb-2">Preferred Call Time</label>
                 <input
+                  id="preferred_call_time"
+                  name="preferred_call_time"
                   type="time"
                   value={formData.preferred_call_time}
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
@@ -334,8 +457,10 @@ export default function BuddyReferralsPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
+              <label htmlFor="notes" className="block text-sm font-bold text-gray-900 mb-2">Notes</label>
               <textarea
+                id="notes"
+                name="notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                 rows={3}
@@ -344,13 +469,31 @@ export default function BuddyReferralsPage() {
               />
             </div>
             <div className="flex gap-4 pt-4">
-              <button type="submit" className="btn-glass-primary font-bold">
-                Add Referral
+              <button 
+                type="submit" 
+                className="btn-glass-primary font-bold flex items-center gap-2"
+                disabled={createReferralMutation.isPending || updateReferralMutation.isPending}
+              >
+                {(createReferralMutation.isPending || updateReferralMutation.isPending) ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {editingReferral ? "Updating..." : "Adding..."}
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} />
+                    {editingReferral ? "Update Referral" : "Add Referral"}
+                  </>
+                )}
               </button>
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false)
+                  setEditingReferral(null)
+                }}
                 className="btn-glass-premium font-bold"
+                disabled={createReferralMutation.isPending || updateReferralMutation.isPending}
               >
                 Cancel
               </button>
@@ -360,11 +503,14 @@ export default function BuddyReferralsPage() {
       )}
 
       {/* Referrals List */}
-      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
-        <h2 className="text-xl font-black text-gray-900 mb-6">Recent Buddy Referrals</h2>
-        {loading ? (
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6 shadow-xl">
+        <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-2">
+          <Gift size={24} className="text-purple-500" />
+          Recent Buddy Referrals
+        </h2>
+        {referralsLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
             <p className="ml-4 text-gray-600 font-semibold">Loading referrals...</p>
           </div>
         ) : referrals.length === 0 ? (
@@ -372,12 +518,12 @@ export default function BuddyReferralsPage() {
             <UserPlus className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-lg font-black text-gray-900">No referrals</h3>
             <p className="mt-1 text-sm text-gray-600 font-semibold">
-              No buddy referrals found. Click "New Buddy Referral" to add one.
+              No buddy referrals found. Click "New Referral" to add one.
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {referrals.map((referral: any, index: number) => {
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {referrals.map((referral: any) => {
               const minutesRemaining = referral.member_admission_date 
                 ? getMinutesUntilCall(referral.member_admission_date)
                 : null
@@ -385,85 +531,110 @@ export default function BuddyReferralsPage() {
               const isOverdue = minutesRemaining !== null && minutesRemaining === 0 && !referral.called
 
               return (
-                <div key={index} className={`glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all ${
-                  isOverdue ? 'border-red-500/50 bg-red-50/50' : isUrgent ? 'border-yellow-500/50 bg-yellow-50/50' : ''
+                <div key={referral.id} className={`rounded-xl border-2 p-5 transition-all hover:shadow-lg ${
+                  isOverdue ? 'border-red-300 bg-red-50/50' : 
+                  isUrgent ? 'border-yellow-300 bg-yellow-50/50' : 
+                  'border-gray-200 bg-white/80 hover:border-purple-300'
                 }`}>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
-                          <UserPlus size={20} className="text-[#8B5CF6]" />
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3 flex-1">
+                      <div className={`p-2 rounded-lg ${
+                        isOverdue ? 'bg-red-100' : 
+                        isUrgent ? 'bg-yellow-100' : 
+                        'bg-purple-100'
+                      }`}>
+                        <UserPlus size={20} className={isOverdue ? 'text-red-600' : isUrgent ? 'text-yellow-600' : 'text-purple-600'} />
                         </div>
-                        <div>
-                          <h3 className="font-black text-lg text-gray-900">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-black text-lg text-gray-900 truncate">
                             {referral.referral_name}
                           </h3>
-                          <p className="text-sm text-gray-600 font-semibold">
+                        <p className="text-sm text-gray-600 font-semibold truncate">
                             Referred by: {referral.member_name}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-4 mt-3 text-sm flex-wrap">
-                        <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                          <Phone size={14} />
-                          {referral.referral_phone}
-                        </span>
+                    {getStatusBadge(referral)}
+                  </div>
+                  
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                      <Phone size={14} className="text-gray-500" />
+                      <span className="font-medium">{referral.referral_phone}</span>
+                    </div>
                         {referral.referral_email && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            {referral.referral_email}
-                          </span>
+                      <div className="flex items-center gap-2 text-sm text-gray-700">
+                        <span className="font-medium">{referral.referral_email}</span>
+                      </div>
                         )}
                         {referral.preferred_call_time && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <Clock size={14} />
-                            Preferred: {referral.preferred_call_time}
-                          </span>
-                        )}
-                        {isUrgent && (
-                          <span className="px-2 py-1 rounded text-xs font-bold bg-yellow-100 text-yellow-800">
-                            <AlertCircle size={12} className="inline mr-1" />
-                            {minutesRemaining} min remaining
-                          </span>
-                        )}
-                        {isOverdue && (
-                          <span className="px-2 py-1 rounded text-xs font-bold bg-red-100 text-red-800">
-                            Overdue - Transfer Required
-                          </span>
-                        )}
-                        {referral.called && (
-                          <span className="px-2 py-1 rounded text-xs font-bold bg-green-100 text-green-800">
-                            Called
-                          </span>
-                        )}
-                        {referral.status === 'transferred' && (
-                          <span className="px-2 py-1 rounded text-xs font-bold bg-blue-100 text-blue-800">
-                            Transferred
-                          </span>
+                      <div className="flex items-center gap-2 text-sm text-gray-700">
+                        <Clock size={14} className="text-gray-500" />
+                        <span className="font-medium">Preferred: {referral.preferred_call_time}</span>
+                      </div>
+                    )}
+                    {referral.created_at && (
+                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                        <Calendar size={14} />
+                        <span>Created: {format(new Date(referral.created_at), 'MMM dd, yyyy HH:mm')}</span>
+                      </div>
                         )}
                       </div>
+                  
                       {referral.notes && (
-                        <p className="mt-2 text-sm text-gray-600 font-semibold">{referral.notes}</p>
-                      )}
+                    <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-700 font-medium">{referral.notes}</p>
                     </div>
-                    <div className="ml-4 flex-shrink-0 flex gap-2">
-                      {!referral.called && (
+                  )}
+                  
+                  <div className="flex gap-2 flex-wrap">
+                    {!referral.called && referral.status !== 'converted' && (
                         <button
-                          onClick={() => handleCallReferral(referral, referral.member_id)}
-                          className="btn-glass-primary text-xs font-bold px-4 py-2"
-                        >
-                          <Phone size={14} className="mr-1" />
+                        onClick={() => handleCallReferral(referral)}
+                        className="btn-glass-primary text-xs font-bold px-4 py-2 flex items-center gap-1"
+                        disabled={callReferralMutation.isPending}
+                      >
+                        {callReferralMutation.isPending ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Phone size={14} />
+                        )}
                           Call
                         </button>
                       )}
-                      {isOverdue && (
+                    {referral.called && referral.status !== 'converted' && (
                         <button
-                          onClick={() => handleTransferReferral(referral, referral.member_id)}
-                          className="btn-glass-premium text-xs font-bold px-4 py-2"
-                        >
-                          Transfer
+                        onClick={() => handleConvertReferral(referral)}
+                        className="btn-glass-success text-xs font-bold px-4 py-2 flex items-center gap-1"
+                        disabled={convertReferralMutation.isPending}
+                      >
+                        {convertReferralMutation.isPending ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <CheckCircle size={14} />
+                        )}
+                        Convert
                         </button>
                       )}
-                    </div>
+                    <button
+                      onClick={() => handleEditReferral(referral)}
+                      className="btn-glass-premium text-xs font-bold px-4 py-2 flex items-center gap-1"
+                    >
+                      <Edit size={14} />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReferral(referral.id)}
+                      className="btn-glass-danger text-xs font-bold px-4 py-2 flex items-center gap-1"
+                      disabled={deleteReferralMutation.isPending}
+                    >
+                      {deleteReferralMutation.isPending ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
+                      Delete
+                    </button>
                   </div>
                 </div>
               )
@@ -474,4 +645,3 @@ export default function BuddyReferralsPage() {
     </div>
   )
 }
-

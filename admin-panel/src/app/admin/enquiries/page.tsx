@@ -904,7 +904,7 @@ export default function EnquiriesPage() {
           <div className="flex space-x-2">
             {isBulkAction ? (
               <div className="flex space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue text-white border border-brand-light-blue">
                   {selectedEnquiries.length} selected
                 </span>
                 <button
@@ -945,7 +945,7 @@ export default function EnquiriesPage() {
             ) : (
               <button
                 onClick={() => setIsBulkAction(true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-brand-light-blue text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue"
               >
                 Bulk Actions
               </button>
@@ -1317,6 +1317,64 @@ export default function EnquiriesPage() {
                       </div>
                     )}
                     
+                    {/* Reply Section */}
+                    <div className="mt-6">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="text-sm font-medium text-gray-900">Reply</h3>
+                        {!isReplying && (
+                          <button
+                            type="button"
+                            onClick={() => setIsReplying(true)}
+                            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue shadow-sm"
+                          >
+                            <Reply className="h-3 w-3 mr-1" />
+                            Reply
+                          </button>
+                        )}
+                      </div>
+                      {isReplying && (
+                        <div className="space-y-2">
+                          <textarea
+                            value={replyMessage}
+                            onChange={(e) => setReplyMessage(e.target.value)}
+                            rows={4}
+                            placeholder="Type your reply message..."
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsReplying(false)
+                                setReplyMessage("")
+                              }}
+                              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleReply}
+                              disabled={isProcessing || !replyMessage.trim()}
+                              className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
+                            >
+                              {isProcessing ? (
+                                <>
+                                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                  Sending...
+                                </>
+                              ) : (
+                                <>
+                                  <Reply className="h-3 w-3 mr-1" />
+                                  Send Reply
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
                     <div className="mt-6">
                       <div className="flex justify-between items-center">
                         <h3 className="text-sm font-medium text-gray-900">Notes</h3>
@@ -1337,7 +1395,7 @@ export default function EnquiriesPage() {
                             type="button"
                             onClick={addNote}
                             disabled={isProcessing || !newNote.trim()}
-                            className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-brand-light-blue bg-brand-light-blue/20 hover:bg-brand-light-blue/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50"
+                            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 shadow-sm"
                           >
                             <Plus className="h-3 w-3 mr-1" />
                             Add
@@ -1359,7 +1417,142 @@ export default function EnquiriesPage() {
                 
                 {activeTab === 'followups' && (
                   <div className="space-y-6">
-                    {/* Follow-ups content will go here */}
+                    {/* Follow-up Information */}
+                    {selectedEnquiry.nextFollowupDate && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div className="flex items-center gap-2">
+                          <Bell className="h-5 w-5 text-blue-600" />
+                          <div>
+                            <p className="text-sm font-bold text-blue-900">Next Follow-up Scheduled</p>
+                            <p className="text-sm text-blue-700">
+                              {formatDate(selectedEnquiry.nextFollowupDate, false)}
+                              {selectedEnquiry.callbackTime && ` at ${selectedEnquiry.callbackTime}`}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Add New Follow-up Form */}
+                    <div className="glass-card-premium p-6">
+                      <h3 className="text-lg font-black text-gray-900 mb-4">Add Follow-up</h3>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Callback Date
+                            </label>
+                            <input
+                              type="date"
+                              value={callbackDate}
+                              onChange={(e) => setCallbackDate(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Callback Time
+                            </label>
+                            <input
+                              type="time"
+                              value={callbackTime}
+                              onChange={(e) => setCallbackTime(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Follow-up Notes
+                          </label>
+                          <textarea
+                            value={followupNotes}
+                            onChange={(e) => setFollowupNotes(e.target.value)}
+                            rows={4}
+                            placeholder="Enter follow-up notes..."
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue text-sm"
+                          />
+                        </div>
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={addFollowup}
+                            disabled={isProcessing || !followupNotes.trim()}
+                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isProcessing ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Adding...
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-4 w-4 mr-2" />
+                                Add Follow-up
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Follow-up History */}
+                    <div className="glass-card-premium p-6">
+                      <h3 className="text-lg font-black text-gray-900 mb-4">Follow-up History</h3>
+                      {followupHistory && followupHistory.length > 0 ? (
+                        <div className="space-y-4">
+                          {followupHistory.map((followup, index) => (
+                            <div
+                              key={followup.id || index}
+                              className="border border-white/20 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors"
+                            >
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Clock className="h-4 w-4 text-gray-500" />
+                                    <span className="text-sm font-bold text-gray-900">
+                                      {formatDate(followup.date, false)} at {followup.time}
+                                    </span>
+                                    {followup.createdBy && (
+                                      <span className="text-xs text-gray-500 font-semibold">
+                                        by {followup.createdBy}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {followup.notes && (
+                                    <p className="text-sm text-gray-700 mt-2 whitespace-pre-line">
+                                      {followup.notes}
+                                    </p>
+                                  )}
+                                  {(followup.callbackDate || followup.callbackTime) && (
+                                    <div className="mt-2 flex items-center gap-4 text-xs text-gray-600">
+                                      {followup.callbackDate && (
+                                        <span className="flex items-center gap-1">
+                                          <Calendar className="h-3 w-3" />
+                                          Next: {formatDate(followup.callbackDate, false)}
+                                        </span>
+                                      )}
+                                      {followup.callbackTime && (
+                                        <span className="flex items-center gap-1">
+                                          <Clock className="h-3 w-3" />
+                                          {followup.callbackTime}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                          <p className="text-sm font-semibold text-gray-600">No follow-ups recorded yet</p>
+                          <p className="text-xs text-gray-500 mt-1">Add your first follow-up using the form above</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
                 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
@@ -38,20 +39,10 @@ const classSchema = z.object({
 
 type Class = z.infer<typeof classSchema>
 
-const classTypes = [
-  { value: "yoga", label: "Yoga" },
-  { value: "hiit", label: "HIIT" },
-  { value: "pilates", label: "Pilates" },
-  { value: "spinning", label: "Spinning" },
-  { value: "zumba", label: "Zumba" },
-  { value: "crossfit", label: "CrossFit" },
-  { value: "boxing", label: "Boxing" },
-  { value: "dance", label: "Dance" },
-  { value: "other", label: "Other" },
-]
-
-
 export default function ClassesPage() {
+  // Dynamic class types from database
+  const [classTypes, setClassTypes] = useState<Array<{ value: string; label: string; name: string }>>([])
+  const [classTypesLoading, setClassTypesLoading] = useState(true)
   const router = useRouter()
   const { data: session, status } = useSession()
   const { selectedLocation, isSuperAdmin } = useLocation()
@@ -71,6 +62,7 @@ export default function ClassesPage() {
   const [locations, setLocations] = useState<{ id: string; name: string }[]>([])
   const [instructors, setInstructors] = useState<{ id: string; name: string; specialization: string[] }[]>([])
   const [equipmentInput, setEquipmentInput] = useState("")
+  const [mounted, setMounted] = useState(false)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -108,6 +100,48 @@ export default function ClassesPage() {
   const currentCapacity = watch("capacity")
   const currentAttendees = watch("attendees") || []
   const currentWaitlist = watch("waitlist") || []
+
+  // Set mounted state for portal
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Fetch class types dynamically
+  useEffect(() => {
+    const fetchClassTypes = async () => {
+      try {
+        setClassTypesLoading(true)
+        const { configurationApi } = await import('@/lib/services/api.service')
+        const types = await configurationApi.getClassTypes({ is_active: true })
+        
+        const formattedTypes = types.map((type: any) => ({
+          value: type.value,
+          label: type.name,
+          name: type.name
+        }))
+        
+        setClassTypes(formattedTypes)
+      } catch (error) {
+        console.error('Error fetching class types:', error)
+        // Fallback to default types
+        setClassTypes([
+          { value: "yoga", label: "Yoga", name: "Yoga" },
+          { value: "hiit", label: "HIIT", name: "HIIT" },
+          { value: "pilates", label: "Pilates", name: "Pilates" },
+          { value: "spinning", label: "Spinning", name: "Spinning" },
+          { value: "zumba", label: "Zumba", name: "Zumba" },
+          { value: "crossfit", label: "CrossFit", name: "CrossFit" },
+          { value: "boxing", label: "Boxing", name: "Boxing" },
+          { value: "dance", label: "Dance", name: "Dance" },
+          { value: "other", label: "Other", name: "Other" },
+        ])
+      } finally {
+        setClassTypesLoading(false)
+      }
+    }
+
+    fetchClassTypes()
+  }, [])
 
   // Load data from API with authentication check
   useEffect(() => {
@@ -765,7 +799,7 @@ export default function ClassesPage() {
       )}
 
       {/* Add/Edit Class Dialog */}
-      {isDialogOpen && (
+      {mounted && isDialogOpen && typeof window !== 'undefined' && createPortal(
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="glass-card-premium rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto border-2 border-white/60">
             <div className="p-6">
@@ -1334,7 +1368,8 @@ export default function ClassesPage() {
               </form>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

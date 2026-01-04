@@ -735,26 +735,26 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
               // This allows taps inside dropdown to work
             },
             child: Container(
-              constraints: BoxConstraints(maxHeight: 300.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1A1A1A),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.15),
-                  width: 1.5,
-                ),
+            constraints: BoxConstraints(maxHeight: 300.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1A1A1A),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.15),
+                width: 1.5,
               ),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _availableUsers.length,
-                itemBuilder: (context, index) {
-                  final user = _availableUsers[index];
-                  final isSelected = user['email'] == _selectedUserEmail;
-                  
-                  return InkWell(
-                    onTap: () => _handleUserSelect(user['email']!),
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _availableUsers.length,
+              itemBuilder: (context, index) {
+                final user = _availableUsers[index];
+                final isSelected = user['email'] == _selectedUserEmail;
+                
+                return InkWell(
+                  onTap: () => _handleUserSelect(user['email']!),
                     behavior: HitTestBehavior.opaque,
-                    child: Container(
+                  child: Container(
                     padding: EdgeInsets.all(16.w),
                     margin: EdgeInsets.only(bottom: 4.h),
                     decoration: BoxDecoration(
