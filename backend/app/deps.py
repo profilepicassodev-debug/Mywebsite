@@ -65,13 +65,13 @@ def require_roles(*allowed_roles: str):
 def get_location_filter(user: dict):
     """
     Helper function to get location filter for queries.
-    Returns None for superadmin (no filter), or location_id filter for others.
+    Returns None for superadmin/accountant (no filter), or location_id filter for others.
     """
-    user_role = user.get("role")
+    user_role = (user.get("role") or "").lower()
     location_id = user.get("location_id")
     
-    # Superadmin can see all locations
-    if user_role == "superadmin":
+    # Superadmin and accountant can see all locations
+    if user_role in ("superadmin", "super_admin", "accountant"):
         return None
     
     # Other users are filtered by their location

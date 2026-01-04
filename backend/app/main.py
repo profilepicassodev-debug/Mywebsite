@@ -10,6 +10,7 @@ from app.config import settings
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+# Note: Accountant role now has full access to all locations (like superadmin)
 
 # Import routers with error handling
 routers_to_load = [
@@ -44,8 +45,8 @@ routers_to_load = [
     ('settings', 'settings'),
     ('announcements', 'announcements'),
     ('configuration', 'configuration'),
-    ('bookings_enhanced', 'bookings_enhanced'),
-    ('crossfit_studio', 'crossfit_studio'),
+    ('bookings_enhanced', 'bookings_enhanced'),  # Enhanced booking system with Google Calendar UI
+    ('crossfit_studio', 'crossfit_studio'),  # CrossFit studio management
 ]
 
 loaded_routers = []
@@ -128,7 +129,7 @@ def create_app() -> FastAPI:
     # Add CORS middleware - MUST be added before routers
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=allow_origins,
+        allow_origins=["*"] if not allow_origins else allow_origins,  # Temporarily allow all for Vercel debugging
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
         allow_headers=["*"],
@@ -136,27 +137,8 @@ def create_app() -> FastAPI:
         max_age=3600,
     )
     
-    # Store allow_origins in app state for OPTIONS handler and exception handler
+    # Store allow_origins in app state for exception handler
     app.state.cors_origins = allow_origins
-    
-    @app.options("/{full_path:path}")
-    async def options_handler(request: Request):
-        """Handle CORS preflight requests - ensures headers are sent for all OPTIONS requests"""
-        from fastapi.responses import Response
-        origin = request.headers.get("origin")
-        cors_origins = getattr(request.app.state, "cors_origins", allow_origins)
-        if origin in cors_origins:
-            return Response(
-                status_code=200,
-                headers={
-                    "Access-Control-Allow-Origin": origin,
-                    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD",
-                    "Access-Control-Allow-Headers": "*",
-                    "Access-Control-Allow-Credentials": "true",
-                    "Access-Control-Max-Age": "3600",
-                }
-            )
-        return Response(status_code=403)
     
     # Add exception handler to ensure CORS headers are added to error responses (401, 500, etc.)
     @app.exception_handler(Exception)
