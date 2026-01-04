@@ -569,60 +569,35 @@ export default function FrontDeskDashboard() {
   return (
     <DashboardLoader isLoading={loading}>
       <div className="space-y-6 animate-fade-in-up">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Front Desk Dashboard</h1>
-          {(session?.user as any)?.location_name && (
-            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
-              {(session?.user as any)?.location_name}
-            </span>
-          )}
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Front Desk Dashboard</h1>
+            {(session?.user as any)?.location_name && (
+              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+                {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </div>
+          <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
         </div>
-        <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
-      </div>
-
-      {/* Primary Action Buttons */}
-      <div className="mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Create Enquiry Button */}
+        
+        {/* Action Buttons */}
+        <div className="flex gap-3">
           <button
             onClick={() => router.push('/admin/enquiries/new?return=/front-desk/dashboard')}
-            className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%)',
-            }}
+            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 to-red-600/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div
-              className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center border-2 border-white/60 group-hover:scale-110 transition-transform"
-              style={{
-                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)',
-              }}
-            >
-              <ClipboardList className="h-6 w-6 text-red-600" />
-            </div>
-            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-red-600 transition-colors">Create Enquiry</span>
+            <ClipboardList className="h-5 w-5" />
+            Create Enquiry
           </button>
-
-          {/* Register New Member Button */}
           <button
             onClick={() => router.push('/admin/members/new')}
-            className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-green-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(21, 128, 61, 0.1) 100%)',
-            }}
+            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 to-green-600/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div
-              className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center border-2 border-white/60 group-hover:scale-110 transition-transform"
-              style={{
-                background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(21, 128, 61, 0.2) 100%)',
-              }}
-            >
-              <UserPlus className="h-6 w-6 text-green-600" />
-            </div>
-            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-green-600 transition-colors">Register New Member</span>
+            <UserPlus className="h-5 w-5" />
+            Register New Member
           </button>
         </div>
       </div>
