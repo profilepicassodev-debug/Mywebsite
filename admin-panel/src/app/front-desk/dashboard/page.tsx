@@ -585,9 +585,9 @@ export default function FrontDeskDashboard() {
       {/* Primary Action Buttons */}
       <div className="mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* New Enquiry Button */}
+          {/* Create Enquiry Button */}
           <button
-            onClick={() => router.push('/front-desk/enquiries/new')}
+            onClick={() => router.push('/admin/enquiries/new?return=/front-desk/dashboard')}
             className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
             style={{
               background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%)',
@@ -602,12 +602,12 @@ export default function FrontDeskDashboard() {
             >
               <ClipboardList className="h-6 w-6 text-red-600" />
             </div>
-            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-red-600 transition-colors">New Enquiry</span>
+            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-red-600 transition-colors">Create Enquiry</span>
           </button>
 
-          {/* Add Member Button */}
+          {/* Register New Member Button */}
           <button
-            onClick={() => router.push('/front-desk/registrations/new')}
+            onClick={() => router.push('/admin/members/new')}
             className="group relative flex items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-green-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
             style={{
               background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(21, 128, 61, 0.1) 100%)',
@@ -622,7 +622,7 @@ export default function FrontDeskDashboard() {
             >
               <UserPlus className="h-6 w-6 text-green-600" />
             </div>
-            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-green-600 transition-colors">Add Member</span>
+            <span className="relative z-10 font-black text-lg text-gray-900 group-hover:text-green-600 transition-colors">Register New Member</span>
           </button>
         </div>
       </div>
