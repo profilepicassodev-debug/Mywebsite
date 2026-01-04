@@ -6,12 +6,13 @@ import { useSession } from 'next-auth/react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useQuery } from '@tanstack/react-query';
 import { 
   User, Phone, Mail, Calendar, CreditCard, FileText, 
   ArrowLeft, ArrowRight, Check, Loader2 
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { membersApi, paymentsApi, enquiriesApi } from '@/lib/services/api.service';
+import { membersApi, paymentsApi, enquiriesApi, registrationApi } from '@/lib/services/api.service';
 import { useLocation } from '@/contexts/LocationContext';
 
 // Form schemas
@@ -58,7 +59,7 @@ type FormData = z.infer<typeof formSchema>;
 
 export default function NewRegistrationPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const { selectedLocation, isSuperAdmin } = useLocation();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -149,11 +150,38 @@ export default function NewRegistrationPage() {
   const membershipType = watch('membershipType');
   const hasMedicalCondition = watch('hasMedicalCondition');
 
-  const membershipPlans = [
-    { id: 'basic', name: 'Basic', price: 1999, features: ['Gym Access', 'Locker Access', 'Basic Classes'] },
-    { id: 'standard', name: 'Standard', price: 2999, features: ['Gym Access', 'Locker', 'All Classes', '1 PT Session'] },
-    { id: 'premium', name: 'Premium', price: 4999, features: ['24/7 Access', 'All Classes', '5 PT Sessions', 'Nutrition Plan'] },
-  ];
+  // Fetch membership plans dynamically
+  const [membershipPlans, setMembershipPlans] = useState<any[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMembershipPlans = async () => {
+      try {
+        setPlansLoading(true);
+        const userLocationId = session?.user?.location_id || null;
+        const params = userLocationId ? { location_id: userLocationId } : {};
+        
+        const { registrationApi } = await import('@/lib/services/api.service');
+        const plans = await registrationApi.getMembershipPlans(params);
+        
+        setMembershipPlans(plans || []);
+      } catch (error) {
+        console.error('Error fetching membership plans:', error);
+        // Fallback to default plans
+        setMembershipPlans([
+          { id: 'basic', name: 'Basic', price: 1999, features: ['Gym Access', 'Locker Access', 'Basic Classes'] },
+          { id: 'standard', name: 'Standard', price: 2999, features: ['Gym Access', 'Locker', 'All Classes', '1 PT Session'] },
+          { id: 'premium', name: 'Premium', price: 4999, features: ['24/7 Access', 'All Classes', '5 PT Sessions', 'Nutrition Plan'] },
+        ]);
+      } finally {
+        setPlansLoading(false);
+      }
+    };
+
+    if (session) {
+      fetchMembershipPlans();
+    }
+  }, [session]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -652,28 +680,40 @@ export default function NewRegistrationPage() {
         <div className="space-y-6">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Membership Type *</label>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {membershipPlans.map((plan) => (
-                <div
-                  key={plan.id}
-                  onClick={() => {
-                    const setValue = (control as any)._formValues;
-                    setValue('membershipType', plan.id);
-                    setValue('amount', plan.price);
-                    trigger('membershipType');
-                    trigger('amount');
-                  }}
-                  className={`glass-card-premium p-4 cursor-pointer transition-all ${
-                    membershipType === plan.id ? 'ring-2 ring-[#87CEEB]' : ''
-                  }`}
-                >
-                  <h4 className="font-black text-gray-900 mb-2">{plan.name}</h4>
-                  <p className="text-2xl font-black text-[#87CEEB] mb-3">₹{plan.price}</p>
-                  <ul className="space-y-1">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="text-sm font-semibold text-gray-900/70 flex items-center gap-2">
-                        <Check size={14} />
-                        {feature}
+            {plansLoading ? (
+              <div className="flex justify-center items-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+              </div>
+            ) : membershipPlans.length === 0 ? (
+              <div className="text-center py-12 glass-card-premium rounded-xl">
+                <p className="text-gray-600 font-semibold">No membership plans available</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {membershipPlans.map((plan) => (
+                  <div
+                    key={plan.id}
+                    onClick={() => {
+                      const setValue = (control as any)._formValues;
+                      setValue('membershipType', plan.id);
+                      setValue('amount', plan.price);
+                      trigger('membershipType');
+                      trigger('amount');
+                    }}
+                    className={`glass-card-premium p-4 cursor-pointer transition-all ${
+                      membershipType === plan.id ? 'ring-2 ring-[#87CEEB]' : ''
+                    }`}
+                  >
+                    <h4 className="font-black text-gray-900 mb-2">{plan.name}</h4>
+                    <p className="text-2xl font-black text-[#87CEEB] mb-3">₹{plan.price.toLocaleString('en-IN')}</p>
+                    {plan.duration_months && plan.duration_months > 1 && (
+                      <p className="text-xs font-bold text-gray-600 mb-2">{plan.duration_months} Month{plan.duration_months > 1 ? 's' : ''}</p>
+                    )}
+                    <ul className="space-y-1">
+                      {(plan.features || []).map((feature: string, idx: number) => (
+                        <li key={idx} className="text-sm font-semibold text-gray-900/70 flex items-center gap-2">
+                          <Check size={14} />
+                          {feature}
                       </li>
                     ))}
                   </ul>
