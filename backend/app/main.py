@@ -97,8 +97,11 @@ def create_app() -> FastAPI:
     default_origins = [
         "http://localhost:3000",
         "http://localhost:3001",
+        "http://localhost:8080",  # Flutter web default port
+        "http://localhost:61034",  # Flutter web debug port
         "https://localhost:3000",
         "https://localhost:3001",
+        "https://localhost:8080",
         "https://thexlgym-frontend.vercel.app",  # Production frontend
     ]
     
@@ -127,13 +130,17 @@ def create_app() -> FastAPI:
     logger.info(f"CORS configured with {len(allow_origins)} origins, including: {', '.join(allow_origins[:3])}{'...' if len(allow_origins) > 3 else ''}")
     
     # Add CORS middleware - MUST be added before routers
+    # Note: Cannot use "*" with allow_credentials=True, so use explicit origins
+    # If no origins configured, use default origins instead of "*"
+    final_origins = allow_origins if allow_origins else default_origins
+    
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"] if not allow_origins else allow_origins,  # Temporarily allow all for Vercel debugging
+        allow_origins=final_origins,  # Use explicit origins, never "*" with credentials
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-        allow_headers=["*"],
-        expose_headers=["*"],
+        allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+        expose_headers=["Content-Type", "Authorization", "X-Total-Count"],
         max_age=3600,
     )
     

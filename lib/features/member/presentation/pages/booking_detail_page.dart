@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
-import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/neon_theme.dart';
 
 class BookingDetailPage extends StatefulWidget {
@@ -98,28 +97,6 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'Booking Details',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: () => Get.snackbar('Info', 'Share booking feature coming soon'),
-            icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-          ),
-        ],
-      ),
       body: Obx(() {
         if (_isLoading.value) {
           return Center(
@@ -153,51 +130,58 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
         return CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Header with Image
-            SliverAppBar(
-              expandedHeight: 200.h,
-              pinned: true,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
+            // Aesthetic Header - Full Width
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      NeonTheme.neonBlue.withOpacity(0.3),
+                      NeonTheme.neonGreen.withOpacity(0.3),
+                    ],
+                  ),
+                ),
+                child: Row(
                   children: [
-                    Image.asset(
-                      'assets/images/man-training-gym-side-view.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(color: NeonTheme.bgCard);
-                      },
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                      onPressed: () => Get.back(),
                     ),
+                    SizedBox(width: 8.w),
                     Container(
+                      padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.7),
-                            Colors.black.withOpacity(0.9),
-                          ],
-                        ),
+                        color: NeonTheme.neonGreen.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.calendar_today_rounded,
+                        color: NeonTheme.neonGreen,
+                        size: 28.sp,
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.all(20.w),
+                    SizedBox(width: 16.w),
+                    Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            serviceType,
-                            style: NeonTheme.headlineMedium.copyWith(
-                              fontSize: 24.sp,
+                            serviceType.toUpperCase(),
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
                               height: 1.2,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: 12.h),
+                          SizedBox(height: 4.h),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                             decoration: BoxDecoration(
                               color: statusColor.withOpacity(0.2),
                               borderRadius: BorderRadius.circular(100.r),
@@ -205,8 +189,8 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                             ),
                             child: Text(
                               statusText,
-                              style: NeonTheme.labelMedium.copyWith(
-                                fontSize: 12.sp,
+                              style: NeonTheme.labelSmall.copyWith(
+                                fontSize: 10.sp,
                                 fontWeight: FontWeight.w800,
                                 color: statusColor,
                               ),
@@ -214,6 +198,10 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      onPressed: () => Get.snackbar('Info', 'Share booking feature coming soon'),
+                      icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                     ),
                   ],
                 ),

@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/providers/auth_controller.dart';
-import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/widgets/premium_card.dart';
 
@@ -41,11 +40,12 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
       final response = await api.nutritionistApi.getNutritionPlans();
       List<dynamic> allPlans = [];
       if (response is List) {
-        allPlans = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        allPlans = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          allPlans = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          allPlans = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
       
@@ -70,13 +70,13 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
   }
 
   List<Map<String, dynamic>> get _todayMeals {
-    final plan = _selectedPlan.value;
+    final plan = Map<String, dynamic>.from(_selectedPlan);
     if (plan.isEmpty) return [];
     
     // Get meals for today from plan
     final meals = plan['meals'] ?? plan['daily_meals'] ?? [];
     if (meals is List) {
-      return (meals as List).map((e) => e as Map<String, dynamic>).toList();
+      return meals.map((e) => e as Map<String, dynamic>).toList();
     }
     
     // Fallback: create sample meals
@@ -170,6 +170,7 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
                             'MY DIET PLANS',
@@ -202,9 +203,9 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
             // Diet Plan Summary Card
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                 child: Obx(() {
-                  final plan = _selectedPlan.value;
+                  final plan = Map<String, dynamic>.from(_selectedPlan);
                   if (plan.isEmpty) return const SizedBox.shrink();
                   
                   final planName = plan['name'] ?? plan['title'] ?? 'Diet Plan';
@@ -296,7 +297,7 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
             // Today's Meals Section
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -342,7 +343,7 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                   
                   final meal = meals[index];
                   return Padding(
-                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
+                    padding: EdgeInsets.fromLTRB(20.w, index == 0 ? 20.h : 0, 20.w, 16.h),
                     child: _buildMealCard(meal),
                   );
                 },
@@ -367,7 +368,10 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      ..._dietPlans.where((p) => p != _selectedPlan.value).map((plan) {
+                      ..._dietPlans.where((p) {
+                        final selected = Map<String, dynamic>.from(_selectedPlan);
+                        return p['id'] != selected['id'] && p != selected;
+                      }).map((plan) {
                         return Padding(
                           padding: EdgeInsets.only(bottom: 12.h),
                           child: _buildPlanCard(plan),
@@ -625,64 +629,109 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
   }
 
   Widget _buildEmptyState() {
-    return Scaffold(
-      backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'MY DIET PLANS',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        // Aesthetic Header - Full Width
+        SliverToBoxAdapter(
+          child: Container(
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  NeonTheme.neonGreen.withOpacity(0.3),
+                  NeonTheme.neonBlue.withOpacity(0.3),
+                ],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.neonGreen.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(
+                    Icons.restaurant_menu_rounded,
+                    color: NeonTheme.neonGreen,
+                    size: 28.sp,
+                  ),
+                ),
+                SizedBox(width: 16.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'MY DIET PLANS',
+                        style: NeonTheme.headlineSmall.copyWith(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w900,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        'Your personalized nutrition guide',
+                        style: NeonTheme.bodySmall.copyWith(
+                          fontSize: 12.sp,
+                          color: NeonTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        centerTitle: true,
-      ),
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.all(40.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: EdgeInsets.all(24.w),
-                decoration: BoxDecoration(
-                  color: NeonTheme.bgCard,
-                  shape: BoxShape.circle,
+        // Empty State Content
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: EdgeInsets.all(40.w),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(24.w),
+                  decoration: BoxDecoration(
+                    color: NeonTheme.bgCard,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.restaurant_menu_outlined,
+                    size: 64.sp,
+                    color: NeonTheme.textTertiary,
+                  ),
                 ),
-                child: Icon(
-                  Icons.restaurant_menu_outlined,
-                  size: 64.sp,
-                  color: NeonTheme.textTertiary,
+                SizedBox(height: 24.h),
+                Text(
+                  'No Diet Plans',
+                  style: NeonTheme.headlineSmall.copyWith(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              SizedBox(height: 24.h),
-              Text(
-                'No Diet Plans',
-                style: NeonTheme.headlineSmall.copyWith(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w800,
+                SizedBox(height: 8.h),
+                Text(
+                  'Contact your nutritionist to get a diet plan assigned',
+                  style: NeonTheme.bodyMedium.copyWith(
+                    fontSize: 14.sp,
+                    color: NeonTheme.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                'Contact your nutritionist to get a diet plan assigned',
-                style: NeonTheme.bodyMedium.copyWith(
-                  fontSize: 14.sp,
-                  color: NeonTheme.textSecondary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

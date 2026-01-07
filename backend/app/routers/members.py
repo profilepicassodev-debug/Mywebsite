@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import datetime
 from app.models.schemas import MemberCreate, Member
 from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user, get_location_filter
@@ -169,6 +170,45 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
         logger.info(f"Creating member with mapped payload - membership_id: {mapped_payload.get('membership_id')}, first_name: {mapped_payload.get('first_name')}, keys: {list(mapped_payload.keys())}")
         new_id = create_doc("members", mapped_payload)
         logger.info(f"Member created successfully with id: {new_id}")
+        
+        # Auto-create user account for member if email is provided
+        member_email = mapped_payload.get('email')
+        if member_email:
+            try:
+                import bcrypt
+                from app.services.supabase import list_docs, create_doc
+                
+                # Check if user already exists
+                existing_users = list_docs("users", limit=1, where=[("email", "ilike", member_email)])
+                
+                if not existing_users:
+                    # Create user account with default password "xlgym123"
+                    default_password = "xlgym123"
+                    password_hash = bcrypt.hashpw(default_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                    
+                    member_name = f"{mapped_payload.get('first_name', '')} {mapped_payload.get('last_name', '')}".strip() or mapped_payload.get('name', 'Member')
+                    
+                    user_data = {
+                        "email": member_email.lower().strip(),
+                        "password": password_hash,
+                        "name": member_name,
+                        "phone": mapped_payload.get('phone'),
+                        "role": "member",
+                        "is_active": True,
+                        "permissions": [],
+                        "location_id": mapped_payload.get('location_id'),
+                        "member_id": new_id,  # Link user to member
+                        "created_at": datetime.utcnow().isoformat(),
+                        "updated_at": datetime.utcnow().isoformat()
+                    }
+                    
+                    user_id = create_doc("users", user_data)
+                    logger.info(f"Auto-created user account for member {new_id}: {member_email} (User ID: {user_id})")
+                else:
+                    logger.info(f"User account already exists for email: {member_email}")
+            except Exception as user_error:
+                # Don't fail member creation if user creation fails
+                logger.warning(f"Failed to auto-create user account for member {new_id}: {str(user_error)}")
         
         # Create notification and send welcome email
         try:

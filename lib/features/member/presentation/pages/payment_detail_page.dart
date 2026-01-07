@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
 
@@ -63,28 +62,6 @@ class _PaymentDetailPageState extends State<PaymentDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'Payment Details',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: _shareInvoice,
-            icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-          ),
-        ],
-      ),
       body: Obx(() {
         if (_isLoading.value) {
           return Center(
@@ -117,67 +94,89 @@ class _PaymentDetailPageState extends State<PaymentDetailPage> {
         return CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Header with Image
-            SliverAppBar(
-              expandedHeight: 200.h,
-              pinned: true,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
+            // Aesthetic Header - Full Width
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      NeonTheme.neonBlue.withOpacity(0.3),
+                      NeonTheme.neonGreen.withOpacity(0.3),
+                    ],
+                  ),
+                ),
+                child: Row(
                   children: [
-                    Image.asset(
-                      'assets/images/man-taking-break-gym.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(color: NeonTheme.bgCard);
-                      },
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                      onPressed: () => Get.back(),
                     ),
+                    SizedBox(width: 8.w),
                     Container(
+                      padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.7),
-                            Colors.black.withOpacity(0.9),
-                          ],
-                        ),
+                        color: NeonTheme.neonBlue.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.receipt_long_rounded,
+                        color: NeonTheme.neonBlue,
+                        size: 28.sp,
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.all(20.w),
+                    SizedBox(width: 16.w),
+                    Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '₹${amount.toStringAsFixed(2)}',
-                            style: NeonTheme.headlineMedium.copyWith(
-                              fontSize: 36.sp,
+                            'PAYMENT DETAILS',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
                               height: 1.2,
                             ),
                           ),
-                          SizedBox(height: 12.h),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                            decoration: BoxDecoration(
-                              color: statusColor.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(100.r),
-                              border: Border.all(color: statusColor, width: 1),
-                            ),
-                            child: Text(
-                              statusText,
-                              style: NeonTheme.labelMedium.copyWith(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w800,
-                                color: statusColor,
+                          SizedBox(height: 4.h),
+                          Row(
+                            children: [
+                              Text(
+                                '₹${amount.toStringAsFixed(2)}',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
+                              SizedBox(width: 8.w),
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(100.r),
+                                  border: Border.all(color: statusColor, width: 1),
+                                ),
+                                child: Text(
+                                  statusText,
+                                  style: NeonTheme.labelSmall.copyWith(
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: statusColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      onPressed: _shareInvoice,
+                      icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                     ),
                   ],
                 ),

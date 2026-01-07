@@ -1,11 +1,9 @@
 import 'package:get/get.dart';
 import 'package:thexl_gym/features/auth/presentation/pages/onboarding_page.dart';
 import 'package:thexl_gym/features/auth/presentation/pages/login_page.dart';
-import 'package:thexl_gym/features/auth/presentation/pages/register_page.dart';
 import 'package:thexl_gym/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:thexl_gym/features/auth/presentation/pages/reset_password_page.dart';
-import 'package:thexl_gym/features/auth/presentation/pages/mpin_setup_page.dart';
-import 'package:thexl_gym/features/auth/presentation/pages/mpin_login_page.dart';
+import 'package:thexl_gym/features/auth/presentation/pages/change_password_first_login_page.dart';
 import 'package:thexl_gym/core/middleware/auth_middleware.dart';
 import 'package:thexl_gym/core/routing/app_routes.dart';
 import 'package:thexl_gym/core/models/user_role.dart';
@@ -174,7 +172,6 @@ import 'package:thexl_gym/features/hrm/presentation/pages/notice_to_staff_page.d
 // Member Pages (Mobile-Only)
 import 'package:thexl_gym/features/member/presentation/pages/my_attendance_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_workouts_page.dart';
-import 'package:thexl_gym/features/member/presentation/pages/my_progress_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_membership_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_diet_plans_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_bookings_page.dart';
@@ -186,6 +183,8 @@ import 'package:thexl_gym/features/member/presentation/pages/workout_card_detail
 import 'package:thexl_gym/features/member/presentation/pages/booking_detail_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/payment_detail_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/member_store_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/member_cafe_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/cafe_product_detail_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/spivi_detail_page.dart';
 import 'package:thexl_gym/features/profile/presentation/pages/edit_profile_page.dart';
 
@@ -204,10 +203,6 @@ class AppPages {
       page: () => const LoginPage(),
     ),
     GetPage(
-      name: AppRoutes.register,
-      page: () => const RegisterPage(),
-    ),
-    GetPage(
       name: AppRoutes.forgotPassword,
       page: () => const ForgotPasswordPage(),
     ),
@@ -220,12 +215,8 @@ class AppPages {
       },
     ),
     GetPage(
-      name: '/mpin-setup',
-      page: () => const MPINSetupPage(),
-    ),
-    GetPage(
-      name: '/mpin-login',
-      page: () => const MPINLoginPage(),
+      name: AppRoutes.changePasswordFirstLogin,
+      page: () => const ChangePasswordFirstLoginPage(),
     ),
     
     // Dashboard Routes
@@ -252,11 +243,6 @@ class AppPages {
     GetPage(
       name: AppRoutes.memberWorkouts,
       page: () => const MyWorkoutsPage(),
-      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
-    ),
-    GetPage(
-      name: AppRoutes.memberProgress,
-      page: () => const MyProgressPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
     ),
     GetPage(
@@ -312,6 +298,19 @@ class AppPages {
     GetPage(
       name: AppRoutes.memberStore,
       page: () => const MemberStorePage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberCafe,
+      page: () => const MemberCafePage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberCafeProductDetail,
+      page: () {
+        final product = Get.arguments as Map<String, dynamic>? ?? {};
+        return CafeProductDetailPage(product: product);
+      },
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
     ),
     GetPage(

@@ -27,7 +27,7 @@ class LoginResponse(BaseModel):
     refresh_token: str
     expires_in: int
     user: dict
-    requires_mpin_setup: bool = False
+    requires_password_change: bool = False
 
 
 class RefreshTokenRequest(BaseModel):
@@ -134,9 +134,19 @@ async def login(login_data: LoginRequest):
             logger.warning(f"Invalid password for user: {login_data.email}")
             raise HTTPException(status_code=401, detail="Invalid email or password")
         
-        # Check if MPIN is set up
-        mpin_hash = user.get("mpin_hash")
-        requires_mpin_setup = mpin_hash is None
+        # Check if this is first-time login (password is default "xlgym123")
+        default_password_hash = bcrypt.hashpw("xlgym123".encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        # Check if stored password matches default password
+        is_default_password = False
+        if stored_password_hash.startswith("$2b$"):
+            try:
+                is_default_password = bcrypt.checkpw("xlgym123".encode('utf-8'), stored_password_hash.encode('utf-8'))
+            except Exception:
+                is_default_password = False
+        else:
+            is_default_password = stored_password_hash == "xlgym123"
+        
+        requires_password_change = is_default_password
         
         # Get location_id from user document
         location_id = user.get("location_id")
@@ -166,7 +176,8 @@ async def login(login_data: LoginRequest):
             "name": user.get("name"),
             "role": user.get("role", "member"),
             "permissions": user.get("permissions", []),
-            "location_id": location_id
+            "location_id": location_id,
+            "requires_password_change": requires_password_change
         }
         
         return LoginResponse(
@@ -174,7 +185,7 @@ async def login(login_data: LoginRequest):
             refresh_token=tokens["refreshToken"],
             expires_in=900,  # 15 minutes in seconds
             user=user_response,
-            requires_mpin_setup=requires_mpin_setup
+            requires_password_change=requires_password_change
         )
         
     except HTTPException:
@@ -509,6 +520,12 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+    new_password_confirmation: str
+
+
 class ResetPasswordRequest(BaseModel):
     token: str
     email: str
@@ -647,9 +664,18 @@ async def forgot_password(request: ForgotPasswordRequest):
         if app_url.endswith("/"):
             app_url = app_url[:-1]
         
-        # For mobile app, we'll use a deep link or URL with token
-        # The mobile app can handle this URL and extract token and email
+        # For mobile app, use deep link format; for web, use regular URL
+        # Mobile apps can handle both formats
+        mobile_app_url = os.getenv("MOBILE_APP_URL", app_url)
+        if mobile_app_url.endswith("/"):
+            mobile_app_url = mobile_app_url[:-1]
+        
+        # Create reset URL - use web URL format that works for both web and mobile
+        # Mobile apps can intercept this URL and handle it as a deep link
         reset_url = f"{app_url}/reset-password?token={reset_token}&email={request.email}"
+        
+        # Also provide a direct deep link for mobile apps (if configured)
+        mobile_deep_link = f"thexlgym://reset-password?token={reset_token}&email={request.email}"
         
         # Prepare email content
         user_name = user.get("name", "User")
@@ -668,6 +694,10 @@ async def forgot_password(request: ForgotPasswordRequest):
                 </div>
                 <p>Or copy and paste this link into your browser:</p>
                 <p style="word-break: break-all; color: #666;">{reset_url}</p>
+                <p style="margin-top: 20px; padding: 15px; background-color: #f5f5f5; border-radius: 5px;">
+                    <strong>Mobile App Users:</strong><br>
+                    If you're using the mobile app, tap this link: <a href="{mobile_deep_link}" style="color: #00D4FF;">Open in App</a>
+                </p>
                 <p><strong>This link will expire in 1 hour.</strong></p>
                 <p>If you didn't request a password reset, please ignore this email. Your password will remain unchanged.</p>
                 <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
@@ -686,6 +716,9 @@ async def forgot_password(request: ForgotPasswordRequest):
         
         Click this link to reset your password:
         {reset_url}
+        
+        Mobile App Users: If you're using the mobile app, use this link:
+        {mobile_deep_link}
         
         This link will expire in 1 hour.
         
@@ -798,6 +831,84 @@ async def reset_password(request: ResetPasswordRequest):
     except Exception as e:
         logger.error(f"Error in reset password: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to reset password: {str(e)}")
+
+
+@router.post("/change-password")
+async def change_password(request: ChangePasswordRequest, user=Depends(get_current_user)):
+    """
+    Change password for authenticated user (first-time login or regular change).
+    This endpoint requires authentication.
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        current_password = request.current_password
+        new_password = request.new_password
+        new_password_confirmation = request.new_password_confirmation
+        
+        if not current_password or not new_password or not new_password_confirmation:
+            raise HTTPException(status_code=400, detail="All password fields are required")
+        
+        # Validate password confirmation
+        if new_password != new_password_confirmation:
+            raise HTTPException(status_code=400, detail="New password and confirmation do not match")
+        
+        # Validate password strength
+        if len(new_password) < 8:
+            raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+        
+        # Get current user
+        user_id = user.get("userId") or user.get("id")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="User not authenticated")
+        
+        # Get user from database
+        current_user = get_doc("users", user_id)
+        if not current_user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Verify current password (allow default password "xlgym123" for first-time login)
+        stored_password_hash = current_user.get("password") or current_user.get("password_hash")
+        if not stored_password_hash:
+            raise HTTPException(status_code=400, detail="No password set for this account")
+        
+        # Check if password is hashed
+        if stored_password_hash.startswith("$2b$"):
+            is_valid = bcrypt.checkpw(
+                current_password.encode('utf-8'),
+                stored_password_hash.encode('utf-8')
+            )
+        else:
+            # Legacy plain text password
+            is_valid = stored_password_hash == current_password
+        
+        if not is_valid:
+            raise HTTPException(status_code=401, detail="Current password is incorrect")
+        
+        # Hash new password
+        new_password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        
+        # Update password
+        update_doc("users", user_id, {
+            "password": new_password_hash,
+            "password_hash": new_password_hash,  # Also update legacy field
+            "updated_at": datetime.utcnow().isoformat()
+        })
+        
+        logger.info(f"Password changed successfully for user: {user.get('email')}")
+        
+        return {
+            "success": True,
+            "ok": True,
+            "message": "Password has been changed successfully."
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in change password: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to change password: {str(e)}")
 
 
 @router.get("/users-for-login")

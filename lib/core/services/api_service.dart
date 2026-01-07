@@ -33,107 +33,247 @@ class ApiService {
         queryParameters: queryParams,
       );
       
+      final headers = await _getHeaders();
+      print('🌐 [GET] ${uri.toString()}');
+      print('📤 Headers: ${headers.keys.join(", ")}');
+      
       final response = await http.get(
         uri,
-        headers: await _getHeaders(),
+        headers: headers,
       ).timeout(AppConstants.apiTimeout);
+      
+      _logResponse('GET', uri.toString(), response);
       
       return response;
     } catch (e) {
+      print('❌ [GET] Network Error: $endpoint - $e');
       throw Exception('Network error: $e');
     }
   }
 
   Future<http.Response> post(String endpoint, {Map<String, dynamic>? body}) async {
     try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _getHeaders();
+      final bodyJson = body != null ? jsonEncode(body) : null;
+      
+      print('🌐 [POST] ${uri.toString()}');
+      print('📤 Headers: ${headers.keys.join(", ")}');
+      if (bodyJson != null) {
+        print('📦 Body: ${bodyJson.length > 500 ? bodyJson.substring(0, 500) + "..." : bodyJson}');
+      }
+      
       final response = await http.post(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: await _getHeaders(),
-        body: body != null ? jsonEncode(body) : null,
+        uri,
+        headers: headers,
+        body: bodyJson,
       ).timeout(AppConstants.apiTimeout);
+      
+      _logResponse('POST', uri.toString(), response);
       
       return response;
     } catch (e) {
+      print('❌ [POST] Network Error: $endpoint - $e');
       throw Exception('Network error: $e');
     }
   }
 
   Future<http.Response> patch(String endpoint, {Map<String, dynamic>? body}) async {
     try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _getHeaders();
+      final bodyJson = body != null ? jsonEncode(body) : null;
+      
+      print('🌐 [PATCH] ${uri.toString()}');
+      print('📤 Headers: ${headers.keys.join(", ")}');
+      if (bodyJson != null) {
+        print('📦 Body: ${bodyJson.length > 500 ? bodyJson.substring(0, 500) + "..." : bodyJson}');
+      }
+      
       final response = await http.patch(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: await _getHeaders(),
-        body: body != null ? jsonEncode(body) : null,
+        uri,
+        headers: headers,
+        body: bodyJson,
       ).timeout(AppConstants.apiTimeout);
+      
+      _logResponse('PATCH', uri.toString(), response);
       
       return response;
     } catch (e) {
+      print('❌ [PATCH] Network Error: $endpoint - $e');
       throw Exception('Network error: $e');
     }
   }
 
   Future<http.Response> put(String endpoint, {Map<String, dynamic>? body}) async {
     try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _getHeaders();
+      final bodyJson = body != null ? jsonEncode(body) : null;
+      
+      print('🌐 [PUT] ${uri.toString()}');
+      print('📤 Headers: ${headers.keys.join(", ")}');
+      if (bodyJson != null) {
+        print('📦 Body: ${bodyJson.length > 500 ? bodyJson.substring(0, 500) + "..." : bodyJson}');
+      }
+      
       final response = await http.put(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: await _getHeaders(),
-        body: body != null ? jsonEncode(body) : null,
+        uri,
+        headers: headers,
+        body: bodyJson,
       ).timeout(AppConstants.apiTimeout);
+      
+      _logResponse('PUT', uri.toString(), response);
       
       return response;
     } catch (e) {
+      print('❌ [PUT] Network Error: $endpoint - $e');
       throw Exception('Network error: $e');
     }
   }
 
   Future<http.Response> delete(String endpoint) async {
     try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _getHeaders();
+      
+      print('🌐 [DELETE] ${uri.toString()}');
+      print('📤 Headers: ${headers.keys.join(", ")}');
+      
       final response = await http.delete(
-        Uri.parse('$baseUrl$endpoint'),
-        headers: await _getHeaders(),
+        uri,
+        headers: headers,
       ).timeout(AppConstants.apiTimeout);
+      
+      _logResponse('DELETE', uri.toString(), response);
       
       return response;
     } catch (e) {
+      print('❌ [DELETE] Network Error: $endpoint - $e');
       throw Exception('Network error: $e');
+    }
+  }
+
+  // Log HTTP response with detailed information
+  void _logResponse(String method, String url, http.Response response) {
+    final statusCode = response.statusCode;
+    final statusEmoji = statusCode >= 200 && statusCode < 300 
+        ? '✅' 
+        : statusCode >= 400 && statusCode < 500 
+            ? '⚠️' 
+            : '❌';
+    
+    print('$statusEmoji [$method] ${statusCode} ${_getStatusText(statusCode)} - $url');
+    
+    if (statusCode >= 400) {
+      print('📥 Response Body: ${response.body.length > 1000 ? response.body.substring(0, 1000) + "..." : response.body}');
+      print('📋 Response Headers: ${response.headers.toString()}');
+      
+      // Detailed error messages
+      switch (statusCode) {
+        case 400:
+          print('🔴 Bad Request (400) - Invalid request parameters');
+          break;
+        case 401:
+          print('🔴 Unauthorized (401) - Authentication token missing or invalid');
+          break;
+        case 403:
+          print('🔴 Forbidden (403) - Access denied. Insufficient permissions');
+          break;
+        case 404:
+          print('🔴 Not Found (404) - Endpoint does not exist: $url');
+          break;
+        case 405:
+          print('🔴 Method Not Allowed (405) - HTTP method not supported for this endpoint');
+          break;
+        case 408:
+          print('🔴 Request Timeout (408) - Server timed out waiting for request');
+          break;
+        case 409:
+          print('🔴 Conflict (409) - Resource conflict detected');
+          break;
+        case 422:
+          print('🔴 Unprocessable Entity (422) - Validation error');
+          break;
+        case 429:
+          print('🔴 Too Many Requests (429) - Rate limit exceeded');
+          break;
+        case 500:
+          print('🔴 Internal Server Error (500) - Server encountered an error');
+          break;
+        case 502:
+          print('🔴 Bad Gateway (502) - Invalid response from upstream server');
+          break;
+        case 503:
+          print('🔴 Service Unavailable (503) - Server temporarily unavailable');
+          break;
+        case 504:
+          print('🔴 Gateway Timeout (504) - Upstream server timeout');
+          break;
+        default:
+          if (statusCode >= 500) {
+            print('🔴 Server Error ($statusCode) - Backend issue');
+          } else if (statusCode >= 400) {
+            print('🔴 Client Error ($statusCode) - Request issue');
+          }
+      }
+    } else if (statusCode >= 200 && statusCode < 300) {
+      print('📥 Response Size: ${response.body.length} bytes');
+      if (response.body.isNotEmpty && response.body.length < 500) {
+        print('📥 Response Preview: ${response.body}');
+      }
+    }
+  }
+  
+  String _getStatusText(int statusCode) {
+    switch (statusCode) {
+      case 200: return 'OK';
+      case 201: return 'Created';
+      case 204: return 'No Content';
+      case 400: return 'Bad Request';
+      case 401: return 'Unauthorized';
+      case 403: return 'Forbidden';
+      case 404: return 'Not Found';
+      case 405: return 'Method Not Allowed';
+      case 408: return 'Request Timeout';
+      case 409: return 'Conflict';
+      case 422: return 'Unprocessable Entity';
+      case 429: return 'Too Many Requests';
+      case 500: return 'Internal Server Error';
+      case 502: return 'Bad Gateway';
+      case 503: return 'Service Unavailable';
+      case 504: return 'Gateway Timeout';
+      default: return 'Unknown';
     }
   }
 
   // Handle API response with better error handling
   Map<String, dynamic> handleResponse(http.Response response) {
-    print('📡 API Response: ${response.statusCode} - ${response.request?.url}');
+    final statusCode = response.statusCode;
     
-    if (response.statusCode >= 200 && response.statusCode < 300) {
+    if (statusCode >= 200 && statusCode < 300) {
       if (response.body.isEmpty) {
         return {'success': true, 'data': []};
       }
       try {
         final data = jsonDecode(response.body);
-        print('✅ API Data received: ${data.runtimeType}');
         return data is Map<String, dynamic> ? data : {'data': data};
       } catch (e) {
         print('❌ JSON decode error: $e');
+        print('📥 Raw response: ${response.body}');
         return {'success': false, 'error': 'Failed to parse response', 'data': []};
       }
     } else {
-      print('❌ API Error: ${response.statusCode} - ${response.body}');
-      // Handle specific error codes
-      if (response.statusCode == 405) {
-        print('⚠️ Method Not Allowed (405) - Endpoint may not support this HTTP method');
-      } else if (response.statusCode == 404) {
-        print('⚠️ Not Found (404) - Endpoint does not exist');
-      } else if (response.statusCode == 401) {
-        print('⚠️ Unauthorized (401) - Authentication required');
-      } else if (response.statusCode == 403) {
-        print('⚠️ Forbidden (403) - Access denied');
-      } else if (response.statusCode >= 500) {
-        print('⚠️ Server Error (${response.statusCode}) - Backend issue');
-      }
+      // Error responses are already logged in _logResponse
       try {
         final error = jsonDecode(response.body);
-        throw Exception(error['message'] ?? error['detail'] ?? 'API request failed');
+        final errorMessage = error['message'] ?? error['detail'] ?? error['error'] ?? 'API request failed';
+        throw Exception('[$statusCode] $errorMessage');
       } catch (e) {
-        throw Exception('API request failed: ${response.statusCode}');
+        if (e.toString().contains('[')) {
+          rethrow;
+        }
+        throw Exception('API request failed: $statusCode');
       }
     }
   }
@@ -242,13 +382,26 @@ class BookingsApi {
   final ApiService _api = ApiService();
 
   Future<List<dynamic>> getAll({Map<String, String>? params}) async {
-    final response = await _api.get('/bookings', queryParams: params);
-    final data = _api.handleResponse(response);
-    return data['data'] ?? data;
+    // Try enhanced bookings endpoint first, fallback to regular bookings
+    try {
+      final response = await _api.get('/bookings_enhanced', queryParams: params);
+      final data = _api.handleResponse(response);
+      if (data is List) return (data as List).cast<dynamic>();
+      if (data is Map && data['data'] is List) return (data['data'] as List).cast<dynamic>();
+      return <dynamic>[];
+    } catch (e) {
+      // Fallback to regular bookings endpoint
+      final response = await _api.get('/bookings', queryParams: params);
+      final data = _api.handleResponse(response);
+      if (data is List) return (data as List).cast<dynamic>();
+      if (data is Map && data['data'] is List) return (data['data'] as List).cast<dynamic>();
+      return <dynamic>[];
+    }
   }
 
   Future<Map<String, dynamic>> create(Map<String, dynamic> data) async {
-    final response = await _api.post('/bookings', body: data);
+    // Use enhanced bookings endpoint
+    final response = await _api.post('/bookings_enhanced', body: data);
     return _api.handleResponse(response);
   }
 
@@ -263,8 +416,15 @@ class BookingsApi {
   }
 
   Future<Map<String, dynamic>> cancel(String id) async {
-    final response = await _api.delete('/bookings/$id');
-    return _api.handleResponse(response);
+    // Use enhanced bookings endpoint
+    try {
+      final response = await _api.delete('/bookings_enhanced/$id');
+      return _api.handleResponse(response);
+    } catch (e) {
+      // Fallback to regular bookings endpoint
+      final response = await _api.delete('/bookings/$id');
+      return _api.handleResponse(response);
+    }
   }
 
   Future<Map<String, dynamic>> checkAvailability({
@@ -296,10 +456,33 @@ class BookingsApi {
   }
 
   Future<List<dynamic>> getSlots({Map<String, String>? params}) async {
+    // Use availability endpoint for members to get available slots with booking counts
+    if (params != null && params.containsKey('service_type') && params.containsKey('date')) {
+      try {
+        final response = await _api.get('/bookings_enhanced/availability', queryParams: params);
+        final data = _api.handleResponse(response);
+        // The availability endpoint returns { slots: [...] }
+        if (data is Map && data['slots'] is List) {
+          // Filter to show only available slots (is_available: true)
+          final allSlots = (data['slots'] as List).cast<dynamic>();
+          return allSlots.where((slot) {
+            final isAvailable = slot['is_available'] ?? true;
+            final availableCount = slot['available_count'] ?? 1;
+            return isAvailable && availableCount > 0;
+          }).toList();
+        }
+        // Fallback to regular slots endpoint
+      } catch (e) {
+        print('Error using availability endpoint, falling back to slots: $e');
+      }
+    }
+    
+    // Fallback to regular slots endpoint
     final response = await _api.get('/bookings_enhanced/slots', queryParams: params);
     final data = _api.handleResponse(response);
     if (data is List) return (data as List).cast<dynamic>();
     if (data is Map && data['data'] is List) return (data['data'] as List).cast<dynamic>();
+    if (data is Map && data['slots'] is List) return (data['slots'] as List).cast<dynamic>();
     return <dynamic>[];
   }
 }

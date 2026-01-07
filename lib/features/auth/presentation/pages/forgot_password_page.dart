@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -117,199 +118,199 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> with SingleTick
               stops: const [0.0, 0.3, 0.7, 1.0],
             ),
           ),
-          child: SafeArea(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 40.h),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: 20.h),
-                      
-                      // Back button
-                      Align(
-                        alignment: Alignment.topLeft,
-                        child: IconButton(
-                          icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
-                          onPressed: () => Get.back(),
-                        ),
-                      ),
-                      
-                      SizedBox(height: 40.h),
-                      
-                      // Logo
-                      Center(
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          width: 100.w,
-                          height: 100.w,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.fitness_center,
-                              size: 80.w,
-                              color: NeonTheme.neonBlue,
-                            );
-                          },
-                        ),
-                      ),
-                      
-                      SizedBox(height: 40.h),
-                      
-                      // Icon
-                      Icon(
-                        _emailSent ? Icons.check_circle_outline : Icons.lock_reset_rounded,
-                        size: 80.sp,
-                        color: _emailSent ? NeonTheme.success : NeonTheme.neonBlue,
-                      ),
-                      SizedBox(height: 24.h),
-                      
-                      // Title
-                      Text(
-                        _emailSent ? 'Check Your Email' : 'Reset Password',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 28.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      SizedBox(height: 12.h),
-                      Text(
-                        _emailSent
-                            ? 'We\'ve sent a password reset link to ${_emailController.text.trim()}'
-                            : 'Enter your email address and we\'ll send you a link to reset your password',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          color: Colors.white.withOpacity(0.6),
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      SizedBox(height: 40.h),
-                      
-                      if (!_emailSent) ...[
-                        // Email Field
-                        _buildTextField(
-                          controller: _emailController,
-                          label: 'Email Address',
-                          prefixIcon: Icons.email_outlined,
-                          hintText: 'your@email.com',
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (value) => Validators.email(value),
-                        ),
-                        SizedBox(height: 32.h),
-                        
-                        // Send Button
-                        Container(
-                          height: 56.h,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                            ),
-                            borderRadius: BorderRadius.circular(16.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: NeonTheme.neonBlue.withOpacity(0.4),
-                                blurRadius: 20,
-                                offset: Offset(0, 10.h),
-                              ),
-                            ],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: _isLoading ? null : _submit,
-                              borderRadius: BorderRadius.circular(16.r),
-                              child: Center(
-                                child: _isLoading
-                                    ? SizedBox(
-                                        width: 24.w,
-                                        height: 24.w,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            'Send Reset Link',
-                                            style: TextStyle(
-                                              fontSize: 18.sp,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          SizedBox(width: 12.w),
-                                          Icon(
-                                            Icons.send_rounded,
-                                            color: Colors.white,
-                                            size: 24.sp,
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      
-                      if (_emailSent) ...[
-                        Container(
-                          height: 56.h,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                            ),
-                            borderRadius: BorderRadius.circular(16.r),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () => Get.back(),
-                              borderRadius: BorderRadius.circular(16.r),
-                              child: Center(
-                                child: Text(
-                                  'Back to Login',
-                                  style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      
-                      SizedBox(height: 24.h),
-                      
-                      // Back to Login Link
-                      if (!_emailSent)
-                        Center(
-                          child: TextButton(
-                            onPressed: () => Get.back(),
-                            child: Text(
-                              'Back to Login',
-                              style: TextStyle(
-                                color: NeonTheme.neonBlue,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14.sp,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+          child: Stack(
+            children: [
+              // Logo on top left
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: Image.asset(
+                      'assets/videos/TheXlGymlogo.png',
+                      width: 80.w,
+                      height: 80.w,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.fitness_center,
+                          color: NeonTheme.neonBlue,
+                          size: 48.sp,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
+              
+              // Back button
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: IconButton(
+                      onPressed: () => Get.back(),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: NeonTheme.textSecondary,
+                        size: 24.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              
+              // Main content
+              SafeArea(
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 40.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: 100.h), // Space for top logo
+                        
+                        // Content wrapped in PremiumCard
+                        PremiumCard(
+                          padding: EdgeInsets.all(32.w),
+                          borderRadius: 32,
+                          accentColor: _emailSent ? NeonTheme.neonGreen : NeonTheme.neonBlue,
+                          enableGlow: true,
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Icon
+                                Icon(
+                                  _emailSent ? Icons.check_circle_outline : Icons.lock_reset_rounded,
+                                  size: 80.sp,
+                                  color: _emailSent ? NeonTheme.neonGreen : NeonTheme.neonBlue,
+                                ),
+                                SizedBox(height: 24.h),
+                                
+                                Text(
+                                  _emailSent
+                                      ? 'We\'ve sent a password reset link to ${_emailController.text.trim()}'
+                                      : 'Enter your email address and we\'ll send you a link to reset your password',
+                                  textAlign: TextAlign.center,
+                                  style: NeonTheme.bodyLarge.copyWith(
+                                    fontSize: 15.sp,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                                SizedBox(height: 40.h),
+                                
+                                if (!_emailSent) ...[
+                                  // Email Field
+                                  _buildTextField(
+                                    controller: _emailController,
+                                    label: 'Email Address',
+                                    prefixIcon: Icons.email_outlined,
+                                    hintText: 'your@email.com',
+                                    keyboardType: TextInputType.emailAddress,
+                                    validator: (value) => Validators.email(value),
+                                  ),
+                                  SizedBox(height: 32.h),
+                                  
+                                  // Send Button with PremiumCard
+                                  PremiumCard(
+                                    padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                                    borderRadius: 20,
+                                    accentColor: NeonTheme.neonBlue,
+                                    enableGlow: true,
+                                    onTap: _isLoading ? null : _submit,
+                                    child: _isLoading
+                                        ? Center(
+                                            child: SizedBox(
+                                              width: 24.w,
+                                              height: 24.w,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.textPrimary),
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'SEND RESET LINK',
+                                                style: NeonTheme.titleLarge.copyWith(
+                                                  fontSize: 18.sp,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: NeonTheme.textPrimary,
+                                                ),
+                                              ),
+                                              SizedBox(width: 12.w),
+                                              Icon(
+                                                Icons.send_rounded,
+                                                color: NeonTheme.textPrimary,
+                                                size: 24.sp,
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ],
+                                
+                                if (_emailSent) ...[
+                                  PremiumCard(
+                                    padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                                    borderRadius: 20,
+                                    accentColor: NeonTheme.neonBlue,
+                                    enableGlow: true,
+                                    onTap: () => Get.back(),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'BACK TO LOGIN',
+                                          style: NeonTheme.titleLarge.copyWith(
+                                            fontSize: 18.sp,
+                                            fontWeight: FontWeight.w900,
+                                            color: NeonTheme.textPrimary,
+                                          ),
+                                        ),
+                                        SizedBox(width: 12.w),
+                                        Icon(
+                                          Icons.arrow_back_rounded,
+                                          color: NeonTheme.textPrimary,
+                                          size: 24.sp,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                
+                                SizedBox(height: 24.h),
+                                
+                                // Back to Login Link
+                                if (!_emailSent)
+                                  Center(
+                                    child: TextButton(
+                                      onPressed: () => Get.back(),
+                                      child: Text(
+                                        'Back to Login',
+                                        style: NeonTheme.labelMedium.copyWith(
+                                          color: NeonTheme.neonBlue,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14.sp,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -329,44 +330,43 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> with SingleTick
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+          style: NeonTheme.labelMedium.copyWith(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
+            color: NeonTheme.textPrimary,
           ),
         ),
         SizedBox(height: 10.h),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.15),
-              width: 1.5,
-            ),
-          ),
-          child: TextFormField(
-            controller: controller,
-            keyboardType: keyboardType,
-            validator: validator,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: TextStyle(
-                color: Colors.white.withOpacity(0.4),
+        PremiumCard(
+          padding: EdgeInsets.zero,
+          borderRadius: 16,
+          accentColor: NeonTheme.neonBlue,
+          enableGlow: false,
+          child: Semantics(
+            identifier: label.toLowerCase().replaceAll(' ', '_'),
+            label: label,
+            child: TextFormField(
+              controller: controller,
+              keyboardType: keyboardType,
+              validator: validator,
+              style: NeonTheme.bodyMedium.copyWith(
                 fontSize: 16.sp,
+                fontWeight: FontWeight.w500,
+                color: NeonTheme.textPrimary,
               ),
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: 16.w, right: 12.w),
-                child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: NeonTheme.bodyMedium.copyWith(
+                  fontSize: 16.sp,
+                  color: NeonTheme.textSecondary,
+                ),
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(left: 16.w, right: 12.w),
+                  child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
               ),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
             ),
           ),
         ),

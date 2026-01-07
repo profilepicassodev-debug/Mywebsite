@@ -10,6 +10,7 @@ import 'package:thexl_gym/core/routing/app_routes.dart';
 import 'package:thexl_gym/core/theme/neon_theme.dart';
 import 'package:thexl_gym/core/utils/validators.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 const String DEFAULT_PASSWORD = 'TheXL@Gym2024!Secure';
 
@@ -220,6 +221,17 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           final userRole = authController.currentUser?.role;
           
           if (authController.currentUser != null && userRole != null) {
+            // Check if user needs to change password (first-time login)
+            final requiresPasswordChange = authController.currentUser?.requiresPasswordChange ?? false;
+            
+            if (requiresPasswordChange) {
+              print('🔐 First-time login detected. Redirecting to change password page.');
+              if (mounted) {
+                Get.offAllNamed(AppRoutes.changePasswordFirstLogin);
+              }
+              return;
+            }
+            
             final route = AppRoutes.getInitialRoute(userRole);
             print('✅ Login successful! Navigating to: $route for role: ${userRole.name}');
             
@@ -333,14 +345,14 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                     padding: EdgeInsets.all(16.w),
                     child: Image.asset(
                       'assets/videos/TheXlGymlogo.png',
-                      width: 60.w,
-                      height: 60.w,
+                      width: 80.w,
+                      height: 80.w,
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return Icon(
                           Icons.fitness_center,
                           color: NeonTheme.neonBlue,
-                          size: 40.sp,
+                          size: 48.sp,
                         );
                       },
                     ),
@@ -348,179 +360,127 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                 ),
               ),
               
-              // Main content
+              // Main content with PremiumCard
               SafeArea(
                 child: FadeTransition(
                   opacity: _fadeAnimation,
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 40.h),
+                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 40.h),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(height: 80.h), // Space for top logo
+                        SizedBox(height: 100.h), // Space for top logo
                         
-                        // Title - Single instance
-                        Text(
-                          'Welcome Back',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 36.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: -0.5,
-                            shadows: [
-                              Shadow(
-                                blurRadius: 20.0,
-                                color: NeonTheme.neonBlue.withOpacity(0.5),
-                                offset: const Offset(0, 4),
+                        // Content wrapped in PremiumCard
+                        PremiumCard(
+                          padding: EdgeInsets.all(32.w),
+                          borderRadius: 32,
+                          accentColor: NeonTheme.neonBlue,
+                          enableGlow: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Sign in to continue to TheXL Gym',
+                                textAlign: TextAlign.center,
+                                style: NeonTheme.bodyLarge.copyWith(
+                                  fontSize: 16.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                              SizedBox(height: 40.h),
+                              
+                              // Quick User Select Dropdown
+                              _buildUserDropdown(),
+                              SizedBox(height: 24.h),
+                              
+                              // Email Field
+                              _buildTextField(
+                                controller: _emailController,
+                                label: 'Email Address',
+                                prefixIcon: Icons.email_outlined,
+                                hintText: 'superadmin@thexlgym.com',
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (value) => Validators.email(value),
+                              ),
+                              SizedBox(height: 20.h),
+                              
+                              // Password Field
+                              _buildTextField(
+                                controller: _passwordController,
+                                label: 'Password',
+                                prefixIcon: Icons.lock_outline,
+                                hintText: '••••••••',
+                                obscureText: _obscurePassword,
+                                suffixIcon: _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                onSuffixIconTap: () {
+                                  setState(() => _obscurePassword = !_obscurePassword);
+                                },
+                                validator: (value) => Validators.password(value),
+                              ),
+                              SizedBox(height: 40.h),
+                              
+                              // Login Button with PremiumCard
+                              PremiumCard(
+                                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                                borderRadius: 20,
+                                accentColor: NeonTheme.neonBlue,
+                                enableGlow: true,
+                                onTap: _isLoading ? null : _login,
+                                child: _isLoading
+                                    ? Center(
+                                        child: SizedBox(
+                                          width: 24.w,
+                                          height: 24.w,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.textPrimary),
+                                          ),
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'SIGN IN',
+                                            style: NeonTheme.titleLarge.copyWith(
+                                              fontSize: 18.sp,
+                                              fontWeight: FontWeight.w900,
+                                              color: NeonTheme.textPrimary,
+                                            ),
+                                          ),
+                                          SizedBox(width: 12.w),
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            color: NeonTheme.textPrimary,
+                                            size: 24.sp,
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                              
+                              SizedBox(height: 32.h),
+                              
+                              // Forgot Password Link
+                              Center(
+                                child: TextButton(
+                                  onPressed: () => Get.toNamed(AppRoutes.forgotPassword),
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                                  ),
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: NeonTheme.labelMedium.copyWith(
+                                      color: NeonTheme.neonBlue,
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        SizedBox(height: 12.h),
-                        Text(
-                          'Sign in to continue to TheXL Gym',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            color: Colors.white.withOpacity(0.7),
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                    
-                    SizedBox(height: 48.h),
-                    
-                    // Quick User Select Dropdown
-                    _buildUserDropdown(),
-                    SizedBox(height: 24.h),
-                    
-                    // Email Field
-                    _buildTextField(
-                      controller: _emailController,
-                      label: 'Email Address',
-                      prefixIcon: Icons.email_outlined,
-                      hintText: 'superadmin@thexlgym.com',
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) => Validators.email(value),
-                    ),
-                    SizedBox(height: 20.h),
-                    
-                    // Password Field
-                    _buildTextField(
-                      controller: _passwordController,
-                      label: 'Password',
-                      prefixIcon: Icons.lock_outline,
-                      hintText: '••••••••',
-                      obscureText: _obscurePassword,
-                      suffixIcon: _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                      onSuffixIconTap: () {
-                        setState(() => _obscurePassword = !_obscurePassword);
-                      },
-                      validator: (value) => Validators.password(value),
-                    ),
-                    SizedBox(height: 40.h),
-                    
-                    // Login Button
-                    Container(
-                      height: 56.h,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                        ),
-                        borderRadius: BorderRadius.circular(16.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: NeonTheme.neonBlue.withOpacity(0.4),
-                            blurRadius: 20,
-                            offset: Offset(0, 10.h),
-                          ),
-                        ],
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _isLoading ? null : _login,
-                          borderRadius: BorderRadius.circular(16.r),
-                          child: Center(
-                            child: _isLoading
-                                ? SizedBox(
-                                    width: 24.w,
-                                    height: 24.w,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Sign In',
-                                        style: TextStyle(
-                                          fontSize: 18.sp,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      SizedBox(width: 12.w),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        color: Colors.white,
-                                        size: 24.sp,
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    
-                    SizedBox(height: 32.h),
-                    
-                    // Register and Forgot Password Links
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        TextButton(
-                          onPressed: () => Get.toNamed(AppRoutes.register),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                          ),
-                          child: Text(
-                            'Create Account',
-                            style: TextStyle(
-                              color: NeonTheme.neonBlue,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: 2,
-                          height: 20.h,
-                          color: Colors.white.withOpacity(0.3),
-                        ),
-                        TextButton(
-                          onPressed: () => Get.toNamed(AppRoutes.forgotPassword),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                          ),
-                          child: Text(
-                            'Forgot Password?',
-                            style: TextStyle(
-                              color: NeonTheme.neonBlue,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    
-                    SizedBox(height: 20.h),
                       ],
                     ),
                   ),
@@ -549,59 +509,51 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+          style: NeonTheme.labelMedium.copyWith(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
+            color: NeonTheme.textPrimary,
           ),
         ),
         SizedBox(height: 10.h),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.95), // Light background
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.3),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                  color: NeonTheme.neonBlue.withOpacity(0.1),
-                blurRadius: 10,
-                offset: Offset(0, 4.h),
-              ),
-            ],
-          ),
-          child: TextFormField(
-            controller: controller,
-            obscureText: obscureText,
-            keyboardType: keyboardType,
-            validator: validator,
-            style: TextStyle(
-              color: const Color(0xFF1A1A1A), // Dark text
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w600,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: TextStyle(
-                color: const Color(0xFF666666), // Dark gray hint
+        PremiumCard(
+          padding: EdgeInsets.zero,
+          borderRadius: 16,
+          accentColor: NeonTheme.neonBlue,
+          enableGlow: false,
+          child: Semantics(
+            identifier: label.toLowerCase().replaceAll(' ', '_'),
+            label: label,
+            child: TextFormField(
+              controller: controller,
+              obscureText: obscureText,
+              keyboardType: keyboardType,
+              validator: validator,
+              style: NeonTheme.bodyMedium.copyWith(
                 fontSize: 16.sp,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w600,
+                color: NeonTheme.textPrimary,
               ),
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: 16.w, right: 12.w),
-                child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: NeonTheme.bodyMedium.copyWith(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w400,
+                  color: NeonTheme.textSecondary,
+                ),
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(left: 16.w, right: 12.w),
+                  child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+                ),
+                suffixIcon: suffixIcon != null && onSuffixIconTap != null
+                    ? IconButton(
+                        icon: Icon(suffixIcon, color: NeonTheme.textSecondary, size: 24.sp),
+                        onPressed: onSuffixIconTap,
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
               ),
-              suffixIcon: suffixIcon != null && onSuffixIconTap != null
-                  ? IconButton(
-                      icon: Icon(suffixIcon, color: const Color(0xFF666666), size: 24.sp),
-                      onPressed: onSuffixIconTap,
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
             ),
           ),
         ),
@@ -612,16 +564,11 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   Widget _buildUserDropdown() {
     // Only show dropdown if we have users loaded
     if (_loadingUsers) {
-      return Container(
+      return PremiumCard(
         padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.95),
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.3),
-            width: 1.5,
-          ),
-        ),
+        borderRadius: 16,
+        accentColor: NeonTheme.neonBlue,
+        enableGlow: false,
         child: Row(
           children: [
             SizedBox(
@@ -635,9 +582,9 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             SizedBox(width: 12.w),
             Text(
               'Loading users...',
-              style: TextStyle(
+              style: NeonTheme.bodyMedium.copyWith(
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF1A1A1A),
+                color: NeonTheme.textPrimary,
                 fontSize: 15.sp,
               ),
             ),
@@ -663,11 +610,10 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       children: [
         Text(
           'Quick Select User',
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+          style: NeonTheme.labelMedium.copyWith(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
+            color: NeonTheme.textPrimary,
           ),
         ),
         SizedBox(height: 10.h),
@@ -678,25 +624,11 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
               _showUserDropdown = !_showUserDropdown;
             });
           },
-          child: Container(
+          child: PremiumCard(
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.95), // Light background
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: _showUserDropdown
-                    ? NeonTheme.neonBlue
-                    : Colors.white.withOpacity(0.3),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: NeonTheme.neonBlue.withOpacity(0.1),
-                  blurRadius: 10,
-                  offset: Offset(0, 4.h),
-                ),
-              ],
-            ),
+            borderRadius: 16,
+            accentColor: _showUserDropdown ? NeonTheme.neonBlue : null,
+            enableGlow: _showUserDropdown,
             child: Row(
               children: [
                 Icon(Icons.person_rounded, color: NeonTheme.neonBlue, size: 24.sp),
@@ -706,9 +638,9 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                     selectedUser != null
                         ? selectedUser['name']!
                         : 'Select a user to auto-fill credentials',
-                    style: TextStyle(
+                    style: NeonTheme.bodyMedium.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1A1A1A), // Dark text
+                      color: NeonTheme.textPrimary,
                       fontSize: 15.sp,
                     ),
                     maxLines: 1,
@@ -733,16 +665,13 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
               // Prevent parent GestureDetector from closing dropdown
               // This allows taps inside dropdown to work
             },
+            child: PremiumCard(
+            padding: EdgeInsets.all(8.w),
+            borderRadius: 16,
+            accentColor: NeonTheme.neonBlue,
+            enableGlow: false,
             child: Container(
             constraints: BoxConstraints(maxHeight: 300.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A1A1A),
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.15),
-                width: 1.5,
-              ),
-            ),
             child: ListView.builder(
               shrinkWrap: true,
               itemCount: _availableUsers.length,
@@ -766,17 +695,17 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                       children: [
                         Text(
                           user['name']!,
-                          style: TextStyle(
+                          style: NeonTheme.bodyMedium.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: NeonTheme.textPrimary,
                             fontSize: 15.sp,
                           ),
                         ),
                         SizedBox(height: 4.h),
                         Text(
                           user['email']!,
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                          style: NeonTheme.bodySmall.copyWith(
+                            color: NeonTheme.textSecondary,
                             fontSize: 12.sp,
                           ),
                         ),
@@ -791,7 +720,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                               ),
                               child: Text(
                                 user['role']!,
-                                style: TextStyle(
+                                style: NeonTheme.labelSmall.copyWith(
                                   color: NeonTheme.neonBlue,
                                   fontSize: 11.sp,
                                   fontWeight: FontWeight.w600,
@@ -802,8 +731,8 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                             Expanded(
                               child: Text(
                                 user['location']!,
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.5),
+                                style: NeonTheme.bodySmall.copyWith(
+                                  color: NeonTheme.textSecondary,
                                   fontSize: 11.sp,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -816,6 +745,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                   ),
                 );
               },
+            ),
             ),
             ),
           ),

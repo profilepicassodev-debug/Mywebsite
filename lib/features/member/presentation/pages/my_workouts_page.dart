@@ -6,7 +6,6 @@ import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/neon_theme.dart';
-import 'workout_card_detail_page.dart';
 
 class MyWorkoutsPage extends StatefulWidget {
   const MyWorkoutsPage({super.key});
@@ -52,11 +51,12 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
         );
         List<dynamic> workoutList = [];
         if (workoutResponse is List) {
-          workoutList = (workoutResponse as List).map((e) => e as Map<String, dynamic>).toList();
+          workoutList = workoutResponse.map((e) => e as Map<String, dynamic>).toList();
         } else if (workoutResponse is Map) {
-          final data = (workoutResponse as Map<String, dynamic>)['data'];
+          final responseMap = workoutResponse as Map<String, dynamic>;
+          final data = responseMap['data'];
           if (data != null && data is List) {
-            workoutList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+            workoutList = data.map((e) => e as Map<String, dynamic>).toList();
           }
         }
         // Sort by status (active first) and date
@@ -80,11 +80,12 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
         );
         List<dynamic> trainingList = [];
         if (trainingResponse is List) {
-          trainingList = (trainingResponse as List).map((e) => e as Map<String, dynamic>).toList();
+          trainingList = trainingResponse.map((e) => e as Map<String, dynamic>).toList();
         } else if (trainingResponse is Map) {
-          final data = (trainingResponse as Map<String, dynamic>)['data'];
+          final responseMap = trainingResponse as Map<String, dynamic>;
+          final data = responseMap['data'];
           if (data != null && data is List) {
-            trainingList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+            trainingList = data.map((e) => e as Map<String, dynamic>).toList();
           }
         }
         _trainingPlans.value = trainingList;
@@ -136,7 +137,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Icon(
-                        Icons.fitness_center_rounded,
+                        Icons.sports_gymnastics,
                         color: NeonTheme.neonPink,
                         size: 28.sp,
                       ),
@@ -145,6 +146,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
                             'MY WORKOUTS',
@@ -173,7 +175,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
             // Tabs
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                 child: Container(
                   decoration: BoxDecoration(
                     color: NeonTheme.bgCard,
@@ -232,7 +234,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
           return _buildEmptyState(
             'No Workout Cards',
             'Contact your trainer to get workout cards assigned',
-            Icons.fitness_center_outlined,
+            Icons.sports_gymnastics,
           );
         }
 
@@ -362,7 +364,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.fitness_center_rounded,
+                    Icons.sports_gymnastics,
                     color: Colors.white,
                     size: 28.sp,
                   ),
@@ -568,7 +570,7 @@ class _MyWorkoutsPageState extends State<MyWorkoutsPage> with SingleTickerProvid
                 SizedBox(width: 12.w),
                 Expanded(
                   child: _buildStatItem(
-                    Icons.fitness_center_rounded,
+                    Icons.sports_gymnastics,
                     '$exercises',
                     'Exercises',
                   ),

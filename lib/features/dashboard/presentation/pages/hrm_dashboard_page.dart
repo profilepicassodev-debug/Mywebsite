@@ -403,8 +403,8 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return PremiumCard(
       onTap: onTap,
-      borderColor: color.withOpacity(0.3),
-      glowColor: color,
+      accentColor: color,
+      enableGlow: true,
       padding: EdgeInsets.all(NeonTheme.spacingLG),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

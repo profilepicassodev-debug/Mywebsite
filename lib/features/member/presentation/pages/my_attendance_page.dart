@@ -44,11 +44,12 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
       
       List<dynamic> attendanceList = [];
       if (response is List) {
-        attendanceList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        attendanceList = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          attendanceList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          attendanceList = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
       _attendance.value = attendanceList;
@@ -187,6 +188,7 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'MY ATTENDANCE',
@@ -219,7 +221,7 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
               // Stats Cards
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Column(
                     children: [
                       Row(

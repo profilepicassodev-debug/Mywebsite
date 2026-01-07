@@ -4,8 +4,8 @@ class AppRoutes {
   // Auth Routes
   static const String onboarding = '/onboarding';
   static const String login = '/login';
-  static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
+  static const String changePasswordFirstLogin = '/change-password-first-login';
   static const String unauthorized = '/unauthorized';
   
   // Main App Routes
@@ -21,7 +21,6 @@ class AppRoutes {
   // Member Routes (Mobile-Only Feature)
   static const String memberAttendance = '/member/attendance';
   static const String memberWorkouts = '/member/workouts';
-  static const String memberProgress = '/member/progress';
   static const String memberMembership = '/member/membership';
   static const String memberDietPlans = '/member/diet-plans';
   static const String memberBookings = '/member/bookings';
@@ -32,6 +31,8 @@ class AppRoutes {
   static const String memberBookingDetail = '/member/booking-detail';
   static const String memberPaymentDetail = '/member/payment-detail';
   static const String memberStore = '/member/store';
+  static const String memberCafe = '/member/cafe';
+  static const String memberCafeProductDetail = '/member/cafe/product-detail';
   static const String memberSpiviDetail = '/member/spivi-detail';
   static const String editProfile = '/profile/edit';
   static const String trainerDashboard = '/trainer/dashboard';

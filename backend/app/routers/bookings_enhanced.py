@@ -577,32 +577,99 @@ async def create_booking(
         
         booking = result.data[0] if result.data else {}
         
-        # Create notifications for creator, admin, and superadmin (only for staff bookings)
-        if is_staff and booking:
+        # Create notifications
+        if booking:
             try:
-                from app.services.notification_helper import create_notifications_for_creator_and_admins
-                user_id = user.get("userId") or user.get("id")
+                from app.services.notification_helper import create_notification, create_notifications_for_creator_and_admins
                 service_type = data.get("service_type", "Service")
                 booking_date = data.get("booking_date", "")
                 start_time = data.get("start_time", "")
+                member_id = data.get("member_id")
+                location_id = data.get("location_id")
                 
-                # Determine action URL based on user role
-                action_url = None
-                if user.get("role") in ["admin", "superadmin", "super_admin"]:
-                    action_url = "/admin/bookings"
-                elif user.get("role") == "front_desk":
-                    action_url = "/front-desk/bookings"
-                
-                create_notifications_for_creator_and_admins(
-                    creator_id=user_id,
-                    title="New Booking Created",
-                    body=f"New {service_type} booking on {booking_date} at {start_time}",
-                    notification_type="info",
-                    location_id=data.get("location_id"),
-                    action_url=action_url,
-                    related_entity_type="booking",
-                    related_entity_id=booking.get("id")
-                )
+                if is_staff:
+                    # Staff booking: notify creator and admins
+                    user_id = user.get("userId") or user.get("id")
+                    
+                    # Determine action URL based on user role
+                    action_url = None
+                    if user.get("role") in ["admin", "superadmin", "super_admin"]:
+                        action_url = "/admin/bookings"
+                    elif user.get("role") == "front_desk":
+                        action_url = "/front-desk/bookings"
+                    
+                    create_notifications_for_creator_and_admins(
+                        creator_id=user_id,
+                        title="New Booking Created",
+                        body=f"New {service_type} booking on {booking_date} at {start_time}",
+                        notification_type="info",
+                        location_id=location_id,
+                        action_url=action_url,
+                        related_entity_type="booking",
+                        related_entity_id=booking.get("id"),
+                        member_id=member_id
+                    )
+                else:
+                    # Member booking: notify member and admins/front desk
+                    # 1. Notify the member
+                    if member_id:
+                        create_notification(
+                            title="✅ Booking Confirmed!",
+                            body=f"Your {service_type} booking on {booking_date} at {start_time} has been confirmed.",
+                            notification_type="success",
+                            member_id=member_id,
+                            location_id=location_id,
+                            action_url="/member/bookings",
+                            related_entity_type="booking",
+                            related_entity_id=booking.get("id"),
+                            user_id=member_id  # Also set user_id for member notifications
+                        )
+                    
+                    # 2. Notify admins and front desk about new member booking
+                    try:
+                        supabase = get_client()
+                        
+                        # Get member name for notification
+                        member_name = "Member"
+                        if member_id:
+                            member_result = supabase.table("members").select("full_name, first_name, last_name").eq("id", member_id).execute()
+                            if member_result.data and len(member_result.data) > 0:
+                                member_data = member_result.data[0]
+                                member_name = member_data.get("full_name") or f"{member_data.get('first_name', '')} {member_data.get('last_name', '')}".strip() or "Member"
+                        
+                        # Get admin and front desk users for this location
+                        roles_to_notify = ["admin", "superadmin", "super_admin", "front_desk"]
+                        users_query = supabase.table("users").select("id, role")
+                        if location_id:
+                            users_query = users_query.eq("location_id", location_id)
+                        
+                        users_result = users_query.execute()
+                        
+                        if users_result.data:
+                            for user_data in users_result.data:
+                                user_role = (user_data.get("role") or "").lower()
+                                if user_role in [r.lower() for r in roles_to_notify]:
+                                    target_user_id = user_data.get("id")
+                                    if target_user_id:
+                                        # Determine action URL based on role
+                                        action_url = "/front-desk/bookings" if user_role == "front_desk" else "/admin/bookings"
+                                        
+                                        create_notification(
+                                            title="New Member Booking",
+                                            body=f"{member_name} booked {service_type} on {booking_date} at {start_time}",
+                                            notification_type="info",
+                                            user_id=target_user_id,
+                                            location_id=location_id,
+                                            action_url=action_url,
+                                            related_entity_type="booking",
+                                            related_entity_id=booking.get("id"),
+                                            member_id=member_id
+                                        )
+                    except Exception as admin_notif_error:
+                        import logging
+                        logger = logging.getLogger(__name__)
+                        logger.warning(f"Failed to notify admins about member booking: {str(admin_notif_error)}")
+                        
             except Exception as notif_error:
                 # Don't fail booking creation if notification fails
                 import logging

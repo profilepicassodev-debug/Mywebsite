@@ -7,6 +7,7 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/providers/auth_controller.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -15,9 +16,12 @@ class OnboardingPage extends StatefulWidget {
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage> {
+class _OnboardingPageState extends State<OnboardingPage> with SingleTickerProviderStateMixin {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  late AnimationController _slideController;
+  late Animation<Offset> _slideAnimation;
+  late Animation<double> _fadeAnimation;
 
   final List<OnboardingItem> _pages = [
     OnboardingItem(
@@ -44,8 +48,33 @@ class _OnboardingPageState extends State<OnboardingPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _slideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _slideController,
+      curve: Curves.easeOutCubic,
+    ));
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _slideController,
+      curve: Curves.easeOut,
+    ));
+    _slideController.forward();
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
+    _slideController.dispose();
     super.dispose();
   }
 
@@ -53,6 +82,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     setState(() {
       _currentPage = index;
     });
+    // Restart animation for new page
+    _slideController.reset();
+    _slideController.forward();
   }
 
   Future<void> _skipOnboarding() async {
@@ -62,8 +94,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _nextPage() async {
     if (_currentPage < _pages.length - 1) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
       );
     } else {
       await _navigateAfterOnboarding();
@@ -104,11 +136,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
       backgroundColor: const Color(0xFF000000),
       body: Stack(
         children: [
-          // PageView with video backgrounds
+          // PageView with video backgrounds and smooth transitions
           PageView.builder(
             controller: _pageController,
             onPageChanged: _onPageChanged,
             itemCount: _pages.length,
+            physics: const BouncingScrollPhysics(),
             itemBuilder: (context, index) {
               return OnboardingSlide(
                 item: _pages[index],
@@ -123,21 +156,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
               alignment: Alignment.topRight,
               child: Padding(
                 padding: EdgeInsets.all(16.w),
-                child: TextButton(
-                  onPressed: _skipOnboarding,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                    backgroundColor: Colors.black.withOpacity(0.3),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                  ),
+                child: GestureDetector(
+                  onTap: _skipOnboarding,
                   child: Text(
                     'SKIP',
-                    style: TextStyle(
-                      color: Colors.white,
+                    style: NeonTheme.labelMedium.copyWith(
+                      fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
-                      fontSize: 14.sp,
+                      color: NeonTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -153,14 +179,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 padding: EdgeInsets.all(16.w),
                 child: Image.asset(
                   'assets/videos/TheXlGymlogo.png',
-                  width: 60.w,
-                  height: 60.w,
+                  width: 80.w,
+                  height: 80.w,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return Icon(
                       Icons.fitness_center,
                       color: NeonTheme.neonBlue,
-                      size: 40.sp,
+                      size: 48.sp,
                     );
                   },
                 ),
@@ -168,7 +194,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
 
-          // Content Overlay
+          // Content Overlay with Premium Card
           Positioned(
             bottom: 0,
             left: 0,
@@ -180,96 +206,78 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.7),
-                    Colors.black,
+                    NeonTheme.bgPrimary.withOpacity(0.8),
+                    NeonTheme.bgPrimary,
                   ],
                 ),
               ),
               child: SafeArea(
                 child: Padding(
-                  padding: EdgeInsets.all(32.w),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Title and Subtitle
-                      Text(
-                        _pages[_currentPage].title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 32.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(height: 16.h),
-                      Text(
-                        _pages[_currentPage].subtitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color: Colors.white.withOpacity(0.8),
-                          height: 1.5,
-                        ),
-                      ),
-                      SizedBox(height: 40.h),
-
-                      // Page Indicators
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          _pages.length,
-                          (index) => _buildIndicator(index == _currentPage),
-                        ),
-                      ),
-                      SizedBox(height: 32.h),
-
-                      // Next Button
-                      Container(
-                        height: 56.h,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                          ),
-                          borderRadius: BorderRadius.circular(16.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: NeonTheme.neonBlue.withOpacity(0.4),
-                              blurRadius: 20,
-                              offset: Offset(0, 10.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 120.h, 20.w, 40.h),
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Subtitle
+                          Text(
+                            _pages[_currentPage].subtitle,
+                            textAlign: TextAlign.center,
+                            style: NeonTheme.bodyLarge.copyWith(
+                              fontSize: 16.sp,
+                              color: NeonTheme.textSecondary,
+                              height: 1.5,
                             ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
+                          ),
+                          SizedBox(height: 40.h),
+
+                          // Page Indicators
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              _pages.length,
+                              (index) => _buildIndicator(index == _currentPage),
+                            ),
+                          ),
+                          SizedBox(height: 32.h),
+
+                          // Next Button with Animation
+                          PremiumCard(
+                            padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                            borderRadius: 20,
+                            accentColor: _currentPage == _pages.length - 1 
+                                ? NeonTheme.neonGreen 
+                                : NeonTheme.neonBlue,
+                            enableGlow: true,
                             onTap: _nextPage,
-                            borderRadius: BorderRadius.circular(16.r),
-                            child: Center(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    _currentPage == _pages.length - 1 ? 'Get Started' : 'Next',
-                                    style: TextStyle(
-                                      fontSize: 18.sp,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  _currentPage == _pages.length - 1 ? 'GET STARTED' : 'NEXT',
+                                  style: NeonTheme.titleLarge.copyWith(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: NeonTheme.textPrimary,
                                   ),
-                                  SizedBox(width: 12.w),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: Colors.white,
-                                    size: 24.sp,
-                                  ),
-                                ],
-                              ),
+                                ),
+                                SizedBox(width: 12.w),
+                                Icon(
+                                  _currentPage == _pages.length - 1 
+                                      ? Icons.check_circle_rounded 
+                                      : Icons.arrow_forward_rounded,
+                                  color: NeonTheme.textPrimary,
+                                  size: 24.sp,
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -281,13 +289,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _buildIndicator(bool isActive) {
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
       margin: EdgeInsets.symmetric(horizontal: 4.w),
-      width: isActive ? 24.w : 8.w,
+      width: isActive ? 32.w : 8.w,
       height: 8.h,
       decoration: BoxDecoration(
-        color: isActive ? NeonTheme.neonBlue : Colors.white.withOpacity(0.3),
+        gradient: isActive
+            ? LinearGradient(
+                colors: [
+                  NeonTheme.neonBlue,
+                  NeonTheme.neonBlue.withOpacity(0.7),
+                ],
+              )
+            : null,
+        color: isActive ? null : NeonTheme.textSecondary.withOpacity(0.3),
         borderRadius: BorderRadius.circular(4.r),
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: NeonTheme.neonBlue.withOpacity(0.5),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
     );
   }
@@ -412,15 +439,16 @@ class _OnboardingSlideState extends State<OnboardingSlide> {
               ),
             ),
 
-          // Dark Overlay
+          // Dark Overlay with Neon Theme Colors
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.3),
-                  Colors.black.withOpacity(0.5),
+                  Colors.transparent,
+                  NeonTheme.bgPrimary.withOpacity(0.4),
+                  NeonTheme.bgPrimary.withOpacity(0.7),
                 ],
               ),
             ),

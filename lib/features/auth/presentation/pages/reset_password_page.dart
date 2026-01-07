@@ -6,6 +6,7 @@ import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   final String token;
@@ -136,214 +137,214 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> with SingleTicker
               stops: const [0.0, 0.3, 0.7, 1.0],
             ),
           ),
-          child: SafeArea(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 40.h),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: 20.h),
-                      
-                      // Back button
-                      Align(
-                        alignment: Alignment.topLeft,
-                        child: IconButton(
-                          icon: Icon(Icons.arrow_back, color: Colors.white, size: 28.sp),
-                          onPressed: () => Get.back(),
-                        ),
-                      ),
-                      
-                      SizedBox(height: 40.h),
-                      
-                      // Logo
-                      Center(
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          width: 100.w,
-                          height: 100.w,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.fitness_center,
-                              size: 80.w,
-                              color: NeonTheme.neonBlue,
-                            );
-                          },
-                        ),
-                      ),
-                      
-                      SizedBox(height: 40.h),
-                      
-                      // Icon
-                      Icon(
-                        _passwordReset ? Icons.check_circle_outline : Icons.lock_outline,
-                        size: 80.sp,
-                        color: _passwordReset ? NeonTheme.success : NeonTheme.neonBlue,
-                      ),
-                      SizedBox(height: 24.h),
-                      
-                      // Title
-                      Text(
-                        _passwordReset ? 'Password Reset Successful' : 'Create New Password',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 28.sp,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      SizedBox(height: 12.h),
-                      Text(
-                        _passwordReset
-                            ? 'Your password has been reset successfully. Redirecting to login...'
-                            : 'Create a new secure password for ${widget.email}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          color: Colors.white.withOpacity(0.6),
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      SizedBox(height: 40.h),
-                      
-                      if (!_passwordReset) ...[
-                        // New Password Field
-                        _buildTextField(
-                          controller: _passwordController,
-                          label: 'New Password',
-                          prefixIcon: Icons.lock_outline,
-                          hintText: '••••••••',
-                          obscureText: _obscurePassword,
-                          suffixIcon: _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                          onSuffixIconTap: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a password';
-                            }
-                            final passwordError = Validators.password(value);
-                            return passwordError;
-                          },
-                        ),
-                        SizedBox(height: 20.h),
-                        
-                        // Confirm Password Field
-                        _buildTextField(
-                          controller: _confirmPasswordController,
-                          label: 'Confirm New Password',
-                          prefixIcon: Icons.lock_outline,
-                          hintText: '••••••••',
-                          obscureText: _obscureConfirmPassword,
-                          suffixIcon: _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                          onSuffixIconTap: () {
-                            setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please confirm your password';
-                            }
-                            if (value != _passwordController.text) {
-                              return 'Passwords do not match';
-                            }
-                            return null;
-                          },
-                        ),
-                        SizedBox(height: 40.h),
-                        
-                        // Reset Button
-                        Container(
-                          height: 56.h,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                            ),
-                            borderRadius: BorderRadius.circular(16.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: NeonTheme.neonBlue.withOpacity(0.4),
-                                blurRadius: 20,
-                                offset: Offset(0, 10.h),
-                              ),
-                            ],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: _isLoading ? null : _submit,
-                              borderRadius: BorderRadius.circular(16.r),
-                              child: Center(
-                                child: _isLoading
-                                    ? SizedBox(
-                                        width: 24.w,
-                                        height: 24.w,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            'Reset Password',
-                                            style: TextStyle(
-                                              fontSize: 18.sp,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          SizedBox(width: 12.w),
-                                          Icon(
-                                            Icons.lock_reset_rounded,
-                                            color: Colors.white,
-                                            size: 24.sp,
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      
-                      if (_passwordReset) ...[
-                        Container(
-                          height: 56.h,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.7)],
-                            ),
-                            borderRadius: BorderRadius.circular(16.r),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () => Get.offAllNamed(AppRoutes.login),
-                              borderRadius: BorderRadius.circular(16.r),
-                              child: Center(
-                                child: Text(
-                                  'Go to Login',
-                                  style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+          child: Stack(
+            children: [
+              // Logo on top left
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: Image.asset(
+                      'assets/videos/TheXlGymlogo.png',
+                      width: 80.w,
+                      height: 80.w,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.fitness_center,
+                          color: NeonTheme.neonBlue,
+                          size: 48.sp,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
+              
+              // Back button
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: IconButton(
+                      onPressed: () => Get.back(),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: NeonTheme.textSecondary,
+                        size: 24.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              
+              // Main content
+              SafeArea(
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 40.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: 100.h), // Space for top logo
+                        
+                        // Content wrapped in PremiumCard
+                        PremiumCard(
+                          padding: EdgeInsets.all(32.w),
+                          borderRadius: 32,
+                          accentColor: _passwordReset ? NeonTheme.neonGreen : NeonTheme.neonBlue,
+                          enableGlow: true,
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Icon
+                                Icon(
+                                  _passwordReset ? Icons.check_circle_outline : Icons.lock_outline,
+                                  size: 80.sp,
+                                  color: _passwordReset ? NeonTheme.neonGreen : NeonTheme.neonBlue,
+                                ),
+                                SizedBox(height: 24.h),
+                                
+                                Text(
+                                  _passwordReset
+                                      ? 'Your password has been reset successfully. Redirecting to login...'
+                                      : 'Create a new secure password for ${widget.email}',
+                                  textAlign: TextAlign.center,
+                                  style: NeonTheme.bodyLarge.copyWith(
+                                    fontSize: 15.sp,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                                SizedBox(height: 40.h),
+                                
+                                if (!_passwordReset) ...[
+                                  // New Password Field
+                                  _buildTextField(
+                                    controller: _passwordController,
+                                    label: 'New Password',
+                                    prefixIcon: Icons.lock_outline,
+                                    hintText: '••••••••',
+                                    obscureText: _obscurePassword,
+                                    suffixIcon: _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                    onSuffixIconTap: () {
+                                      setState(() => _obscurePassword = !_obscurePassword);
+                                    },
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter a password';
+                                      }
+                                      final passwordError = Validators.password(value);
+                                      return passwordError;
+                                    },
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  
+                                  // Confirm Password Field
+                                  _buildTextField(
+                                    controller: _confirmPasswordController,
+                                    label: 'Confirm New Password',
+                                    prefixIcon: Icons.lock_outline,
+                                    hintText: '••••••••',
+                                    obscureText: _obscureConfirmPassword,
+                                    suffixIcon: _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                                    onSuffixIconTap: () {
+                                      setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
+                                    },
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please confirm your password';
+                                      }
+                                      if (value != _passwordController.text) {
+                                        return 'Passwords do not match';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 40.h),
+                                  
+                                  // Reset Button with PremiumCard
+                                  PremiumCard(
+                                    padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                                    borderRadius: 20,
+                                    accentColor: NeonTheme.neonBlue,
+                                    enableGlow: true,
+                                    onTap: _isLoading ? null : _submit,
+                                    child: _isLoading
+                                        ? Center(
+                                            child: SizedBox(
+                                              width: 24.w,
+                                              height: 24.w,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.textPrimary),
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'RESET PASSWORD',
+                                                style: NeonTheme.titleLarge.copyWith(
+                                                  fontSize: 18.sp,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: NeonTheme.textPrimary,
+                                                ),
+                                              ),
+                                              SizedBox(width: 12.w),
+                                              Icon(
+                                                Icons.lock_reset_rounded,
+                                                color: NeonTheme.textPrimary,
+                                                size: 24.sp,
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ],
+                                
+                                if (_passwordReset) ...[
+                                  PremiumCard(
+                                    padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 18.h),
+                                    borderRadius: 20,
+                                    accentColor: NeonTheme.neonGreen,
+                                    enableGlow: true,
+                                    onTap: () => Get.offAllNamed(AppRoutes.login),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'GO TO LOGIN',
+                                          style: NeonTheme.titleLarge.copyWith(
+                                            fontSize: 18.sp,
+                                            fontWeight: FontWeight.w900,
+                                            color: NeonTheme.textPrimary,
+                                          ),
+                                        ),
+                                        SizedBox(width: 12.w),
+                                        Icon(
+                                          Icons.arrow_forward_rounded,
+                                          color: NeonTheme.textPrimary,
+                                          size: 24.sp,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -365,50 +366,49 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> with SingleTicker
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
+          style: NeonTheme.labelMedium.copyWith(
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
+            color: NeonTheme.textPrimary,
           ),
         ),
         SizedBox(height: 10.h),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.15),
-              width: 1.5,
-            ),
-          ),
-          child: TextFormField(
-            controller: controller,
-            obscureText: obscureText,
-            validator: validator,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: TextStyle(
-                color: Colors.white.withOpacity(0.4),
+        PremiumCard(
+          padding: EdgeInsets.zero,
+          borderRadius: 16,
+          accentColor: NeonTheme.neonBlue,
+          enableGlow: false,
+          child: Semantics(
+            identifier: label.toLowerCase().replaceAll(' ', '_'),
+            label: label,
+            child: TextFormField(
+              controller: controller,
+              obscureText: obscureText,
+              validator: validator,
+              style: NeonTheme.bodyMedium.copyWith(
                 fontSize: 16.sp,
+                fontWeight: FontWeight.w500,
+                color: NeonTheme.textPrimary,
               ),
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: 16.w, right: 12.w),
-                child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: NeonTheme.bodyMedium.copyWith(
+                  fontSize: 16.sp,
+                  color: NeonTheme.textSecondary,
+                ),
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(left: 16.w, right: 12.w),
+                  child: Icon(prefixIcon, color: NeonTheme.neonBlue, size: 24.sp),
+                ),
+                suffixIcon: suffixIcon != null && onSuffixIconTap != null
+                    ? IconButton(
+                        icon: Icon(suffixIcon, color: NeonTheme.textSecondary, size: 24.sp),
+                        onPressed: onSuffixIconTap,
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
               ),
-              suffixIcon: suffixIcon != null && onSuffixIconTap != null
-                  ? IconButton(
-                      icon: Icon(suffixIcon, color: Colors.white.withOpacity(0.7), size: 24.sp),
-                      onPressed: onSuffixIconTap,
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
             ),
           ),
         ),

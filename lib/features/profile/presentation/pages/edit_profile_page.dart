@@ -178,47 +178,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'EDIT PROFILE',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          Obx(() => _isSaving.value
-              ? Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: SizedBox(
-                    width: 24.w,
-                    height: 24.w,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                    ),
-                  ),
-                )
-              : TextButton(
-                  onPressed: _saveProfile,
-                  child: Text(
-                    'Save',
-                    style: NeonTheme.titleMedium.copyWith(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NeonTheme.neonGreen,
-                    ),
-                  ),
-                )),
-        ],
-      ),
       body: Obx(() {
         if (_isLoading.value) {
           return Center(
@@ -226,117 +185,210 @@ class _EditProfilePageState extends State<EditProfilePage> {
           );
         }
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Profile Picture Section
-                Center(
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: 120.w,
-                        height: 120.w,
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: NeonTheme.neonGreen, width: 3),
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/man-training-gym.jpg',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Icon(Icons.person_rounded, size: 60.sp, color: NeonTheme.neonGreen);
-                            },
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: EdgeInsets.all(8.w),
-                          decoration: BoxDecoration(
-                            color: NeonTheme.neonGreen,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: NeonTheme.bgPrimary, width: 2),
-                          ),
-                          child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20.sp),
-                        ),
-                      ),
+        return CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      NeonTheme.neonBlue.withOpacity(0.3),
+                      NeonTheme.neonPurple.withOpacity(0.3),
                     ],
                   ),
                 ),
-                SizedBox(height: 8.h),
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      Get.snackbar('Info', 'Photo upload coming soon');
-                    },
-                    child: Text(
-                      'Change Photo',
-                      style: NeonTheme.labelMedium.copyWith(
-                        fontSize: 14.sp,
-                        color: NeonTheme.neonGreen,
-                        fontWeight: FontWeight.w700,
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                      onPressed: () => Get.back(),
+                    ),
+                    SizedBox(width: 8.w),
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonBlue.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        color: NeonTheme.neonBlue,
+                        size: 28.sp,
                       ),
                     ),
-                  ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'EDIT PROFILE',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Update your personal information',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Obx(() => _isSaving.value
+                        ? Padding(
+                            padding: EdgeInsets.all(16.w),
+                            child: SizedBox(
+                              width: 24.w,
+                              height: 24.w,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                              ),
+                            ),
+                          )
+                        : TextButton(
+                            onPressed: _saveProfile,
+                            child: Text(
+                              'Save',
+                              style: NeonTheme.titleMedium.copyWith(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: NeonTheme.neonGreen,
+                              ),
+                            ),
+                          )),
+                  ],
                 ),
-                
-                SizedBox(height: 32.h),
-                
-                // Personal Information
-                Text(
-                  'Personal Information',
-                  style: NeonTheme.headlineSmall.copyWith(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                _buildTextField(_nameController, 'Full Name', Icons.person_rounded, validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter your name';
-                  }
-                  return null;
-                }),
-                SizedBox(height: 16.h),
-                _buildTextField(_emailController, 'Email', Icons.email_rounded, enabled: false),
-                SizedBox(height: 16.h),
-                _buildTextField(_phoneController, 'Phone Number', Icons.phone_rounded, keyboardType: TextInputType.phone),
-                SizedBox(height: 16.h),
-                _buildDateField(),
-                SizedBox(height: 16.h),
-                _buildGenderDropdown(),
-                SizedBox(height: 16.h),
-                _buildTextField(_addressController, 'Address', Icons.location_on_rounded, maxLines: 3),
-                
-                SizedBox(height: 32.h),
-                
-                // Emergency Contact
-                Text(
-                  'Emergency Contact',
-                  style: NeonTheme.headlineSmall.copyWith(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                _buildTextField(_emergencyContactController, 'Contact Name', Icons.person_outline_rounded),
-                SizedBox(height: 16.h),
-                _buildTextField(_emergencyPhoneController, 'Contact Phone', Icons.phone_rounded, keyboardType: TextInputType.phone),
-                
-                SizedBox(height: 32.h),
-              ],
+              ),
             ),
-          ),
+            
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(20.w),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Profile Picture Section
+                      Center(
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 120.w,
+                              height: 120.w,
+                              decoration: BoxDecoration(
+                                color: NeonTheme.bgCard,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: NeonTheme.neonGreen, width: 3),
+                              ),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/man-training-gym.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(Icons.person_rounded, size: 60.sp, color: NeonTheme.neonGreen);
+                                  },
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                padding: EdgeInsets.all(8.w),
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.neonGreen,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: NeonTheme.bgPrimary, width: 2),
+                                ),
+                                child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20.sp),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Center(
+                        child: TextButton(
+                          onPressed: () {
+                            Get.snackbar('Info', 'Photo upload coming soon');
+                          },
+                          child: Text(
+                            'Change Photo',
+                            style: NeonTheme.labelMedium.copyWith(
+                              fontSize: 14.sp,
+                              color: NeonTheme.neonGreen,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      
+                      SizedBox(height: 32.h),
+                      
+                      // Personal Information
+                      Text(
+                        'Personal Information',
+                        style: NeonTheme.headlineSmall.copyWith(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_nameController, 'Full Name', Icons.person_rounded, validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter your name';
+                        }
+                        return null;
+                      }),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_emailController, 'Email', Icons.email_rounded, enabled: false),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_phoneController, 'Phone Number', Icons.phone_rounded, keyboardType: TextInputType.phone),
+                      SizedBox(height: 16.h),
+                      _buildDateField(),
+                      SizedBox(height: 16.h),
+                      _buildGenderDropdown(),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_addressController, 'Address', Icons.location_on_rounded, maxLines: 3),
+                      
+                      SizedBox(height: 32.h),
+                      
+                      // Emergency Contact
+                      Text(
+                        'Emergency Contact',
+                        style: NeonTheme.headlineSmall.copyWith(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_emergencyContactController, 'Contact Name', Icons.person_outline_rounded),
+                      SizedBox(height: 16.h),
+                      _buildTextField(_emergencyPhoneController, 'Contact Phone', Icons.phone_rounded, keyboardType: TextInputType.phone),
+                      
+                      SizedBox(height: 32.h),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       }),
     );

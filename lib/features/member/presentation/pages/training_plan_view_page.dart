@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
-import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/neon_theme.dart';
 
 class TrainingPlanViewPage extends StatefulWidget {
@@ -46,11 +44,12 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
       );
       List<dynamic> plansList = [];
       if (response is List) {
-        plansList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        plansList = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          plansList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          plansList = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
       if (plansList.isNotEmpty) {
@@ -67,22 +66,6 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'TRAINING PLAN',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-      ),
       body: Obx(() {
         if (_isLoading.value) {
           return Center(
@@ -94,74 +77,65 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
         final trainerName = _plan['trainer_name'] ?? 'Trainer';
         final exercises = _plan['exercises'] ?? [];
         final description = _plan['description'] ?? '';
-        final startDate = _plan['start_date'] ?? _plan['created_at'];
 
         return CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Plan Header
-            SliverAppBar(
-              expandedHeight: 200.h,
-              pinned: true,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
+            // Aesthetic Header - Full Width
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      NeonTheme.neonPurple.withOpacity(0.3),
+                      NeonTheme.neonBlue.withOpacity(0.3),
+                    ],
+                  ),
+                ),
+                child: Row(
                   children: [
-                    Image.asset(
-                      'assets/images/man-exercising-with-kettlebell-full-shot.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(color: NeonTheme.bgCard);
-                      },
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                      onPressed: () => Get.back(),
                     ),
+                    SizedBox(width: 8.w),
                     Container(
+                      padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.7),
-                            Colors.black.withOpacity(0.9),
-                          ],
-                        ),
+                        color: NeonTheme.neonPurple.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.assignment_rounded,
+                        color: NeonTheme.neonPurple,
+                        size: 28.sp,
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.all(24.w),
+                    SizedBox(width: 16.w),
+                    Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: EdgeInsets.all(12.w),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                                child: Icon(Icons.assignment_rounded, color: Colors.white, size: 24.sp),
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: Text(
-                                  planName,
-                                  style: NeonTheme.headlineMedium.copyWith(
-                                    fontSize: 22.sp,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            planName.toUpperCase(),
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: 12.h),
+                          SizedBox(height: 4.h),
                           Text(
                             'By $trainerName',
-                            style: NeonTheme.bodyMedium.copyWith(
-                              fontSize: 14.sp,
-                              color: Colors.white.withOpacity(0.9),
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -385,7 +359,7 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                 color: NeonTheme.bgCard,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.fitness_center_outlined, size: 64.sp, color: NeonTheme.textTertiary),
+              child: Icon(Icons.sports_gymnastics, size: 64.sp, color: NeonTheme.textTertiary),
             ),
             SizedBox(height: 24.h),
             Text(

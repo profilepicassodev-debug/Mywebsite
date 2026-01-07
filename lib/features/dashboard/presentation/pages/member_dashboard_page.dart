@@ -10,12 +10,13 @@ import '../../../../core/routing/app_routes.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../member/presentation/pages/my_attendance_page.dart';
 import '../../../member/presentation/pages/my_workouts_page.dart';
-import '../../../member/presentation/pages/my_progress_page.dart';
 import '../../../member/presentation/pages/my_membership_page.dart';
 import '../../../member/presentation/pages/my_diet_plans_page.dart';
 import '../../../member/presentation/pages/my_bookings_page.dart';
 import '../../../member/presentation/pages/member_store_page.dart';
+import '../../../member/presentation/pages/member_cafe_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart' show ProfilePage;
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../../../../core/widgets/premium_card.dart';
 
 class MemberDashboardPage extends StatefulWidget {
@@ -38,9 +39,10 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
           DashboardHomePage(),
           MyBookingsPage(),
           MemberStorePage(),
-          MyProgressPage(),
+          MemberCafePage(),
           MyDietPlansPage(),
           ProfilePage(),
+          SettingsPage(),
         ],
       ),
       bottomNavigationBar: Container(
@@ -65,7 +67,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
                 _buildNavItem(Icons.home_rounded, 'Home', 0),
                 _buildNavItem(Icons.calendar_today_rounded, 'Booking', 1),
                 _buildNavItem(Icons.shopping_bag_rounded, 'Store', 2),
-                _buildNavItem(Icons.trending_up_rounded, 'Progress', 3),
+                _buildNavItem(Icons.restaurant_rounded, 'Cafe', 3),
                 _buildNavItem(Icons.restaurant_menu_rounded, 'Diet', 4),
                 _buildNavItem(Icons.settings_rounded, 'Settings', 5),
               ],
@@ -78,33 +80,24 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
 
   int _getStackIndex(int navIndex) {
     // Map navigation index to stack index
+    // Navigation: Stack
     // 0: Home -> 0
     // 1: Booking -> 1
     // 2: Store -> 2
-    // 3: Progress -> 3
+    // 3: Cafe -> 3
     // 4: Diet -> 4
-    // 5: Settings -> opens page (not in stack)
-    if (navIndex == 0) return 0;
-    if (navIndex == 1) return 1;
-    if (navIndex == 2) return 2; // Store
-    if (navIndex == 3) return 3; // Progress
-    if (navIndex == 4) return 4; // Diet
+    // 5: Settings -> 6 (SettingsPage is at index 6, ProfilePage at 5 is not in nav)
+    if (navIndex <= 4) return navIndex;
+    if (navIndex == 5) return 6; // Settings -> SettingsPage
     return 0; // Default to home
   }
 
   Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = index == 5 
-        ? false 
-        : _currentIndex == index;
+    final isSelected = _currentIndex == index;
     return Expanded(
       child: GestureDetector(
         onTap: () {
-          if (index == 5) {
-            // Settings navigation - open settings page
-            Get.toNamed(AppRoutes.settings);
-          } else {
-            setState(() => _currentIndex = index);
-          }
+          setState(() => _currentIndex = index);
         },
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 6.h),
@@ -203,6 +196,7 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
                 child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
           children: [
                     // Offer Badge
                     Container(
@@ -227,47 +221,55 @@ class _MemberDashboardPageState extends State<MemberDashboardPage> {
                           fontWeight: FontWeight.w800,
                           color: Colors.black,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const Spacer(),
                     // Title and Description
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          banner['title'] ?? 'Special Offer',
-                          style: NeonTheme.headlineMedium.copyWith(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            height: 1.2,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            banner['title'] ?? 'Special Offer',
+                            style: NeonTheme.headlineMedium.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              height: 1.2,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          banner['description'] ?? 'Check out our latest offers',
-                          style: NeonTheme.bodyMedium.copyWith(
-                            fontSize: 14.sp,
-                            color: Colors.white.withOpacity(0.9),
-                            height: 1.4,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 6,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
+                          SizedBox(height: 6.h),
+                          Text(
+                            banner['description'] ?? 'Check out our latest offers',
+                            style: NeonTheme.bodyMedium.copyWith(
+                              fontSize: 13.sp,
+                              color: Colors.white.withOpacity(0.9),
+                              height: 1.3,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -623,18 +625,20 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                   children: [
                               Text(
                                 DateFormat('EEEE, dd MMMM').format(DateTime.now()),
-                                style: NeonTheme.bodyMedium.copyWith(
-                                  fontSize: 14.sp,
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
                                   color: NeonTheme.textSecondary,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              SizedBox(height: 4.h),
+                              SizedBox(height: 6.h),
                               Text(
                                 'Hello, ${user?.name?.split(' ').first ?? 'Member'} 👋',
                                 style: NeonTheme.headlineMedium.copyWith(
-                                  fontSize: 24.sp,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 26.sp,
+                                  fontWeight: FontWeight.w900,
                                   height: 1.2,
+                                  letterSpacing: -0.5,
                                 ),
                               ),
                             ],
@@ -761,19 +765,19 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
                           'Current',
                           style: NeonTheme.bodySmall.copyWith(
                             fontSize: 12.sp,
                             color: NeonTheme.textSecondary,
                           ),
-                        ),
-                        SizedBox(height: 4.h),
+                            ),
+                            SizedBox(height: 4.h),
                         Obx(() => Text(
                           '${_upcomingWorkouts.length} active program${_upcomingWorkouts.length != 1 ? 's' : ''}',
                           style: NeonTheme.headlineSmall.copyWith(
@@ -793,7 +797,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                             color: NeonTheme.neonPurple.withOpacity(0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.fitness_center_rounded, 
+                          child: Icon(Icons.sports_gymnastics, 
                             color: NeonTheme.neonPurple, size: 18.sp),
                         ),
                         SizedBox(width: 8.w),
@@ -844,7 +848,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                     children: [
                       Expanded(
                         child: _buildAnimatedProgressCircle(
-                          icon: Icons.fitness_center_rounded,
+                          icon: Icons.sports_gymnastics,
                           value: '$workouts',
                           label: 'Workouts',
                           progress: workoutsProgress,
@@ -934,110 +938,148 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                     SizedBox(height: 16.h),
                     GestureDetector(
                       onTap: () => Get.toNamed(AppRoutes.memberSpiviDetail),
-                      child: PremiumCard(
-                        padding: EdgeInsets.zero,
-                        child: Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(20.r),
-                              child: Image.asset(
-                                'assets/images/adult-athlete-active-athletic-aerobics.jpg',
-                                width: double.infinity,
-                                height: 200.h,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Container(
-                                    height: 200.h,
-                                    color: NeonTheme.bgCardLight,
-                                    child: Icon(Icons.directions_bike_rounded, size: 64.sp, color: NeonTheme.textTertiary),
-                                  );
-                                },
-                              ),
-                            ),
-                            Container(
-                              height: 200.h,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withOpacity(0.7),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(20.r),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              right: 0,
-                              child: Padding(
-                                padding: EdgeInsets.all(20.w),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: EdgeInsets.all(8.w),
-                                          decoration: BoxDecoration(
-                                            color: NeonTheme.neonGreen.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(8.r),
-                                          ),
-                                          child: Icon(
-                                            Icons.directions_bike_rounded,
-                                            color: NeonTheme.neonGreen,
-                                            size: 24.sp,
-                                          ),
-                                        ),
-                                        SizedBox(width: 12.w),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'INDOOR CYCLING',
-                                                style: NeonTheme.headlineSmall.copyWith(
-                                                  fontSize: 18.sp,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              SizedBox(height: 4.h),
-                                              Text(
-                                                'Track your cycling performance',
-                                                style: NeonTheme.bodySmall.copyWith(
-                                                  fontSize: 12.sp,
-                                                  color: Colors.white.withOpacity(0.9),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 16.h),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: _buildSpiviMetricCard('553', 'Total Points', Icons.emoji_events_rounded),
-                                        ),
-                                        SizedBox(width: 12.w),
-                                        Expanded(
-                                          child: _buildSpiviMetricCard('159', 'Max Power', Icons.bolt_rounded),
-                                        ),
-                                        SizedBox(width: 12.w),
-                                        Expanded(
-                                          child: _buildSpiviMetricCard('13.9', 'Distance', Icons.straighten_rounded),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20.r),
+                            boxShadow: [
+                              BoxShadow(
+                              color: NeonTheme.neonGreen.withOpacity(0.3),
+                              blurRadius: 20,
+                              spreadRadius: 2,
+                                offset: const Offset(0, 4),
                             ),
                           ],
+                        ),
+                        child: PremiumCard(
+                          padding: EdgeInsets.zero,
+                          accentColor: NeonTheme.neonGreen,
+                          enableGlow: true,
+                          borderRadius: 20,
+                          child: Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(20.r),
+                                child: Image.asset(
+                                  'assets/images/adult-athlete-active-athletic-aerobics.jpg',
+                                  width: double.infinity,
+                                  height: 200.h,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      height: 200.h,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            NeonTheme.neonGreen.withOpacity(0.2),
+                                            NeonTheme.neonBlue.withOpacity(0.2),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Icon(Icons.directions_bike_rounded, size: 64.sp, color: NeonTheme.neonGreen),
+                                    );
+                                  },
+                                ),
+                              ),
+                              Container(
+                                height: 200.h,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.black.withOpacity(0.8),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(20.r),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                child: Padding(
+                                  padding: EdgeInsets.all(20.w),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: EdgeInsets.all(8.w),
+                                            decoration: BoxDecoration(
+                                              color: NeonTheme.neonGreen.withOpacity(0.3),
+                                              borderRadius: BorderRadius.circular(8.r),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: NeonTheme.neonGreen.withOpacity(0.5),
+                                                  blurRadius: 8,
+                                                  spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                                              Icons.directions_bike_rounded,
+                                              color: NeonTheme.neonGreen,
+                            size: 24.sp,
+                          ),
+                                          ),
+                                          SizedBox(width: 12.w),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'INDOOR CYCLING',
+                                                  style: NeonTheme.headlineSmall.copyWith(
+                                                    fontSize: 18.sp,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: Colors.white,
+                                                    shadows: [
+                                                      Shadow(
+                                                        color: Colors.black.withOpacity(0.5),
+                                                        blurRadius: 4,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                SizedBox(height: 4.h),
+                                                Text(
+                                                  'Track your cycling performance',
+                                                  style: NeonTheme.bodySmall.copyWith(
+                                                    fontSize: 12.sp,
+                                                    color: Colors.white.withOpacity(0.9),
+                                                  ),
+                    ),
+                  ],
+                ),
+              ),
+                                        ],
+                                      ),
+                                      SizedBox(height: 16.h),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: _buildSpiviMetricCard('553', 'Total Points', Icons.emoji_events_rounded),
+                                          ),
+                                          SizedBox(width: 12.w),
+                                          Expanded(
+                                            child: _buildSpiviMetricCard('159', 'Max Power', Icons.bolt_rounded),
+                                          ),
+                                          SizedBox(width: 12.w),
+                                          Expanded(
+                                            child: _buildSpiviMetricCard('13.9', 'Distance', Icons.straighten_rounded),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1076,7 +1118,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                         ),
                       ],
                     ),
-                    SizedBox(height: 16.h),
+            SizedBox(height: 16.h),
                     Obx(() {
                       if (_upcomingWorkouts.isEmpty) {
                         return Container(
@@ -1084,7 +1126,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                           decoration: NeonTheme.modernCard(),
                           child: Column(
                             children: [
-                              Icon(Icons.fitness_center_outlined,
+                              Icon(Icons.sports_gymnastics,
                                 size: 48.sp, color: NeonTheme.textTertiary),
                               SizedBox(height: 16.h),
                               Text(
@@ -1163,11 +1205,11 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                                 ),
                               ),
                             ],
-                          ),
-                        );
-                      }
+      ),
+    );
+  }
                       return SizedBox(
-                        height: 200.h,
+                        height: 220.h,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           itemCount: _videos.length,
@@ -1175,22 +1217,29 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                             final video = _videos[index];
                             return Container(
                               width: 160.w,
+                              height: 220.h,
                               margin: EdgeInsets.only(right: 12.w),
                               decoration: NeonTheme.modernCard(
                                 borderRadius: 16,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Expanded(
+                                  // Fixed height image container
+                                  Container(
+                                    height: 120.h,
+                                    width: double.infinity,
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
                                       child: Image.asset(
                                         video['thumbnail'] ?? 'assets/images/gym-workout-1100x733.jpg',
                                         fit: BoxFit.cover,
                                         width: double.infinity,
+                                        height: 120.h,
                                         errorBuilder: (context, error, stackTrace) {
                                           return Container(
+                                            height: 120.h,
                                             color: NeonTheme.bgCardLight,
                                             child: Icon(Icons.video_library, 
                                               size: 40.sp, color: NeonTheme.textTertiary),
@@ -1199,22 +1248,26 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                                       ),
                                     ),
                                   ),
-                                  Padding(
+                                  // Fixed height text container
+                                  Container(
+                                    height: 100.h,
                                     padding: EdgeInsets.all(12.w),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          video['title'] ?? 'Workout Video',
-                                          style: NeonTheme.titleMedium.copyWith(
-                                            fontSize: 14.sp,
-                                            fontWeight: FontWeight.w600,
-                                            height: 1.3,
+                                        Expanded(
+                                          child: Text(
+                                            video['title'] ?? 'Workout Video',
+                                            style: NeonTheme.titleMedium.copyWith(
+                                              fontSize: 14.sp,
+                                              fontWeight: FontWeight.w600,
+                                              height: 1.3,
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        SizedBox(height: 4.h),
                                         Text(
                                           video['duration'] ?? '0:00',
                                           style: NeonTheme.bodySmall.copyWith(
@@ -1243,7 +1296,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                 padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 32.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      children: [
                     Text(
                       'Quick Actions',
                       style: NeonTheme.headlineSmall.copyWith(
@@ -1259,7 +1312,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                           child: _buildEnhancedQuickActionCard(
                             'Check In',
                             Icons.login_rounded,
-                            NeonTheme.neonGreen,
+          NeonTheme.neonGreen,
                             () => Get.toNamed(AppRoutes.memberAttendance),
                           ),
                         ),
@@ -1269,8 +1322,8 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                             'Book Session',
                             Icons.calendar_today_rounded,
                             NeonTheme.neonBlue,
-                            () => Get.toNamed(AppRoutes.memberBookings),
-                          ),
+          () => Get.toNamed(AppRoutes.memberBookings),
+        ),
                         ),
                       ],
                     ),
@@ -1280,18 +1333,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                         Expanded(
                           child: _buildEnhancedQuickActionCard(
                             'My Workouts',
-                            Icons.fitness_center_rounded,
+                            Icons.sports_gymnastics,
                             NeonTheme.neonPurple,
                             () => Get.toNamed(AppRoutes.memberWorkouts),
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildEnhancedQuickActionCard(
-                            'View Progress',
-                            Icons.trending_up_rounded,
-                            NeonTheme.neonYellow,
-                            () => Get.toNamed(AppRoutes.memberProgress),
                           ),
                         ),
                       ],
@@ -1324,6 +1368,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
               fontWeight: FontWeight.w800,
               color: Colors.white,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
           SizedBox(height: 4.h),
           Text(
@@ -1814,6 +1861,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     // Offer Badge
                     Container(
@@ -1838,47 +1886,55 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                           fontWeight: FontWeight.w800,
                           color: Colors.black,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const Spacer(),
                     // Title and Description
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          banner['title'] ?? 'Special Offer',
-                          style: NeonTheme.headlineMedium.copyWith(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            height: 1.2,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            banner['title'] ?? 'Special Offer',
+                            style: NeonTheme.headlineMedium.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              height: 1.2,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          banner['description'] ?? 'Check out our latest offers',
-                          style: NeonTheme.bodyMedium.copyWith(
-                            fontSize: 14.sp,
-                            color: Colors.white.withOpacity(0.9),
-                            height: 1.4,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 6,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
+                          SizedBox(height: 6.h),
+                          Text(
+                            banner['description'] ?? 'Check out our latest offers',
+                            style: NeonTheme.bodyMedium.copyWith(
+                              fontSize: 13.sp,
+                              color: Colors.white.withOpacity(0.9),
+                              height: 1.4,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

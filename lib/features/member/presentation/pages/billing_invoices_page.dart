@@ -44,11 +44,12 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
       
       List<dynamic> paymentsList = [];
       if (response is List) {
-        paymentsList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        paymentsList = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          paymentsList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          paymentsList = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
       _payments.value = paymentsList;
@@ -118,11 +119,6 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-                        onPressed: () => Get.back(),
-                      ),
-                      SizedBox(width: 8.w),
                       Container(
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
@@ -139,6 +135,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'BILLING & INVOICES',
@@ -171,7 +168,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
               // Summary Card
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
@@ -276,7 +273,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
               if (_pendingAmount.value > 0)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                     child: Container(
                       padding: EdgeInsets.all(20.w),
                       decoration: NeonTheme.modernCard(
@@ -323,13 +320,13 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: NeonTheme.neonYellow,
-                              foregroundColor: NeonTheme.bgPrimary,
+                              foregroundColor: Colors.black,
                               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12.r),
                               ),
                             ),
-                            child: Text('Pay Now', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                            child: Text('Pay Now', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Colors.black)),
                           ),
                         ],
                       ),
@@ -340,7 +337,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
               // Payment History
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -401,11 +398,12 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
 
   Widget _buildPaymentCard(dynamic payment) {
     final amount = (payment['amount'] ?? 0.0) as num;
-    final paymentId = payment['id'] ?? payment['invoice_number'] ?? 'N/A';
+    final invoiceNumber = payment['invoice_number'] ?? payment['receipt_number'] ?? payment['transaction_id'] ?? 'N/A';
     final paymentDate = payment['payment_date'] ?? payment['created_at'] ?? '';
     final status = (payment['status'] ?? 'pending').toString().toLowerCase();
     final paymentMethod = payment['payment_method'] ?? payment['method'] ?? 'N/A';
-    final description = payment['description'] ?? payment['purpose'] ?? 'Membership Payment';
+    final description = payment['description'] ?? payment['purpose'] ?? payment['payment_type'] ?? 'Membership Payment';
+    final paymentType = payment['payment_type'] ?? payment['payment_plan'] ?? '';
 
     Color statusColor = NeonTheme.neonGreen;
     IconData statusIcon = Icons.check_circle_rounded;
@@ -441,6 +439,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         description,
@@ -449,6 +448,8 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                           fontWeight: FontWeight.w800,
                           height: 1.2,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(height: 4.h),
                       Text(
@@ -497,14 +498,17 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
               children: [
                 Icon(Icons.receipt_long_rounded, size: 16.sp, color: NeonTheme.textTertiary),
                 SizedBox(width: 6.w),
-                Text(
-                  'ID: ${paymentId.toString().length > 8 ? paymentId.toString().substring(0, 8).toUpperCase() : paymentId.toString().toUpperCase()}',
-                  style: NeonTheme.bodySmall.copyWith(
-                    fontSize: 12.sp,
-                    color: NeonTheme.textTertiary,
+                Expanded(
+                  child: Text(
+                    'Invoice: ${invoiceNumber.toString().length > 12 ? invoiceNumber.toString().substring(0, 12) + "..." : invoiceNumber.toString()}',
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      color: NeonTheme.textTertiary,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                SizedBox(width: 16.w),
+                SizedBox(width: 12.w),
                 Icon(Icons.payment_rounded, size: 16.sp, color: NeonTheme.textTertiary),
                 SizedBox(width: 6.w),
                 Text(
@@ -516,6 +520,22 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                 ),
               ],
             ),
+            if (paymentType.isNotEmpty) ...[
+              SizedBox(height: 8.h),
+              Row(
+                children: [
+                  Icon(Icons.category_rounded, size: 16.sp, color: NeonTheme.textTertiary),
+                  SizedBox(width: 6.w),
+                  Text(
+                    'Type: ${paymentType.toString().toUpperCase()}',
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      color: NeonTheme.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             SizedBox(height: 12.h),
             Row(
               children: [

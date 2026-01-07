@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class HelpCenterPage extends StatefulWidget {
   const HelpCenterPage({super.key});
@@ -12,53 +13,57 @@ class HelpCenterPage extends StatefulWidget {
 }
 
 class _HelpCenterPageState extends State<HelpCenterPage> {
-  final List<Map<String, dynamic>> _faqs = [
-    {
-      'question': 'How do I reset my password?',
-      'answer': 'Go to the login page and tap "Forgot Password". Enter your email address and you\'ll receive a password reset link.',
-    },
-    {
-      'question': 'How do I check in to the gym?',
-      'answer': 'Use the biometric scanner at the reception desk. Your attendance will be automatically recorded when you scan your fingerprint or use face recognition.',
-    },
-    {
-      'question': 'How do I book a training session?',
-      'answer': 'Navigate to the Bookings section and select "Book Session". Choose your preferred service type, date, and time.',
-    },
-    {
-      'question': 'How do I view my workout plan?',
-      'answer': 'Go to "My Workouts" from the dashboard. You can view both workout cards and training plans assigned by your trainer.',
-    },
-    {
-      'question': 'How do I request a membership freeze?',
-      'answer': 'Go to "My Membership" and tap "Request Membership Freeze". Fill in the required details and submit your request.',
-    },
-    {
-      'question': 'How do I download my invoice?',
-      'answer': 'Go to "Billing & Invoices", find the payment you want, and tap the "Download" button on the payment card.',
-    },
-  ];
+  final RxList<Map<String, dynamic>> _faqs = <Map<String, dynamic>>[].obs;
+  final RxMap<int, bool> _expandedFaqs = <int, bool>{}.obs;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFAQs();
+  }
+
+  void _loadFAQs() {
+    // Load FAQs - can be made dynamic later with API
+    _faqs.value = [
+      {
+        'question': 'How do I reset my password?',
+        'answer': 'Go to the login page and tap "Forgot Password". Enter your email address and you\'ll receive a password reset link.',
+      },
+      {
+        'question': 'How do I check in to the gym?',
+        'answer': 'Use the biometric scanner at the reception desk. Your attendance will be automatically recorded when you scan your fingerprint or use face recognition.',
+      },
+      {
+        'question': 'How do I book a training session?',
+        'answer': 'Navigate to the Bookings section and select "Book Slot". Choose your preferred service type, date, and available time slot.',
+      },
+      {
+        'question': 'How do I view my workout plan?',
+        'answer': 'Go to "My Workouts" from the dashboard. You can view both workout cards and training plans assigned by your trainer.',
+      },
+      {
+        'question': 'How do I request a membership freeze?',
+        'answer': 'Go to "My Membership" and tap "Request Membership Freeze". Fill in the required details and submit your request.',
+      },
+      {
+        'question': 'How do I download my invoice?',
+        'answer': 'Go to "Billing & Invoices", find the payment you want, and tap the "Download" button on the payment card.',
+      },
+      {
+        'question': 'How do I track my progress?',
+        'answer': 'Visit the "Progress" section to view your analytics, body measurements, and InBody reports. All your fitness data is tracked and displayed here.',
+      },
+      {
+        'question': 'How do I purchase supplements?',
+        'answer': 'Go to the "Store" section, browse products, and add items to your cart. Complete the checkout process to place your order.',
+      },
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: NeonTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-          onPressed: () => Get.back(),
-        ),
-        title: Text(
-          'HELP & SUPPORT',
-          style: NeonTheme.titleLarge.copyWith(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-      ),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -78,11 +83,6 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-                    onPressed: () => Get.back(),
-                  ),
-                  SizedBox(width: 8.w),
                   Container(
                     padding: EdgeInsets.all(12.w),
                     decoration: BoxDecoration(
@@ -99,6 +99,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           'HELP & SUPPORT',
@@ -127,7 +128,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           // Contact Options
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -209,42 +210,65 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           ),
 
           // FAQ List
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                return Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
-                  child: _buildFAQCard(_faqs[index]),
-                );
-              },
-              childCount: _faqs.length,
-            ),
-          ),
+          Obx(() {
+            if (_faqs.isEmpty) {
+              return SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: PremiumCard(
+                    padding: EdgeInsets.all(40.w),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.help_outline_rounded, size: 64.sp, color: NeonTheme.textTertiary),
+                          SizedBox(height: 16.h),
+                          Text(
+                            'No FAQs available',
+                            style: NeonTheme.titleMedium.copyWith(
+                              fontSize: 18.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index >= _faqs.length) return null;
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, index == 0 ? 20.h : 0, 20.w, 12.h),
+                    child: _buildFAQCard(_faqs[index], index),
+                  );
+                },
+                childCount: _faqs.length,
+              ),
+            );
+          }),
 
           // Additional Help
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
-              child: Container(
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+              child: PremiumCard(
                 padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      NeonTheme.neonBlue.withOpacity(0.8),
-                      NeonTheme.neonPurple.withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
+                accentColor: NeonTheme.neonBlue,
+                borderRadius: 16,
                 child: Row(
                   children: [
                     Container(
                       padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: NeonTheme.neonBlue.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 32.sp),
+                      child: Icon(Icons.chat_bubble_outline_rounded, color: NeonTheme.neonBlue, size: 32.sp),
                     ),
                     SizedBox(width: 16.w),
                     Expanded(
@@ -256,7 +280,6 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                             style: NeonTheme.titleMedium.copyWith(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
                             ),
                           ),
                           SizedBox(height: 4.h),
@@ -264,7 +287,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                             'Open a support ticket',
                             style: NeonTheme.bodySmall.copyWith(
                               fontSize: 12.sp,
-                              color: Colors.white.withOpacity(0.9),
+                              color: NeonTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -274,13 +297,15 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
                       onPressed: () {
                         Get.snackbar('Info', 'Support ticket system coming soon');
                       },
-                      icon: Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                      icon: Icon(Icons.arrow_forward_ios_rounded, color: NeonTheme.neonBlue),
                     ),
                   ],
                 ),
               ),
             ),
           ),
+          
+          SliverToBoxAdapter(child: SizedBox(height: 20.h)),
         ],
       ),
     );
@@ -289,12 +314,10 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   Widget _buildContactCard(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: PremiumCard(
         padding: EdgeInsets.all(20.w),
-        decoration: NeonTheme.modernCard(
-          accentColor: color,
-          borderRadius: 16,
-        ),
+        accentColor: color,
+        borderRadius: 16,
         child: Row(
           children: [
             Container(
@@ -336,45 +359,52 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     );
   }
 
-  Widget _buildFAQCard(Map<String, dynamic> faq) {
-    final isExpanded = false.obs;
-    return Obx(() => Container(
-      decoration: NeonTheme.modernCard(
+  Widget _buildFAQCard(Map<String, dynamic> faq, int index) {
+    return Obx(() {
+      final isExpanded = _expandedFaqs[index] ?? false;
+      
+      return PremiumCard(
+        padding: EdgeInsets.zero,
         borderRadius: 16,
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          dividerColor: Colors.transparent,
-          unselectedWidgetColor: NeonTheme.textSecondary,
-        ),
-        child: ExpansionTile(
-          title: Text(
-            faq['question'],
-            style: NeonTheme.titleMedium.copyWith(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-            ),
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            dividerColor: Colors.transparent,
+            unselectedWidgetColor: NeonTheme.textSecondary,
           ),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
-              child: Text(
-                faq['answer'],
-                style: NeonTheme.bodyMedium.copyWith(
-                  fontSize: 14.sp,
-                  color: NeonTheme.textSecondary,
-                  height: 1.6,
-                ),
+          child: ExpansionTile(
+            initiallyExpanded: isExpanded,
+            onExpansionChanged: (expanded) {
+              _expandedFaqs[index] = expanded;
+            },
+            title: Text(
+              faq['question'] ?? '',
+              style: NeonTheme.titleMedium.copyWith(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
               ),
             ),
-          ],
-          iconColor: NeonTheme.neonGreen,
-          collapsedIconColor: NeonTheme.textSecondary,
-          backgroundColor: Colors.transparent,
-          collapsedBackgroundColor: Colors.transparent,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                child: Text(
+                  faq['answer'] ?? '',
+                  style: NeonTheme.bodyMedium.copyWith(
+                    fontSize: 14.sp,
+                    color: NeonTheme.textSecondary,
+                    height: 1.6,
+                  ),
+                ),
+              ),
+            ],
+            iconColor: NeonTheme.neonGreen,
+            collapsedIconColor: NeonTheme.textSecondary,
+            backgroundColor: Colors.transparent,
+            collapsedBackgroundColor: Colors.transparent,
+            tilePadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+          ),
         ),
-      ),
-    ));
+      );
+    });
   }
 }

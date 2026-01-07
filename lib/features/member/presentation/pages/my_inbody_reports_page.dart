@@ -41,11 +41,12 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
       
       List<dynamic> reportsList = [];
       if (response is List) {
-        reportsList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        reportsList = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          reportsList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          reportsList = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
 
@@ -76,11 +77,10 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              // Aesthetic Header
+              // Aesthetic Header - Full Width
               SliverToBoxAdapter(
                 child: Container(
-                  margin: EdgeInsets.all(20.w),
-                  padding: EdgeInsets.all(24.w),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -90,19 +90,9 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
                         NeonTheme.neonBlue.withOpacity(0.3),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.1),
-                      width: 1,
-                    ),
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-                        onPressed: () => Get.back(),
-                      ),
-                      SizedBox(width: 8.w),
                       Container(
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
@@ -119,6 +109,7 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'INBODY REPORTS',
@@ -154,7 +145,7 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
                   return SliverFillRemaining(
                     hasScrollBody: false,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -198,7 +189,7 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
                       if (index >= _reports.length) return null;
                       final report = _reports[index];
                       return Padding(
-                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
+                        padding: EdgeInsets.fromLTRB(20.w, index == 0 ? 20.h : 0, 20.w, 16.h),
                         child: _buildReportCard(report, index),
                       );
                     },

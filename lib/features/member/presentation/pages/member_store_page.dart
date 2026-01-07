@@ -80,11 +80,12 @@ class _MemberStorePageState extends State<MemberStorePage> {
       final response = await api.merchandiseApi.getProducts();
       List<dynamic> productsList = [];
       if (response is List) {
-        productsList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+        productsList = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
-        final data = (response as Map<String, dynamic>)['data'];
+        final responseMap = response as Map<String, dynamic>;
+        final data = responseMap['data'];
         if (data != null && data is List) {
-          productsList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+          productsList = data.map((e) => e as Map<String, dynamic>).toList();
         }
       }
       
@@ -92,8 +93,6 @@ class _MemberStorePageState extends State<MemberStorePage> {
       for (var product in productsList) {
         if (product['image_url'] == null && product['image'] == null) {
           // Use placeholder images from online library
-          final categories = ['supplement', 'protein', 'vitamin', 'equipment', 'clothing'];
-          final category = (product['category'] ?? 'supplement').toString().toLowerCase();
           final imageIndex = Random().nextInt(10);
           product['image_url'] = 'https://images.unsplash.com/photo-${1571019613454 + imageIndex}?w=400&h=400&fit=crop';
         }
@@ -189,6 +188,7 @@ class _MemberStorePageState extends State<MemberStorePage> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'STORE',
@@ -217,7 +217,7 @@ class _MemberStorePageState extends State<MemberStorePage> {
               // Banner Carousel
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -297,12 +297,16 @@ class _MemberStorePageState extends State<MemberStorePage> {
                             borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(color: Colors.white.withOpacity(0.1)),
                           ),
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (_) => setState(() {}),
-                            style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textPrimary),
-                            decoration: InputDecoration(
-                              hintText: 'Search products...',
+                          child: Semantics(
+                            identifier: 'store_search',
+                            label: 'Search products',
+                            child: TextField(
+                              key: const Key('store_search'),
+                              controller: _searchController,
+                              onChanged: (_) => setState(() {}),
+                              style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textPrimary),
+                              decoration: InputDecoration(
+                                hintText: 'Search products...',
                               hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
                               border: InputBorder.none,
                               icon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary, size: 24.sp),
@@ -315,6 +319,7 @@ class _MemberStorePageState extends State<MemberStorePage> {
                                       },
                                     )
                                   : null,
+                              ),
                             ),
                           ),
                         ),
@@ -449,6 +454,7 @@ class _MemberStorePageState extends State<MemberStorePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (banner['offer'] != null)
                     Container(
@@ -462,31 +468,40 @@ class _MemberStorePageState extends State<MemberStorePage> {
                         style: NeonTheme.labelMedium.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        banner['title'] ?? 'Special Offer',
-                        style: NeonTheme.headlineSmall.copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          fontSize: 12.sp,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        banner['description'] ?? 'Check out our latest deals',
-                        style: NeonTheme.bodyMedium.copyWith(
-                          color: Colors.white.withOpacity(0.9),
+                    ),
+                  const Spacer(),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          banner['title'] ?? 'Special Offer',
+                          style: NeonTheme.headlineSmall.copyWith(
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            fontSize: 18.sp,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                        SizedBox(height: 6.h),
+                        Text(
+                          banner['description'] ?? 'Check out our latest deals',
+                          style: NeonTheme.bodyMedium.copyWith(
+                            color: Colors.white.withOpacity(0.9),
+                            fontSize: 13.sp,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

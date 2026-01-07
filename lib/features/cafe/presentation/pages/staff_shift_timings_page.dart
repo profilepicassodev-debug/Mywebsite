@@ -432,8 +432,8 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                           ],
                         ),
                       )
-                  else
-                    ..._staffShifts.map((shift) => _buildShiftCard(shift)),
+                    else
+                      ..._staffShifts.map((shift) => _buildShiftCard(shift)),
                 ],
               ),
             ),

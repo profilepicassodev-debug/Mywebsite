@@ -90,11 +90,6 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
-                        onPressed: () => Get.back(),
-                      ),
-                      SizedBox(width: 8.w),
                       Container(
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
@@ -111,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'SETTINGS',
@@ -131,95 +127,6 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
-              
-              // Account Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: _buildSection(
-                    'Account',
-                    [
-                      _buildAccountInfoTile(
-                        'Name',
-                        user?.name ?? 'John Doe',
-                        Icons.person_rounded,
-                        () => _editAccountField('Name', user?.name ?? ''),
-                      ),
-                      _buildAccountInfoTile(
-                        'Email',
-                        user?.email ?? 'john@example.com',
-                        Icons.email_rounded,
-                        () => _editAccountField('Email', user?.email ?? ''),
-                      ),
-                      _buildAccountInfoTile(
-                        'Phone',
-                        user?.phone ?? '+91 98765 43210',
-                        Icons.phone_rounded,
-                        () => _editAccountField('Phone', user?.phone ?? ''),
-                      ),
-                      _buildAccountInfoTile(
-                        'Membership',
-                        user?.membershipType ?? 'Premium',
-                        Icons.card_membership_rounded,
-                        () => Get.toNamed(AppRoutes.memberMembership),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              
-              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
-              
-              // Notifications Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: _buildSection(
-                'Notifications',
-                    [
-                      _buildSwitchTile(
-                        'Enable Notifications',
-                        'Receive push notifications',
-                        _notificationsEnabled,
-                        Icons.notifications_rounded,
-                        (value) => setState(() => _notificationsEnabled = value),
-                      ),
-                      if (_notificationsEnabled) ...[
-                        _buildSwitchTile(
-                          'Workout Reminders',
-                          'Get reminders for scheduled workouts',
-                          _workoutReminders,
-                          Icons.fitness_center_rounded,
-                          (value) => setState(() => _workoutReminders = value),
-                        ),
-                        _buildSwitchTile(
-                          'Diet Reminders',
-                          'Reminders for meal times',
-                          _dietReminders,
-                          Icons.restaurant_rounded,
-                          (value) => setState(() => _dietReminders = value),
-                        ),
-                        _buildSwitchTile(
-                          'Booking Reminders',
-                          'Alerts for upcoming bookings',
-                          _bookingReminders,
-                          Icons.event_rounded,
-                          (value) => setState(() => _bookingReminders = value),
-                        ),
-                        _buildSwitchTile(
-                          'Promotional',
-                          'Special offers and updates',
-                          _promotionalNotifications,
-                          Icons.campaign_rounded,
-                          (value) => setState(() => _promotionalNotifications = value),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -269,6 +176,57 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               
               SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
+              // Notifications Section
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: _buildSection(
+                'Notifications',
+                    [
+                      _buildSwitchTile(
+                        'Enable Notifications',
+                        'Receive push notifications',
+                        _notificationsEnabled,
+                        Icons.notifications_rounded,
+                        (value) => setState(() => _notificationsEnabled = value),
+                      ),
+                      if (_notificationsEnabled) ...[
+                        _buildSwitchTile(
+                          'Workout Reminders',
+                          'Get reminders for scheduled workouts',
+                          _workoutReminders,
+                          Icons.sports_gymnastics,
+                          (value) => setState(() => _workoutReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Diet Reminders',
+                          'Reminders for meal times',
+                          _dietReminders,
+                          Icons.restaurant_rounded,
+                          (value) => setState(() => _dietReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Booking Reminders',
+                          'Alerts for upcoming bookings',
+                          _bookingReminders,
+                          Icons.event_rounded,
+                          (value) => setState(() => _bookingReminders = value),
+                        ),
+                        _buildSwitchTile(
+                          'Promotional',
+                          'Special offers and updates',
+                          _promotionalNotifications,
+                          Icons.campaign_rounded,
+                          (value) => setState(() => _promotionalNotifications = value),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
+              
               // App Info Section
               SliverToBoxAdapter(
                 child: Padding(
@@ -306,6 +264,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         Icons.restore_rounded,
                         NeonTheme.neonYellow,
                         _handleResetSettings,
+                      ),
+                      SizedBox(height: 12.h),
+                      _buildActionButton(
+                        'Logout',
+                        'Sign out of your account',
+                        Icons.logout_rounded,
+                        NeonTheme.error,
+                        _handleLogout,
                       ),
                     ],
                   ),
@@ -353,133 +319,6 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildAccountInfoTile(String title, String value, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Row(
-          children: [
-            Container(
-              width: 44.w,
-              height: 44.h,
-              decoration: BoxDecoration(
-                color: NeonTheme.neonBlue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Icon(icon, color: NeonTheme.neonBlue, size: 22.sp),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: NeonTheme.bodySmall.copyWith(
-                      fontSize: 12.sp,
-                      color: NeonTheme.textSecondary,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    value,
-                    style: NeonTheme.bodyMedium.copyWith(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.edit_rounded, size: 18.sp, color: NeonTheme.neonGreen),
-          ],
-        ),
-      ),
-    );
-  }
-  
-  void _editAccountField(String field, String currentValue) {
-    final controller = TextEditingController(text: currentValue);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NeonTheme.bgCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-        title: Text('Edit $field', style: NeonTheme.titleLarge.copyWith(color: NeonTheme.textPrimary)),
-        content: TextField(
-          controller: controller,
-          style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textPrimary),
-          decoration: InputDecoration(
-            labelText: field,
-            labelStyle: NeonTheme.bodySmall.copyWith(color: NeonTheme.textSecondary),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: NeonTheme.textSecondary.withOpacity(0.3)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: NeonTheme.textSecondary.withOpacity(0.3)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.r),
-              borderSide: BorderSide(color: NeonTheme.neonGreen),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel', style: NeonTheme.labelMedium.copyWith(color: NeonTheme.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              try {
-                final authController = Get.find<AuthController>();
-                final memberId = authController.currentUser?.id;
-                if (memberId == null) {
-                  Get.snackbar('Error', 'Member ID not found', backgroundColor: NeonTheme.error, colorText: NeonTheme.textPrimary);
-                  return;
-                }
-                
-                final updateData = <String, dynamic>{};
-                if (field == 'Name') {
-                  updateData['name'] = controller.text;
-                } else if (field == 'Email') {
-                  updateData['email'] = controller.text;
-                } else if (field == 'Phone') {
-                  updateData['phone'] = controller.text;
-                }
-                
-                await api.membersApi.update(memberId, updateData);
-                // Reload user from storage to get updated data
-                await authController.loadUserFromStorage();
-                
-                Get.snackbar(
-                  'Success',
-                  '$field updated successfully',
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: NeonTheme.neonGreen,
-                  colorText: NeonTheme.textPrimary,
-                );
-              } catch (e) {
-                Get.snackbar(
-                  'Error',
-                  'Failed to update $field: $e',
-                  snackPosition: SnackPosition.TOP,
-                  backgroundColor: NeonTheme.error,
-                  colorText: NeonTheme.textPrimary,
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.neonGreen),
-            child: Text('Save', style: NeonTheme.labelMedium),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildSwitchTile(String title, String subtitle, bool value, IconData icon, Function(bool) onChanged) {
     return Padding(
@@ -763,8 +602,59 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 borderRadius: 12.r,
               );
             },
-            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.neonYellow),
-            child: Text('Reset', style: NeonTheme.labelMedium),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeonTheme.neonYellow,
+              foregroundColor: Colors.black,
+            ),
+            child: Text('Reset', style: NeonTheme.labelMedium.copyWith(color: Colors.black)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleLogout() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        title: Text('Logout?', style: NeonTheme.titleLarge.copyWith(color: NeonTheme.textPrimary)),
+        content: Text('Are you sure you want to sign out of your account?', style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: NeonTheme.labelMedium.copyWith(color: NeonTheme.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                final authController = Get.find<AuthController>();
+                await authController.logout();
+                Get.offAllNamed(AppRoutes.login);
+                Get.snackbar(
+                  'Logged Out',
+                  'You have been successfully logged out',
+                  snackPosition: SnackPosition.TOP,
+                  backgroundColor: NeonTheme.neonGreen,
+                  colorText: NeonTheme.textPrimary,
+                  icon: Icon(Icons.check_circle_outline, color: NeonTheme.textPrimary),
+                  margin: EdgeInsets.all(16.w),
+                  borderRadius: 12.r,
+                );
+              } catch (e) {
+                Get.snackbar(
+                  'Error',
+                  'Failed to logout: $e',
+                  snackPosition: SnackPosition.TOP,
+                  backgroundColor: NeonTheme.error,
+                  colorText: NeonTheme.textPrimary,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.error),
+            child: Text('Logout', style: NeonTheme.labelMedium),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../theme/neon_theme.dart';
 import '../services/api_service.dart' as api;
@@ -70,7 +71,7 @@ class ApiHelpers {
         Get.snackbar(
           'Error',
           errorMsg,
-          snackPosition: Get.snackPosition,
+          snackPosition: SnackPosition.BOTTOM,
           backgroundColor: NeonTheme.error.withOpacity(0.9),
           colorText: Colors.white,
           duration: const Duration(seconds: 3),

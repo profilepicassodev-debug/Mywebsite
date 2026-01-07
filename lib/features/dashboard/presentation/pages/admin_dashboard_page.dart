@@ -185,7 +185,7 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
   int _newEnquiries = 0;
   int _pendingFollowups = 0;
   int _totalStaff = 0;
-  
+
   // Recent Data
   List<Map<String, dynamic>> _recentMembers = [];
   List<Map<String, dynamic>> _recentPayments = [];
@@ -882,7 +882,7 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                 ),
               ),
             if (_recentActivity.isNotEmpty)
-              SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
+            SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
             // Add bottom padding to account for bottom navigation bar
             SliverToBoxAdapter(child: SizedBox(height: 80.h)),
           ],

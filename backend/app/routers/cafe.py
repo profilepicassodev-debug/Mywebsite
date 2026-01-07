@@ -369,8 +369,64 @@ async def update_order(order_id: str, payload: dict, user=Depends(get_current_us
         if location_filter and order.get("location_id") != location_filter:
             raise HTTPException(status_code=403, detail="Access denied to this order")
         
+        # Get old status before update
+        old_status = order.get("status", "pending")
+        new_status = payload.get("status")
+        
+        # Update the order
         update_doc("cafe_orders", order_id, payload)
         logger.info(f"Order {order_id} updated by user {user.get('userId') or user.get('id')}")
+        
+        # Send notification to member if status changed
+        if new_status and new_status != old_status:
+            try:
+                from app.services.notification_helper import create_notification_for_member
+                member_id = order.get("member_id")
+                order_number = order.get("order_number") or f"ORD-{order_id[:8]}"
+                
+                # Determine notification message based on status
+                title = ""
+                body = ""
+                
+                if new_status == "preparing":
+                    title = "🍳 Order Being Prepared!"
+                    body = f"Your order #{order_number} is now being prepared. We'll notify you when it's ready!"
+                elif new_status == "ready":
+                    title = "✅ Your Order is Ready!"
+                    body = f"Order #{order_number} is ready for pickup. Thank you for your patience!"
+                elif new_status == "completed":
+                    title = "🎉 Thank You for Visiting NutriCafe!"
+                    body = f"We hope you enjoyed your meal! Order #{order_number} has been completed. See you again soon!"
+                elif new_status == "cancelled":
+                    title = "❌ Order Cancelled"
+                    body = f"Your order #{order_number} has been cancelled."
+                
+                if title and body and member_id:
+                    # Get user_id from member_id
+                    try:
+                        from app.services.supabase_client import get_client
+                        from app.services.notification_helper import create_notification
+                        supabase = get_client()
+                        member = supabase.table("members").select("user_id, id").eq("id", member_id).execute()
+                        if member.data and len(member.data) > 0:
+                            user_id = member.data[0].get("user_id")
+                            if user_id:
+                                create_notification(
+                                    title=title,
+                                    body=body,
+                                    notification_type="info",
+                                    user_id=user_id,
+                                    member_id=member_id,
+                                    location_id=order.get("location_id"),
+                                    related_entity_type="cafe_order",
+                                    related_entity_id=order_id
+                                )
+                    except Exception as lookup_error:
+                        logger.warning(f"Failed to lookup user for member {member_id}: {str(lookup_error)}")
+            except Exception as notif_error:
+                # Don't fail order update if notification fails
+                logger.warning(f"Failed to create notification for order status update {order_id}: {str(notif_error)}")
+        
         return {"ok": True}
     except HTTPException:
         raise

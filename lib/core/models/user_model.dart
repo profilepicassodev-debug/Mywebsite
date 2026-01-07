@@ -15,6 +15,7 @@ class UserModel {
   final String? locationId;
   final String? locationName;
   final Map<String, dynamic>? additionalData;
+  final bool requiresPasswordChange;
 
   const UserModel({
     required this.id,
@@ -31,6 +32,7 @@ class UserModel {
     this.locationId,
     this.locationName,
     this.additionalData,
+    this.requiresPasswordChange = false,
   });
   
   /// Check if user is superadmin with access to all locations
@@ -113,6 +115,7 @@ class UserModel {
       additionalData: json['additionalData'] ?? json['permissions'] != null 
         ? {'permissions': json['permissions']} 
         : null,
+      requiresPasswordChange: json['requiresPasswordChange'] ?? json['requires_password_change'] ?? false,
     );
   }
 
@@ -132,6 +135,7 @@ class UserModel {
       'locationId': locationId,
       'locationName': locationName,
       'additionalData': additionalData,
+      'requiresPasswordChange': requiresPasswordChange,
     };
   }
 
@@ -150,6 +154,7 @@ class UserModel {
     String? locationId,
     String? locationName,
     Map<String, dynamic>? additionalData,
+    bool? requiresPasswordChange,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -166,6 +171,7 @@ class UserModel {
       locationId: locationId ?? this.locationId,
       locationName: locationName ?? this.locationName,
       additionalData: additionalData ?? this.additionalData,
+      requiresPasswordChange: requiresPasswordChange ?? this.requiresPasswordChange,
     );
   }
 

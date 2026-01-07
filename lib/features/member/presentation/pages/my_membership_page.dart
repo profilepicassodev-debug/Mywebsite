@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/providers/auth_controller.dart';
-import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class MyMembershipPage extends StatefulWidget {
   const MyMembershipPage({super.key});
@@ -16,6 +16,8 @@ class MyMembershipPage extends StatefulWidget {
 
 class _MyMembershipPageState extends State<MyMembershipPage> {
   final RxMap<String, dynamic> _membership = <String, dynamic>{}.obs;
+  final RxMap<String, dynamic> _registrationData = <String, dynamic>{}.obs;
+  final RxMap<String, dynamic> _documents = <String, dynamic>{}.obs;
   final RxList<dynamic> _freezeHistory = <dynamic>[].obs;
   final RxBool _isLoading = true.obs;
 
@@ -39,6 +41,20 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
       final memberResponse = await api.membersApi.getById(memberId);
       _membership.value = memberResponse;
       
+      // Extract registration form data
+      if (memberResponse['registration_form_data'] != null) {
+        _registrationData.value = memberResponse['registration_form_data'] is Map
+            ? Map<String, dynamic>.from(memberResponse['registration_form_data'])
+            : <String, dynamic>{};
+      }
+      
+      // Extract documents data
+      if (memberResponse['documents'] != null) {
+        _documents.value = memberResponse['documents'] is Map
+            ? Map<String, dynamic>.from(memberResponse['documents'])
+            : <String, dynamic>{};
+      }
+      
       // Fetch freeze history
       try {
         final freezeResponse = await api.freezeApi.getAll(
@@ -46,11 +62,12 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
         );
         List<dynamic> freezeList = [];
         if (freezeResponse is List) {
-          freezeList = (freezeResponse as List).map((e) => e as Map<String, dynamic>).toList();
+          freezeList = freezeResponse.map((e) => e as Map<String, dynamic>).toList();
         } else if (freezeResponse is Map) {
-          final data = (freezeResponse as Map<String, dynamic>)['data'];
+          final responseMap = freezeResponse as Map<String, dynamic>;
+          final data = responseMap['data'];
           if (data != null && data is List) {
-            freezeList = (data as List).map((e) => e as Map<String, dynamic>).toList();
+            freezeList = data.map((e) => e as Map<String, dynamic>).toList();
           }
         }
         _freezeHistory.value = freezeList;
@@ -64,6 +81,16 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
     }
   }
 
+  // Helper method to get value from multiple possible keys
+  dynamic _getValue(List<String> keys, [dynamic defaultValue]) {
+    for (var key in keys) {
+      if (_membership[key] != null) return _membership[key];
+      if (_registrationData[key] != null) return _registrationData[key];
+      if (_documents[key] != null) return _documents[key];
+    }
+    return defaultValue ?? 'N/A';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,15 +102,27 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
           );
         }
 
-        final membershipType = _membership['membership_plan'] ?? _membership['membershipType'] ?? _membership['plan_name'] ?? 'Basic';
-        final status = (_membership['membership_status'] ?? _membership['status'] ?? 'Active').toString().toLowerCase();
-        final startDate = _membership['start_date'] ?? _membership['join_date'] ?? _membership['created_at'];
-        final expiryDate = _membership['end_date'] ?? _membership['membership_expiry'] ?? _membership['expiry_date'];
-        final locationName = _membership['location_name'] ?? _membership['locationName'] ?? 'N/A';
-        final memberId = _membership['membership_id'] ?? _membership['id'] ?? 'N/A';
+        // Extract membership data with fallbacks
+        final membershipType = _getValue(['membership_plan', 'membershipType', 'plan_name'], 'Basic');
+        final status = (_getValue(['membership_status', 'status'], 'Active')).toString().toLowerCase();
+        final startDate = _getValue(['start_date', 'join_date', 'membership_start', 'created_at']);
+        final expiryDate = _getValue(['end_date', 'membership_expiry', 'expiry_date', 'membership_end']);
+        final locationName = _getValue(['location_name', 'locationName']);
+        
+        // Get member ID from various possible fields
+        final memberId = _membership['membership_id'] ?? 
+                        _membership['id'] ?? 
+                        _registrationData['membership_id'] ?? 
+                        'N/A';
+        
+        // Get location from location_id if location_name not available
+        String location = locationName.toString();
+        if (location == 'N/A' && _membership['location_id'] != null) {
+          location = 'Location ID: ${_membership['location_id']}';
+        }
 
         int? daysRemaining;
-        if (expiryDate != null) {
+        if (expiryDate != null && expiryDate != 'N/A') {
           try {
             final expiry = DateTime.parse(expiryDate.toString());
             final now = DateTime.now();
@@ -139,6 +178,7 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               'MY MEMBERSHIP',
@@ -171,7 +211,7 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
               // Membership Card
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
@@ -188,6 +228,7 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                         BoxShadow(
                           color: NeonTheme.neonBlue.withOpacity(0.3),
                           blurRadius: 20,
+                          spreadRadius: 2,
                           offset: const Offset(0, 4),
                         ),
                       ],
@@ -314,16 +355,54 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      Container(
+                      PremiumCard(
                         padding: EdgeInsets.all(20.w),
-                        decoration: NeonTheme.modernCard(),
+                        accentColor: NeonTheme.neonBlue,
+                        borderRadius: 20,
                         child: Column(
                           children: [
-                            _buildDetailRow(Icons.calendar_today_rounded, 'Start Date', startDate != null ? _formatDate(startDate.toString()) : 'N/A', NeonTheme.neonBlue),
+                            _buildDetailRow(
+                              Icons.calendar_today_rounded, 
+                              'Start Date', 
+                              startDate != null && startDate != 'N/A' 
+                                  ? _formatDate(startDate.toString()) 
+                                  : 'N/A', 
+                              NeonTheme.neonBlue
+                            ),
                             const Divider(height: 1, color: Colors.white10),
-                            _buildDetailRow(Icons.event_rounded, 'Expiry Date', expiryDate != null ? _formatDate(expiryDate.toString()) : 'N/A', NeonTheme.neonOrange),
+                            _buildDetailRow(
+                              Icons.event_rounded, 
+                              'Expiry Date', 
+                              expiryDate != null && expiryDate != 'N/A' 
+                                  ? _formatDate(expiryDate.toString()) 
+                                  : 'N/A', 
+                              NeonTheme.neonOrange
+                            ),
                             const Divider(height: 1, color: Colors.white10),
-                            _buildDetailRow(Icons.location_on_rounded, 'Location', locationName, NeonTheme.neonGreen),
+                            _buildDetailRow(
+                              Icons.location_on_rounded, 
+                              'Location', 
+                              location, 
+                              NeonTheme.neonGreen
+                            ),
+                            if (_getValue(['payment_plan']) != 'N/A') ...[
+                              const Divider(height: 1, color: Colors.white10),
+                              _buildDetailRow(
+                                Icons.payment_rounded, 
+                                'Payment Plan', 
+                                _getValue(['payment_plan']).toString().toUpperCase(), 
+                                NeonTheme.neonPurple
+                              ),
+                            ],
+                            if (_getValue(['amount']) != 'N/A' && _getValue(['amount']) != null) ...[
+                              const Divider(height: 1, color: Colors.white10),
+                              _buildDetailRow(
+                                Icons.currency_rupee_rounded, 
+                                'Amount', 
+                                '₹${_getValue(['amount'])}', 
+                                NeonTheme.neonYellow
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -331,6 +410,140 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                   ),
                 ),
               ),
+
+              // Personal Information (from registration form)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(20.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Personal Information',
+                        style: NeonTheme.headlineSmall.copyWith(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      PremiumCard(
+                        padding: EdgeInsets.all(20.w),
+                        accentColor: NeonTheme.neonGreen,
+                        borderRadius: 20,
+                        child: Column(
+                          children: [
+                            if (_getValue(['full_name', 'first_name']) != 'N/A') ...[
+                              _buildDetailRow(
+                                Icons.person_rounded, 
+                                'Full Name', 
+                                _getValue(['full_name']) != 'N/A' 
+                                    ? _getValue(['full_name']).toString()
+                                    : '${_getValue(['first_name'])} ${_getValue(['last_name'])}', 
+                                NeonTheme.neonGreen
+                              ),
+                              const Divider(height: 1, color: Colors.white10),
+                            ],
+                            if (_getValue(['email']) != 'N/A') ...[
+                              _buildDetailRow(
+                                Icons.email_rounded, 
+                                'Email', 
+                                _getValue(['email']).toString(), 
+                                NeonTheme.neonBlue
+                              ),
+                              const Divider(height: 1, color: Colors.white10),
+                            ],
+                            if (_getValue(['phone', 'mobile']) != 'N/A') ...[
+                              _buildDetailRow(
+                                Icons.phone_rounded, 
+                                'Phone', 
+                                _getValue(['phone', 'mobile']).toString(), 
+                                NeonTheme.neonOrange
+                              ),
+                              const Divider(height: 1, color: Colors.white10),
+                            ],
+                            if (_getValue(['date_of_birth']) != 'N/A') ...[
+                              _buildDetailRow(
+                                Icons.cake_rounded, 
+                                'Date of Birth', 
+                                _formatDate(_getValue(['date_of_birth']).toString()), 
+                                NeonTheme.neonPurple
+                              ),
+                              const Divider(height: 1, color: Colors.white10),
+                            ],
+                            if (_getValue(['gender']) != 'N/A') ...[
+                              _buildDetailRow(
+                                Icons.wc_rounded, 
+                                'Gender', 
+                                _getValue(['gender']).toString().toUpperCase(), 
+                                NeonTheme.neonPink
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Emergency Contact
+              if (_getValue(['emergency_contact_name', 'emergency_contact']) != 'N/A' || 
+                  _getValue(['emergency_contact_phone', 'emergency_phone']) != 'N/A')
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Emergency Contact',
+                          style: NeonTheme.headlineSmall.copyWith(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
+                        ),
+                        SizedBox(height: 16.h),
+                        PremiumCard(
+                          padding: EdgeInsets.all(20.w),
+                          accentColor: NeonTheme.error,
+                          borderRadius: 20,
+                          child: Column(
+                            children: [
+                              if (_getValue(['emergency_contact_name', 'emergency_contact']) != 'N/A') ...[
+                                _buildDetailRow(
+                                  Icons.person_rounded, 
+                                  'Contact Name', 
+                                  _getValue(['emergency_contact_name', 'emergency_contact']).toString(), 
+                                  NeonTheme.error
+                                ),
+                                const Divider(height: 1, color: Colors.white10),
+                              ],
+                              if (_getValue(['emergency_contact_phone', 'emergency_phone']) != 'N/A') ...[
+                                _buildDetailRow(
+                                  Icons.phone_rounded, 
+                                  'Contact Phone', 
+                                  _getValue(['emergency_contact_phone', 'emergency_phone']).toString(), 
+                                  NeonTheme.error
+                                ),
+                                if (_getValue(['emergency_contact_relation', 'emergencyContactRelation']) != 'N/A') ...[
+                                  const Divider(height: 1, color: Colors.white10),
+                                  _buildDetailRow(
+                                    Icons.family_restroom_rounded, 
+                                    'Relation', 
+                                    _getValue(['emergency_contact_relation', 'emergencyContactRelation']).toString(), 
+                                    NeonTheme.error
+                                  ),
+                                ],
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
               // Freeze History
               if (_freezeHistory.isNotEmpty)
@@ -387,6 +600,8 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                   ),
                 ),
               ),
+              
+              SliverToBoxAdapter(child: SizedBox(height: 20.h)),
             ],
           ),
         );
@@ -449,11 +664,10 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
       statusColor = NeonTheme.error;
     }
 
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(16.w),
-      decoration: NeonTheme.modernCard(
-        borderRadius: 16,
-      ),
+      accentColor: statusColor,
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -510,12 +724,10 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
   Widget _buildActionButton(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: PremiumCard(
         padding: EdgeInsets.all(20.w),
-        decoration: NeonTheme.modernCard(
-          accentColor: color,
-          borderRadius: 16,
-        ),
+        accentColor: color,
+        borderRadius: 16,
         child: Row(
           children: [
             Container(
@@ -558,7 +770,7 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
   }
 
   String _formatDate(String dateString) {
-    if (dateString.isEmpty) return 'N/A';
+    if (dateString.isEmpty || dateString == 'N/A') return 'N/A';
     try {
       return DateFormat('MMM dd, yyyy').format(DateTime.parse(dateString));
     } catch (e) {
