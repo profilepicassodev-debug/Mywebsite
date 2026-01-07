@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi, membersApi } from "@/lib/services/api.service"
-import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2 } from "lucide-react"
+import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2, Edit, Trash2, ChevronDown } from "lucide-react"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 
@@ -178,6 +179,11 @@ export default function OrdersPage() {
   const [memberSearchTerm, setMemberSearchTerm] = useState('')
   const [showMemberDropdown, setShowMemberDropdown] = useState(false)
   const [menuItems, setMenuItems] = useState<any[]>([])
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 })
+  const [editingOrderId, setEditingOrderId] = useState<number | null>(null)
+  const [deletingOrderId, setDeletingOrderId] = useState<number | null>(null)
+  const memberInputRef = useRef<HTMLInputElement>(null)
+  const isSelectingMemberRef = useRef(false)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -192,6 +198,41 @@ export default function OrdersPage() {
       document.body.style.overflow = 'unset'
     }
   }, [showNewOrder])
+
+  // Update dropdown position when it's shown or window resizes
+  useEffect(() => {
+    if (showMemberDropdown && memberInputRef.current) {
+      const updatePosition = () => {
+        if (memberInputRef.current) {
+          const rect = memberInputRef.current.getBoundingClientRect()
+          setDropdownPosition({
+            top: rect.bottom + 8,
+            left: rect.left,
+            width: rect.width
+          })
+        }
+      }
+      updatePosition()
+      window.addEventListener('scroll', updatePosition, true)
+      window.addEventListener('resize', updatePosition)
+      return () => {
+        window.removeEventListener('scroll', updatePosition, true)
+        window.removeEventListener('resize', updatePosition)
+      }
+    }
+  }, [showMemberDropdown])
+
+  // Close status dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (editingOrderId !== null && !target.closest('.status-dropdown-container')) {
+        setEditingOrderId(null)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [editingOrderId])
 
   useEffect(() => {
     if (status === "loading") {
@@ -302,6 +343,7 @@ export default function OrdersPage() {
       setAllOrders(allOrders.map(order => 
         order.id === orderId ? { ...order, status } : order
       ))
+      setEditingOrderId(null)
       toast.success("Order status updated")
     } catch (error: any) {
       if (error?.response?.status === 403) {
@@ -311,6 +353,29 @@ export default function OrdersPage() {
       } else {
         toast.error(error?.response?.data?.message || "Failed to update order status")
       }
+    }
+  }
+
+  const handleDeleteOrder = async (orderId: number) => {
+    if (!confirm('Are you sure you want to delete this order? This action cannot be undone.')) {
+      return
+    }
+    
+    try {
+      setDeletingOrderId(orderId)
+      await cafeApi.deleteOrder(orderId.toString())
+      setAllOrders(allOrders.filter(order => order.id !== orderId))
+      toast.success("Order deleted successfully")
+    } catch (error: any) {
+      if (error?.response?.status === 403) {
+        toast.error('Permission denied. You may not have access to delete orders.');
+      } else if (error?.response?.status === 404) {
+        toast.error('Order not found.');
+      } else {
+        toast.error(error?.response?.data?.message || "Failed to delete order")
+      }
+    } finally {
+      setDeletingOrderId(null)
     }
   }
 
@@ -393,14 +458,38 @@ export default function OrdersPage() {
   }, [])
 
   const handleMemberSelect = (member: any) => {
-    const memberName = member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
-    setNewOrder({
-      ...newOrder,
-      member_id: member.id,
+    // Set flag to prevent onBlur from interfering
+    isSelectingMemberRef.current = true
+    
+    // Members are already mapped with id and name fields
+    const memberId = member.id
+    const memberName = member.name || 'Unknown Member'
+    
+    if (!memberId) {
+      console.error('Member ID not found:', member)
+      toast.error('Invalid member selected')
+      isSelectingMemberRef.current = false
+      return
+    }
+    
+    console.log('Selecting member:', { memberId, memberName, member })
+    
+    // Update state immediately using functional update
+    setNewOrder(prev => ({
+      ...prev,
+      member_id: memberId,
       memberName: memberName
-    })
+    }))
     setMemberSearchTerm(memberName)
     setShowMemberDropdown(false)
+    
+    // Reset flag after a delay
+    setTimeout(() => {
+      isSelectingMemberRef.current = false
+      if (memberInputRef.current) {
+        memberInputRef.current.blur()
+      }
+    }, 150)
   }
 
   const handleCreateOrder = async (e: React.FormEvent) => {
@@ -716,8 +805,10 @@ export default function OrdersPage() {
             style={{ 
               marginTop: '0',
               maxHeight: 'calc(100vh - 4rem)',
-              overflowY: 'auto',
-              overflowX: 'hidden'
+              overflowY: showMemberDropdown ? 'visible' : 'auto',
+              overflowX: 'hidden',
+              position: 'relative',
+              zIndex: 10000
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -734,20 +825,40 @@ export default function OrdersPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateOrder} className="space-y-6">
+            <form onSubmit={handleCreateOrder} className="space-y-6" style={{ position: 'relative', overflow: showMemberDropdown ? 'visible' : 'auto' }}>
               {/* Member Selection */}
-              <div className="glass-card-premium p-6 rounded-xl" style={{ position: 'relative', overflow: 'visible', zIndex: showMemberDropdown ? 10010 : 'auto' }}>
+              <div className="glass-card-premium p-6 rounded-xl" style={{ position: 'relative', overflow: 'visible' }}>
                 <label className="block text-sm font-bold text-white mb-2">Member</label>
-                <div className="relative" style={{ zIndex: showMemberDropdown ? 10010 : 'auto' }}>
+                <div className="relative" style={{ position: 'relative' }}>
                   <input
                     type="text"
                     required
                     value={memberSearchTerm}
                     onChange={(e) => {
-                      setMemberSearchTerm(e.target.value)
+                      const value = e.target.value
+                      setMemberSearchTerm(value)
                       setShowMemberDropdown(true)
-                      if (!e.target.value) {
-                        setNewOrder({...newOrder, member_id: '', memberName: ''})
+                      
+                      // Only clear selection if user manually clears the input
+                      // Don't clear if they're just searching for a different member
+                      if (!value && newOrder.member_id) {
+                        // User cleared the input - ask if they want to clear selection
+                        // For now, just clear it
+                        setNewOrder(prev => ({
+                          ...prev,
+                          member_id: '',
+                          memberName: ''
+                        }))
+                      }
+                      
+                      // Recalculate position when typing
+                      if (memberInputRef.current) {
+                        const rect = memberInputRef.current.getBoundingClientRect()
+                        setDropdownPosition({
+                          top: rect.bottom + 8,
+                          left: rect.left,
+                          width: rect.width
+                        })
                       }
                     }}
                     onFocus={() => {
@@ -756,35 +867,51 @@ export default function OrdersPage() {
                       if (members.length === 0) {
                         fetchMembers()
                       }
+                      // Calculate dropdown position
+                      if (memberInputRef.current) {
+                        const rect = memberInputRef.current.getBoundingClientRect()
+                        setDropdownPosition({
+                          top: rect.bottom + 8,
+                          left: rect.left,
+                          width: rect.width
+                        })
+                      }
                     }}
+                    onBlur={(e) => {
+                      // Don't close if we're in the process of selecting a member
+                      if (isSelectingMemberRef.current) {
+                        return
+                      }
+                      
+                      // Don't close if clicking on dropdown (which is in a portal)
+                      const relatedTarget = e.relatedTarget as HTMLElement
+                      if (relatedTarget && relatedTarget.closest('.member-dropdown-portal')) {
+                        return
+                      }
+                      
+                      // Delay hiding dropdown to allow click events
+                      setTimeout(() => {
+                        if (!isSelectingMemberRef.current) {
+                          setShowMemberDropdown(false)
+                        }
+                      }, 300)
+                    }}
+                    ref={memberInputRef}
                     className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
                     placeholder="Search member..."
                   />
-                  {showMemberDropdown && members.length > 0 && (
-                    <div 
-                      className="absolute w-full mt-2 bg-white rounded-xl shadow-2xl border-2 border-gray-200 max-h-60 overflow-y-auto"
-                      style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10011 }}
-                    >
-                      {members.map((member) => (
-                        <div
-                          key={member.id}
-                          onClick={() => handleMemberSelect(member)}
-                          onMouseDown={(e) => e.preventDefault()}
-                          className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-200 last:border-b-0 transition-colors"
-                        >
-                          <p className="font-bold text-gray-900">{member.name}</p>
-                          {member.phone && (
-                            <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
-                          )}
-                        </div>
-                      ))}
+                  {newOrder.member_id && newOrder.memberName && (
+                    <div className="mt-2 px-3 py-2 bg-green-100/20 border-2 border-green-500/30 rounded-xl">
+                      <p className="text-sm font-bold text-green-700">
+                        Selected: <span className="text-green-900">{newOrder.memberName}</span>
+                      </p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Order Items */}
-              <div className="glass-card-premium p-6 rounded-xl" style={{ position: 'relative', overflow: 'visible', zIndex: 10010 }}>
+              <div className="glass-card-premium p-6 rounded-xl" style={{ position: 'relative', overflow: 'visible', zIndex: 1 }}>
                 <label className="block text-sm font-bold text-white mb-4">Order Items</label>
                 <div className="space-y-4">
                   {newOrder.items.map((item, index) => (
@@ -873,6 +1000,47 @@ export default function OrdersPage() {
           </div>
         </div>
       )}
+
+      {/* Member Dropdown Portal - Renders outside modal for proper z-index */}
+      {showNewOrder && showMemberDropdown && members.length > 0 && typeof window !== 'undefined' && createPortal(
+        <div 
+          className="fixed bg-white rounded-xl shadow-2xl border-2 border-gray-200 max-h-60 overflow-y-auto member-dropdown-portal"
+          style={{ 
+            position: 'fixed',
+            top: `${dropdownPosition.top}px`,
+            left: `${dropdownPosition.left}px`,
+            width: `${dropdownPosition.width || 300}px`,
+            zIndex: 10001,
+            maxWidth: 'calc(100vw - 2rem)'
+          }}
+          onMouseDown={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
+          {members.map((member) => (
+            <div
+              key={member.id}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                handleMemberSelect(member)
+              }}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+              }}
+              className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-200 last:border-b-0 transition-colors"
+            >
+              <p className="font-bold text-gray-900">{member.name}</p>
+              {member.phone && (
+                <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
+              )}
+            </div>
+          ))}
+        </div>,
+        document.body
+      )}
       
       {/* Orders List */}
       <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
@@ -905,19 +1073,61 @@ export default function OrdersPage() {
                         <User size={12} />
                         {order.memberName}
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                        order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                        order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                        order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
-                        order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                        'bg-red-100 text-red-800 border-red-200'
-                      }`}>
-                        {getStatusIcon(order.status)}
-                        {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                      </span>
+                      <div className="relative status-dropdown-container">
+                        <button
+                          onClick={() => setEditingOrderId(editingOrderId === order.id ? null : order.id)}
+                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all ${
+                            order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-200' :
+                            order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200' :
+                            order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200 hover:bg-green-200' :
+                            order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-200' :
+                            'bg-red-100 text-red-800 border-red-200 hover:bg-red-200'
+                          }`}
+                        >
+                          {getStatusIcon(order.status)}
+                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                          <ChevronDown size={12} />
+                        </button>
+                        {editingOrderId === order.id && (
+                          <div className="absolute top-full left-0 mt-1 bg-white rounded-xl shadow-2xl border-2 border-gray-200 z-50 min-w-[180px]">
+                            {(['pending', 'preparing', 'ready', 'completed', 'cancelled'] as OrderStatus[]).map((status) => (
+                              <button
+                                key={status}
+                                onClick={() => handleStatusUpdate(order.id, status)}
+                                disabled={order.status === status}
+                                className={`w-full text-left px-4 py-2 text-sm font-semibold first:rounded-t-xl last:rounded-b-xl transition-colors ${
+                                  order.status === status
+                                    ? 'bg-gray-100 text-gray-500 cursor-not-allowed'
+                                    : 'hover:bg-blue-50 text-gray-900 cursor-pointer'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  {getStatusIcon(status)}
+                                  <span>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
+                                  {order.status === status && <Check size={14} className="ml-auto" />}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-sm font-semibold text-gray-600">
-                      {formatTimeAgo(order.orderTime)}
+                    <div className="flex items-center gap-3">
+                      <div className="text-sm font-semibold text-gray-600">
+                        {formatTimeAgo(order.orderTime)}
+                      </div>
+                      <button
+                        onClick={() => handleDeleteOrder(order.id)}
+                        disabled={deletingOrderId === order.id}
+                        className="p-2 hover:bg-red-100 rounded-xl transition-colors disabled:opacity-50"
+                        title="Delete order"
+                      >
+                        {deletingOrderId === order.id ? (
+                          <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-red-600"></div>
+                        ) : (
+                          <Trash2 size={16} className="text-red-600" />
+                        )}
+                      </button>
                     </div>
                   </div>
                   
@@ -952,13 +1162,13 @@ export default function OrdersPage() {
                           <>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'preparing')}
-                              className="btn-glass-primary font-bold text-sm"
+                              className="btn-glass-primary font-bold text-sm px-6 py-2.5 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95"
                             >
                               Start Preparing
                             </button>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'cancelled')}
-                              className="btn-glass-danger font-bold text-sm"
+                              className="btn-glass-danger font-bold text-sm px-6 py-2.5 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95"
                             >
                               Cancel Order
                             </button>
@@ -968,7 +1178,7 @@ export default function OrdersPage() {
                         {order.status === 'preparing' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'ready')}
-                            className="btn-glass-success font-bold text-sm"
+                            className="btn-glass-success font-bold text-sm px-6 py-2.5 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95"
                           >
                             Mark as Ready
                           </button>
@@ -977,7 +1187,7 @@ export default function OrdersPage() {
                         {order.status === 'ready' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'completed')}
-                            className="btn-glass-secondary font-bold text-sm"
+                            className="btn-glass-secondary font-bold text-sm px-6 py-2.5 rounded-xl transition-all duration-300 hover:scale-105 active:scale-95"
                           >
                             Complete Order
                           </button>

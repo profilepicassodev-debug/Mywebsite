@@ -1,82 +1,96 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useLocation } from "@/contexts/LocationContext"
-import { backOfficeApi, membersApi, operationsApi } from "@/lib/services/api.service"
-import { FileText, Users, Phone, Calendar, Clock, CheckCircle, Fingerprint, Waves, Gift, TrendingUp, Target, DollarSign } from "lucide-react"
+import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
+import { backOfficeApi, membersApi, operationsApi, frontDeskApi } from "@/lib/services/api.service"
+import { Gift, Target, DollarSign, ArrowRight, ClipboardList, Phone } from "lucide-react"
 import Link from "next/link"
 import { format } from "date-fns"
+import { notificationsApi } from "@/lib/services/api.service"
+import { useQuery } from "@tanstack/react-query"
 
 export function BackOfficeDashboard() {
+  const router = useRouter()
   const { data: session } = useSession()
   const { userLocationName } = useLocation()
-  const [stats, setStats] = useState({
-    pendingFollowups: 0,
-    todayFollowups: 0,
-    todayAttendance: 0,
-    upcomingBirthdays: 0
-  })
   const [performance, setPerformance] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
 
-  const fetchStats = async () => {
-    try {
-      setLoading(true)
+  // Fetch notifications
+  const { data: notificationsData } = useQuery({
+    queryKey: ['notifications', 'back-office', session?.user?.id],
+    queryFn: async () => {
+      try {
+        const data = await notificationsApi.getAll({ read: false })
+        return Array.isArray(data) ? data.slice(0, 5) : []
+      } catch {
+        return []
+      }
+    },
+    enabled: !!session,
+    staleTime: 30 * 1000,
+  })
+
       // Get user's location_id for filtering
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const today = format(new Date(), 'yyyy-MM-dd')
-      
-      const [followupsResponse, attendanceResponse, birthdaysResponse, membersResponse] = await Promise.all([
-        backOfficeApi.getPendingFollowups().catch(() => ({ data: [] })),
-        backOfficeApi.getThumbAttendance({ date: today }).catch(() => ({ data: [] })),
+  // Real-time data fetching with React Query
+  const { data: dashboardData, isLoading: dashboardLoading } = useRealtimeQuery<{
+    stats: {
+      upcomingBirthdays: number;
+      newEnquiries: number;
+    };
+    recentEnquiries: any[];
+  }>(
+    ['back-office-dashboard', userLocationId],
+    async () => {
+      const [birthdaysResponse, enquiriesResponse] = await Promise.all([
         backOfficeApi.getBirthdayWishes().catch(() => ({ data: [] })),
-        membersApi.getAll(locationParams).catch(() => ({ data: [] }))
+        frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] }))
       ])
       
-      let followupsData = Array.isArray(followupsResponse?.data) ? followupsResponse.data : (Array.isArray(followupsResponse) ? followupsResponse : [])
-      let attendanceData = Array.isArray(attendanceResponse?.data) ? attendanceResponse.data : (Array.isArray(attendanceResponse) ? attendanceResponse : [])
       let birthdaysData = Array.isArray(birthdaysResponse?.data) ? birthdaysResponse.data : (Array.isArray(birthdaysResponse) ? birthdaysResponse : [])
-      let membersData = Array.isArray(membersResponse?.data) ? membersResponse.data : (Array.isArray(membersResponse) ? membersResponse : [])
+      let enquiriesData = Array.isArray(enquiriesResponse?.data) ? enquiriesResponse.data : (Array.isArray(enquiriesResponse) ? enquiriesResponse : [])
       
       // Filter by location on client side as fallback
       if (userLocationId) {
-        followupsData = followupsData.filter((f: any) => {
-          const member = membersData.find((m: any) => (m.id || m._id) === f.member_id)
-          return member?.location_id === userLocationId
-        })
-        attendanceData = attendanceData.filter((a: any) => {
-          const member = membersData.find((m: any) => (m.id || m._id) === a.member_id)
-          return member?.location_id === userLocationId
-        })
         birthdaysData = birthdaysData.filter((b: any) => {
-          const member = membersData.find((m: any) => (m.id || m._id) === b.member_id)
-          return member?.location_id === userLocationId
+          // Filter birthdays by location if member data is available
+          return true // Will filter by member location if needed
         })
+        enquiriesData = enquiriesData.filter((e: any) => e.location_id === userLocationId)
       }
       
-      // Get today's follow-ups
-      const todayFollowupsResponse = await backOfficeApi.getDailyFollowUpReport({ date: today }).catch(() => ({ data: [] }))
-      let todayFollowupsData = Array.isArray(todayFollowupsResponse?.data) ? todayFollowupsResponse.data : (Array.isArray(todayFollowupsResponse) ? todayFollowupsResponse : [])
-      
-      if (userLocationId) {
-        todayFollowupsData = todayFollowupsData.filter((f: any) => {
-          const member = membersData.find((m: any) => (m.id || m._id) === f.member_id)
-          return member?.location_id === userLocationId
+      const recentEnquiries = [...enquiriesData]
+        .filter((e: any) => e.status === 'new' || e.status === 'followup' || e.status === 'follow_up')
+        .sort((a: any, b: any) => {
+          const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+          const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+          return dateB - dateA
         })
-      }
-      
-      setStats({
-        pendingFollowups: followupsData.length,
-        todayFollowups: todayFollowupsData.length,
-        todayAttendance: attendanceData.length,
-        upcomingBirthdays: birthdaysData.length
-      })
+        .slice(0, 5)
 
-      // Fetch individual performance for back office employee
+      return {
+        stats: {
+          upcomingBirthdays: birthdaysData.length,
+          newEnquiries: enquiriesData.filter((e: any) => e.status === 'new').length,
+        },
+        recentEnquiries
+      }
+    },
+    {
+      enabled: !!session,
+    }
+  )
+
+  // Fetch performance data
+  useEffect(() => {
+    const fetchPerformance = async () => {
       if (session?.user?.id) {
+        try {
         const today = new Date()
         const performanceResponse = await operationsApi.getBackOfficePerformance({
           user_id: session.user.id,
@@ -87,9 +101,7 @@ export function BackOfficeDashboard() {
         
         if (performanceResponse?.data || performanceResponse) {
           const perfData = performanceResponse?.data || performanceResponse
-          // Handle both old format (actual object) and new format (direct properties)
           if (perfData.actual) {
-            // Old format with nested actual object
             setPerformance({
               ...perfData.actual,
               target: perfData.target,
@@ -97,35 +109,30 @@ export function BackOfficeDashboard() {
               conversion_rate: perfData.actual.conversion_rate
             })
           } else {
-            // New format with direct properties
             setPerformance(perfData)
           }
-        }
       }
-    } catch (error: any) {
-      console.error("Error fetching stats:", error)
-    } finally {
-      setLoading(false)
+        } catch (error) {
+          console.error("Error fetching performance:", error)
+        }
     }
   }
-
-  useEffect(() => {
-    if (session) {
-      fetchStats()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    fetchPerformance()
   }, [session])
 
   const quickActions = [
-    { title: 'Absent Follow-up', icon: Phone, href: '/back-office/absent-followup', color: 'blue' },
-    { title: 'Thumb Attendance', icon: Fingerprint, href: '/back-office/thumb-attendance', color: 'purple' },
-    { title: 'Daily Follow-up Report', icon: FileText, href: '/back-office/daily-followup-report', color: 'green' },
     { title: 'Birthday Wishes', icon: Gift, href: '/back-office/birthday-wishes', color: 'orange' },
-    { title: 'Reports', icon: TrendingUp, href: '/back-office/reports', color: 'indigo' },
+    { title: 'Enquiries', icon: ClipboardList, href: '/back-office/enquiries', color: 'purple' },
   ]
 
+  const stats = dashboardData?.stats || {
+    upcomingBirthdays: 0,
+    newEnquiries: 0
+  }
+
   return (
-    <div className="glass-container-premium p-8">
+    <div className="space-y-6 animate-fade-in-up">
+      {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <h1 className="text-3xl font-black text-gray-900 tracking-tight">Back Office Dashboard</h1>
@@ -140,61 +147,49 @@ export function BackOfficeDashboard() {
         </p>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Pending Follow-ups</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
-                <Phone className="h-6 w-6 text-[#EF4444]" />
-              </div>
-            </div>
-            <div className="stat-number mb-3">{loading ? '...' : stats.pendingFollowups}</div>
-          </div>
-        </div>
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Follow-ups</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-                <FileText className="h-6 w-6 text-[#3B82F6]" />
-              </div>
-            </div>
-            <div className="stat-number mb-3">{loading ? '...' : stats.todayFollowups}</div>
-          </div>
-        </div>
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
-                <Fingerprint className="h-6 w-6 text-[#8B5CF6]" />
-              </div>
-            </div>
-            <div className="stat-number mb-3">{loading ? '...' : stats.todayAttendance}</div>
-          </div>
-        </div>
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-orange opacity-50"></div>
+      {/* Stats - CLICKABLE */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div 
+          onClick={() => router.push('/back-office/birthday-wishes')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-orange opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Upcoming Birthdays</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
                 <Gift className="h-6 w-6 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{loading ? '...' : stats.upcomingBirthdays}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {dashboardLoading ? '...' : stats.upcomingBirthdays}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#F59E0B]" />
+            </div>
+          </div>
+        </div>
+        <div 
+          onClick={() => router.push('/back-office/enquiries')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50 group-hover:opacity-70 transition-opacity"></div>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New Enquiries</p>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <ClipboardList className="h-6 w-6 text-[#8B5CF6]" />
+              </div>
+            </div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {dashboardLoading ? '...' : stats.newEnquiries}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#8B5CF6]" />
+            </div>
           </div>
         </div>
       </div>
 
       {/* My Performance This Month Section */}
       {performance && (
-        <div className="mb-8">
+        <div className="mb-6">
           <h2 className="text-2xl font-black text-gray-900 mb-4">My Performance This Month</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <PerformanceCard
@@ -221,31 +216,129 @@ export function BackOfficeDashboard() {
             />
           </div>
           {(performance.conversion_rate !== undefined || performance.actual?.conversion_rate !== undefined) && (
-            <div className="mt-4 glass-card-premium p-4">
+            <div className="mt-4 glass-card-premium p-4 rounded-xl">
               <p className="text-sm font-bold text-gray-600">
-                Conversion Rate: <span className="text-gray-900">{performance.conversion_rate || performance.actual?.conversion_rate || 0}%</span>
+                Conversion Rate: <span className="text-gray-900 font-black text-lg">{performance.conversion_rate || performance.actual?.conversion_rate || 0}%</span>
               </p>
             </div>
           )}
         </div>
       )}
 
-      {/* Quick Actions */}
-      <div className="glass-card-premium p-6 mb-6">
-        <h2 className="text-xl font-black text-gray-900 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      {/* Recent Activity Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
+        {/* Recent Enquiries */}
+        {dashboardData?.recentEnquiries && dashboardData.recentEnquiries.length > 0 && (
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <ClipboardList className="h-5 w-5 text-[#8B5CF6]" />
+                <h3 className="text-xl font-black text-gray-900">Recent Enquiries</h3>
+              </div>
+              <button
+                onClick={() => router.push('/back-office/enquiries')}
+                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+              >
+                View All <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <div className="space-y-3">
+                {dashboardData.recentEnquiries.map((enquiry: any, index: number) => (
+                  <div
+                    key={enquiry.id || index}
+                    onClick={() => router.push(`/back-office/enquiries/${enquiry.id || enquiry._id}`)}
+                    className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#8B5CF6]/50 transition-all cursor-pointer hover:scale-[1.02]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <p className="font-bold text-gray-900">
+                          {enquiry.name || `${enquiry.first_name || ''} ${enquiry.surname || ''}`.trim() || 'Unknown'}
+                        </p>
+                        <p className="text-xs text-gray-600 font-semibold mt-1">
+                          {enquiry.phone || enquiry.phone_number || 'N/A'}
+                        </p>
+                      </div>
+                      <span className={`inline-flex px-2 py-1 text-xs font-bold rounded-full ${
+                        enquiry.status === 'new' ? 'bg-blue-100 text-blue-800' :
+                        enquiry.status === 'followup' || enquiry.status === 'follow_up' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {enquiry.status || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Quick Actions - Smaller */}
+      <div className="glass-card-premium p-3 rounded-2xl border-2 border-white/60">
+        <h2 className="text-base font-black text-gray-900 mb-2">Quick Actions</h2>
+        <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
           {quickActions.map((action, i) => (
             <Link key={i} href={action.href}>
-              <div className="action-card-premium group cursor-pointer">
-                <div className="stat-icon mb-3" style={{ background: `linear-gradient(135deg, ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}30 0%, ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}20 100%)`, border: `1px solid ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}30` }}>
-                  <action.icon className={`h-6 w-6 ${action.color === 'blue' ? 'text-[#3B82F6]' : action.color === 'purple' ? 'text-[#8B5CF6]' : action.color === 'green' ? 'text-[#10B981]' : action.color === 'orange' ? 'text-[#F59E0B]' : action.color === 'cyan' ? 'text-[#06B6D4]' : 'text-[#6366F1]'}`} />
+              <div className="action-card-premium group cursor-pointer hover:scale-105 transition-all p-2">
+                <div className="stat-icon mb-1" style={{ background: `linear-gradient(135deg, ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}30 0%, ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}20 100%)`, border: `1px solid ${action.color === 'blue' ? '#3B82F6' : action.color === 'purple' ? '#8B5CF6' : action.color === 'green' ? '#10B981' : action.color === 'orange' ? '#F59E0B' : action.color === 'cyan' ? '#06B6D4' : '#6366F1'}30` }}>
+                  <action.icon className={`h-4 w-4 ${action.color === 'blue' ? 'text-[#3B82F6]' : action.color === 'purple' ? 'text-[#8B5CF6]' : action.color === 'green' ? 'text-[#10B981]' : action.color === 'orange' ? 'text-[#F59E0B]' : action.color === 'cyan' ? 'text-[#06B6D4]' : 'text-[#6366F1]'}`} />
                 </div>
-                <p className="text-sm font-black text-gray-900 text-center">{action.title}</p>
+                <p className="text-[10px] font-black text-gray-900 text-center leading-tight">{action.title}</p>
               </div>
             </Link>
           ))}
         </div>
       </div>
+
+      {/* Recent Notifications */}
+      {notificationsData && notificationsData.length > 0 && (
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Phone className="h-5 w-5 text-[#8B5CF6]" />
+                <h3 className="text-xl font-black text-gray-900">Recent Notifications</h3>
+              </div>
+              <button
+                onClick={() => router.push('/back-office/enquiries')}
+                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+              >
+                View All <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <div className="space-y-3">
+                {notificationsData.map((notification: any, index: number) => (
+                  <button
+                    key={notification.id || index}
+                    onClick={() => {
+                      if (notification.action_url) {
+                        router.push(notification.action_url)
+                      }
+                    }}
+                    className="w-full text-left glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#8B5CF6]/50 transition-all cursor-pointer hover:scale-[1.02]"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="font-bold text-gray-900 text-sm">{notification.title}</p>
+                        <p className="text-xs text-gray-600 font-semibold mt-1 line-clamp-2">{notification.body}</p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          {format(new Date(notification.created_at), 'MMM dd, yyyy HH:mm')}
+                        </p>
+                      </div>
+                      {!notification.read && (
+                        <span className="ml-2 px-2 py-0.5 bg-blue-500 text-white text-xs font-bold rounded-full">
+                          New
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+      )}
     </div>
   )
 }

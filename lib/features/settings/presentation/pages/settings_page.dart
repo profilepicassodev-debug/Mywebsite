@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/providers/auth_controller.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/routing/app_routes.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -64,57 +66,72 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     final authController = Get.find<AuthController>();
     final user = authController.currentUser;
     
-    return GlassScaffold(
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              // Header
-              SliverAppBar(
-                expandedHeight: 140.h,
-                floating: false,
-                pinned: true,
-                backgroundColor: AppTheme.primaryBlue,
-                flexibleSpace: FlexibleSpaceBar(
-                  centerTitle: true,
-                  titlePadding: EdgeInsetsDirectional.only(bottom: 16.h),
-                  title: Text(
-                    'Settings',
-                    style: AppTheme.titleLarge.copyWith(
-                      color: AppTheme.pureWhite,
-                      fontWeight: FontWeight.w900,
+              // Aesthetic Header - Full Width
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        NeonTheme.neonBlue.withOpacity(0.3),
+                        NeonTheme.neonPurple.withOpacity(0.3),
+                      ],
                     ),
                   ),
-                  background: Container(
-                    decoration: const BoxDecoration(
-                      gradient: AppTheme.primaryGradient,
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: 70.h, left: 20.w, right: 20.w),
-                        child: Text(
-                          'Customize your experience',
-                          textAlign: TextAlign.center,
-                          style: AppTheme.bodySmall.copyWith(
-                            color: AppTheme.pureWhite.withValues(alpha: 0.9),
-                          ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                        onPressed: () => Get.back(),
+                      ),
+                      SizedBox(width: 8.w),
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.settings_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                leading: IconButton(
-                  onPressed: () => Get.back(),
-                  icon: Container(
-                    padding: EdgeInsets.all(8.w),
-                    decoration: BoxDecoration(
-                      color: AppTheme.pureWhite.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-                    ),
-                    child: Icon(Icons.arrow_back_ios_new, color: AppTheme.pureWhite, size: 18.sp),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SETTINGS',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage your account & preferences',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -132,26 +149,26 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         'Name',
                         user?.name ?? 'John Doe',
                         Icons.person_rounded,
-                        () {},
+                        () => _editAccountField('Name', user?.name ?? ''),
                       ),
                       _buildAccountInfoTile(
                         'Email',
                         user?.email ?? 'john@example.com',
                         Icons.email_rounded,
-                () {},
-              ),
+                        () => _editAccountField('Email', user?.email ?? ''),
+                      ),
                       _buildAccountInfoTile(
                         'Phone',
                         user?.phone ?? '+91 98765 43210',
                         Icons.phone_rounded,
-                () {},
-              ),
+                        () => _editAccountField('Phone', user?.phone ?? ''),
+                      ),
                       _buildAccountInfoTile(
                         'Membership',
                         user?.membershipType ?? 'Premium',
                         Icons.card_membership_rounded,
-                () {},
-              ),
+                        () => Get.toNamed(AppRoutes.memberMembership),
+                      ),
                     ],
                   ),
                 ),
@@ -210,28 +227,40 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               
               SliverToBoxAdapter(child: SizedBox(height: 20.h)),
               
-              // Preferences Section
+              // Quick Links Section
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: _buildSection(
-                    'Preferences',
+                    'Quick Links',
                     [
-                      _buildDropdownTile(
-                        'Language',
-                        'Choose your preferred language',
-                        _selectedLanguage,
-                        _languages.map((lang) => lang['name'] as String).toList(),
-                        Icons.language_rounded,
-                        (value) => setState(() => _selectedLanguage = value!),
+                      _buildLinkTile(
+                        'My Membership',
+                        'View membership details & freeze requests',
+                        Icons.card_membership_rounded,
+                        NeonTheme.neonYellow,
+                        () => Get.toNamed(AppRoutes.memberMembership),
                       ),
-                      _buildDropdownTile(
-                        'Theme',
-                        'App appearance',
-                        _selectedTheme,
-                        _themes.map((theme) => theme['name'] as String).toList(),
-                        Icons.palette_rounded,
-                        (value) => setState(() => _selectedTheme = value!),
+                      _buildLinkTile(
+                        'Billing & Invoices',
+                        'Payment history and invoices',
+                        Icons.receipt_long_rounded,
+                        NeonTheme.neonBlue,
+                        () => Get.toNamed(AppRoutes.memberBilling),
+                      ),
+                      _buildLinkTile(
+                        'InBody Reports',
+                        'Body composition analysis',
+                        Icons.analytics_rounded,
+                        NeonTheme.neonPurple,
+                        () => Get.toNamed(AppRoutes.memberInBodyReports),
+                      ),
+                      _buildLinkTile(
+                        'Help & Support',
+                        'FAQs and contact support',
+                        Icons.help_outline_rounded,
+                        NeonTheme.neonGreen,
+                        () => Get.toNamed(AppRoutes.memberHelpCenter),
                       ),
                     ],
                   ),
@@ -267,7 +296,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         'Clear Cache',
                         'Free up storage space',
                         Icons.cleaning_services_rounded,
-                        AppTheme.info,
+                        NeonTheme.neonBlue,
                         _handleClearCache,
                       ),
                       SizedBox(height: 12.h),
@@ -275,7 +304,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         'Reset Settings',
                         'Restore default settings',
                         Icons.restore_rounded,
-                        AppTheme.warning,
+                        NeonTheme.neonYellow,
                         _handleResetSettings,
                       ),
                     ],
@@ -301,25 +330,20 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           padding: EdgeInsets.only(left: 4.w, bottom: 12.h),
           child: Text(
             title,
-            style: AppTheme.titleMedium.copyWith(
+            style: NeonTheme.headlineSmall.copyWith(
+              fontSize: 18.sp,
               fontWeight: FontWeight.w800,
-              color: AppTheme.darkGray,
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.pureWhite,
-            borderRadius: BorderRadius.circular(AppTheme.radiusXL),
-            boxShadow: AppTheme.cardShadow,
-          ),
+        PremiumCard(
           child: Column(
             children: children.map((child) {
               final isLast = children.indexOf(child) == children.length - 1;
               return Column(
                 children: [
                   child,
-                  if (!isLast) const Divider(height: 1),
+                  if (!isLast) Divider(height: 1, color: NeonTheme.textSecondary.withOpacity(0.2)),
                 ],
               );
             }).toList(),
@@ -331,7 +355,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
 
   Widget _buildAccountInfoTile(String title, String value, IconData icon, VoidCallback onTap) {
     return InkWell(
-          onTap: onTap,
+      onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(20.w),
         child: Row(
@@ -340,25 +364,119 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               width: 44.w,
               height: 44.h,
               decoration: BoxDecoration(
-                color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                color: NeonTheme.neonBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
+              child: Icon(icon, color: NeonTheme.neonBlue, size: 22.sp),
             ),
             SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                  Text(
+                    title,
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      color: NeonTheme.textSecondary,
+                    ),
+                  ),
                   SizedBox(height: 2.h),
-                  Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    value,
+                    style: NeonTheme.bodyMedium.copyWith(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.edit_rounded, size: 18.sp, color: AppTheme.mediumGray),
+            Icon(Icons.edit_rounded, size: 18.sp, color: NeonTheme.neonGreen),
           ],
         ),
+      ),
+    );
+  }
+  
+  void _editAccountField(String field, String currentValue) {
+    final controller = TextEditingController(text: currentValue);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        title: Text('Edit $field', style: NeonTheme.titleLarge.copyWith(color: NeonTheme.textPrimary)),
+        content: TextField(
+          controller: controller,
+          style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textPrimary),
+          decoration: InputDecoration(
+            labelText: field,
+            labelStyle: NeonTheme.bodySmall.copyWith(color: NeonTheme.textSecondary),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: BorderSide(color: NeonTheme.textSecondary.withOpacity(0.3)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: BorderSide(color: NeonTheme.textSecondary.withOpacity(0.3)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: BorderSide(color: NeonTheme.neonGreen),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: NeonTheme.labelMedium.copyWith(color: NeonTheme.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                final authController = Get.find<AuthController>();
+                final memberId = authController.currentUser?.id;
+                if (memberId == null) {
+                  Get.snackbar('Error', 'Member ID not found', backgroundColor: NeonTheme.error, colorText: NeonTheme.textPrimary);
+                  return;
+                }
+                
+                final updateData = <String, dynamic>{};
+                if (field == 'Name') {
+                  updateData['name'] = controller.text;
+                } else if (field == 'Email') {
+                  updateData['email'] = controller.text;
+                } else if (field == 'Phone') {
+                  updateData['phone'] = controller.text;
+                }
+                
+                await api.membersApi.update(memberId, updateData);
+                // Reload user from storage to get updated data
+                await authController.loadUserFromStorage();
+                
+                Get.snackbar(
+                  'Success',
+                  '$field updated successfully',
+                  snackPosition: SnackPosition.TOP,
+                  backgroundColor: NeonTheme.neonGreen,
+                  colorText: NeonTheme.textPrimary,
+                );
+              } catch (e) {
+                Get.snackbar(
+                  'Error',
+                  'Failed to update $field: $e',
+                  snackPosition: SnackPosition.TOP,
+                  backgroundColor: NeonTheme.error,
+                  colorText: NeonTheme.textPrimary,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.neonGreen),
+            child: Text('Save', style: NeonTheme.labelMedium),
+          ),
+        ],
       ),
     );
   }
@@ -372,26 +490,38 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             width: 44.w,
             height: 44.h,
             decoration: BoxDecoration(
-              color: value ? AppTheme.primaryBlue.withValues(alpha: 0.1) : AppTheme.lightGray,
-              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              color: value ? NeonTheme.neonBlue.withOpacity(0.1) : NeonTheme.bgCardLight,
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            child: Icon(icon, color: value ? AppTheme.primaryBlue : AppTheme.darkGray, size: 22.sp),
+            child: Icon(icon, color: value ? NeonTheme.neonBlue : NeonTheme.textTertiary, size: 22.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  title,
+                  style: NeonTheme.bodyMedium.copyWith(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 SizedBox(height: 2.h),
-                Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                Text(
+                  subtitle,
+                  style: NeonTheme.bodySmall.copyWith(
+                    fontSize: 12.sp,
+                    color: NeonTheme.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: AppTheme.primaryBlue,
+            activeColor: NeonTheme.neonBlue,
           ),
         ],
       ),
@@ -407,19 +537,19 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             width: 44.w,
             height: 44.h,
             decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              color: NeonTheme.neonBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            child: Icon(icon, color: AppTheme.primaryBlue, size: 22.sp),
+            child: Icon(icon, color: NeonTheme.neonBlue, size: 22.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                Text(title, style: NeonTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
                 SizedBox(height: 2.h),
-                Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                Text(subtitle, style: NeonTheme.bodySmall.copyWith(color: NeonTheme.textSecondary)),
               ],
             ),
           ),
@@ -427,25 +557,72 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: AppTheme.offWhite,
-              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              border: Border.all(color: AppTheme.lightGray),
+              color: NeonTheme.bgCardLight,
+              borderRadius: BorderRadius.circular(8.r),
+              border: Border.all(color: NeonTheme.textSecondary.withOpacity(0.2)),
             ),
             child: DropdownButton<String>(
               value: value,
               onChanged: onChanged,
               underline: const SizedBox(),
               isDense: true,
-              style: AppTheme.bodySmall.copyWith(fontWeight: FontWeight.w600),
+              dropdownColor: NeonTheme.bgCard,
+              style: NeonTheme.bodySmall.copyWith(fontWeight: FontWeight.w600),
               items: items.map((String item) {
                 return DropdownMenuItem<String>(
                   value: item,
-                  child: Text(item),
+                  child: Text(item, style: NeonTheme.bodySmall),
                 );
               }).toList(),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLinkTile(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Row(
+          children: [
+            Container(
+              width: 44.w,
+              height: 44.h,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(icon, color: color, size: 22.sp),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: NeonTheme.bodyMedium.copyWith(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    subtitle,
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      color: NeonTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 16.sp, color: color),
+          ],
+        ),
       ),
     );
   }
@@ -459,19 +636,19 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             width: 44.w,
             height: 44.h,
             decoration: BoxDecoration(
-              color: AppTheme.lightGray,
-              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              color: NeonTheme.bgCardLight,
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            child: Icon(icon, color: AppTheme.darkGray, size: 22.sp),
+            child: Icon(icon, color: NeonTheme.textTertiary, size: 22.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                Text(title, style: NeonTheme.bodySmall.copyWith(color: NeonTheme.textSecondary)),
                 SizedBox(height: 2.h),
-                Text(value, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w600)),
+                Text(value, style: NeonTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -483,34 +660,28 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
   Widget _buildActionButton(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-      child: Container(
-        padding: EdgeInsets.all(20.w),
-        decoration: BoxDecoration(
-          color: AppTheme.pureWhite,
-          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          boxShadow: AppTheme.cardShadow,
-          border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
-            ),
-            child: Row(
-              children: [
-                Container(
+      borderRadius: BorderRadius.circular(16.r),
+      child: PremiumCard(
+        accentColor: color,
+        child: Row(
+          children: [
+            Container(
               width: 48.w,
               height: 48.h,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                  ),
-                  child: Icon(icon, color: color, size: 24.sp),
-                ),
-                SizedBox(width: 16.w),
-                Expanded(
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(icon, color: color, size: 24.sp),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTheme.titleSmall.copyWith(fontWeight: FontWeight.w700, color: color)),
+                  Text(title, style: NeonTheme.titleMedium.copyWith(fontWeight: FontWeight.w700, color: color)),
                   SizedBox(height: 2.h),
-                  Text(subtitle, style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray)),
+                  Text(subtitle, style: NeonTheme.bodySmall.copyWith(color: NeonTheme.textSecondary)),
                 ],
               ),
             ),
@@ -525,13 +696,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
-        title: const Text('Clear Cache?'),
-        content: const Text('This will free up storage space but may slow down the app temporarily.'),
+        backgroundColor: NeonTheme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        title: Text('Clear Cache?', style: NeonTheme.titleLarge.copyWith(color: NeonTheme.textPrimary)),
+        content: Text('This will free up storage space but may slow down the app temporarily.', style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: NeonTheme.labelMedium.copyWith(color: NeonTheme.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -540,17 +712,18 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 'Success',
                 'Cache cleared successfully',
                 snackPosition: SnackPosition.TOP,
-                backgroundColor: AppTheme.success,
-                colorText: AppTheme.pureWhite,
-                icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
+                backgroundColor: NeonTheme.neonGreen,
+                colorText: NeonTheme.textPrimary,
+                icon: Icon(Icons.check_circle_outline, color: NeonTheme.textPrimary),
                 margin: EdgeInsets.all(16.w),
-                borderRadius: AppTheme.radiusMD,
+                borderRadius: 12.r,
               );
             },
-            child: const Text('Clear'),
-                ),
-              ],
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.neonBlue),
+            child: Text('Clear', style: NeonTheme.labelMedium),
+          ),
+        ],
+      ),
     );
   }
 
@@ -558,13 +731,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusXL)),
-        title: const Text('Reset Settings?'),
-        content: const Text('This will restore all settings to their default values.'),
+        backgroundColor: NeonTheme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        title: Text('Reset Settings?', style: NeonTheme.titleLarge.copyWith(color: NeonTheme.textPrimary)),
+        content: Text('This will restore all settings to their default values.', style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: NeonTheme.labelMedium.copyWith(color: NeonTheme.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -582,15 +756,15 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 'Success',
                 'Settings reset to default',
                 snackPosition: SnackPosition.TOP,
-                backgroundColor: AppTheme.success,
-                colorText: AppTheme.pureWhite,
-                icon: const Icon(Icons.check_circle_outline, color: AppTheme.pureWhite),
+                backgroundColor: NeonTheme.neonGreen,
+                colorText: NeonTheme.textPrimary,
+                icon: Icon(Icons.check_circle_outline, color: NeonTheme.textPrimary),
                 margin: EdgeInsets.all(16.w),
-                borderRadius: AppTheme.radiusMD,
+                borderRadius: 12.r,
               );
             },
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.warning),
-            child: const Text('Reset'),
+            style: ElevatedButton.styleFrom(backgroundColor: NeonTheme.neonYellow),
+            child: Text('Reset', style: NeonTheme.labelMedium),
           ),
         ],
       ),

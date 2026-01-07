@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-// Removed lucide_icons - using Material Icons instead
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/providers/auth_controller.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/neon_theme.dart';
 
 class BillingInvoicesPage extends StatefulWidget {
   const BillingInvoicesPage({super.key});
@@ -20,6 +19,7 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
   final RxBool _isLoading = true.obs;
   final RxDouble _totalPaid = 0.0.obs;
   final RxDouble _pendingAmount = 0.0.obs;
+  final RxDouble _thisMonthPaid = 0.0.obs;
 
   @override
   void initState() {
@@ -44,27 +44,39 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
       
       List<dynamic> paymentsList = [];
       if (response is List) {
-        paymentsList = response;
-      } else {
-        try {
-          final mapResponse = response as Map;
-          final data = mapResponse['data'];
-          if (data != null && data is List) {
-            paymentsList = data as List;
-          }
-        } catch (e) {
-          paymentsList = [];
+        paymentsList = (response as List).map((e) => e as Map<String, dynamic>).toList();
+      } else if (response is Map) {
+        final data = (response as Map<String, dynamic>)['data'];
+        if (data != null && data is List) {
+          paymentsList = (data as List).map((e) => e as Map<String, dynamic>).toList();
         }
       }
       _payments.value = paymentsList;
       
+      // Calculate stats
       _totalPaid.value = paymentsList
-          .where((p) => p['status'] == 'completed')
-          .fold(0.0, (sum, item) => sum + (item['amount'] ?? 0.0));
+          .where((p) => (p['status'] ?? '').toString().toLowerCase() == 'completed')
+          .fold(0.0, (sum, item) => sum + ((item['amount'] ?? 0.0) as num).toDouble());
       
       _pendingAmount.value = paymentsList
-          .where((p) => p['status'] == 'pending')
-          .fold(0.0, (sum, item) => sum + (item['amount'] ?? 0.0));
+          .where((p) => (p['status'] ?? '').toString().toLowerCase() == 'pending')
+          .fold(0.0, (sum, item) => sum + ((item['amount'] ?? 0.0) as num).toDouble());
+
+      final now = DateTime.now();
+      _thisMonthPaid.value = paymentsList
+          .where((p) {
+            final status = (p['status'] ?? '').toString().toLowerCase();
+            if (status != 'completed') return false;
+            final date = p['payment_date'] ?? p['created_at'];
+            if (date == null) return false;
+            try {
+              final paymentDate = DateTime.parse(date.toString());
+              return paymentDate.year == now.year && paymentDate.month == now.month;
+            } catch (e) {
+              return false;
+            }
+          })
+          .fold(0.0, (sum, item) => sum + ((item['amount'] ?? 0.0) as num).toDouble());
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch payments: $e');
     } finally {
@@ -74,100 +86,312 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Billing & Invoices',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
-        actions: [
-          IconButton(
-            onPressed: _fetchPayments,
-            icon: Icon(Icons.refresh_rounded, size: 24.sp),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
       body: Obx(() {
         if (_isLoading.value) {
           return Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-            ),
+            child: CircularProgressIndicator(color: NeonTheme.neonGreen),
           );
         }
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Summary Cards
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      title: 'Total Paid',
-                      value: '₹${(_totalPaid.value / 1000).toStringAsFixed(1)}K',
-                      icon: Icons.check_circle_rounded,
-                      color: AppTheme.success,
+        return RefreshIndicator(
+          onRefresh: _fetchPayments,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        NeonTheme.neonBlue.withOpacity(0.3),
+                        NeonTheme.neonGreen.withOpacity(0.3),
+                      ],
                     ),
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: StatCard(
-                      title: 'Pending',
-                      value: '₹${(_pendingAmount.value / 1000).toStringAsFixed(1)}K',
-                      icon: Icons.access_time_rounded,
-                      color: AppTheme.warning,
-                    ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
+                        onPressed: () => Get.back(),
+                      ),
+                      SizedBox(width: 8.w),
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.receipt_long_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
+                        ),
+                      ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'BILLING & INVOICES',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'View your payment history',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _fetchPayments,
+                        icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              SizedBox(height: 20.h),
-
-              // Payments/Invoices List
-              Text(
-                'Payment History',
-                style: AppTheme.titleLarge.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 20.sp,
                 ),
               ),
-              SizedBox(height: 16.h),
 
-              if (_payments.isEmpty)
-                GlassCard.strong(
-                  padding: EdgeInsets.all(40.w),
-                  child: Center(
+              // Summary Card
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Container(
+                    padding: EdgeInsets.all(24.w),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          NeonTheme.neonBlue.withOpacity(0.8),
+                          NeonTheme.neonPurple.withOpacity(0.8),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(20.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: NeonTheme.neonBlue.withOpacity(0.3),
+                          blurRadius: 20,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.receipt_rounded, size: 48.sp, color: AppTheme.mediumGray),
-                        SizedBox(height: 16.h),
-                        Text(
-                          'No payment history found',
-                          style: AppTheme.bodyLarge.copyWith(color: AppTheme.darkGray),
+                        Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 24.sp),
+                            ),
+                            SizedBox(width: 12.w),
+                            Text(
+                              'Payment Summary',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 24.h),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Total Paid',
+                                  style: NeonTheme.bodyMedium.copyWith(
+                                    fontSize: 12.sp,
+                                    color: Colors.white.withOpacity(0.8),
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  '₹${(_totalPaid.value >= 1000 ? (_totalPaid.value / 1000).toStringAsFixed(1) + 'K' : _totalPaid.value.toStringAsFixed(0))}',
+                                  style: NeonTheme.headlineMedium.copyWith(
+                                    fontSize: 24.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'This Month',
+                                  style: NeonTheme.bodyMedium.copyWith(
+                                    fontSize: 12.sp,
+                                    color: Colors.white.withOpacity(0.8),
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  '₹${(_thisMonthPaid.value >= 1000 ? (_thisMonthPaid.value / 1000).toStringAsFixed(1) + 'K' : _thisMonthPaid.value.toStringAsFixed(0))}',
+                                  style: NeonTheme.headlineMedium.copyWith(
+                                    fontSize: 24.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                )
-              else
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _payments.length,
-                  itemBuilder: (context, index) {
-                    final payment = _payments[index];
-                    return _buildPaymentCard(payment);
-                  },
                 ),
+              ),
+
+              // Pending Amount Card
+              if (_pendingAmount.value > 0)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: Container(
+                      padding: EdgeInsets.all(20.w),
+                      decoration: NeonTheme.modernCard(
+                        accentColor: NeonTheme.neonYellow,
+                        borderRadius: 16,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonYellow.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(Icons.access_time_rounded, color: NeonTheme.neonYellow, size: 32.sp),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pending Payment',
+                                  style: NeonTheme.titleMedium.copyWith(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  '₹${_pendingAmount.value.toStringAsFixed(2)}',
+                                  style: NeonTheme.headlineSmall.copyWith(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: NeonTheme.neonYellow,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: () {
+                              Get.snackbar('Info', 'Payment gateway integration coming soon');
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: NeonTheme.neonYellow,
+                              foregroundColor: NeonTheme.bgPrimary,
+                              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            child: Text('Pay Now', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Payment History
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Payment History',
+                        style: NeonTheme.headlineSmall.copyWith(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      if (_payments.isNotEmpty)
+                        TextButton(
+                          onPressed: () {
+                            Get.snackbar('Info', 'Export feature coming soon');
+                          },
+                          child: Text(
+                            'Export',
+                            style: NeonTheme.labelMedium.copyWith(
+                              fontSize: 14.sp,
+                              color: NeonTheme.neonGreen,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Payment List
+              Obx(() {
+                if (_payments.isEmpty) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _buildEmptyState(),
+                  );
+                }
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index >= _payments.length) return null;
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: _buildPaymentCard(_payments[index]),
+                      );
+                    },
+                    childCount: _payments.length,
+                  ),
+                );
+              }),
             ],
           ),
         );
@@ -175,96 +399,214 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
     );
   }
 
-  Widget _buildPaymentCard(Map<String, dynamic> payment) {
-    final amount = payment['amount'] ?? 0.0;
+  Widget _buildPaymentCard(dynamic payment) {
+    final amount = (payment['amount'] ?? 0.0) as num;
     final paymentId = payment['id'] ?? payment['invoice_number'] ?? 'N/A';
     final paymentDate = payment['payment_date'] ?? payment['created_at'] ?? '';
-    final status = payment['status'] ?? 'pending';
-    final paymentMethod = payment['payment_method'] ?? 'N/A';
+    final status = (payment['status'] ?? 'pending').toString().toLowerCase();
+    final paymentMethod = payment['payment_method'] ?? payment['method'] ?? 'N/A';
+    final description = payment['description'] ?? payment['purpose'] ?? 'Membership Payment';
 
-    String formatDate(dynamic date) {
-      if (date == null) return 'N/A';
-      try {
-        return DateFormat('MMM dd, yyyy').format(DateTime.parse(date.toString()));
-      } catch (e) {
-        return date.toString();
-      }
+    Color statusColor = NeonTheme.neonGreen;
+    IconData statusIcon = Icons.check_circle_rounded;
+    if (status == 'pending') {
+      statusColor = NeonTheme.neonYellow;
+      statusIcon = Icons.access_time_rounded;
+    } else if (status == 'failed' || status == 'cancelled') {
+      statusColor = NeonTheme.error;
+      statusIcon = Icons.error_rounded;
     }
 
-    return GlassCard.strong(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(16.w),
-      child: Row(
-        children: [
-          Container(
-            width: 50.w,
-            height: 50.w,
-            decoration: BoxDecoration(
-              color: AppTheme.success.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-            ),
-            child: Icon(Icons.receipt_rounded, color: AppTheme.success, size: 24.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: () => Get.toNamed(AppRoutes.memberPaymentDetail, arguments: payment),
+      child: Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: NeonTheme.modernCard(
+          borderRadius: 16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Text(
-                  '₹${amount.toStringAsFixed(2)}',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                    color: AppTheme.success,
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(statusIcon, color: statusColor, size: 24.sp),
+                ),
+                SizedBox(width: 16.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        description,
+                        style: NeonTheme.titleMedium.copyWith(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        _formatDate(paymentDate),
+                        style: NeonTheme.bodySmall.copyWith(
+                          fontSize: 12.sp,
+                          color: NeonTheme.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(height: 4.h),
-                Text(
-                  'ID: $paymentId',
-                  style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGray),
-                ),
-                Text(
-                  '${formatDate(paymentDate)} • $paymentMethod',
-                  style: AppTheme.bodySmall.copyWith(color: AppTheme.mediumGray),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '₹${amount.toStringAsFixed(2)}',
+                      style: NeonTheme.titleLarge.copyWith(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w900,
+                        color: statusColor,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(100.r),
+                      ),
+                      child: Text(
+                        status.toUpperCase(),
+                        style: NeonTheme.labelSmall.copyWith(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-          Column(
-            children: [
-              GlassBadge(
-                label: status.toUpperCase(),
-                variant: status == 'completed'
-                    ? BadgeVariant.success
-                    : status == 'pending'
-                        ? BadgeVariant.warning
-                        : BadgeVariant.error,
-              ),
-              SizedBox(height: 8.h),
-              Row(
-                children: [
-                  IconButton(
+            SizedBox(height: 12.h),
+            Row(
+              children: [
+                Icon(Icons.receipt_long_rounded, size: 16.sp, color: NeonTheme.textTertiary),
+                SizedBox(width: 6.w),
+                Text(
+                  'ID: ${paymentId.toString().length > 8 ? paymentId.toString().substring(0, 8).toUpperCase() : paymentId.toString().toUpperCase()}',
+                  style: NeonTheme.bodySmall.copyWith(
+                    fontSize: 12.sp,
+                    color: NeonTheme.textTertiary,
+                  ),
+                ),
+                SizedBox(width: 16.w),
+                Icon(Icons.payment_rounded, size: 16.sp, color: NeonTheme.textTertiary),
+                SizedBox(width: 6.w),
+                Text(
+                  paymentMethod,
+                  style: NeonTheme.bodySmall.copyWith(
+                    fontSize: 12.sp,
+                    color: NeonTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
                     onPressed: () {
                       Get.snackbar('Info', 'Download invoice coming soon');
                     },
-                    icon: Icon(Icons.download_rounded, size: 20.sp),
-                    tooltip: 'Download',
+                    icon: Icon(Icons.download_rounded, size: 18.sp),
+                    label: Text('Download', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: NeonTheme.neonGreen,
+                      side: BorderSide(color: NeonTheme.neonGreen),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
                   ),
-                  IconButton(
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: OutlinedButton.icon(
                     onPressed: () {
                       Get.snackbar('Info', 'Share invoice coming soon');
                     },
-                    icon: Icon(Icons.share_rounded, size: 20.sp),
-                    tooltip: 'Share',
+                    icon: Icon(Icons.share_rounded, size: 18.sp),
+                    label: Text('Share', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: NeonTheme.neonGreen,
+                      side: BorderSide(color: NeonTheme.neonGreen),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-            ],
-          ),
-        ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(40.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(24.w),
+              decoration: BoxDecoration(
+                color: NeonTheme.bgCard,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.receipt_long_outlined, size: 64.sp, color: NeonTheme.textTertiary),
+            ),
+            SizedBox(height: 24.h),
+            Text(
+              'No payment history found',
+              style: NeonTheme.headlineSmall.copyWith(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w800,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'Your payment records will appear here',
+              style: NeonTheme.bodyMedium.copyWith(
+                fontSize: 14.sp,
+                color: NeonTheme.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(String dateString) {
+    if (dateString.isEmpty) return 'N/A';
+    try {
+      return DateFormat('MMM dd, yyyy').format(DateTime.parse(dateString));
+    } catch (e) {
+      return dateString;
+    }
+  }
 }
-
-

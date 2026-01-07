@@ -27,7 +27,8 @@ import {
   Eye,
   Shield,
   Phone,
-  Target
+  Target,
+  ArrowRight
 } from "lucide-react"
 
 interface Location {
@@ -848,34 +849,46 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
 
-      {/* Stats Grid */}
+      {/* Stats Grid - CLICKABLE */}
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${selectedLocation === 'all' ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'} gap-4 auto-rows-fr`}>
         {selectedLocation === 'all' && (
-          <div className="stat-card-premium group h-full">
-            <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div 
+            onClick={() => router.push('/admin/locations')}
+            className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50 group-hover:opacity-70 transition-opacity"></div>
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-4">
                 <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Locations</p>
-                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
                   <Building2 className="h-6 w-6 text-[#8B5CF6]" />
                 </div>
               </div>
-              <div className="stat-number mb-1">{overallStats.totalLocations}</div>
+              <div className="stat-number mb-1 flex items-center gap-2">
+                {overallStats.totalLocations}
+                <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#8B5CF6]" />
+              </div>
               <p className="text-xs text-gray-500 font-medium">Active branches</p>
             </div>
           </div>
         )}
 
-        <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+        <div 
+          onClick={() => router.push('/admin/members')}
+          className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Members</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
                 <Users className="h-6 w-6 text-[#3B82F6]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{selectedLocation === 'all' ? overallStats.totalMembers : (currentStats as LocationStats).totalMembers}</div>
+            <div className="stat-number mb-1 flex items-center gap-2">
+              {selectedLocation === 'all' ? overallStats.totalMembers : (currentStats as LocationStats).totalMembers}
+              <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#3B82F6]" />
+            </div>
             <div className="flex items-center text-xs gap-1">
               <span className="text-green-600 font-bold">{selectedLocation === 'all' ? overallStats.totalActiveMembers : (currentStats as LocationStats).activeMembers}</span>
               <span className="text-gray-500">active</span>
@@ -883,30 +896,42 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+        <div 
+          onClick={() => router.push('/admin/attendance')}
+          className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance (eSSL)</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
                 <Activity className="h-6 w-6 text-[#10B981]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{selectedLocation === 'all' ? overallStats.totalTodayAttendance : (currentStats as LocationStats).todayAttendance}</div>
+            <div className="stat-number mb-1 flex items-center gap-2">
+              {selectedLocation === 'all' ? overallStats.totalTodayAttendance : (currentStats as LocationStats).todayAttendance}
+              <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#10B981]" />
+            </div>
             <p className="text-xs text-gray-500 font-medium">Check-ins today</p>
           </div>
         </div>
 
-        <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+        <div 
+          onClick={() => router.push('/admin/payments')}
+          className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Monthly Revenue</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
                 <DollarSign className="h-6 w-6 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="stat-number mb-1">₹{(selectedLocation === 'all' ? overallStats.totalMonthlyRevenue : (currentStats as LocationStats).monthlyRevenue).toLocaleString()}</div>
+            <div className="stat-number mb-1 flex items-center gap-2">
+              ₹{(selectedLocation === 'all' ? overallStats.totalMonthlyRevenue : (currentStats as LocationStats).monthlyRevenue).toLocaleString()}
+              <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#F59E0B]" />
+            </div>
             <div className="flex items-center text-xs gap-1">
               <TrendingUp className="h-3 w-3 text-green-600" />
               <span className="text-green-600 font-bold">+8.2%</span>
@@ -915,30 +940,42 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+        <div 
+          onClick={() => router.push('/admin/enquiries')}
+          className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">New Enquiries</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
                 <AlertCircle className="h-6 w-6 text-[#EF4444]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{selectedLocation === 'all' ? overallStats.newEnquiries : (currentStats as LocationStats).newEnquiries}</div>
+            <div className="stat-number mb-1 flex items-center gap-2">
+              {selectedLocation === 'all' ? overallStats.newEnquiries : (currentStats as LocationStats).newEnquiries}
+              <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#EF4444]" />
+            </div>
             <p className="text-xs text-gray-500 font-medium">Pending follow-up</p>
           </div>
         </div>
 
-        <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+        <div 
+          onClick={() => router.push('/admin/users')}
+          className="stat-card-premium group h-full cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Staff</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
                 <UserCheck className="h-6 w-6 text-[#8B5CF6]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{selectedLocation === 'all' ? overallStats.totalStaff : (currentStats as LocationStats).totalStaff}</div>
+            <div className="stat-number mb-1 flex items-center gap-2">
+              {selectedLocation === 'all' ? overallStats.totalStaff : (currentStats as LocationStats).totalStaff}
+              <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-[#8B5CF6]" />
+            </div>
             <p className="text-xs text-gray-500 font-medium">Active employees</p>
           </div>
         </div>

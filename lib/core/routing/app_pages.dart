@@ -48,6 +48,8 @@ import 'package:thexl_gym/features/admin/presentation/pages/classes_schedule_pag
 import 'package:thexl_gym/features/admin/presentation/pages/reports_attendance_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/reports_financial_page.dart';
 import 'package:thexl_gym/features/admin/presentation/pages/reports_membership_page.dart';
+import 'package:thexl_gym/features/admin/presentation/pages/membership_freeze_page.dart';
+import 'package:thexl_gym/features/admin/presentation/pages/nutrition_plans_page.dart';
 
 // Accountant Pages
 import 'package:thexl_gym/features/accountant/presentation/pages/pt_sessions_page.dart';
@@ -175,11 +177,17 @@ import 'package:thexl_gym/features/member/presentation/pages/my_workouts_page.da
 import 'package:thexl_gym/features/member/presentation/pages/my_progress_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_membership_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_diet_plans_page.dart';
-import 'package:thexl_gym/features/member/presentation/pages/qr_checkin_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/my_bookings_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/billing_invoices_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/training_plan_view_page.dart';
 import 'package:thexl_gym/features/member/presentation/pages/help_center_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/my_inbody_reports_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/workout_card_detail_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/booking_detail_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/payment_detail_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/member_store_page.dart';
+import 'package:thexl_gym/features/member/presentation/pages/spivi_detail_page.dart';
+import 'package:thexl_gym/features/profile/presentation/pages/edit_profile_page.dart';
 
 // Members Pages
 import 'package:thexl_gym/features/members/presentation/pages/member_details_page.dart';
@@ -262,11 +270,6 @@ class AppPages {
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
     ),
     GetPage(
-      name: AppRoutes.memberQRCheckIn,
-      page: () => const QrCheckinPage(),
-      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
-    ),
-    GetPage(
       name: AppRoutes.memberBookings,
       page: () => const MyBookingsPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
@@ -284,6 +287,36 @@ class AppPages {
     GetPage(
       name: AppRoutes.memberHelpCenter,
       page: () => const HelpCenterPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberInBodyReports,
+      page: () => const MyInBodyReportsPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberWorkoutCardDetail,
+      page: () => const WorkoutCardDetailPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberBookingDetail,
+      page: () => const BookingDetailPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberPaymentDetail,
+      page: () => const PaymentDetailPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberStore,
+      page: () => const MemberStorePage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
+    ),
+    GetPage(
+      name: AppRoutes.memberSpiviDetail,
+      page: () => const SpiviDetailPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.member)],
     ),
     GetPage(
@@ -326,6 +359,11 @@ class AppPages {
     GetPage(
       name: AppRoutes.profile,
       page: () => const ProfilePage(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.editProfile,
+      page: () => const EditProfilePage(),
       middlewares: [AuthMiddleware()],
     ),
     GetPage(
@@ -446,6 +484,16 @@ class AppPages {
     GetPage(
       name: AppRoutes.adminReportsMembership,
       page: () => const AdminReportsMembershipPage(),
+      middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin])],
+    ),
+    GetPage(
+      name: AppRoutes.adminMembershipFreeze,
+      page: () => const MembershipFreezePage(),
+      middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin, UserRole.frontDesk])],
+    ),
+    GetPage(
+      name: AppRoutes.adminNutritionPlans,
+      page: () => const NutritionPlansPage(),
       middlewares: [AuthMiddleware(allowedRoles: [UserRole.admin, UserRole.superadmin])],
     ),
     

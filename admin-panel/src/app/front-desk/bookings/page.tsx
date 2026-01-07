@@ -140,7 +140,6 @@ export default function BookingsPage() {
       return Array.isArray(response) ? response : []
     },
     enabled: status === 'authenticated',
-    refetchInterval: 30000, // Refetch every 30 seconds
   })
   
   // Ensure bookings is always an array
@@ -747,14 +746,26 @@ export default function BookingsPage() {
 
 // Booking Modal Component
 function BookingModal({ booking, selectedSlot, members, therapists, onClose, onSave, locationId }: any) {
+  // Helper function to calculate end_time from start_time and duration
+  const calculateEndTime = (startTime: string, durationMinutes: number) => {
+    const [hours, minutes] = startTime.split(':').map(Number)
+    const startDate = new Date(2000, 0, 1, hours, minutes)
+    const endDate = new Date(startDate.getTime() + durationMinutes * 60000)
+    return `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}:00`
+  }
+
+  const initialStartTime = booking?.start_time || selectedSlot?.time || '09:00:00'
+  const initialDuration = booking?.duration_minutes || 60
+  const initialEndTime = booking?.end_time || calculateEndTime(initialStartTime, initialDuration)
+
   const [formData, setFormData] = useState({
     member_id: booking?.member_id || '',
     service_type: booking?.service_type || 'spa',
     therapist_id: booking?.therapist_id || '',
     booking_date: booking?.booking_date || selectedSlot?.date || format(new Date(), 'yyyy-MM-dd'),
-    start_time: booking?.start_time || selectedSlot?.time || '09:00:00',
-    end_time: booking?.end_time || '10:00:00',
-    duration_minutes: booking?.duration_minutes || 60,
+    start_time: initialStartTime,
+    end_time: initialEndTime,
+    duration_minutes: initialDuration,
     lane_number: booking?.lane_number || '',
     notes: booking?.notes || '',
     location_id: booking?.location_id || locationId,
@@ -831,22 +842,24 @@ function BookingModal({ booking, selectedSlot, members, therapists, onClose, onS
             </select>
           </div>
 
-          {/* Date and Time */}
+          {/* Date */}
+          <div>
+            <label htmlFor="booking_date" className="block text-sm font-bold text-gray-900 mb-2">
+              Date *
+            </label>
+            <input
+              type="date"
+              id="booking_date"
+              name="booking_date"
+              value={formData.booking_date}
+              onChange={(e) => setFormData({ ...formData, booking_date: e.target.value })}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:border-transparent"
+              required
+            />
+          </div>
+
+          {/* Start Time and End Time */}
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="booking_date" className="block text-sm font-bold text-gray-900 mb-2">
-                Date *
-              </label>
-              <input
-                type="date"
-                id="booking_date"
-                name="booking_date"
-                value={formData.booking_date}
-                onChange={(e) => setFormData({ ...formData, booking_date: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:border-transparent"
-                required
-              />
-            </div>
             <div>
               <label htmlFor="start_time" className="block text-sm font-bold text-gray-900 mb-2">
                 Start Time *
@@ -856,7 +869,41 @@ function BookingModal({ booking, selectedSlot, members, therapists, onClose, onS
                 id="start_time"
                 name="start_time"
                 value={formData.start_time.substring(0, 5)}
-                onChange={(e) => setFormData({ ...formData, start_time: e.target.value + ':00' })}
+                onChange={(e) => {
+                  const newStartTime = e.target.value + ':00'
+                  // Calculate end_time if duration_minutes is set
+                  let newEndTime = formData.end_time
+                  if (formData.duration_minutes) {
+                    const [hours, minutes] = e.target.value.split(':').map(Number)
+                    const startDate = new Date(2000, 0, 1, hours, minutes)
+                    const endDate = new Date(startDate.getTime() + formData.duration_minutes * 60000)
+                    newEndTime = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}:00`
+                  }
+                  setFormData({ ...formData, start_time: newStartTime, end_time: newEndTime })
+                }}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="end_time" className="block text-sm font-bold text-gray-900 mb-2">
+                End Time *
+              </label>
+              <input
+                type="time"
+                id="end_time"
+                name="end_time"
+                value={formData.end_time.substring(0, 5)}
+                onChange={(e) => {
+                  const newEndTime = e.target.value + ':00'
+                  // Calculate duration_minutes from start_time and end_time
+                  const [startHours, startMins] = formData.start_time.split(':').map(Number)
+                  const [endHours, endMins] = e.target.value.split(':').map(Number)
+                  const startDate = new Date(2000, 0, 1, startHours, startMins)
+                  const endDate = new Date(2000, 0, 1, endHours, endMins)
+                  const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60000)
+                  setFormData({ ...formData, end_time: newEndTime, duration_minutes: durationMinutes > 0 ? durationMinutes : 60 })
+                }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:border-transparent"
                 required
               />
@@ -893,7 +940,15 @@ function BookingModal({ booking, selectedSlot, members, therapists, onClose, onS
                 id="duration_minutes"
                 name="duration_minutes"
                 value={formData.duration_minutes}
-                onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) })}
+                onChange={(e) => {
+                  const duration = parseInt(e.target.value) || 60
+                  // Calculate end_time from start_time + duration
+                  const [startHours, startMins] = formData.start_time.split(':').map(Number)
+                  const startDate = new Date(2000, 0, 1, startHours, startMins)
+                  const endDate = new Date(startDate.getTime() + duration * 60000)
+                  const newEndTime = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}:00`
+                  setFormData({ ...formData, duration_minutes: duration, end_time: newEndTime })
+                }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#87CEEB] focus:border-transparent"
                 min="15"
                 step="15"

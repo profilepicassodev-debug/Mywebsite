@@ -98,6 +98,72 @@ async def get_birthdays_anniversaries(days_ahead: int = 7, user=Depends(get_curr
     return sorted(upcoming, key=lambda x: x["days_until"])
 
 
+@router.post("/followups/check-overdue")
+async def check_overdue_followups(user=Depends(get_current_user)):
+    """Check for overdue follow-ups and create red notifications for everyone"""
+    from app.services.supabase_client import get_client
+    from app.services.notification_helper import create_broadcast_notification
+    from app.deps import get_location_filter
+    
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    today = datetime.utcnow().date().isoformat()
+    
+    # Get all pending follow-ups with deadline_date in the past
+    query = supabase.table("followups").select(
+        "*, enquiries(id, name, first_name, phone), members(first_name, last_name, phone)"
+    ).eq("status", "pending").lte("deadline_date", today)
+    
+    if location_filter:
+        query = query.eq("location_id", location_filter)
+    
+    result = query.execute()
+    overdue_followups = result.data if result.data else []
+    
+    notification_count = 0
+    
+    for followup in overdue_followups:
+        # Check if notification already sent for this followup
+        existing_notif = supabase.table("notifications").select("id").eq(
+            "related_entity_id", followup["id"]
+        ).eq("related_entity_type", "followup").eq("type", "error").execute()
+        
+        if existing_notif.data:
+            continue  # Already notified
+        
+        # Determine entity name
+        entity_name = "Unknown"
+        if followup.get("enquiry_id"):
+            enquiry = followup.get("enquiries")
+            if enquiry:
+                entity_name = enquiry.get("name") or enquiry.get("first_name") or "Enquiry"
+        elif followup.get("member_id"):
+            member = followup.get("members")
+            if member:
+                entity_name = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip() or "Member"
+        
+        # Create red notification for all users (admin, superadmin, front_desk)
+        create_broadcast_notification(
+            title="⚠️ Overdue Follow-up",
+            body=f"Follow-up for {entity_name} is overdue. Deadline: {followup.get('deadline_date')}",
+            notification_type="error",
+            location_id=followup.get("location_id") or location_filter,
+            roles=["admin", "superadmin", "super_admin", "front_desk"],
+            additional_data={
+                "action_url": "/back_office/followups/pending",
+                "related_entity_type": "followup",
+                "related_entity_id": followup["id"]
+            }
+        )
+        notification_count += 1
+    
+    return {
+        "ok": True,
+        "overdue_count": len(overdue_followups),
+        "notifications_created": notification_count
+    }
+
+
 @router.get("/followups/pending")
 async def get_pending_followups(user=Depends(get_current_user)):
     """Get all pending follow-ups (auto-created and manual)"""

@@ -185,9 +185,7 @@ export default function LoginPage() {
 
       if (result?.ok) {
         toast.success("Login successful!")
-        setTimeout(() => {
-          redirectUser(data.email, router)
-        }, 1000)
+        redirectUser(data.email, router)
       }
     } catch (error: any) {
       toast.error(error.message || "Login failed")

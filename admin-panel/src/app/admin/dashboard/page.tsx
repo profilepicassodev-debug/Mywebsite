@@ -7,7 +7,6 @@ import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { membersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
-import { DashboardLoader } from "@/components/dashboard-loader"
 import { 
   Users, 
   Calendar, 
@@ -22,7 +21,8 @@ import {
   ClipboardList,
   Phone,
   Target,
-  BarChart2
+  BarChart2,
+  ArrowRight
 } from "lucide-react"
 
 interface DashboardStats {
@@ -136,6 +136,11 @@ export default function AdminDashboard() {
       const filteredPayments = locationId
         ? payments.filter((p: any) => p.location_id === locationId && p.status === 'completed')
         : payments.filter((p: any) => p.status === 'completed')
+      
+      // Get accurate total member count from API pagination
+      const totalMembersCount = membersResponse.status === 'fulfilled'
+        ? (membersResponse.value?.data?.data?.pagination?.total || membersResponse.value?.data?.pagination?.total || filteredMembers.length)
+        : filteredMembers.length
 
       // Helper function for time formatting
       const formatTimeAgo = (dateString: string | undefined): string => {
@@ -214,7 +219,7 @@ export default function AdminDashboard() {
       
       return {
         stats: {
-          totalMembers: filteredMembers.length,
+          totalMembers: totalMembersCount,
           activeMembers: filteredMembers.filter((m: any) => (m.status === "active" || m.membership_status === "active")).length,
           todayAttendance: filteredAttendance.length,
           monthlyRevenue: filteredPayments.reduce((sum: number, p: any) => sum + (parseFloat(p.amount) || 0), 0),
@@ -502,8 +507,7 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <DashboardLoader isLoading={loading}>
-      <div className="space-y-6 animate-fade-in-up">
+      <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
         <div>
@@ -527,19 +531,25 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Key Metrics - Top Row with Premium Glass Effect */}
+      {/* Key Metrics - Top Row with Premium Glass Effect - CLICKABLE */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Total Members */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          {/* Total Members - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/members')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Members</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
                 <Users className="h-6 w-6 text-[#8B5CF6]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{stats.totalMembers}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {stats.totalMembers}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#8B5CF6]" />
+            </div>
             <div className="flex items-center text-xs gap-2">
               <TrendingUp className="h-4 w-4 text-green-600" />
               <span className="text-green-600 font-bold">
@@ -550,17 +560,23 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Active Members */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+          {/* Active Members - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/members')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Active Members</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
                 <CheckCircle className="h-6 w-6 text-[#10B981]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{stats.activeMembers}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {stats.activeMembers}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#10B981]" />
+            </div>
             <div className="flex items-center text-xs">
               <span className="text-gray-600 font-semibold">
                 {Math.round((stats.activeMembers / stats.totalMembers) * 100) || 0}% of total
@@ -569,17 +585,23 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Today's Attendance */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          {/* Today's Attendance - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/attendance')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance (eSSL)</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Today's Attendance</p>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
                 <Calendar className="h-6 w-6 text-[#3B82F6]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{stats.todayAttendance}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {stats.todayAttendance}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#3B82F6]" />
+            </div>
             <div className="flex items-center text-xs">
               <span className="text-gray-600 font-semibold">
                 {stats.activeMembers > 0 ? 
@@ -590,17 +612,23 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Monthly Revenue */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          {/* Monthly Revenue - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/payments')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Monthly Revenue</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
                 <DollarSign className="h-6 w-6 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="stat-number mb-3">₹{stats.monthlyRevenue.toLocaleString()}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              ₹{stats.monthlyRevenue.toLocaleString()}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#F59E0B]" />
+            </div>
             <div className="flex items-center text-xs gap-2">
               <TrendingUp className="h-4 w-4 text-green-600" />
               <span className="text-green-600 font-bold">+8.2%</span>
@@ -610,42 +638,54 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Additional Metrics */}
+        {/* Additional Metrics - CLICKABLE */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* New Enquiries */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+        {/* New Enquiries - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/enquiries')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg font-black text-gray-900 mb-1">New Enquiries</h3>
                 <p className="text-sm text-gray-600 font-semibold">Pending follow-ups</p>
               </div>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
                 <AlertCircle className="h-6 w-6 text-[#EF4444]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{stats.newEnquiries}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {stats.newEnquiries}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#EF4444]" />
+            </div>
             <p className="text-sm text-gray-600 font-semibold">
               {stats.newEnquiries > 0 ? 'Needs follow up' : 'All caught up!'}
             </p>
           </div>
         </div>
 
-        {/* Pending Follow-ups */}
-        <div className="stat-card-premium group">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+        {/* Pending Follow-ups - CLICKABLE */}
+        <div 
+          onClick={() => router.push('/admin/enquiries')}
+          className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50 group-hover:opacity-70 transition-opacity"></div>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg font-black text-gray-900 mb-1">Pending Follow-ups</h3>
                 <p className="text-sm text-gray-600 font-semibold">Action required</p>
               </div>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+              <div className="stat-icon group-hover:scale-110 transition-transform" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
                 <Clock className="h-6 w-6 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="stat-number mb-3">{stats.pendingFollowups}</div>
+            <div className="stat-number mb-3 flex items-center gap-2">
+              {stats.pendingFollowups}
+              <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#F59E0B]" />
+            </div>
             <p className="text-sm text-gray-600 font-semibold">
               {stats.pendingFollowups > 0 ? 'Action required' : 'All tasks completed!'}
             </p>
@@ -800,60 +840,281 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {/* Recent Enquiries Section */}
+      {dashboardData?.enquiries && dashboardData.enquiries.length > 0 && (
+        <div className="mb-6">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Phone className="h-5 w-5 text-[#87CEEB]" />
+                <h3 className="text-xl font-black text-gray-900">Recent Enquiries</h3>
+              </div>
+              <button
+                onClick={() => router.push('/admin/enquiries')}
+                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+              >
+                View All <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <div className="overflow-hidden rounded-xl border-2 border-white/60">
+                <table className="min-w-full divide-y divide-white/20">
+                  <thead className="bg-white/30 backdrop-blur-sm">
+                    <tr>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">#</th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Name</th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Phone</th>
+                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
+                      <th scope="col" className="relative px-6 py-4"><span className="sr-only">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white/20 divide-y divide-white/20">
+                    {dashboardData.enquiries.slice(0, 8).map((enquiry: any, index: number) => (
+                      <tr 
+                        key={enquiry.id || index} 
+                        className="hover:bg-white/30 transition-colors cursor-pointer" 
+                        onClick={() => router.push(`/admin/enquiries/${enquiry.id || enquiry._id}`)}
+                      >
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{index + 1}</td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-gray-900">
+                            {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                          {enquiry.phone || enquiry.phone_number || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-3 py-1 text-xs font-bold rounded-full ${
+                            enquiry.status === 'converted' ? 'bg-green-100 text-green-800' :
+                            enquiry.status === 'followup' || enquiry.status === 'follow_up' ? 'bg-yellow-100 text-yellow-800' :
+                            enquiry.status === 'new' ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {enquiry.status || 'N/A'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              router.push(`/admin/enquiries/${enquiry.id || enquiry._id}`)
+                            }}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
+                            title="View/Edit Enquiry"
+                          >
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {dashboardData.enquiries.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
+                          No enquiries found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recent Members & Payments Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        {/* Recent Members */}
+        {dashboardData?.members && dashboardData.members.length > 0 && (
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <UserPlus className="h-5 w-5 text-[#10B981]" />
+                <h3 className="text-xl font-black text-gray-900">Recent Members</h3>
+              </div>
+              <button
+                onClick={() => router.push('/admin/members')}
+                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+              >
+                View All <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <div className="space-y-3">
+                {[...dashboardData.members]
+                  .sort((a: any, b: any) => {
+                    const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+                    const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+                    return dateB - dateA
+                  })
+                  .slice(0, 5)
+                  .map((member: any, index: number) => (
+                    <div
+                      key={member.id || index}
+                      onClick={() => router.push(`/admin/members/${member.id || member._id}`)}
+                      className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#10B981]/50 transition-all cursor-pointer hover:scale-[1.02]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white font-black text-sm">
+                            {(member.first_name || member.firstName || 'M')[0].toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-900">
+                              {`${member.first_name || member.firstName || ''} ${member.last_name || member.lastName || ''}`.trim() || 'Unknown Member'}
+                            </p>
+                            <p className="text-xs text-gray-600 font-semibold">
+                              {member.phone || member.phone_number || 'N/A'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={`inline-flex px-2 py-1 text-xs font-bold rounded-full ${
+                            member.status === 'active' || member.membership_status === 'active' 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {member.status || member.membership_status || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                {dashboardData.members.length === 0 && (
+                  <div className="text-center py-8">
+                    <UserPlus className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                    <p className="text-sm text-gray-600 font-medium">No members found</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Recent Payments */}
+        {dashboardData?.payments && dashboardData.payments.length > 0 && (
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <CreditCard className="h-5 w-5 text-[#F59E0B]" />
+                <h3 className="text-xl font-black text-gray-900">Recent Payments</h3>
+              </div>
+              <button
+                onClick={() => router.push('/admin/payments')}
+                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+              >
+                View All <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <div className="space-y-3">
+                {[...dashboardData.payments]
+                  .filter((p: any) => p.status === 'completed')
+                  .sort((a: any, b: any) => {
+                    const dateA = new Date(a.payment_date || a.created_at || a.createdAt || 0).getTime()
+                    const dateB = new Date(b.payment_date || b.created_at || b.createdAt || 0).getTime()
+                    return dateB - dateA
+                  })
+                  .slice(0, 5)
+                  .map((payment: any, index: number) => (
+                    <div
+                      key={payment.id || index}
+                      onClick={() => router.push(`/admin/payments/${payment.id || payment._id}`)}
+                      className="glass-card-subtle p-4 rounded-xl border-2 border-white/50 hover:border-[#F59E0B]/50 transition-all cursor-pointer hover:scale-[1.02]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-gray-900">
+                            {payment.member_name || payment.memberName || 'Unknown Member'}
+                          </p>
+                          <p className="text-xs text-gray-600 font-semibold">
+                            {new Date(payment.payment_date || payment.created_at || payment.createdAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-black text-gray-900 text-lg">
+                            ₹{(payment.amount || payment.total_amount || 0).toLocaleString()}
+                          </p>
+                          <span className={`inline-flex px-2 py-1 text-xs font-bold rounded-full ${
+                            payment.status === 'completed' 
+                              ? 'bg-green-100 text-green-800' 
+                              : payment.status === 'pending'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {payment.status || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                {dashboardData.payments.filter((p: any) => p.status === 'completed').length === 0 && (
+                  <div className="text-center py-8">
+                    <CreditCard className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                    <p className="text-sm text-gray-600 font-medium">No payments found</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Quick Actions and Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Quick Actions */}
-        <div className="glass-card-premium p-8 rounded-2xl border-2 border-white/60 relative overflow-hidden">
+        {/* Quick Actions - Smaller */}
+        <div className="glass-card-premium p-4 rounded-2xl border-2 border-white/60 relative overflow-hidden">
           {/* Gradient orb background */}
           <div className="absolute top-0 right-0 w-40 h-40 gradient-orb-blue opacity-30"></div>
           
           <div className="relative z-10">
-            <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
+            <h2 className="text-base font-black text-gray-900 mb-3">Quick Actions</h2>
             
             {/* Primary Actions - New Enquiry */}
-            <div className="grid grid-cols-1 gap-4 mb-6">
+            <div className="grid grid-cols-1 gap-2 mb-3">
               <button
                 onClick={() => router.push('/admin/enquiries/new')}
-                className="group relative flex flex-col items-center justify-center gap-3 p-6 rounded-2xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
+                className="group relative flex flex-col items-center justify-center gap-2 p-3 rounded-xl border-2 border-white/60 hover:border-red-400/60 transition-all hover:scale-[1.02] hover:shadow-xl overflow-hidden"
                 style={{
                   background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%)',
                   backdropFilter: 'blur(10px)'
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-red-500/20 to-red-600/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <div className="relative z-10 h-12 w-12 rounded-xl flex items-center justify-center mb-2"
+                <div className="relative z-10 h-8 w-8 rounded-lg flex items-center justify-center mb-1"
                   style={{
                     background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)',
                     border: '2px solid rgba(239, 68, 68, 0.4)'
                   }}
                 >
-                  <ClipboardList className="h-6 w-6 text-red-600" />
+                  <ClipboardList className="h-4 w-4 text-red-600" />
                 </div>
-                <span className="relative z-10 font-black text-sm text-gray-900 group-hover:text-red-600 transition-colors">New Enquiry</span>
+                <span className="relative z-10 font-black text-[10px] text-gray-900 group-hover:text-red-600 transition-colors">New Enquiry</span>
               </button>
             </div>
             
             {/* Other Quick Actions */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               {quickActions.filter(a => a.id !== 'new-enquiry').map((action) => {
                 const IconComponent = action.icon;
                 return (
                   <button
                     key={action.id}
                     onClick={action.onClick}
-                    className="group relative flex flex-col items-center justify-center gap-2 p-4 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 transition-all hover:scale-105 hover:shadow-lg overflow-hidden"
+                    className="group relative flex flex-col items-center justify-center gap-1 p-2 rounded-lg border-2 border-white/60 hover:border-[#87CEEB]/60 transition-all hover:scale-105 hover:shadow-lg overflow-hidden"
                     style={{
                       background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.2) 100%)',
                       backdropFilter: 'blur(10px)'
                     }}
                   >
                     <div 
-                      className="h-10 w-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-6"
+                      className="h-6 w-6 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-6"
                       style={action.iconStyle}
                     >
-                      <IconComponent className="h-5 w-5" style={{ color: action.iconColor }} />
+                      <IconComponent className="h-3.5 w-3.5" style={{ color: action.iconColor }} />
                     </div>
-                    <span className="font-bold text-xs text-gray-900 group-hover:text-[#87CEEB] transition-colors text-center leading-tight">
+                    <span className="font-bold text-[10px] text-gray-900 group-hover:text-[#87CEEB] transition-colors text-center leading-tight">
                       {action.label}
                     </span>
                   </button>
@@ -885,7 +1146,6 @@ export default function AdminDashboard() {
         </div>
       </div>
       </div>
-    </DashboardLoader>
   )
 }
 

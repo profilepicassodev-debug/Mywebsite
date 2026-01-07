@@ -40,18 +40,19 @@ async def list_notifications(
         if status:
             query = query.eq("status", status)
         
-        # Filter by read status - check if read_at is null (not read) or not null (read)
+        # Filter by read status - check both read_at and read column
         if read is not None:
             if read:
-                query = query.not_.is_("read_at", "null")
+                # Check if either read_at is not null OR read is true
+                query = query.or_("read_at.not.is.null,read.eq.true")
             else:
-                query = query.is_("read_at", "null")
+                # Check if both read_at is null AND read is false/null
+                query = query.is_("read_at", "null").eq("read", False)
         
-        # Note: location_id may not exist in notifications table
-        # If location_id is added to notifications table in the future, uncomment below:
-        # location_filter = get_location_filter(user)
-        # if location_filter:
-        #     query = query.eq("location_id", location_filter)
+        # Apply location filter if available
+        location_filter = get_location_filter(user)
+        if location_filter:
+            query = query.eq("location_id", location_filter)
         
         result = query.order("created_at", desc=True).limit(500).execute()
         return result.data if result.data else []
@@ -91,9 +92,10 @@ async def mark_notification_read(notification_id: str, user=Depends(get_current_
         if notification.data[0].get("user_id") != user_id:
             raise HTTPException(status_code=403, detail="Not authorized to mark this notification as read")
         
-        # Update read_at timestamp
+        # Update both read_at timestamp and read boolean
         result = supabase.table("notifications").update({
-            "read_at": datetime.utcnow().isoformat()
+            "read_at": datetime.utcnow().isoformat(),
+            "read": True
         }).eq("id", notification_id).execute()
         
         return {"ok": True, "message": "Notification marked as read"}
@@ -136,7 +138,8 @@ async def mark_all_notifications_read(user=Depends(get_current_user)):
         
         # Update all unread notifications
         update_query = supabase.table("notifications").update({
-            "read_at": datetime.utcnow().isoformat()
+            "read_at": datetime.utcnow().isoformat(),
+            "read": True
         }).eq("user_id", user_id).is_("read_at", "null")
         
         result = update_query.execute()

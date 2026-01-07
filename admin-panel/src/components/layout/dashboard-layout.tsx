@@ -12,6 +12,7 @@ import { signOut } from 'next-auth/react';
 import { LogoText } from '@/components/logo';
 import { LogOut, X, Menu as MenuIcon } from 'lucide-react';
 import { CircularDrawer } from './circular-drawer';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -136,6 +137,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main content - Full width, no sidebar on desktop */}
       <div className="flex-1 flex flex-col relative z-10 overflow-hidden w-full">
+        {/* Top bar with notification bell */}
+        <div className="fixed top-4 right-4 z-30 flex items-center gap-3">
+          <NotificationBell />
+        </div>
+
         {/* Mobile menu button - floating */}
         <button
           type="button"

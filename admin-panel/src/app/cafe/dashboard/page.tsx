@@ -8,7 +8,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { cafeApi } from "@/lib/services/api.service"
 import { ShoppingCart, Package, Users, DollarSign, Coffee } from "lucide-react"
-import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function CafeDashboard() {
   const router = useRouter()
@@ -33,22 +32,38 @@ export default function CafeDashboard() {
     };
     recentOrders: any[];
   }>(
-    ['cafe-dashboard'],
+    ['cafe-dashboard', session?.user?.location_id],
     async () => {
-      const [ordersResponse, stockResponse] = await Promise.all([
-        cafeApi.getOrders().catch(() => ({ data: [] })),
-        cafeApi.getStock().catch(() => ({ data: [] }))
+      const userLocationId = session?.user?.location_id || null
+      const locationParams = userLocationId ? { location_id: userLocationId } : {}
+      
+      const [ordersResponse, stockResponse] = await Promise.allSettled([
+        cafeApi.getOrders(locationParams).catch(() => ({ data: [] })),
+        cafeApi.getStock(locationParams).catch(() => ({ data: [] }))
       ])
       
-      const ordersData = Array.isArray(ordersResponse?.data) ? ordersResponse.data : (Array.isArray(ordersResponse) ? ordersResponse : [])
-      const stockData = Array.isArray(stockResponse?.data) ? stockResponse.data : (Array.isArray(stockResponse) ? stockResponse : [])
+      const ordersData = ordersResponse.status === 'fulfilled'
+        ? (Array.isArray(ordersResponse.value?.data) ? ordersResponse.value.data : (Array.isArray(ordersResponse.value) ? ordersResponse.value : []))
+        : []
+      const stockData = stockResponse.status === 'fulfilled'
+        ? (Array.isArray(stockResponse.value?.data) ? stockResponse.value.data : (Array.isArray(stockResponse.value) ? stockResponse.value : []))
+        : []
+      
+      // Filter by location on client side as fallback
+      let filteredOrders = ordersData
+      let filteredStock = stockData
+      
+      if (userLocationId) {
+        filteredOrders = ordersData.filter((o: any) => o.location_id === userLocationId)
+        filteredStock = stockData.filter((s: any) => s.location_id === userLocationId)
+      }
       
       const today = new Date().toISOString().split('T')[0]
-      const todayOrders = ordersData.filter((o: any) => 
+      const todayOrders = filteredOrders.filter((o: any) => 
         (o.created_at?.startsWith(today) || o.createdAt?.startsWith(today) || o.order_time?.startsWith(today))
       )
       
-      const sortedOrders = ordersData
+      const sortedOrders = filteredOrders
         .sort((a: any, b: any) => {
           const dateA = new Date(a.created_at || a.createdAt || a.order_time || 0).getTime()
           const dateB = new Date(b.created_at || b.createdAt || b.order_time || 0).getTime()
@@ -64,8 +79,8 @@ export default function CafeDashboard() {
       return {
         stats: {
           todayOrders: todayOrders.length,
-          pendingOrders: ordersData.filter((o: any) => o.status === "pending" || o.status === "Pending").length,
-          lowStock: stockData.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
+          pendingOrders: filteredOrders.filter((o: any) => o.status === "pending" || o.status === "Pending").length,
+          lowStock: filteredStock.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
           todayRevenue: todayOrders.reduce((sum: number, o: any) => sum + (o.total_amount || o.totalAmount || o.total || 0), 0)
         },
         recentOrders: sortedOrders
@@ -111,8 +126,7 @@ export default function CafeDashboard() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <DashboardLoader isLoading={loading}>
-      <div className="space-y-6 animate-fade-in-up">
+      <div className="space-y-6">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -145,7 +159,6 @@ export default function CafeDashboard() {
         <RecentOrders orders={recentOrders} loading={loading} />
       </div>
       </div>
-    </DashboardLoader>
   )
 }
 

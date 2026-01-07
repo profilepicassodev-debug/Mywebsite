@@ -40,8 +40,11 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
             location_id = get_location_filter(user)
             if location_id:
                 data["location_id"] = location_id
-            elif user.get("role") != "superadmin":
-                raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
+            elif user.get("role") not in ("superadmin", "super_admin"):
+                # Allow back_office and other roles to create enquiries, but warn if no location
+                user_role = (user.get("role") or "").lower()
+                if user_role not in ("back_office", "backoffice"):
+                    raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
         # Track which front desk user created this enquiry
         user_id = user.get("userId") or user.get("id")
         if user_id:
@@ -74,30 +77,58 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
         eid = create_doc("enquiries", data)
         logger.info(f"Enquiry created successfully with ID: {eid}")
         
-        # Create notifications for front desk/admin users about new enquiry
+        # Auto-create follow-up with 24-hour deadline
         try:
-            from app.services.notification_helper import create_broadcast_notification
+            from datetime import datetime, timedelta
+            from app.services.supabase import create_doc as create_followup_doc
+            
+            # Calculate deadline (24 hours from now)
+            deadline_date = (datetime.utcnow() + timedelta(hours=24)).date().isoformat()
+            
+            followup_data = {
+                "enquiry_id": eid,
+                "followup_type": "enquiry_call",
+                "notes": f"Auto-created follow-up for enquiry {eid}. Call within 24 hours.",
+                "status": "pending",
+                "deadline_date": deadline_date,
+                "deadline_reason": "Initial enquiry follow-up - call within 24 hours",
+                "auto_created": True,
+                "location_id": data.get("location_id"),
+                "created_by": user_id
+            }
+            
+            followup_id = create_followup_doc("followups", followup_data)
+            logger.info(f"Auto-created follow-up {followup_id} for enquiry {eid} with deadline {deadline_date}")
+        except Exception as followup_error:
+            # Don't fail enquiry creation if follow-up creation fails
+            logger.warning(f"Failed to create auto-follow-up for enquiry {eid}: {str(followup_error)}")
+        
+        # Create notifications for creator, admin, and superadmin (not other individuals)
+        try:
+            from app.services.notification_helper import create_notifications_for_creator_and_admins
             enquiry_name = data.get('name') or data.get('first_name', 'New Enquiry')
             enquiry_type = data.get('enquiry_type', 'enquiry')
             enquiry_location_id = data.get('location_id')
             
-            # Create notifications for front desk and admin users in the location
-            if enquiry_location_id:
-                create_broadcast_notification(
-                    title="New Enquiry Received",
-                    body=f"New {enquiry_type} enquiry from {enquiry_name}",
-                    notification_type="info",
-                    location_id=enquiry_location_id,
-                    roles=["admin", "front_desk", "superadmin", "super_admin"]
-                )
-            else:
-                # Fallback: create a general notification
-                from app.services.notification_helper import create_notification
-                create_notification(
-                    title="New Enquiry Received",
-                    body=f"New {enquiry_type} enquiry from {enquiry_name}",
-                    notification_type="info"
-                )
+            # Determine action URL based on user role
+            action_url = None
+            if user.get("role") in ["admin", "superadmin", "super_admin"]:
+                action_url = f"/admin/enquiries"
+            elif user.get("role") == "front_desk":
+                action_url = f"/front-desk/enquiries"
+            elif user.get("role") in ["back_office", "backoffice"]:
+                action_url = f"/back-office/enquiries"
+            
+            create_notifications_for_creator_and_admins(
+                creator_id=user_id,
+                title="New Enquiry Created",
+                body=f"New {enquiry_type} enquiry from {enquiry_name}",
+                notification_type="info",
+                location_id=enquiry_location_id,
+                action_url=action_url,
+                related_entity_type="enquiry",
+                related_entity_id=eid
+            )
             logger.info(f"Notifications created for new enquiry: {eid}")
         except Exception as notif_error:
             # Don't fail enquiry creation if notification fails
@@ -261,10 +292,13 @@ async def get_enquiry(enquiry_id: str, user=Depends(get_current_user)):
         if not enquiry:
             raise HTTPException(status_code=404, detail="Enquiry not found")
         
-        # Check location access (unless superadmin)
+        # Check location access (unless superadmin or back_office)
+        user_role = (user.get("role") or "").lower()
         location_filter = get_location_filter(user)
-        if location_filter and enquiry.get("location_id") != location_filter:
-            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        # Allow back_office to access enquiries without strict location requirements
+        if user_role not in ("superadmin", "super_admin", "back_office", "backoffice"):
+            if location_filter and enquiry.get("location_id") != location_filter:
+                raise HTTPException(status_code=403, detail="Access denied to this enquiry")
         
         # Serialize dates for JSON response
         enquiry = serialize_for_json(enquiry)
@@ -293,10 +327,13 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
         if not enquiry:
             raise HTTPException(status_code=404, detail="Enquiry not found")
         
-        # Check location access (unless superadmin)
+        # Check location access (unless superadmin or back_office)
+        user_role = (user.get("role") or "").lower()
         location_filter = get_location_filter(user)
-        if location_filter and enquiry.get("location_id") != location_filter:
-            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        # Allow back_office to access enquiries without strict location requirements
+        if user_role not in ("superadmin", "super_admin", "back_office", "backoffice"):
+            if location_filter and enquiry.get("location_id") != location_filter:
+                raise HTTPException(status_code=403, detail="Access denied to this enquiry")
         
         # Convert Pydantic model to dict and serialize dates
         update_data = payload.model_dump(exclude_none=True)
@@ -555,10 +592,13 @@ async def delete_enquiry(enquiry_id: str, user=Depends(get_current_user)):
         if not enquiry:
             raise HTTPException(status_code=404, detail="Enquiry not found")
         
-        # Check location access (unless superadmin)
+        # Check location access (unless superadmin or back_office)
+        user_role = (user.get("role") or "").lower()
         location_filter = get_location_filter(user)
-        if location_filter and enquiry.get("location_id") != location_filter:
-            raise HTTPException(status_code=403, detail="Access denied to this enquiry")
+        # Allow back_office to access enquiries without strict location requirements
+        if user_role not in ("superadmin", "super_admin", "back_office", "backoffice"):
+            if location_filter and enquiry.get("location_id") != location_filter:
+                raise HTTPException(status_code=403, detail="Access denied to this enquiry")
         
         # Delete related records first to avoid foreign key constraint violations
         # Use admin client to bypass RLS and ensure we can delete all related records

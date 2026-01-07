@@ -48,9 +48,7 @@ export default function SupplementsPage() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      setTimeout(() => {
-        fetchData()
-      }, 100)
+      fetchData()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, activeTab])

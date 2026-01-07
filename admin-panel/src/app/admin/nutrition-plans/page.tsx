@@ -284,9 +284,7 @@ export default function NutritionPlansPage(): JSX.Element {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      setTimeout(() => {
-        fetchNutritionPlans()
-      }, 100)
+      fetchNutritionPlans()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])

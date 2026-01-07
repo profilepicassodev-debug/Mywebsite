@@ -291,39 +291,203 @@ async def create_booking(
 ):
     """Create a new booking (admin/front-desk/member)"""
     try:
+        from datetime import datetime, timedelta
+        
         supabase = get_client()
+        is_staff = user.get("role") in ["admin", "superadmin", "super_admin", "front_desk"]
+        
+        # Helper function to safely convert to int
+        def safe_int(value, default=None):
+            if value is None or value == "":
+                return default
+            try:
+                return int(value)
+            except (ValueError, TypeError):
+                return default
+        
+        # Helper function to safely convert to int
+        def safe_int(value, default=None):
+            if value is None or value == "":
+                return default
+            try:
+                return int(value)
+            except (ValueError, TypeError):
+                return default
+        
+        # Helper function to safely handle UUID fields (convert empty strings to None)
+        def safe_uuid(value):
+            if value is None or value == "":
+                return None
+            # If it's already a valid UUID string, return it
+            if isinstance(value, str) and len(value) > 0:
+                return value
+            return None
         
         # Determine booking source
-        if user.get("role") in ["admin", "superadmin", "super_admin", "front_desk"]:
+        if is_staff:
             data["booking_source"] = data.get("booking_source", "front_desk")
-            data["booked_by"] = user.get("id")
+            data["booked_by"] = safe_uuid(user.get("id"))
+            # For staff, member_id can come from data (booking for a member)
+            if "member_id" in data:
+                data["member_id"] = safe_uuid(data.get("member_id"))
         else:
             # Member booking from mobile app
             data["booking_source"] = "mobile_app"
-            data["member_id"] = user.get("id")  # Ensure member can only book for themselves
+            data["member_id"] = safe_uuid(user.get("id"))  # Ensure member can only book for themselves
         
         # Check availability before booking
         booking_date = data.get("booking_date")
         start_time = data.get("start_time")
         service_type = data.get("service_type")
-        therapist_id = data.get("therapist_id")
-        location_id = data.get("location_id")
+        therapist_id = safe_uuid(data.get("therapist_id"))
+        location_id = safe_uuid(data.get("location_id"))
         
-        # Get the slot configuration
+        if not booking_date or not start_time or not service_type:
+            raise HTTPException(status_code=400, detail="booking_date, start_time, and service_type are required")
+        
+        # Calculate day of week (0=Sunday, 1=Monday, ..., 6=Saturday)
+        booking_datetime = datetime.strptime(booking_date, "%Y-%m-%d")
+        day_of_week = booking_datetime.weekday()  # 0=Monday, 6=Sunday
+        # Convert to 0=Sunday format
+        day_of_week = (day_of_week + 1) % 7
+        
+        # Get the slot configuration - try to find matching slot
+        # First, try exact match with all criteria
         slot_query = supabase.table("booking_slots").select("*").eq("is_active", True).eq("service_type", service_type).eq("start_time", start_time)
-        
-        if therapist_id:
-            slot_query = slot_query.eq("therapist_id", therapist_id)
         
         slot_result = slot_query.execute()
         
-        if not slot_result.data or len(slot_result.data) == 0:
-            raise HTTPException(status_code=400, detail="Invalid time slot")
+        slot = None
+        slot_id = None
+        max_capacity = 1  # Default capacity
         
-        slot = slot_result.data[0]
-        max_capacity = slot.get("max_capacity", 1)
+        # Filter results to find best matching slot
+        if slot_result.data and len(slot_result.data) > 0:
+            # Find the best matching slot (prioritize more specific matches)
+            best_match = None
+            best_score = -1
+            
+            for candidate_slot in slot_result.data:
+                score = 0
+                
+                # Check location match (slot location_id should be null or match)
+                slot_location = candidate_slot.get("location_id")
+                if slot_location:
+                    if location_id and slot_location == location_id:
+                        score += 10  # Exact location match
+                    elif location_id:
+                        continue  # Location mismatch, skip
+                else:
+                    score += 5  # General location (null)
+                
+                # Check therapist match (slot therapist_id should be null or match)
+                slot_therapist = candidate_slot.get("therapist_id")
+                if slot_therapist:
+                    if therapist_id and slot_therapist == therapist_id:
+                        score += 10  # Exact therapist match
+                    elif therapist_id:
+                        continue  # Therapist mismatch, skip
+                else:
+                    score += 5  # General therapist (null)
+                
+                # Check day match (day_of_week or specific_date should match, or both null for general slot)
+                slot_day = candidate_slot.get("day_of_week")
+                slot_date = candidate_slot.get("specific_date")
+                
+                # If slot has specific_date set, it must match exactly
+                if slot_date:
+                    if slot_date == booking_date:
+                        score += 20  # Specific date match (highest priority)
+                    else:
+                        continue  # Date mismatch, skip
+                # If slot has day_of_week set, it must match
+                elif slot_day is not None:
+                    if slot_day == day_of_week:
+                        score += 15  # Day of week match
+                    else:
+                        continue  # Day mismatch, skip
+                else:
+                    # Both are null, it's a general slot that applies to all days
+                    score += 10  # General slot
+                
+                # Keep track of best match
+                if score > best_score:
+                    best_match = candidate_slot
+                    best_score = score
+            
+            if best_match:
+                slot = best_match
+                slot_id = slot.get("id")
+                max_capacity = slot.get("max_capacity", 1)
         
-        # Check existing bookings
+        # If no slot found and user is staff, auto-create one
+        if not slot and is_staff:
+            # For staff users, auto-create a slot if it doesn't exist
+            # Use end_time from booking data if provided, otherwise calculate from duration
+            booking_end_time = data.get("end_time")
+            if booking_end_time:
+                end_time = booking_end_time
+                # Calculate duration from start and end if not provided
+                if not data.get("duration_minutes"):
+                    start_hour, start_min = map(int, start_time.split(":")[:2])
+                    end_hour, end_min = map(int, booking_end_time.split(":")[:2])
+                    start_datetime = datetime(2000, 1, 1, start_hour, start_min)
+                    end_datetime = datetime(2000, 1, 1, end_hour, end_min)
+                    # Handle case where end_time is next day
+                    if end_datetime < start_datetime:
+                        end_datetime += timedelta(days=1)
+                    duration_seconds = (end_datetime - start_datetime).total_seconds()
+                    duration_minutes = int(duration_seconds / 60)
+                else:
+                    duration_minutes = safe_int(data.get("duration_minutes"), 60)
+            else:
+                # Calculate end_time from duration (default to 1 hour)
+                duration_minutes = safe_int(data.get("duration_minutes"), 60)
+                start_hour, start_min = map(int, start_time.split(":")[:2])
+                end_datetime = datetime(2000, 1, 1, start_hour, start_min) + timedelta(minutes=duration_minutes)
+                end_time = end_datetime.strftime("%H:%M:%S")
+            
+            # Safely convert integer fields
+            max_cap = safe_int(data.get("max_capacity"), 1)
+            lane_num = safe_int(data.get("lane_number"))
+            
+            slot_data = {
+                "slot_name": f"{service_type} - {start_time}",
+                "service_type": service_type,
+                "start_time": start_time,
+                "end_time": end_time,
+                "duration_minutes": duration_minutes,
+                "max_capacity": max_cap,
+                "day_of_week": day_of_week,
+                "specific_date": booking_date,
+                "is_active": True,
+                "created_by": user.get("id")
+            }
+            
+            # Clean UUID fields for slot creation
+            location_uuid = safe_uuid(location_id)
+            if location_uuid:
+                slot_data["location_id"] = location_uuid
+            
+            therapist_uuid = safe_uuid(therapist_id)
+            if therapist_uuid:
+                slot_data["therapist_id"] = therapist_uuid
+            
+            if data.get("therapist_name"):
+                slot_data["therapist_name"] = data.get("therapist_name")
+            if lane_num is not None:
+                slot_data["lane_number"] = lane_num
+            
+            new_slot_result = supabase.table("booking_slots").insert(slot_data).execute()
+            if new_slot_result.data and len(new_slot_result.data) > 0:
+                slot = new_slot_result.data[0]
+                slot_id = slot.get("id")
+                max_capacity = slot.get("max_capacity", 1)
+        elif not slot:
+            # For members, require a slot to exist
+            raise HTTPException(status_code=400, detail="Invalid time slot - no available slot found for this time")
+        
+        # Check existing bookings for capacity
         existing_bookings_query = supabase.table("bookings").select("id").eq("booking_date", booking_date).eq("start_time", start_time).eq("service_type", service_type).in_("status", ["confirmed", "completed"])
         
         if therapist_id:
@@ -339,21 +503,113 @@ async def create_booking(
             raise HTTPException(status_code=400, detail="This time slot is fully booked")
         
         # Set default values from slot if not provided
+        # Priority: 1) Use provided end_time, 2) Calculate from duration_minutes, 3) Use slot end_time, 4) Default 1 hour
         if not data.get("end_time"):
-            data["end_time"] = slot.get("end_time")
-        if not data.get("duration_minutes"):
-            data["duration_minutes"] = slot.get("duration_minutes", 60)
-        if not data.get("therapist_name") and slot.get("therapist_name"):
-            data["therapist_name"] = slot.get("therapist_name")
-        if not data.get("lane_number") and slot.get("lane_number"):
-            data["lane_number"] = slot.get("lane_number")
+            # Calculate end_time from start_time + duration_minutes
+            duration_minutes = data.get("duration_minutes")
+            if not duration_minutes:
+                # Get duration from slot if available
+                if slot:
+                    duration_minutes = slot.get("duration_minutes", 60)
+                else:
+                    duration_minutes = 60
+            
+            # Calculate end_time
+            start_hour, start_min = map(int, start_time.split(":")[:2])
+            start_datetime = datetime(2000, 1, 1, start_hour, start_min)
+            end_datetime = start_datetime + timedelta(minutes=duration_minutes)
+            data["end_time"] = end_datetime.strftime("%H:%M:%S")
+        else:
+            # If end_time is provided, calculate duration_minutes if not provided
+            if not data.get("duration_minutes"):
+                end_time = data.get("end_time")
+                start_hour, start_min = map(int, start_time.split(":")[:2])
+                end_hour, end_min = map(int, end_time.split(":")[:2])
+                start_datetime = datetime(2000, 1, 1, start_hour, start_min)
+                end_datetime = datetime(2000, 1, 1, end_hour, end_min)
+                # Handle case where end_time is next day (e.g., 23:00 to 01:00)
+                if end_datetime < start_datetime:
+                    end_datetime += timedelta(days=1)
+                duration_seconds = (end_datetime - start_datetime).total_seconds()
+                data["duration_minutes"] = int(duration_seconds / 60)
         
-        data["booking_slot_id"] = slot.get("id")
+        # Set other defaults from slot if not provided
+        if slot:
+            if not data.get("duration_minutes"):
+                data["duration_minutes"] = slot.get("duration_minutes", 60)
+            if not data.get("therapist_name") and slot.get("therapist_name"):
+                data["therapist_name"] = slot.get("therapist_name")
+            if not data.get("lane_number") and slot.get("lane_number"):
+                data["lane_number"] = slot.get("lane_number")
+        else:
+            # Fallback defaults if no slot
+            if not data.get("duration_minutes"):
+                data["duration_minutes"] = 60
+        
+        # Ensure integer fields are properly converted (not empty strings)
+        if "duration_minutes" in data:
+            data["duration_minutes"] = safe_int(data.get("duration_minutes"), 60)
+        if "lane_number" in data and data.get("lane_number") is not None:
+            lane_val = safe_int(data.get("lane_number"))
+            if lane_val is not None:
+                data["lane_number"] = lane_val
+            else:
+                # Remove if it's an empty string or invalid
+                data.pop("lane_number", None)
+        
+        # Clean UUID fields - convert empty strings to None
+        uuid_fields = ["member_id", "booking_slot_id", "therapist_id", "location_id", "booked_by", "cancelled_by"]
+        for field in uuid_fields:
+            if field in data:
+                uuid_val = safe_uuid(data.get(field))
+                if uuid_val is None:
+                    # Remove the field if it's None (let database use default or NULL)
+                    data.pop(field, None)
+                else:
+                    data[field] = uuid_val
+        
+        if slot_id:
+            data["booking_slot_id"] = slot_id
+        
         data["status"] = data.get("status", "confirmed")
         
         result = supabase.table("bookings").insert(data).execute()
         
-        return result.data[0] if result.data else {}
+        booking = result.data[0] if result.data else {}
+        
+        # Create notifications for creator, admin, and superadmin (only for staff bookings)
+        if is_staff and booking:
+            try:
+                from app.services.notification_helper import create_notifications_for_creator_and_admins
+                user_id = user.get("userId") or user.get("id")
+                service_type = data.get("service_type", "Service")
+                booking_date = data.get("booking_date", "")
+                start_time = data.get("start_time", "")
+                
+                # Determine action URL based on user role
+                action_url = None
+                if user.get("role") in ["admin", "superadmin", "super_admin"]:
+                    action_url = "/admin/bookings"
+                elif user.get("role") == "front_desk":
+                    action_url = "/front-desk/bookings"
+                
+                create_notifications_for_creator_and_admins(
+                    creator_id=user_id,
+                    title="New Booking Created",
+                    body=f"New {service_type} booking on {booking_date} at {start_time}",
+                    notification_type="info",
+                    location_id=data.get("location_id"),
+                    action_url=action_url,
+                    related_entity_type="booking",
+                    related_entity_id=booking.get("id")
+                )
+            except Exception as notif_error:
+                # Don't fail booking creation if notification fails
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Failed to create notification for booking {booking.get('id')}: {str(notif_error)}")
+        
+        return booking
         
     except HTTPException:
         raise

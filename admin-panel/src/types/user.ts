@@ -224,14 +224,9 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   ],
   back_office: [
     { title: 'Dashboard', href: '/back-office', icon: 'LayoutDashboard', permissions: [] },
-    { title: 'Thumb Attendance', href: '/back-office/thumb-attendance', icon: 'Fingerprint', permissions: ['member:read'] },
-    { title: 'Follow-up Calls', href: '/front-desk/follow-up', icon: 'Phone', permissions: ['member:read'] },
-    { title: 'Absent Follow-up', href: '/back-office/absent-followup', icon: 'Phone', permissions: ['member:read'] },
     { title: 'Membership Expiry', href: '/front-desk/membership-expiry', icon: 'AlertTriangle', permissions: ['member:read'] },
-    { title: 'Service Calls', href: '/front-desk/service-calls', icon: 'Phone', permissions: ['member:read'] },
-    { title: 'Daily Follow-up Report', href: '/back-office/daily-followup-report', icon: 'FileText', permissions: ['report:view'] },
     { title: 'Birthday Wishes', href: '/back-office/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
-    { title: 'Reports', href: '/back-office/reports', icon: 'FileText', permissions: ['report:view'] },
+    { title: 'Enquiries', href: '/back-office/enquiries', icon: 'ClipboardList', permissions: ['member:read'] },
   ],
   pt_manager: [
     // Dashboard removed - PT Managers use mobile app only

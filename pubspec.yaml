@@ -35,6 +35,9 @@ dependencies:
   # Charts & Data Visualization
   fl_chart: ^0.65.0
   
+  # QR Code
+  qr_flutter: ^4.1.0
+  
   # Icons
   font_awesome_flutter: ^10.6.0
   

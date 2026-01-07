@@ -9,7 +9,6 @@ import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { nutritionistApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
-import { DashboardLoader } from "@/components/dashboard-loader"
 import { format } from 'date-fns'
 import Link from "next/link"
 
@@ -41,37 +40,49 @@ export default function NutritionistDashboard() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const [pendingResponse, appointmentsResponse, supplementsResponse, plansResponse] = await Promise.all([
-        nutritionistApi.getPendingMembers(locationParams),
-        nutritionistApi.getAppointments(locationParams),
-        nutritionistApi.getSupplementStock(locationParams),
+      const [pendingResponse, appointmentsResponse, supplementsResponse, plansResponse] = await Promise.allSettled([
+        nutritionistApi.getPendingMembers(locationParams).catch(() => ({ data: [] })),
+        nutritionistApi.getAppointments(locationParams).catch(() => ({ data: [] })),
+        nutritionistApi.getSupplementStock(locationParams).catch(() => ({ data: [] })),
         nutritionistApi.getNutritionPlans({ status: 'pending', ...locationParams }).catch(() => ({ data: [] }))
       ])
-      let pending = Array.isArray(pendingResponse?.data) ? pendingResponse.data : (Array.isArray(pendingResponse) ? pendingResponse : [])
-      let appointments = Array.isArray(appointmentsResponse?.data) ? appointmentsResponse.data : (Array.isArray(appointmentsResponse) ? appointmentsResponse : [])
-      let supplements = Array.isArray(supplementsResponse?.data) ? supplementsResponse.data : (Array.isArray(supplementsResponse) ? supplementsResponse : [])
-      let plans = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])
       
+      const pending = pendingResponse.status === 'fulfilled' 
+        ? (Array.isArray(pendingResponse.value?.data) ? pendingResponse.value.data : (Array.isArray(pendingResponse.value) ? pendingResponse.value : []))
+        : []
+      const appointments = appointmentsResponse.status === 'fulfilled'
+        ? (Array.isArray(appointmentsResponse.value?.data) ? appointmentsResponse.value.data : (Array.isArray(appointmentsResponse.value) ? appointmentsResponse.value : []))
+        : []
+      const supplements = supplementsResponse.status === 'fulfilled'
+        ? (Array.isArray(supplementsResponse.value?.data) ? supplementsResponse.value.data : (Array.isArray(supplementsResponse.value) ? supplementsResponse.value : []))
+        : []
+      const plans = plansResponse.status === 'fulfilled'
+        ? (Array.isArray(plansResponse.value?.data) ? plansResponse.value.data : (Array.isArray(plansResponse.value) ? plansResponse.value : []))
+        : []
       // Filter by location on client side as fallback
+      let filteredPending = pending
+      let filteredAppointments = appointments
+      let filteredSupplements = supplements
+      let filteredPlans = plans
+      
       if (userLocationId) {
-        pending = pending.filter((p: any) => p.location_id === userLocationId)
-        appointments = appointments.filter((a: any) => a.location_id === userLocationId)
-        supplements = supplements.filter((s: any) => s.location_id === userLocationId)
-        plans = plans.filter((p: any) => p.location_id === userLocationId)
+        filteredPending = pending.filter((p: any) => p.location_id === userLocationId)
+        filteredAppointments = appointments.filter((a: any) => a.location_id === userLocationId)
+        filteredSupplements = supplements.filter((s: any) => s.location_id === userLocationId)
+        filteredPlans = plans.filter((p: any) => p.location_id === userLocationId)
       }
       
       const today = new Date().toISOString().split('T')[0]
       return {
-        pendingMembers: pending.length,
-        todayAppointments: appointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
-        pendingApprovals: plans.filter((p: any) => !p.approved || p.status === 'pending').length,
-        lowStock: supplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
+        pendingMembers: filteredPending.length,
+        todayAppointments: filteredAppointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
+        pendingApprovals: filteredPlans.filter((p: any) => !p.approved || p.status === 'pending').length,
+        lowStock: filteredSupplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
         todayInBodyMeasurements: 0
       };
     },
     {
       enabled: !!session,
-      refetchInterval: 30000, // Refetch every 30 seconds
       initialData: {
         pendingMembers: 0,
         todayAppointments: 0,
@@ -114,8 +125,7 @@ export default function NutritionistDashboard() {
   }, [status, session, router])
 
   return (
-    <DashboardLoader isLoading={loading}>
-      <div className="space-y-6 animate-fade-in-up">
+      <div className="space-y-6">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -146,7 +156,6 @@ export default function NutritionistDashboard() {
         <RecentActivity />
       </div>
       </div>
-    </DashboardLoader>
   )
 }
 

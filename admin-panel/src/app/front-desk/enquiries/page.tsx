@@ -222,9 +222,6 @@ export default function EnquiriesPage() {
       }
     },
     enabled: status === "authenticated" && !!session,
-    refetchInterval: 10000, // Poll every 10 seconds for real-time updates
-    refetchIntervalInBackground: true, // Continue polling even when tab is in background
-    staleTime: 5 * 1000, // Consider data stale after 5 seconds
     retry: 1,
   })
 
@@ -260,7 +257,7 @@ export default function EnquiriesPage() {
   // Auth check
   useEffect(() => {
     if (status === "loading") return
-    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk']
+    const allowedRoles = ['admin', 'super_admin', 'superadmin', 'front_desk', 'back_office']
     if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
       router.push("/login")
       return
@@ -271,12 +268,10 @@ export default function EnquiriesPage() {
       const urlParams = new URLSearchParams(window.location.search)
       const refreshParam = urlParams.get('refresh')
       if (refreshParam) {
-        setTimeout(() => {
-          refetchEnquiries()
-          const url = new URL(window.location.href)
-          url.searchParams.delete('refresh')
-          window.history.replaceState({}, '', url.toString())
-        }, 800)
+        refetchEnquiries()
+        const url = new URL(window.location.href)
+        url.searchParams.delete('refresh')
+        window.history.replaceState({}, '', url.toString())
       }
     }
   }, [status, session, router, refetchEnquiries])
@@ -758,7 +753,7 @@ export default function EnquiriesPage() {
     )
   }
   
-  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'front_desk']
+  const allowedRolesCheck = ['admin', 'super_admin', 'superadmin', 'front_desk', 'back_office']
   if (status === "unauthenticated" || !allowedRolesCheck.includes(session?.user?.role || '')) {
     return null
   }
@@ -1430,7 +1425,7 @@ export default function EnquiriesPage() {
                       </div>
                     )}
 
-                    {/* Add New Follow-up Form */}
+                    {/* Add New Follow-up Form - Visible to all */}
                     <div className="glass-card-premium p-6">
                       <h3 className="text-lg font-black text-gray-900 mb-4">Add Follow-up</h3>
                       <div className="space-y-4">
@@ -1493,63 +1488,65 @@ export default function EnquiriesPage() {
                       </div>
                     </div>
 
-                    {/* Follow-up History */}
-                    <div className="glass-card-premium p-6">
-                      <h3 className="text-lg font-black text-gray-900 mb-4">Follow-up History</h3>
-                      {followupHistory && followupHistory.length > 0 ? (
-                        <div className="space-y-4">
-                          {followupHistory.map((followup, index) => (
-                            <div
-                              key={followup.id || index}
-                              className="border border-white/20 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors"
-                            >
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <Clock className="h-4 w-4 text-gray-500" />
-                                    <span className="text-sm font-bold text-gray-900">
-                                      {formatDate(followup.date, false)} at {followup.time}
-                                    </span>
-                                    {followup.createdBy && (
-                                      <span className="text-xs text-gray-500 font-semibold">
-                                        by {followup.createdBy}
-                        </span>
-                      )}
+                    {/* Follow-up History - Only visible to admin/superadmin */}
+                    {(session?.user?.role === 'admin' || session?.user?.role === 'superadmin' || session?.user?.role === 'super_admin') && (
+                      <div className="glass-card-premium p-6">
+                        <h3 className="text-lg font-black text-gray-900 mb-4">Follow-up History</h3>
+                        {followupHistory && followupHistory.length > 0 ? (
+                          <div className="space-y-4">
+                            {followupHistory.map((followup, index) => (
+                              <div
+                                key={followup.id || index}
+                                className="border border-white/20 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors"
+                              >
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Clock className="h-4 w-4 text-gray-500" />
+                                      <span className="text-sm font-bold text-gray-900">
+                                        {formatDate(followup.date, false)} at {followup.time}
+                                      </span>
+                                      {followup.createdBy && (
+                                        <span className="text-xs text-gray-500 font-semibold">
+                                          by {followup.createdBy}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {followup.notes && (
+                                      <p className="text-sm text-gray-700 mt-2 whitespace-pre-line">
+                                        {followup.notes}
+                                      </p>
+                                    )}
+                                    {(followup.callbackDate || followup.callbackTime) && (
+                                      <div className="mt-2 flex items-center gap-4 text-xs text-gray-600">
+                                        {followup.callbackDate && (
+                                          <span className="flex items-center gap-1">
+                                            <Calendar className="h-3 w-3" />
+                                            Next: {formatDate(followup.callbackDate, false)}
+                                          </span>
+                                        )}
+                                        {followup.callbackTime && (
+                                          <span className="flex items-center gap-1">
+                                            <Clock className="h-3 w-3" />
+                                            {followup.callbackTime}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
-                                  {followup.notes && (
-                                    <p className="text-sm text-gray-700 mt-2 whitespace-pre-line">
-                                      {followup.notes}
-                                    </p>
-                                  )}
-                                  {(followup.callbackDate || followup.callbackTime) && (
-                                    <div className="mt-2 flex items-center gap-4 text-xs text-gray-600">
-                                      {followup.callbackDate && (
-                                        <span className="flex items-center gap-1">
-                                          <Calendar className="h-3 w-3" />
-                                          Next: {formatDate(followup.callbackDate, false)}
-                        </span>
-                      )}
-                                      {followup.callbackTime && (
-                                        <span className="flex items-center gap-1">
-                                          <Clock className="h-3 w-3" />
-                                          {followup.callbackTime}
-                        </span>
-                      )}
-                    </div>
-                    )}
-                  </div>
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-center py-8">
-                          <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                          <p className="text-sm font-semibold text-gray-600">No follow-ups recorded yet</p>
-                          <p className="text-xs text-gray-500 mt-1">Add your first follow-up using the form above</p>
-                        </div>
-                      )}
-                    </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8">
+                            <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                            <p className="text-sm font-semibold text-gray-600">No follow-ups recorded yet</p>
+                            <p className="text-xs text-gray-500 mt-1">Add your first follow-up using the form above</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
                 

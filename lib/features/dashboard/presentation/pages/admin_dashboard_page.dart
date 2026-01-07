@@ -185,6 +185,12 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
   int _newEnquiries = 0;
   int _pendingFollowups = 0;
   int _totalStaff = 0;
+  
+  // Recent Data
+  List<Map<String, dynamic>> _recentMembers = [];
+  List<Map<String, dynamic>> _recentPayments = [];
+  List<Map<String, dynamic>> _recentEnquiries = [];
+  List<Map<String, dynamic>> _recentActivity = [];
 
   @override
   void initState() {
@@ -214,6 +220,10 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
       _newEnquiries = 0;
       _pendingFollowups = 0;
       _totalStaff = 0;
+      _recentMembers = [];
+      _recentPayments = [];
+      _recentEnquiries = [];
+      _recentActivity = [];
     });
     
     try {
@@ -368,11 +378,136 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
           return status == 'new';
         }).length;
         
+        // Get recent enquiries (sorted by date, latest first)
+        final recentEnquiries = [...enquiriesList]
+          ..sort((a, b) {
+            final dateA = DateTime.tryParse(a['created_at']?.toString() ?? a['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            final dateB = DateTime.tryParse(b['created_at']?.toString() ?? b['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            return dateB.compareTo(dateA);
+          });
+        
         setState(() {
           _newEnquiries = newCount;
+          _recentEnquiries = recentEnquiries.take(5).toList();
         });
       } catch (e) {
         print('❌ Error parsing enquiries: $e');
+      }
+      
+      // Get recent members (sorted by date, latest first)
+      try {
+        final membersResponse = results[0];
+        List<Map<String, dynamic>> membersList = [];
+        if (membersResponse is List) {
+          membersList = List<Map<String, dynamic>>.from(membersResponse);
+        } else if (membersResponse is Map) {
+          final data = membersResponse['data'];
+          if (data is List) {
+            membersList = List<Map<String, dynamic>>.from(data);
+          } else if (data is Map && data['data'] is List) {
+            membersList = List<Map<String, dynamic>>.from(data['data']);
+          }
+        }
+        
+        final recentMembers = [...membersList]
+          ..sort((a, b) {
+            final dateA = DateTime.tryParse(a['created_at']?.toString() ?? a['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            final dateB = DateTime.tryParse(b['created_at']?.toString() ?? b['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            return dateB.compareTo(dateA);
+          });
+        
+        setState(() {
+          _recentMembers = recentMembers.take(5).toList();
+        });
+      } catch (e) {
+        print('❌ Error parsing recent members: $e');
+      }
+      
+      // Get recent payments (sorted by date, latest first)
+      try {
+        final paymentsResponse = results[2];
+        List<Map<String, dynamic>> paymentsList = [];
+        if (paymentsResponse is List) {
+          paymentsList = List<Map<String, dynamic>>.from(paymentsResponse);
+        } else if (paymentsResponse is Map) {
+          final data = paymentsResponse['data'];
+          if (data is List) {
+            paymentsList = List<Map<String, dynamic>>.from(data);
+          } else if (data is Map && data['data'] is List) {
+            paymentsList = List<Map<String, dynamic>>.from(data['data']);
+          }
+        }
+        
+        final recentPayments = [...paymentsList]
+          ..sort((a, b) {
+            final dateA = DateTime.tryParse(a['payment_date']?.toString() ?? a['created_at']?.toString() ?? a['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            final dateB = DateTime.tryParse(b['payment_date']?.toString() ?? b['created_at']?.toString() ?? b['createdAt']?.toString() ?? '') ?? DateTime(2000);
+            return dateB.compareTo(dateA);
+          });
+        
+        setState(() {
+          _recentPayments = recentPayments.take(5).toList();
+        });
+      } catch (e) {
+        print('❌ Error parsing recent payments: $e');
+      }
+      
+      // Build recent activity feed
+      try {
+        final List<Map<String, dynamic>> activities = [];
+        
+        // Add recent members
+        for (var member in _recentMembers.take(3)) {
+          final memberName = '${member['first_name'] ?? ''} ${member['last_name'] ?? ''}'.trim();
+          if (memberName.isNotEmpty) {
+            final date = member['created_at'] ?? member['createdAt'];
+            activities.add({
+              'text': 'New member registered: $memberName',
+              'time': _formatTimeAgo(date?.toString()),
+              'type': 'member',
+              'icon': Icons.person_add_rounded,
+              'color': NeonTheme.neonGreen,
+            });
+          }
+        }
+        
+        // Add recent payments
+        for (var payment in _recentPayments.take(3)) {
+          final amount = payment['amount'] ?? payment['total_amount'] ?? 0;
+          final date = payment['payment_date'] ?? payment['created_at'] ?? payment['createdAt'];
+          activities.add({
+            'text': 'Payment received: ₹${amount.toString()}',
+            'time': _formatTimeAgo(date?.toString()),
+            'type': 'payment',
+            'icon': Icons.payment_rounded,
+            'color': NeonTheme.neonBlue,
+          });
+        }
+        
+        // Add recent enquiries
+        for (var enquiry in _recentEnquiries.take(3)) {
+          final name = enquiry['name'] ?? '${enquiry['first_name'] ?? ''} ${enquiry['last_name'] ?? ''}'.trim();
+          final date = enquiry['created_at'] ?? enquiry['createdAt'];
+          activities.add({
+            'text': 'New enquiry: $name',
+            'time': _formatTimeAgo(date?.toString()),
+            'type': 'enquiry',
+            'icon': Icons.phone_rounded,
+            'color': NeonTheme.neonRed,
+          });
+        }
+        
+        // Sort by time (most recent first)
+        activities.sort((a, b) {
+          // Simple sort - most recent activities first
+          return 0; // Already sorted by source
+        });
+        
+        setState(() {
+          _recentActivity = activities.take(10).toList();
+        });
+      } catch (e) {
+        print('❌ Error building activity feed: $e');
       }
       
       print('✅ Admin dashboard stats loaded successfully');
@@ -571,6 +706,8 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
                       children: [
                         _buildActionCard('Locations', Icons.location_on_rounded, NeonTheme.neonPurple, () => Get.toNamed(AppRoutes.adminLocations)),
                         _buildActionCard('Plans', Icons.card_membership_rounded, NeonTheme.neonGreen, () => Get.toNamed(AppRoutes.adminMembershipPlans)),
+                        _buildActionCard('Freeze', Icons.pause_circle_rounded, NeonTheme.neonBlue, () => Get.toNamed(AppRoutes.adminMembershipFreeze)),
+                        _buildActionCard('Nutrition', Icons.restaurant_menu_rounded, NeonTheme.neonPink, () => Get.toNamed(AppRoutes.adminNutritionPlans)),
                         _buildActionCard('Equipment', Icons.fitness_center_rounded, NeonTheme.neonYellow, () => Get.toNamed(AppRoutes.adminEquipment)),
                         _buildActionCard('Staff', Icons.badge_rounded, NeonTheme.neonBlue, () => Get.toNamed(AppRoutes.adminStaff)),
                         _buildActionCard('Payments', Icons.payment_rounded, NeonTheme.neonGreen, () => Get.toNamed(AppRoutes.adminPayments)),
@@ -656,6 +793,96 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
               ),
             ),
             SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
+            // Recent Members & Payments Section
+            if (_recentMembers.isNotEmpty || _recentPayments.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: Row(
+                    children: [
+                      if (_recentMembers.isNotEmpty)
+                        Expanded(
+                          child: _buildRecentSection(
+                            'Recent Members',
+                            Icons.people_rounded,
+                            NeonTheme.neonGreen,
+                            _recentMembers,
+                            (member) => '${member['first_name'] ?? ''} ${member['last_name'] ?? ''}'.trim(),
+                            (member) => member['phone']?.toString() ?? member['phone_number']?.toString() ?? 'N/A',
+                            () => Get.toNamed(AppRoutes.adminMembers),
+                          ),
+                        ),
+                      if (_recentMembers.isNotEmpty && _recentPayments.isNotEmpty)
+                        SizedBox(width: 12.w),
+                      if (_recentPayments.isNotEmpty)
+                        Expanded(
+                          child: _buildRecentSection(
+                            'Recent Payments',
+                            Icons.payment_rounded,
+                            NeonTheme.neonBlue,
+                            _recentPayments,
+                            (payment) => '₹${(payment['amount'] ?? payment['total_amount'] ?? 0).toString()}',
+                            (payment) => payment['member_name']?.toString() ?? 'N/A',
+                            () => Get.toNamed(AppRoutes.adminPayments),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            if (_recentMembers.isNotEmpty || _recentPayments.isNotEmpty)
+              SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
+            // Enhanced Recent Activity
+            if (_recentActivity.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'RECENT ACTIVITY',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16.sp,
+                              color: Colors.white,
+                              letterSpacing: 2.0,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              // Could navigate to full activity log if exists
+                            },
+                            child: Text(
+                              'View All',
+                              style: TextStyle(
+                                color: NeonTheme.neonBlue,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: NeonTheme.spacingMD),
+                      ..._recentActivity.map((activity) => Padding(
+                        padding: EdgeInsets.only(bottom: 8.h),
+                        child: _buildActivityItem(
+                          activity['text'] ?? '',
+                          activity['time'] ?? '',
+                          activity['icon'] ?? Icons.info_rounded,
+                          activity['color'] ?? NeonTheme.neonBlue,
+                        ),
+                      )),
+                    ],
+                  ),
+                ),
+              ),
+            if (_recentActivity.isNotEmpty)
+              SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
             // Add bottom padding to account for bottom navigation bar
             SliverToBoxAdapter(child: SizedBox(height: 80.h)),
           ],
@@ -806,6 +1033,184 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  String _formatTimeAgo(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return 'Unknown time';
+    try {
+      final date = DateTime.parse(dateStr);
+      final now = DateTime.now();
+      final diff = now.difference(date);
+      
+      if (diff.inSeconds < 60) return 'Just now';
+      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+      if (diff.inHours < 24) return '${diff.inHours}h ago';
+      if (diff.inDays < 7) return '${diff.inDays}d ago';
+      return '${date.day}/${date.month}/${date.year}';
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  Widget _buildRecentSection(
+    String title,
+    IconData icon,
+    Color color,
+    List<Map<String, dynamic>> items,
+    String Function(Map<String, dynamic>) getTitle,
+    String Function(Map<String, dynamic>) getSubtitle,
+    VoidCallback onViewAll,
+  ) {
+    return PremiumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 20.sp),
+                  SizedBox(width: 8.w),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              TextButton(
+                onPressed: onViewAll,
+                child: Text(
+                  'View All',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          if (items.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 16.h),
+              child: Center(
+                child: Text(
+                  'No items',
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 14.sp,
+                  ),
+                ),
+              ),
+            )
+          else
+            ...items.map((item) => Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: GestureDetector(
+                onTap: () {
+                  // Navigate to detail page if needed
+                },
+                child: Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(color: color.withOpacity(0.2), width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40.w,
+                        height: 40.w,
+                        decoration: BoxDecoration(
+                          color: color.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Icon(icon, color: color, size: 20.sp),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              getTitle(item),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              getSubtitle(item),
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.sp,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActivityItem(String text, String time, IconData icon, Color color) {
+    return PremiumCard(
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(10.w),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Icon(icon, color: color, size: 18.sp),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  time,
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

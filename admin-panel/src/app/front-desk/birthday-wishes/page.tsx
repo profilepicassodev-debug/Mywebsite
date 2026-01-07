@@ -44,8 +44,7 @@ export default function BirthdayWishesPage() {
       }
       
       return data
-    },
-    { refetchInterval: 30000 } // Refetch every 30 seconds
+    }
   )
 
   const { data: wishesData = [], isLoading: wishesLoading } = useRealtimeQuery(
@@ -53,8 +52,7 @@ export default function BirthdayWishesPage() {
     async () => {
       const response = await backOfficeApi.getBirthdayWishes().catch(() => ({ data: [] }))
       return Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
-    },
-    { refetchInterval: 30000 } // Refetch every 30 seconds
+    }
   )
 
   // Fetch notifications for birthday/anniversary reminders
@@ -68,7 +66,6 @@ export default function BirthdayWishesPage() {
       const allData = Array.isArray(response?.data) ? response.data : []
       return allData.filter((n: any) => n.type === 'birthday_reminder' || n.message?.toLowerCase().includes('birthday'))
     },
-    refetchInterval: 60000, // Refetch every minute
   })
 
   // Send wish mutation

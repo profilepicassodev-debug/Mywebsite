@@ -17,27 +17,22 @@ export default function UnauthorizedPage() {
       return
     }
     
-    // Redirect to appropriate dashboard after 5 seconds for other roles
-    const timer = setTimeout(() => {
-      if (session?.user?.role) {
-        const roleDashboards: Record<string, string> = {
-          admin: '/admin/dashboard',
-          super_admin: '/admin/superadmin-dashboard',
-          superadmin: '/admin/superadmin-dashboard',
-          // operations: '/operations', // Removed - admins handle locations
-          accountant: '/accountant/dashboard',
-          front_desk: '/front-desk/dashboard',
-          back_office: '/back-office',
-          nutritionist: '/nutritionist/dashboard',
-          cafe: '/cafe',
-        }
-        router.push(roleDashboards[session.user.role] || '/login')
-      } else {
-        router.push('/login')
+    // Redirect to appropriate dashboard immediately for other roles
+    if (session?.user?.role) {
+      const roleDashboards: Record<string, string> = {
+        admin: '/admin/dashboard',
+        super_admin: '/admin/superadmin-dashboard',
+        superadmin: '/admin/superadmin-dashboard',
+        accountant: '/accountant/dashboard',
+        front_desk: '/front-desk/dashboard',
+        back_office: '/back-office',
+        nutritionist: '/nutritionist/dashboard',
+        cafe: '/cafe',
       }
-    }, 5000)
-
-    return () => clearTimeout(timer)
+      router.push(roleDashboards[session.user.role] || '/login')
+    } else {
+      router.push('/login')
+    }
   }, [session, router])
   
   const isMobileOnlyRole = session?.user?.role === 'trainer' || session?.user?.role === 'pt_manager'

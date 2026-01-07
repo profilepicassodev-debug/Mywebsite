@@ -69,8 +69,6 @@ export default function BuddyReferralsPage() {
       }
     },
     enabled: status === "authenticated" && !!session,
-    refetchInterval: 30000,
-    staleTime: 10 * 1000,
   })
 
   // Fetch members for dropdown

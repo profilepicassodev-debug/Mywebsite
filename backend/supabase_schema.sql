@@ -3724,6 +3724,60 @@ ON CONFLICT (email) DO UPDATE SET
     updated_at = NOW();
 
 -- =====================================================
+-- MEMBER USER ACCOUNTS FOR LOGIN
+-- =====================================================
+-- Add test member user accounts that can login to the mobile app
+-- Password: TheXL@Gym2024!Secure (same as other test users)
+
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, permissions, is_active, created_at)
+VALUES 
+    (
+        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (member ID)
+        'suhani@gmail.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu', -- TheXL@Gym2024!Secure
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Suhani Omprakash Malu',
+        'member',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+        '["view_own_profile", "view_own_workouts", "view_own_progress", "view_own_diet_plans", "book_sessions"]',
+        true,
+        NOW()
+    ),
+    (
+        'd399d39c-5b70-414c-bec1-3b4d8f3d4908', -- Ayush Vijay Patil (member ID)
+        'ayushpatil@gmail.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu', -- TheXL@Gym2024!Secure
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Ayush Vijay Patil',
+        'member',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+        '["view_own_profile", "view_own_workouts", "view_own_progress", "view_own_diet_plans", "book_sessions"]',
+        true,
+        NOW()
+    ),
+    (
+        '23115edb-ac14-4a80-8637-f9cf8d30269d', -- Vedant Satish Jadhav (member ID)
+        'vedujadhav131@gmail.com',
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu', -- TheXL@Gym2024!Secure
+        '$2b$12$ZXNgvBz5hFNa8GAj/dxreeIiKGaBw2uYwtRU/c7J3H2I/z5vaygCu',
+        'Vedant Satish Jadhav',
+        'member',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
+        '["view_own_profile", "view_own_workouts", "view_own_progress", "view_own_diet_plans", "book_sessions"]',
+        true,
+        NOW()
+    )
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    permissions = EXCLUDED.permissions,
+    is_active = EXCLUDED.is_active,
+    updated_at = NOW();
+
+-- =====================================================
 -- COMPREHENSIVE SEED DATA FOR ALL TABLES
 -- =====================================================
 
@@ -9643,6 +9697,74 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         RAISE NOTICE 'Error updating enquiries table with updated_at/updated_by: %', SQLERRM;
+END $$;
+
+-- =====================================================
+-- MIGRATION: Add missing columns to notifications table
+-- =====================================================
+DO $$
+BEGIN
+    -- Add read boolean column (defaults to false)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'read') THEN
+        ALTER TABLE notifications ADD COLUMN read BOOLEAN DEFAULT false;
+        RAISE NOTICE 'Added read column to notifications table';
+    END IF;
+    
+    -- Add action_url for navigation
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'action_url') THEN
+        ALTER TABLE notifications ADD COLUMN action_url TEXT;
+        RAISE NOTICE 'Added action_url column to notifications table';
+    END IF;
+    
+    -- Add related_entity_type (e.g., 'enquiry', 'booking', 'order', 'followup')
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'related_entity_type') THEN
+        ALTER TABLE notifications ADD COLUMN related_entity_type VARCHAR(50);
+        RAISE NOTICE 'Added related_entity_type column to notifications table';
+    END IF;
+    
+    -- Add related_entity_id (UUID of the related entity)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'related_entity_id') THEN
+        ALTER TABLE notifications ADD COLUMN related_entity_id UUID;
+        RAISE NOTICE 'Added related_entity_id column to notifications table';
+    END IF;
+    
+    -- Add location_id if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'location_id') THEN
+        ALTER TABLE notifications ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Added location_id column to notifications table';
+    END IF;
+    
+    -- Add created_by to track who created the notification
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'notifications' AND column_name = 'created_by') THEN
+        ALTER TABLE notifications ADD COLUMN created_by UUID REFERENCES users(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Added created_by column to notifications table';
+    END IF;
+    
+    -- Create indexes for better query performance
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_notifications_user_read') THEN
+        CREATE INDEX idx_notifications_user_read ON notifications(user_id, read);
+        RAISE NOTICE 'Created index idx_notifications_user_read';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_notifications_related_entity') THEN
+        CREATE INDEX idx_notifications_related_entity ON notifications(related_entity_type, related_entity_id);
+        RAISE NOTICE 'Created index idx_notifications_related_entity';
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_notifications_location') THEN
+        CREATE INDEX idx_notifications_location ON notifications(location_id);
+        RAISE NOTICE 'Created index idx_notifications_location';
+    END IF;
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'Error updating notifications table: %', SQLERRM;
 END $$;
 
 -- =====================================================

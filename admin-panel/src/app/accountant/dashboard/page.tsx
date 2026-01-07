@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { accountantApi, paymentsApi } from "@/lib/services/api.service"
 import { DollarSign, FileText, Package, TrendingUp } from "lucide-react"
-import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function AccountantDashboard() {
   const router = useRouter()
@@ -107,7 +106,7 @@ export default function AccountantDashboard() {
   }
 
   return (
-    <DashboardLoader isLoading={loading}>
+    <>
       <div className="space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-8">
@@ -136,7 +135,7 @@ export default function AccountantDashboard() {
         <RecentTransactions />
       </div>
       </div>
-    </DashboardLoader>
+    </>
   )
 }
 
@@ -193,9 +192,11 @@ function RecentTransactions() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchRecentTransactions()
+    if (session) {
+      fetchRecentTransactions()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [session])
 
   const fetchRecentTransactions = async () => {
     try {

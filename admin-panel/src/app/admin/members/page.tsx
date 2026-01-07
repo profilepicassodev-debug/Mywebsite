@@ -618,18 +618,7 @@ export default function MembersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-16">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="h-16 w-16 rounded-2xl glass-card-subtle flex items-center justify-center mb-4 border-2 border-gray-200/50">
-                        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#87CEEB]"></div>
-                      </div>
-                      <p className="text-gray-600 font-bold">Loading members...</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : filteredMembers.length === 0 ? (
+              {filteredMembers.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-16">
                     <div className="flex flex-col items-center justify-center">

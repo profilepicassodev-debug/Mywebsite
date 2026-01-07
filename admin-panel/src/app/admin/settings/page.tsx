@@ -48,9 +48,7 @@ export default function SettingsPage() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      setTimeout(() => {
-        fetchSettings()
-      }, 100)
+      fetchSettings()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])

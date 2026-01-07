@@ -53,9 +53,7 @@ export default function ReportsPage() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      setTimeout(() => {
-        fetchReports()
-      }, 100)
+      fetchReports()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])

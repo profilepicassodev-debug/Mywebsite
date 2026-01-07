@@ -313,6 +313,37 @@ async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
         data.update({"created_at": datetime.utcnow().isoformat()})
         
         order_id = create_doc("cafe_orders", data)
+        
+        # Create notifications for creator, admin, and superadmin
+        try:
+            from app.services.notification_helper import create_notifications_for_creator_and_admins
+            user_id = user.get("userId") or user.get("id")
+            member_name = data.get("member_name", "Guest")
+            order_total = data.get("total", 0)
+            
+            # Determine action URL based on user role
+            action_url = None
+            if user.get("role") in ["admin", "superadmin", "super_admin"]:
+                action_url = "/cafe/orders"
+            elif user.get("role") == "cafe":
+                action_url = "/cafe"
+            
+            create_notifications_for_creator_and_admins(
+                creator_id=user_id,
+                title="New Cafe Order Created",
+                body=f"New order from {member_name} - Total: ₹{order_total}",
+                notification_type="info",
+                location_id=data.get("location_id"),
+                action_url=action_url,
+                related_entity_type="cafe_order",
+                related_entity_id=order_id
+            )
+        except Exception as notif_error:
+            # Don't fail order creation if notification fails
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Failed to create notification for cafe order {order_id}: {str(notif_error)}")
+        
         return {"id": order_id}
     except HTTPException:
         raise
@@ -324,8 +355,56 @@ async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
 @router.patch("/orders/{order_id}")
 async def update_order(order_id: str, payload: dict, user=Depends(get_current_user)):
     """Update order status"""
-    update_doc("cafe_orders", order_id, payload)
-    return {"ok": True}
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Check if order exists and user has access
+        order = get_doc("cafe_orders", order_id)
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Check location access (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter and order.get("location_id") != location_filter:
+            raise HTTPException(status_code=403, detail="Access denied to this order")
+        
+        update_doc("cafe_orders", order_id, payload)
+        logger.info(f"Order {order_id} updated by user {user.get('userId') or user.get('id')}")
+        return {"ok": True}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating order {order_id}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to update order: {str(e)}")
+
+
+@router.delete("/orders/{order_id}")
+async def delete_order(order_id: str, user=Depends(get_current_user)):
+    """Delete cafe order"""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Check if order exists and user has access
+        order = get_doc("cafe_orders", order_id)
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+        
+        # Check location access (unless superadmin)
+        location_filter = get_location_filter(user)
+        if location_filter and order.get("location_id") != location_filter:
+            raise HTTPException(status_code=403, detail="Access denied to this order")
+        
+        # Delete the order
+        delete_doc("cafe_orders", order_id)
+        logger.info(f"Order {order_id} deleted by user {user.get('userId') or user.get('id')}")
+        return {"ok": True, "message": "Order deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting order {order_id}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to delete order: {str(e)}")
 
 
 # ============================================

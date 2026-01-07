@@ -9,7 +9,6 @@ import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi, dashboardApi } from "@/lib/services/api.service"
 import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
-import { DashboardLoader } from "@/components/dashboard-loader"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -61,11 +60,7 @@ export default function FrontDeskDashboard() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      // Wait a moment for session to be fully ready before making API calls
-      // This prevents 401 errors right after login
-      setTimeout(() => {
-        fetchStats()
-      }, 1000) // 1 second delay to ensure session is ready
+      fetchStats()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]) // Only depend on status
@@ -102,7 +97,7 @@ export default function FrontDeskDashboard() {
           frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
           frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
           frontDeskApi.getPerformanceDashboard().catch(() => null),
-          membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+          membersApi.getAll({ ...locationParams, limit: 10000, page: 1 }).catch(() => ({ data: [] })),
           backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
           classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
           notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
@@ -143,7 +138,9 @@ export default function FrontDeskDashboard() {
           membersData = membersResponse
         }
         
-        setMembersCount(membersData.length)
+        // Use pagination total count if available, otherwise use array length
+        const totalMembersCount = (membersResponse?.data as any)?.pagination?.total || (membersResponse as any)?.pagination?.total || membersData.length
+        setMembersCount(totalMembersCount)
         setMembers(membersData)
         
         if (overallSalesResponse?.data || overallSalesResponse) {
@@ -336,8 +333,8 @@ export default function FrontDeskDashboard() {
       membersData = membersResponse
     }
     
-    // Store member count for accurate stats
-    const totalMembersCount = membersData.length
+    // Store member count for accurate stats - use pagination total if available
+    const totalMembersCount = (membersResponse?.data as any)?.pagination?.total || (membersResponse as any)?.pagination?.total || membersData.length
     setMembersCount(totalMembersCount)
     
     // Set sales stats
@@ -567,8 +564,7 @@ export default function FrontDeskDashboard() {
   }
 
   return (
-    <DashboardLoader isLoading={loading}>
-      <div className="space-y-6 animate-fade-in-up">
+      <div className="space-y-6">
       {/* Header with Action Buttons */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
         <div>
@@ -1022,7 +1018,6 @@ export default function FrontDeskDashboard() {
       </div>
 
       </div>
-    </DashboardLoader>
   )
 }
 
@@ -1095,17 +1090,17 @@ function QuickActions({ router }: any) {
   ]
 
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-      <div className="grid grid-cols-2 gap-3">
+    <div className="glass-card-premium p-3">
+      <h2 className="text-base font-black text-gray-900 mb-3">Quick Actions</h2>
+      <div className="grid grid-cols-2 gap-2">
         {actions.map((action) => (
           <button 
             key={action.href}
             onClick={() => router.push(action.href)} 
-            className="action-card-premium text-left p-4 flex items-center gap-3 hover:scale-[1.02] transition-transform"
+            className="action-card-premium text-left p-2 flex items-center gap-2 hover:scale-[1.02] transition-transform"
           >
-            <action.icon className="h-5 w-5 text-[#87CEEB] flex-shrink-0" />
-            <span className="font-bold text-sm text-gray-900">{action.label}</span>
+            <action.icon className="h-4 w-4 text-[#87CEEB] flex-shrink-0" />
+            <span className="font-bold text-[10px] text-gray-900 leading-tight">{action.label}</span>
           </button>
         ))}
       </div>

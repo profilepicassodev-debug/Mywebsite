@@ -21,10 +21,10 @@ export function useRealtimeQuery<TData = unknown, TError = unknown>(
     queryKey,
     queryFn,
     enabled: status === "authenticated" && (options?.enabled !== false),
-    refetchInterval: 10000, // Poll every 10 seconds for real-time updates
-    refetchIntervalInBackground: true, // Continue polling even when tab is in background
-    staleTime: 5 * 1000, // Consider data stale after 5 seconds
-    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes (gcTime replaces cacheTime in React Query v5)
+    refetchInterval: false, // Disable auto-polling - use manual refresh instead
+    refetchIntervalInBackground: false, // Disable background polling
+    staleTime: 30 * 1000, // Consider data stale after 30 seconds (reduced overhead)
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: true, // Refetch when window regains focus
     refetchOnReconnect: true, // Refetch when network reconnects
     retry: 1, // Retry failed requests once

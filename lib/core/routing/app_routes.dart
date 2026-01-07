@@ -24,11 +24,16 @@ class AppRoutes {
   static const String memberProgress = '/member/progress';
   static const String memberMembership = '/member/membership';
   static const String memberDietPlans = '/member/diet-plans';
-  static const String memberQRCheckIn = '/member/qr-checkin';
   static const String memberBookings = '/member/bookings';
   static const String memberBilling = '/member/billing';
   static const String memberTrainingPlan = '/member/training-plan-view';
   static const String memberHelpCenter = '/member/help-center';
+  static const String memberWorkoutCardDetail = '/member/workout-card-detail';
+  static const String memberBookingDetail = '/member/booking-detail';
+  static const String memberPaymentDetail = '/member/payment-detail';
+  static const String memberStore = '/member/store';
+  static const String memberSpiviDetail = '/member/spivi-detail';
+  static const String editProfile = '/profile/edit';
   static const String trainerDashboard = '/trainer/dashboard';
   static const String nutritionistDashboard = '/nutritionist/dashboard';
   static const String ptManagerDashboard = '/pt-manager/dashboard';
@@ -67,6 +72,9 @@ class AppRoutes {
   static const String adminSettingsGeneral = '/admin/settings/general';
   static const String adminSettingsEmail = '/admin/settings/email';
   static const String adminSettingsIntegrations = '/admin/settings/integrations';
+  static const String adminInBody = '/admin/inbody';
+  static const String adminEssl = '/admin/essl';
+  static const String memberInBodyReports = '/member/inbody-reports';
   
   // Accountant Routes
   static const String accountantPTSessions = '/accountant/pt-sessions';

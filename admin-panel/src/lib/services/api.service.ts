@@ -806,12 +806,12 @@ export const cafeApi = {
     const response = await api.delete(`/cafe/staff-shift-timings/${id}`);
     return response;
   },
-  getOrders: async (params?: { status?: string; date?: string }) => {
+  getOrders: async (params?: { status?: string; date?: string; location_id?: string }) => {
     const response = await api.get('/cafe/orders', { params });
     return response;
   },
-  getStock: async () => {
-    const response = await api.get('/cafe/stock');
+  getStock: async (params?: { location_id?: string }) => {
+    const response = await api.get('/cafe/stock', { params });
     return response;
   },
   createMenuItem: async (data: any) => {
@@ -832,6 +832,10 @@ export const cafeApi = {
   },
   updateOrder: async (id: string, data: any) => {
     const response = await api.patch(`/cafe/orders/${id}`, data);
+    return response;
+  },
+  deleteOrder: async (id: string) => {
+    const response = await api.delete(`/cafe/orders/${id}`);
     return response;
   },
   createStock: async (data: any) => {

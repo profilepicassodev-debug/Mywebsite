@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
@@ -178,6 +179,8 @@ export default function OrdersPage() {
   const [memberSearchTerm, setMemberSearchTerm] = useState('')
   const [showMemberDropdown, setShowMemberDropdown] = useState(false)
   const [menuItems, setMenuItems] = useState<any[]>([])
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 })
+  const memberInputRef = useRef<HTMLInputElement>(null)
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
 
@@ -192,6 +195,29 @@ export default function OrdersPage() {
       document.body.style.overflow = 'unset'
     }
   }, [showNewOrder])
+
+  // Update dropdown position when it's shown or window resizes
+  useEffect(() => {
+    if (showMemberDropdown && memberInputRef.current) {
+      const updatePosition = () => {
+        if (memberInputRef.current) {
+          const rect = memberInputRef.current.getBoundingClientRect()
+          setDropdownPosition({
+            top: rect.bottom + 8,
+            left: rect.left,
+            width: rect.width
+          })
+        }
+      }
+      updatePosition()
+      window.addEventListener('scroll', updatePosition, true)
+      window.addEventListener('resize', updatePosition)
+      return () => {
+        window.removeEventListener('scroll', updatePosition, true)
+        window.removeEventListener('resize', updatePosition)
+      }
+    }
+  }, [showMemberDropdown])
 
   useEffect(() => {
     if (status === "loading") {
@@ -617,11 +643,14 @@ export default function OrdersPage() {
             style={{ 
               margin: '0 auto',
               maxHeight: 'calc(100vh - 4rem)',
-              marginTop: '0'
+              marginTop: '0',
+              position: 'relative',
+              zIndex: 10000,
+              overflowY: showMemberDropdown ? 'visible' : 'auto'
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6">
+            <div className="p-6" style={{ position: 'relative' }}>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold text-white">New Order</h3>
                 <button 
@@ -632,10 +661,10 @@ export default function OrdersPage() {
                 </button>
               </div>
               
-              <form onSubmit={handleCreateOrder} className="space-y-4">
-                <div className="relative">
+              <form onSubmit={handleCreateOrder} className="space-y-4" style={{ position: 'relative' }}>
+                <div className="relative" style={{ position: 'relative' }}>
                   <label className="block text-sm font-bold text-gray-900 mb-2">Member</label>
-                  <div className="relative">
+                  <div className="relative" style={{ position: 'relative' }}>
                     <input
                       type="text"
                       required
@@ -646,6 +675,15 @@ export default function OrdersPage() {
                         if (!e.target.value) {
                           setNewOrder({...newOrder, member_id: '', memberName: ''})
                         }
+                        // Recalculate position when typing
+                        if (memberInputRef.current) {
+                          const rect = memberInputRef.current.getBoundingClientRect()
+                          setDropdownPosition({
+                            top: rect.bottom + 8,
+                            left: rect.left,
+                            width: rect.width
+                          })
+                        }
                       }}
                       onFocus={() => {
                         setShowMemberDropdown(true)
@@ -653,26 +691,24 @@ export default function OrdersPage() {
                         if (members.length === 0) {
                           fetchMembers()
                         }
+                        // Calculate dropdown position
+                        if (memberInputRef.current) {
+                          const rect = memberInputRef.current.getBoundingClientRect()
+                          setDropdownPosition({
+                            top: rect.bottom + 8,
+                            left: rect.left,
+                            width: rect.width
+                          })
+                        }
                       }}
+                      onBlur={() => {
+                        // Delay hiding dropdown to allow click events
+                        setTimeout(() => setShowMemberDropdown(false), 200)
+                      }}
+                      ref={memberInputRef}
                       className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
                       placeholder="Search member by name or phone..."
                     />
-                    {showMemberDropdown && members.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border-2 border-white/60 max-h-60 overflow-y-auto">
-                        {members.map((member) => (
-                          <div
-                            key={member.id}
-                            onClick={() => handleMemberSelect(member)}
-                            className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
-                          >
-                            <p className="font-bold text-gray-900">{member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim()}</p>
-                            {member.phone && (
-                              <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                   {newOrder.member_id && (
                     <p className="text-xs text-gray-600 font-semibold mt-1">Selected: {newOrder.memberName}</p>
@@ -738,6 +774,37 @@ export default function OrdersPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Member Dropdown Portal - Renders outside modal for proper z-index */}
+      {showNewOrder && showMemberDropdown && members.length > 0 && typeof window !== 'undefined' && createPortal(
+        <div 
+          className="fixed bg-white/95 backdrop-blur-md rounded-xl shadow-lg border-2 border-white/60 max-h-60 overflow-y-auto"
+          style={{ 
+            position: 'fixed',
+            top: `${dropdownPosition.top}px`,
+            left: `${dropdownPosition.left}px`,
+            width: `${dropdownPosition.width || 300}px`,
+            zIndex: 10001,
+            maxWidth: 'calc(100vw - 2rem)'
+          }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {members.map((member) => (
+            <div
+              key={member.id}
+              onClick={() => handleMemberSelect(member)}
+              onMouseDown={(e) => e.preventDefault()}
+              className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
+            >
+              <p className="font-bold text-gray-900">{member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim()}</p>
+              {member.phone && (
+                <p className="text-xs text-gray-600 font-semibold">{member.phone}</p>
+              )}
+            </div>
+          ))}
+        </div>,
+        document.body
       )}
       {/* Tabs Navigation */}
       <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden mb-6">

@@ -729,7 +729,6 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
         if (_showUserDropdown) ...[
           SizedBox(height: 8.h),
           GestureDetector(
-            behavior: HitTestBehavior.opaque,
             onTap: () {
               // Prevent parent GestureDetector from closing dropdown
               // This allows taps inside dropdown to work
@@ -753,7 +752,6 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                 
                 return InkWell(
                   onTap: () => _handleUserSelect(user['email']!),
-                    behavior: HitTestBehavior.opaque,
                   child: Container(
                     padding: EdgeInsets.all(16.w),
                     margin: EdgeInsets.only(bottom: 4.h),

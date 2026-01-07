@@ -27,6 +27,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage>
   int _todayAppointments = 0;
   int _pendingMembers = 0;
   int _activePlans = 0;
+  int _lowStockItems = 0;
 
   @override
   void initState() {
@@ -60,6 +61,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage>
       _todayAppointments = 0;
       _pendingMembers = 0;
       _activePlans = 0;
+      _lowStockItems = 0;
     });
     
     try {
@@ -178,6 +180,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage>
         _todayAppointments = todayAppts;
         _pendingMembers = pendingList.length;
         _activePlans = activeCount;
+        _lowStockItems = lowStockCount;
       });
       
       print('✅ Nutritionist dashboard stats loaded successfully');
@@ -366,6 +369,23 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage>
                                         icon: Icons.pending_rounded,
                                         color: NeonTheme.neonRed,
                                       ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 10.h),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildStatCard(
+                                        title: 'Low Stock Items',
+                                        value: '$_lowStockItems',
+                                        icon: Icons.inventory_2_rounded,
+                                        color: NeonTheme.error,
+                                      ),
+                                    ),
+                                    SizedBox(width: 10.w),
+                                    Expanded(
+                                      child: Container(), // Empty space for alignment
                                     ),
                                   ],
                                 ),

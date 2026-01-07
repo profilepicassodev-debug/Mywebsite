@@ -57,9 +57,7 @@ export default function AnalyticsPage() {
     if (status === "authenticated" && !hasFetchedRef.current) {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
-      setTimeout(() => {
-        fetchAnalytics();
-      }, 100)
+      fetchAnalytics()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])

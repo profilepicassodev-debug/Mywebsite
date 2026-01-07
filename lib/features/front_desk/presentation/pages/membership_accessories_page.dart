@@ -46,12 +46,12 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
       
       List<Map<String, dynamic>> membersList = [];
       if (data is List) {
-        membersList = List<Map<String, dynamic>>.from(data.map((e) => e as Map<String, dynamic>));
+        membersList = (data as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
       } else if (data is Map) {
         final dataMap = data as Map<String, dynamic>;
         final listData = dataMap['data'];
         if (listData is List) {
-          membersList = List<Map<String, dynamic>>.from(listData.map((e) => e as Map<String, dynamic>));
+          membersList = (listData as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
         }
       }
       

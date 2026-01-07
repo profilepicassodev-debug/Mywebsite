@@ -225,9 +225,6 @@ export default function EnquiriesPage() {
       }
     },
     enabled: status === "authenticated" && !!session,
-    refetchInterval: 10000, // Poll every 10 seconds for real-time updates
-    refetchIntervalInBackground: true, // Continue polling even when tab is in background
-    staleTime: 5 * 1000, // Consider data stale after 5 seconds
     retry: 1,
   })
 
@@ -274,12 +271,10 @@ export default function EnquiriesPage() {
       const urlParams = new URLSearchParams(window.location.search)
       const refreshParam = urlParams.get('refresh')
       if (refreshParam) {
-        setTimeout(() => {
-          refetchEnquiries()
-          const url = new URL(window.location.href)
-          url.searchParams.delete('refresh')
-          window.history.replaceState({}, '', url.toString())
-        }, 800)
+        refetchEnquiries()
+        const url = new URL(window.location.href)
+        url.searchParams.delete('refresh')
+        window.history.replaceState({}, '', url.toString())
       }
     }
   }, [status, session, router, refetchEnquiries])

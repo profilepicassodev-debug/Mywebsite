@@ -155,13 +155,10 @@ export default function FrontDeskClassesPage() {
 
     hasCheckedRef.current = true
     
-    // Small delay to ensure token is available
-    setTimeout(() => {
-      if (!hasFetchedRef.current) {
-        hasFetchedRef.current = true
-        fetchData()
-      }
-    }, 100)
+    if (!hasFetchedRef.current) {
+      hasFetchedRef.current = true
+      fetchData()
+    }
   }, [session, status, router])
 
   const fetchData = async () => {

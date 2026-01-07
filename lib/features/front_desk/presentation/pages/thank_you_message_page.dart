@@ -43,12 +43,12 @@ class _ThankYouMessagePageState extends State<ThankYouMessagePage> {
       
       List<Map<String, dynamic>> messagesList = [];
       if (data is List) {
-        messagesList = List<Map<String, dynamic>>.from(data.map((e) => e as Map<String, dynamic>));
+        messagesList = (data as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
       } else if (data is Map) {
         final dataMap = data as Map<String, dynamic>;
         final listData = dataMap['data'];
         if (listData is List) {
-          messagesList = List<Map<String, dynamic>>.from(listData.map((e) => e as Map<String, dynamic>));
+          messagesList = (listData as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
         }
       }
       

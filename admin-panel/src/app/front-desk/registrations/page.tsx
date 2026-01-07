@@ -104,15 +104,11 @@ export default function RegistrationsPage() {
       const urlParams = new URLSearchParams(window.location.search)
       const refreshParam = urlParams.get('refresh')
       if (refreshParam) {
-        // Small delay to ensure backend has processed the new registration, then refetch
-        const timer = setTimeout(() => {
-          fetchRegistrations()
-          // Clean up the URL by removing the refresh parameter
-          const url = new URL(window.location.href)
-          url.searchParams.delete('refresh')
-          window.history.replaceState({}, '', url.toString())
-        }, 800)
-        return () => clearTimeout(timer)
+        fetchRegistrations()
+        // Clean up the URL by removing the refresh parameter
+        const url = new URL(window.location.href)
+        url.searchParams.delete('refresh')
+        window.history.replaceState({}, '', url.toString())
       }
     }
 
