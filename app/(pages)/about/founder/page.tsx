@@ -49,27 +49,30 @@ export default function FounderPage() {
       <Header />
       
       {/* Enhanced Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto relative z-10">
-          <div className={`mb-8 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}>
+      <section className="relative pt-[4.5rem] sm:pt-[5.5rem] md:pt-[6.5rem] pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto relative z-10">
+          <div className={`mb-4 sm:mb-6 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}>
             <Link 
               href="/about" 
-              className="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold mb-6 group transition-all duration-300"
+              className="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold group transition-all duration-300 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg hover:bg-blue-50 text-xs sm:text-sm"
             >
-              <ArrowRight className="h-4 w-4 mr-2 rotate-180 group-hover:-translate-x-1 transition-transform duration-300" />
-              Back to About
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 rotate-180 group-hover:-translate-x-1 transition-transform duration-300" />
+              <span>Back to About</span>
             </Link>
           </div>
 
-          <div className={`text-center mb-12 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
-              <Sparkles className="h-5 w-5 text-blue-600 mr-2 animate-pulse" />
-              <span className="text-blue-700 text-sm font-semibold tracking-wider">MEET THE FOUNDER</span>
+          <div className={`text-center mb-10 sm:mb-12 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+            <div className="inline-flex items-center px-4 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-lg">
+              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse" />
+              <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider">MEET THE FOUNDER</span>
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
-              Who Profile Picasso <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Resonates With</span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-4 sm:mb-5 leading-tight break-words px-2 sm:px-0">
+              Who Profile Picasso <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent relative inline-block w-full">
+                Resonates With
+                <div className="absolute -inset-3 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-xl blur-xl -z-10"></div>
+              </span>
             </h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
               Discover the story behind Profile Picasso and the vision that drives our mission to transform leaders into digital brands.
             </p>
           </div>
@@ -77,33 +80,41 @@ export default function FounderPage() {
       </section>
 
       {/* Enhanced Founder Story */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white relative">
-        <div className="max-w-4xl mx-auto">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-white relative">
+        <div className="max-w-5xl mx-auto">
           <div 
             ref={(el) => { sectionRefs.current[0] = el; }}
             className="transition-all duration-1000 opacity-0 translate-y-10"
           >
-            <Card className="border-gray-200 hover:border-blue-300 transition-all duration-500 hover:-translate-y-2 hover:shadow-xl">
-              <CardContent className="p-12">
+            <Card className="border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl relative overflow-hidden group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-50/0 via-indigo-50/0 to-purple-50/0 group-hover:from-blue-50/30 group-hover:via-indigo-50/30 group-hover:to-purple-50/30 transition-all duration-500"></div>
+              <CardContent className="p-8 sm:p-12 md:p-16 relative z-10">
                 <div className="prose prose-lg max-w-none">
-                  <h2 className="text-3xl font-black text-gray-900 mb-6">Our Story</h2>
-                  <p className="text-lg text-gray-700 leading-relaxed mb-6">
-                    Profile Picasso was born from a simple observation: leaders with deep expertise and valuable insights 
-                    were struggling to translate their knowledge into a powerful digital presence. While they were 
-                    recognized authorities in their fields, their online presence didn't reflect their expertise or 
-                    attract the right opportunities.
-                  </p>
-                  <p className="text-lg text-gray-700 leading-relaxed mb-6">
-                    We saw that the digital landscape was changing. LinkedIn was no longer just a job board—it had become 
-                    the primary platform where senior decision-makers discover thought leaders, evaluate potential partners, 
-                    and build strategic relationships. But many leaders didn't have the time, structure, or strategy to 
-                    build a presence that truly represented their value.
-                  </p>
-                  <p className="text-lg text-gray-700 leading-relaxed mb-6">
-                    That's why we built Profile Picasso. We believe every leader deserves a digital brand that matches 
-                    their expertise and ambition. We believe in content built from real conversations, not templates. 
-                    We believe in strategic storytelling backed by data, not guesswork.
-                  </p>
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-8 sm:mb-10 relative break-words">
+                    <span className="bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+                      Our Story
+                    </span>
+                    <div className="absolute -bottom-2 left-0 w-24 h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-full mt-2"></div>
+                  </h2>
+                  <div className="space-y-6 sm:space-y-8">
+                    <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed">
+                      Profile Picasso was born from a simple observation: leaders with deep expertise and valuable insights 
+                      were struggling to translate their knowledge into a powerful digital presence. While they were 
+                      recognized authorities in their fields, their online presence didn't reflect their expertise or 
+                      attract the right opportunities.
+                    </p>
+                    <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed">
+                      We saw that the digital landscape was changing. LinkedIn was no longer just a job board—it had become 
+                      the primary platform where senior decision-makers discover thought leaders, evaluate potential partners, 
+                      and build strategic relationships. But many leaders didn't have the time, structure, or strategy to 
+                      build a presence that truly represented their value.
+                    </p>
+                    <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed font-semibold">
+                      That's why we built Profile Picasso. We believe every leader deserves a digital brand that matches 
+                      their expertise and ambition. We believe in content built from real conversations, not templates. 
+                      We believe in strategic storytelling backed by data, not guesswork.
+                    </p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -112,18 +123,22 @@ export default function FounderPage() {
       </section>
 
       {/* Enhanced Who We Work With */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 to-indigo-50 relative">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl font-black text-gray-900 mb-6">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 relative overflow-hidden">
+        {/* Decorative background elements */}
+        <div className="absolute -top-20 -right-20 w-96 h-96 bg-blue-200/20 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-purple-200/20 rounded-full blur-3xl"></div>
+        
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="text-center mb-12 sm:mb-16 md:mb-20">
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-4 sm:mb-6">
               Who We <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Resonate With</span>
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-lg sm:text-xl md:text-2xl text-gray-600 max-w-3xl mx-auto">
               Profile Picasso resonates with leaders who value depth, authenticity, and measurable results.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {[
               {
                 title: "Founders & CEOs",
@@ -168,15 +183,16 @@ export default function FounderPage() {
                   key={index}
                   ref={(el) => { if (index < 3) sectionRefs.current[index + 1] = el; }}
                   className={`transition-all duration-1000 ${index < 3 ? 'opacity-0 translate-y-10' : isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
-                  style={{ transitionDelay: `${index * 100}ms` }}
+                  style={{ transitionDelay: `${index * 50}ms` }}
                 >
-                  <Card className="border-gray-200 hover:border-blue-300 transition-all duration-500 hover:-translate-y-2 hover:shadow-xl bg-white group">
-                    <CardContent className="p-8">
-                      <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg`}>
-                        <IconComponent className="h-8 w-8 text-white" />
+                  <Card className="border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl bg-white group relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-50/0 via-indigo-50/0 to-purple-50/0 group-hover:from-blue-50/50 group-hover:via-indigo-50/50 group-hover:to-purple-50/50 transition-all duration-500"></div>
+                    <CardContent className="p-6 sm:p-8 relative z-10">
+                      <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg`}>
+                        <IconComponent className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
                       </div>
-                      <h3 className="text-2xl font-bold text-gray-900 mb-4 group-hover:text-blue-600 transition-colors">{item.title}</h3>
-                      <p className="text-gray-600 leading-relaxed">{item.description}</p>
+                      <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors">{item.title}</h3>
+                      <p className="text-gray-600 text-sm sm:text-base leading-relaxed">{item.description}</p>
                     </CardContent>
                   </Card>
                 </div>
@@ -187,21 +203,25 @@ export default function FounderPage() {
       </section>
 
       {/* Enhanced Our Approach */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white relative">
-        <div className="max-w-4xl mx-auto">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-white relative">
+        <div className="max-w-5xl mx-auto">
           <div 
             ref={(el) => { sectionRefs.current[4] = el; }}
             className="transition-all duration-1000 opacity-0 translate-y-10"
           >
-            <div className="text-center mb-12">
-              <h2 className="text-4xl sm:text-5xl font-black text-gray-900 mb-6">
-                Our <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Approach</span>
+            <div className="text-center mb-12 sm:mb-16 md:mb-20">
+              <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-4 sm:mb-6">
+                Our <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent relative">
+                  Approach
+                  <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-2xl blur-2xl -z-10"></div>
+                </span>
               </h2>
             </div>
 
-            <Card className="border-gray-200 bg-gradient-to-br from-blue-50/80 to-indigo-50/80 hover:border-blue-300 transition-all duration-500 hover:-translate-y-2 hover:shadow-xl">
-              <CardContent className="p-12">
-                <div className="space-y-8">
+            <Card className="border-2 border-gray-200 bg-gradient-to-br from-blue-50/80 via-indigo-50/80 to-purple-50/60 hover:border-blue-400 transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl relative overflow-hidden group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-indigo-500/0 to-purple-500/0 group-hover:from-blue-500/5 group-hover:via-indigo-500/5 group-hover:to-purple-500/5 transition-all duration-500"></div>
+              <CardContent className="p-8 sm:p-12 md:p-16 relative z-10">
+                <div className="space-y-6 sm:space-y-8">
                   {[
                     {
                       title: "Content Built from Conversations",
@@ -216,13 +236,13 @@ export default function FounderPage() {
                       description: "We measure success by outcomes that matter to you: profile views from your target audience, engagements from senior professionals, new connections with decision-makers, and ultimately, opportunities that turn into business results."
                     }
                   ].map((item, index) => (
-                    <div key={index} className="p-6 rounded-xl bg-white/80 border border-blue-100 hover:border-blue-200 transition-all duration-300">
-                      <h3 className="text-2xl font-bold text-gray-900 mb-4 flex items-center">
-                        <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                    <div key={index} className="p-6 sm:p-8 rounded-xl sm:rounded-2xl bg-white/90 border-2 border-blue-100 hover:border-blue-300 hover:shadow-lg transition-all duration-300 group/item">
+                      <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 mb-3 sm:mb-4 flex items-center">
+                        <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                           {item.title}
                         </span>
                       </h3>
-                      <p className="text-lg text-gray-700 leading-relaxed">{item.description}</p>
+                      <p className="text-base sm:text-lg text-gray-700 leading-relaxed">{item.description}</p>
                     </div>
                   ))}
                 </div>

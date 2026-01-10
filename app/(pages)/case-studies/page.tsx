@@ -53,23 +53,23 @@ export default function CaseStudiesPage() {
       <Header />
       
       {/* Enhanced Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative pt-[4.5rem] sm:pt-[5.5rem] md:pt-[6.5rem] pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className={`text-center mb-16 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
-              <TrendingUp className="h-5 w-5 text-blue-600 mr-2 animate-pulse" />
-              <span className="text-blue-700 text-sm font-semibold tracking-wider">CASE STUDIES</span>
+          <div className={`text-center mb-10 sm:mb-12 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+            <div className="inline-flex items-center px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-sm max-w-full">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse flex-shrink-0" />
+              <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider break-words">CASE STUDIES</span>
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-3 sm:mb-4 break-words px-2 sm:px-0">
               Real Impact, <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Measurable Results</span>
             </h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
               See how we've helped professionals and businesses transform their online presence and achieve remarkable results.
             </p>
           </div>
 
           {/* Enhanced Case Studies Grid */}
-          <div ref={sectionRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div ref={sectionRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {caseStudies.map((study, index) => (
               <div
                 key={study.slug}
@@ -97,16 +97,16 @@ export default function CaseStudiesPage() {
                       )}
                       <CardContent className="p-8">
                         <div className="mb-4">
-                          <span className="inline-block px-3 py-1 bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-sm font-semibold rounded-full group-hover:scale-105 transition-transform duration-300">
+                          <span className="inline-block px-3 py-1 bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-xs sm:text-sm font-semibold rounded-full group-hover:scale-105 transition-transform duration-300 break-words max-w-full">
                             {study.clientType}
                           </span>
                         </div>
                         
-                        <h3 className="text-2xl font-bold text-gray-900 mb-4 group-hover:text-blue-600 transition-colors duration-300 line-clamp-2 min-h-[64px]">
+                        <h3 className="text-base sm:text-lg md:text-xl font-black text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors duration-300 break-words leading-tight">
                           {study.title}
                         </h3>
                         
-                        <p className="text-gray-600 mb-6 leading-relaxed line-clamp-3">
+                        <p className="text-xs sm:text-sm md:text-base text-gray-600 mb-5 sm:mb-6 leading-relaxed line-clamp-3">
                           {study.excerpt}
                         </p>
                         
@@ -155,9 +155,9 @@ export default function CaseStudiesPage() {
                 className="transition-all duration-1000 hover:scale-110"
                 style={{ transitionDelay: `${index * 150}ms` }}
               >
-                <div className="text-5xl font-black mb-4">{stat.value}</div>
-                <div className="text-xl font-semibold mb-2">{stat.label}</div>
-                <div className="text-blue-200">{stat.sublabel}</div>
+                <div className="text-3xl sm:text-4xl md:text-5xl font-black mb-3 sm:mb-4">{stat.value}</div>
+                <div className="text-base sm:text-lg md:text-xl font-semibold mb-2">{stat.label}</div>
+                <div className="text-blue-200 text-xs sm:text-sm">{stat.sublabel}</div>
               </div>
             ))}
           </div>
@@ -175,10 +175,10 @@ export default function CaseStudiesPage() {
             </div>
             
             <div className="relative z-10">
-              <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-4">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-3 sm:mb-4">
                 Ready to Build Similar Momentum?
               </h2>
-              <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
+              <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
                 Book a 30 min clarity call to discuss how we can help you achieve your goals.
               </p>
               <Link href="/contact">
@@ -186,7 +186,7 @@ export default function CaseStudiesPage() {
                   <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover/btn:translate-y-1.5 transition-transform duration-300"></div>
                   <Button 
                     size="lg"
-                    className="relative bg-gray-900 text-white font-semibold text-lg px-8 py-6 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
+                    className="relative bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
                   >
                     Book a 30 min Clarity Call
                     <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover/btn:scale-110" />

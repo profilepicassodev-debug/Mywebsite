@@ -120,7 +120,7 @@ const Testimonials = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-[400px] overflow-hidden" ref={containerRef}>
+    <div className="relative w-full h-[400px] sm:h-[450px] md:h-[500px] overflow-hidden" ref={containerRef}>
       <div 
         ref={scrollContainerRef}
         className="transition-transform duration-1000 ease-linear absolute w-full"
@@ -130,11 +130,12 @@ const Testimonials = () => {
         {duplicatedTestimonials.map((testimonial, index) => (
           <div 
             key={`testimonial-${testimonial.id}-${index}`} 
-            className="mb-4 p-4 rounded-xl border border-gray-200 bg-white shadow-md hover:shadow-lg transition-all duration-300 hover:border-yellow-400"
+            className="mb-4 sm:mb-5 w-full flex-shrink-0 p-4 sm:p-5 rounded-xl border border-gray-200 bg-white shadow-md hover:shadow-lg transition-all duration-300 hover:border-yellow-400"
+            style={{ minWidth: '100%' }}
           >
-            <div className="flex items-start gap-4 mb-4">
+            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
               <div 
-                className="relative h-12 w-12 rounded-full flex-shrink-0 flex items-center justify-center text-lg font-bold" 
+                className="relative h-12 w-12 sm:h-14 sm:w-14 rounded-full flex-shrink-0 flex items-center justify-center text-base sm:text-lg font-bold" 
                 style={{
                   backgroundColor: testimonial.bgColor,
                   color: testimonial.textColor
@@ -142,15 +143,17 @@ const Testimonials = () => {
               >
                 {testimonial.initials}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <div className="font-semibold text-gray-900 truncate">{testimonial.name}</div>
+              <div className="flex-1 min-w-0 w-full sm:w-auto">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1 sm:mb-0">
+                  <div className="font-semibold text-gray-900 text-sm sm:text-base">{testimonial.name}</div>
                   <div className="text-yellow-500 text-xs whitespace-nowrap">{testimonial.role}</div>
                 </div>
-                <div className="text-sm text-gray-500">{testimonial.date}</div>
+                {testimonial.date && (
+                  <div className="text-xs sm:text-sm text-gray-500">{testimonial.date}</div>
+                )}
               </div>
             </div>
-            <div className="text-gray-700 text-sm leading-relaxed">
+            <div className="text-gray-700 text-xs sm:text-sm leading-relaxed">
               &ldquo;{testimonial.content}&rdquo;
             </div>
           </div>
@@ -160,11 +163,12 @@ const Testimonials = () => {
         {duplicatedTestimonials.map((testimonial, index) => (
           <div 
             key={`duplicate-${testimonial.id}-${index}`} 
-            className="mb-4 p-4 rounded-xl border border-gray-200 bg-white shadow-md hover:shadow-lg transition-all duration-300 hover:border-yellow-400"
+            className="mb-4 sm:mb-5 w-full flex-shrink-0 p-4 sm:p-5 rounded-xl border border-gray-200 bg-white shadow-md hover:shadow-lg transition-all duration-300 hover:border-yellow-400"
+            style={{ minWidth: '100%' }}
           >
-            <div className="flex items-start gap-4 mb-4">
+            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
               <div 
-                className="relative h-12 w-12 rounded-full flex-shrink-0 flex items-center justify-center text-lg font-bold" 
+                className="relative h-12 w-12 sm:h-14 sm:w-14 rounded-full flex-shrink-0 flex items-center justify-center text-base sm:text-lg font-bold" 
                 style={{
                   backgroundColor: testimonial.bgColor,
                   color: testimonial.textColor
@@ -172,15 +176,17 @@ const Testimonials = () => {
               >
                 {testimonial.initials}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <div className="font-semibold text-gray-900 truncate">{testimonial.name}</div>
+              <div className="flex-1 min-w-0 w-full sm:w-auto">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1 sm:mb-0">
+                  <div className="font-semibold text-gray-900 text-sm sm:text-base">{testimonial.name}</div>
                   <div className="text-yellow-500 text-xs whitespace-nowrap">{testimonial.role}</div>
                 </div>
-                <div className="text-sm text-gray-500">{testimonial.date}</div>
+                {testimonial.date && (
+                  <div className="text-xs sm:text-sm text-gray-500">{testimonial.date}</div>
+                )}
               </div>
             </div>
-            <div className="text-gray-700 text-sm leading-relaxed">
+            <div className="text-gray-700 text-xs sm:text-sm leading-relaxed">
               &ldquo;{testimonial.content}&rdquo;
             </div>
           </div>

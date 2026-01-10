@@ -49,17 +49,17 @@ export default function AboutPage() {
       <Header />
       
       {/* Enhanced Hero Section */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative pt-[4.5rem] sm:pt-[5.5rem] md:pt-[6.5rem] pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <div className={`transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
-              <Sparkles className="h-5 w-5 text-blue-600 mr-2 animate-pulse" />
-              <span className="text-blue-700 text-sm font-semibold tracking-wider">ABOUT US</span>
+            <div className="inline-flex items-center px-4 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse" />
+              <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider">ABOUT US</span>
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-3 sm:mb-4 break-words px-2 sm:px-0">
               About <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Profile Picasso</span>
             </h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
               We turn leaders into digital brands through strategic storytelling and data-driven results.
             </p>
           </div>
@@ -67,7 +67,7 @@ export default function AboutPage() {
       </section>
 
       {/* Enhanced Mission Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white relative">
+      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-white relative">
         <div className="max-w-4xl mx-auto">
           <div 
             ref={(el) => { sectionRefs.current[0] = el; }}
@@ -75,13 +75,13 @@ export default function AboutPage() {
           >
             <Card className="border-gray-200 bg-gradient-to-br from-blue-50/80 to-indigo-50/80 hover:border-blue-300 transition-all duration-500 hover:-translate-y-2 hover:shadow-xl">
               <CardContent className="p-12">
-                <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-6">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-4 sm:mb-5">
                   Our Mission
                 </h2>
-                <p className="text-xl text-gray-700 leading-relaxed mb-6">
+                <p className="text-sm sm:text-base md:text-lg text-gray-700 leading-relaxed mb-4 sm:mb-5">
                   Every engagement is built around two goals: strengthen your personal brand and turn that visibility into business outcomes.
                 </p>
-                <p className="text-lg text-gray-600 leading-relaxed">
+                <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-relaxed">
                   We believe that every leader has a unique story and perspective worth sharing. Our mission is to help you 
                   translate your expertise, experience, and insights into a powerful digital presence that drives trust, 
                   engagement, and measurable business growth.
@@ -96,7 +96,7 @@ export default function AboutPage() {
       <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 to-indigo-50 relative">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 mb-6">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4 break-words px-2 sm:px-0">
               What We Help You <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Achieve</span>
             </h2>
           </div>
@@ -142,8 +142,8 @@ export default function AboutPage() {
                       <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg">
                         <IconComponent className="h-8 w-8 text-white" />
                       </div>
-                      <h3 className="text-2xl font-bold text-gray-900 mb-4 group-hover:text-blue-600 transition-colors">{item.title}</h3>
-                      <p className="text-gray-600 leading-relaxed">{item.description}</p>
+                      <h3 className="text-base sm:text-lg md:text-xl font-black text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors break-words">{item.title}</h3>
+                      <p className="text-xs sm:text-sm md:text-base text-gray-600 leading-relaxed">{item.description}</p>
                     </CardContent>
                   </Card>
                 </div>
@@ -153,67 +153,37 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Enhanced You Get Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white relative">
-        <div className="max-w-4xl mx-auto">
-          <div 
-            ref={(el) => { sectionRefs.current[3] = el; }}
-            className="transition-all duration-1000 opacity-0 translate-y-10"
-          >
-            <div className="text-center mb-12">
-              <h2 className="text-4xl sm:text-5xl font-black text-gray-900 mb-6">
-                You Get
-              </h2>
-              <p className="text-xl text-gray-600">
-                Our value promise, aligned to you:
-              </p>
+      {/* Enhanced CTA Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 to-indigo-50 relative">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-indigo-500/5"></div>
+        <div className="max-w-4xl mx-auto text-center relative z-10">
+          <div className="bg-white rounded-3xl p-12 shadow-2xl border border-gray-100 relative overflow-hidden group">
+            {/* Animated border gradient */}
+            <div className="absolute inset-0 rounded-3xl p-0.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+              <div className="w-full h-full bg-white rounded-[23px]"></div>
             </div>
-
-            <div className="space-y-6">
-              {[
-                "A clear positioning strategy for your personal brand.",
-                "Content built from conversations, not templates.",
-                "Research-backed posts that reference real data, reports, and market signals.",
-                "A partner who understands LinkedIn, but speaks your language as a leader."
-              ].map((item, index) => (
-                <Card key={index} className="border-gray-200 hover:border-blue-300 transition-all duration-500 hover:-translate-x-2 hover:shadow-xl bg-gradient-to-r from-white to-blue-50/30">
-                  <CardContent className="p-6">
-                    <div className="flex items-start">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mr-4 flex-shrink-0 hover:scale-110 transition-transform duration-300 shadow-lg">
-                        <span className="text-white font-bold text-sm">{index + 1}</span>
-                      </div>
-                      <p className="text-lg text-gray-700 leading-relaxed pt-1">{item}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+            
+            <div className="relative z-10">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-3 sm:mb-4">
+                Ready to Build Your Personal Brand?
+              </h2>
+              <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
+                Book a 30 min clarity call to discuss how we can help you achieve your goals.
+              </p>
+              <Link href="/contact">
+                <div className="relative inline-block group/btn">
+                  <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover/btn:translate-y-1.5 transition-transform duration-300"></div>
+                  <Button 
+                    size="lg"
+                    className="relative bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
+                  >
+                    Book a 30 min Clarity Call
+                    <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover/btn:scale-110" />
+                  </Button>
+                </div>
+              </Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Enhanced Meet the Founder CTA */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-indigo-500/10"></div>
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h2 className="text-4xl sm:text-5xl font-black mb-6">
-            Meet the Founder
-          </h2>
-          <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto leading-relaxed">
-            Learn about who Profile Picasso resonates with and discover the story behind our mission.
-          </p>
-          <Link href="/about/founder">
-            <div className="relative inline-block group">
-              <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300"></div>
-              <Button 
-                size="lg"
-                className="relative bg-white text-gray-900 font-semibold text-lg px-8 py-6 rounded-lg hover:bg-gray-100 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
-              >
-                Learn About Our Founder
-                <ArrowRight className="ml-3 h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
-              </Button>
-            </div>
-          </Link>
         </div>
       </section>
     </div>
