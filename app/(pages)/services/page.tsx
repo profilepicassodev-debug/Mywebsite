@@ -1,0 +1,158 @@
+"use client";
+
+import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ArrowRight, PenTool, Target, Globe, Video, FileText, CheckCircle, Sparkles, TrendingUp } from 'lucide-react';
+import Header from '@/app/components/Header';
+import { services } from '@/app/data/services';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  PenTool,
+  Target,
+  Globe,
+  Video,
+  FileText,
+};
+
+export default function ServicesPage() {
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsVisible(true);
+    
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => {
+      if (sectionRef.current) {
+        observer.unobserve(sectionRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 overflow-hidden relative">
+      {/* Enhanced Animated Background Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-blue-200/30 to-indigo-300/30 rounded-full blur-3xl animate-float"></div>
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-br from-violet-200/30 to-purple-300/30 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-emerald-200/20 to-teal-300/20 rounded-full blur-3xl animate-breathe"></div>
+        
+        {/* Floating particles */}
+        <div className="absolute top-20 left-20 w-2 h-2 bg-blue-400/40 rounded-full animate-float"></div>
+        <div className="absolute top-40 right-32 w-3 h-3 bg-purple-400/40 rounded-full animate-float" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute bottom-32 left-1/4 w-2 h-2 bg-emerald-400/40 rounded-full animate-float" style={{ animationDelay: '3s' }}></div>
+      </div>
+
+      <Header />
+      
+      {/* Enhanced Hero Section */}
+      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className={`text-center mb-16 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+            <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm animate-fadeInUp">
+              <Sparkles className="h-5 w-5 text-blue-600 mr-2 animate-pulse" />
+              <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR SERVICES</span>
+            </div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-6">
+              Personal Brand & <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Thought Leadership</span>
+            </h1>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+              Every engagement is built around two goals: strengthen your personal brand and turn that visibility into business outcomes.
+            </p>
+          </div>
+
+          {/* Enhanced Services Grid */}
+          <div ref={sectionRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {services.map((service, index) => {
+              const IconComponent = iconMap[service.icon] || PenTool;
+              return (
+                <div
+                  key={service.slug}
+                  className={`transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
+                  style={{ transitionDelay: `${index * 100}ms` }}
+                >
+                  <Card className="group relative bg-white/80 backdrop-blur-sm border-gray-200 hover:border-blue-300 transition-all duration-500 hover:-translate-y-2 shadow-lg hover:shadow-2xl hover:shadow-blue-500/20 overflow-hidden h-full">
+                    {/* Animated border gradient on hover */}
+                    <div className="absolute inset-0 rounded-2xl p-0.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                      <div className="w-full h-full bg-white rounded-[15px]"></div>
+                    </div>
+                    
+                    <CardContent className="p-8 relative z-10">
+                      <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg`}>
+                        <IconComponent className="h-8 w-8 text-white group-hover:animate-pulse" />
+                      </div>
+                      
+                      <h3 className="text-2xl font-bold text-gray-900 mb-4 group-hover:text-blue-600 transition-colors duration-300">
+                        {service.title}
+                      </h3>
+                      
+                      <p className="text-gray-600 mb-6 leading-relaxed">
+                        {service.description}
+                      </p>
+                      
+                      <Link href={`/services/${service.slug}`}>
+                        <Button 
+                          variant="outline" 
+                          className="w-full group/btn border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 text-gray-700 hover:text-blue-600 font-semibold transition-all duration-300"
+                        >
+                          Learn More
+                          <ArrowRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform duration-300" />
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Enhanced CTA Section */}
+          <div className={`mt-20 text-center transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`} style={{ transitionDelay: '600ms' }}>
+            <div className="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-3xl p-12 text-white relative overflow-hidden shadow-2xl">
+              {/* Animated background overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 animate-pulse"></div>
+              
+              {/* Floating particles inside CTA */}
+              <div className="absolute top-10 right-10 w-3 h-3 bg-white/20 rounded-full animate-float"></div>
+              <div className="absolute bottom-10 left-10 w-2 h-2 bg-white/20 rounded-full animate-float" style={{ animationDelay: '1s' }}></div>
+              
+              <div className="relative z-10">
+                <h2 className="text-3xl sm:text-4xl font-black mb-4">Ready to Build Your Personal Brand?</h2>
+                <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto leading-relaxed">
+                  Book a 30 min clarity call to discuss how we can help you achieve your goals.
+                </p>
+                <Link href="/contact">
+                  <div className="relative inline-block group">
+                    <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300"></div>
+                    <Button 
+                      size="lg"
+                      className="relative bg-gray-900 text-white font-semibold text-lg px-8 py-6 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
+                    >
+                      Book a 30 min Clarity Call
+                      <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
+                    </Button>
+                  </div>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

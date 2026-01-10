@@ -5,6 +5,7 @@ import { Inter } from 'next/font/google';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://profilepicasso.com'),
   title: 'Profile Picasso - We Turn Leaders Into Digital Brands',
   description: 'Transform your executive presence into a powerful digital brand that drives trust, engagement, and business growth. Where Your Story Meets Strategy.',
   keywords: 'LinkedIn personal branding, executive branding, social media marketing, lead generation, content strategy, digital branding agency',

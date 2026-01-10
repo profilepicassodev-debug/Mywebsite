@@ -6,10 +6,11 @@ import { ArrowRight, Sparkles, Menu, X, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const navItems = [
-  { name: 'Services', href: '#services' },
-  { name: 'About', href: '#about' },
-  { name: 'Testimonials', href: '#testimonials' },
-  { name: 'Contact', href: '#contact' },
+  { name: 'Services', href: '/services' },
+  { name: 'About', href: '/about' },
+  { name: 'Case Studies', href: '/case-studies' },
+  { name: 'Blog', href: '/blog' },
+  { name: 'Contact', href: '/contact' },
 ];
 
 export default function Header() {
@@ -26,9 +27,14 @@ export default function Header() {
   }, []);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    e.preventDefault();
-    setIsMobileMenuOpen(false);
-    document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      setIsMobileMenuOpen(false);
+      document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      setIsMobileMenuOpen(false);
+      // Let the link navigate normally
+    }
   };
 
   return (
@@ -43,7 +49,7 @@ export default function Header() {
         <div className="flex flex-col md:flex-row justify-between items-center h-16 md:h-20">
           {/* Logo - positioned absolutely on mobile, relative on desktop */}
           <div className="md:absolute left-4 lg:left-8 top-1/2 transform md:-translate-y-1/2 z-10">
-            <Link href="#" className="flex items-center group" aria-label="Profile Picasso">
+            <Link href="/" className="flex items-center group" aria-label="Profile Picasso">
               <div className="relative">
                 <div className="w-10 h-10 md:w-12 md:h-12 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-2xl flex items-center justify-center mr-3 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-xl">
                   <Sparkles className="h-5 w-5 md:h-6 md:w-6 text-white animate-pulse" />
@@ -82,13 +88,13 @@ export default function Header() {
               
               {/* Main button */}
               <Link 
-                href="/become-a-client" 
+                href="/contact" 
                 className="relative flex items-center bg-gray-900 text-white font-semibold text-base px-6 py-3 rounded-lg 
                           border border-gray-800 hover:border-gray-700
                           transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0
                           shadow-md hover:shadow-lg active:shadow-sm"
               >
-                <span className="mr-2">Become a Client</span>
+                <span className="mr-2">Get Started</span>
                 <TrendingUp className="h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
               </Link>
             </div>
@@ -135,7 +141,7 @@ export default function Header() {
             asChild
             className="w-full mt-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-800 text-white font-bold py-3 text-base rounded-lg transition-all duration-300"
           >
-            <Link href="#contact" className="flex items-center justify-center">
+            <Link href="/contact" className="flex items-center justify-center">
               Get Started
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
