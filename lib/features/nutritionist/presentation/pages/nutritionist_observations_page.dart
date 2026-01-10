@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/glass_widgets.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/providers/auth_controller.dart';
 
 class NutritionistObservationsPage extends StatefulWidget {
@@ -70,215 +70,286 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
   Widget build(BuildContext context) {
     final user = _authController.currentUser;
     
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Nutritionist Observations',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.pureBlack,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: _showFilterDialog,
-            tooltip: 'Filter',
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Member Info Header
-          Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withValues(alpha: 0.05),
-              border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonPurple.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.visibility_rounded,
+                        color: NeonTheme.neonPurple,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'NUTRITIONIST OBSERVATIONS',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'View nutrition observations',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonPurple),
+                      onPressed: _showFilterDialog,
+                      tooltip: 'Filter',
+                    ),
+                  ],
+                ),
+              ),
             ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 25,
-                  backgroundColor: AppTheme.primaryBlue,
-                  child: Text(
-                    user?.name.substring(0, 1).toUpperCase() ?? 'M',
-                    style: TextStyle(fontSize: 20.sp, color: Colors.white),
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.name ?? 'Member',
-                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'Total Observations: ${_observations.length}',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
+            // Member Info Card
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                child: PremiumCard(
+                  padding: EdgeInsets.all(20.w),
+                  borderRadius: 20.0,
+                  accentColor: NeonTheme.neonPurple,
+                  enableGlow: true,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.trending_up, color: Colors.green, size: 16.sp),
-                      SizedBox(width: 4.w),
-                      Text('Progressing', style: TextStyle(color: Colors.green, fontSize: 12.sp, fontWeight: FontWeight.bold)),
+                      Container(
+                        width: 60.w,
+                        height: 60.w,
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonPurple.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            user?.name.substring(0, 1).toUpperCase() ?? 'M',
+                            style: TextStyle(
+                              fontSize: 24.sp,
+                              fontWeight: FontWeight.bold,
+                              color: NeonTheme.neonPurple,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user?.name ?? 'Member',
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'ID: ${user?.id ?? 'N/A'}',
+                              style: TextStyle(
+                                color: NeonTheme.textSecondary,
+                                fontSize: 14.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          
-          // Observations List
-          Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
-              itemCount: _observations.length,
-              itemBuilder: (context, index) {
-                final observation = _observations[index];
-                return _buildObservationCard(observation);
-              },
+            // Observations List
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: _buildObservationCard(_observations[index]),
+                  );
+                },
+                childCount: _observations.length,
+              ),
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addObservation,
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Observation'),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildObservationCard(Map<String, dynamic> observation) {
-    final priorityColor = _getPriorityColor(observation['priority']);
-    final categoryIcon = _getCategoryIcon(observation['category']);
-    
-    return Card(
-      margin: EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        side: BorderSide(color: priorityColor.withValues(alpha: 0.3)),
-      ),
+    final priority = observation['priority'] ?? 'low';
+    final priorityColor = priority == 'high'
+        ? NeonTheme.neonRed
+        : priority == 'medium'
+            ? NeonTheme.neonYellow
+            : NeonTheme.neonGreen;
+    final category = observation['category'] ?? 'General';
+    final date = observation['date'] as DateTime?;
+    final subtitle = date != null
+        ? '${DateFormat('dd MMM yyyy').format(date)} • $category'
+        : category;
+
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: priorityColor,
+      enableGlow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: priorityColor.withValues(alpha: 0.05),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(categoryIcon, color: priorityColor, size: 20.sp),
+                    Text(
+                      observation['title'] ?? 'Observation',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: NeonTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: priorityColor.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: priorityColor.withOpacity(0.5)),
+                ),
+                child: Text(
+                  priority.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                    color: priorityColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            observation['observation'] ?? '',
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: NeonTheme.textSecondary,
+              height: 1.5,
+            ),
+          ),
+          if (observation['recommendations'] != null && (observation['recommendations'] as List).isNotEmpty) ...[
+            SizedBox(height: 16.h),
+            Divider(color: NeonTheme.bgCardLight),
+            SizedBox(height: 12.h),
+            Text(
+              'Recommendations:',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            ...(observation['recommendations'] as List).map<Widget>((rec) {
+              return Padding(
+                padding: EdgeInsets.only(bottom: 6.h),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.check_circle_outline, size: 16.sp, color: priorityColor),
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
-                        observation['title'],
-                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: priorityColor,
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Text(
-                        (observation['priority'] as String).toUpperCase(),
-                        style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.bold),
+                        rec.toString(),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: NeonTheme.textSecondary,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 8.h),
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today, size: 14.sp, color: Colors.grey.shade600),
-                    SizedBox(width: 4.w),
-                    Text(
-                      DateFormat('MMM d, yyyy').format(observation['date']),
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-                    ),
-                    SizedBox(width: 16.w),
-                    Icon(Icons.person, size: 14.sp, color: Colors.grey.shade600),
-                    SizedBox(width: 4.w),
-                    Text(
-                      observation['nutritionist'],
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-                    ),
-                  ],
+              );
+            }).toList(),
+          ],
+          if (observation['nextReview'] != null) ...[
+            SizedBox(height: 16.h),
+            Divider(color: NeonTheme.bgCardLight),
+            SizedBox(height: 12.h),
+            Row(
+              children: [
+                Icon(Icons.calendar_today_rounded, size: 16.sp, color: NeonTheme.neonBlue),
+                SizedBox(width: 8.w),
+                Text(
+                  'Next Review: ${DateFormat('dd MMM yyyy').format(observation['nextReview'] as DateTime)}',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: NeonTheme.neonBlue,
+                  ),
                 ),
               ],
             ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _showFilterDialog() {
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        title: Text('Filter Observations', style: TextStyle(color: Colors.white)),
+        content: Text('Filter functionality coming soon', style: TextStyle(color: NeonTheme.textSecondary)),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('Close', style: TextStyle(color: NeonTheme.neonGreen)),
           ),
-          
-          // Content
-          Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Observation Text
-                Text('Observation:', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-                ),
-                SizedBox(height: 6.h),
-                Text(
-                  observation['observation'],
-                  style: TextStyle(fontSize: 14.sp, height: 1.5),
-                ),
-                
-                SizedBox(height: 16.h),
-                
-                // Recommendations
-                Text('Recommendations:', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-                ),
-                SizedBox(height: 8.h),
-                ...(observation['recommendations'] as List<String>).map((rec) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.arrow_right, color: priorityColor, size: 20.sp),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: Text(rec, style: TextStyle(fontSize: 13.sp)),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-                
-                SizedBox(height: 16.h),
-                
-                // Next Review
-                Container(
-                  padding: EdgeInsets.all(12.w),
+        ],
+      ),
+    );
+  }
                   decoration: BoxDecoration(
                     color: Colors.blue.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(8.r),
@@ -329,20 +400,6 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
     );
   }
 
-  Color _getPriorityColor(String priority) {
-    switch (priority) {
-      case 'high':
-        return Colors.red;
-      case 'medium':
-        return Colors.orange;
-      case 'low':
-        return Colors.green;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  IconData _getCategoryIcon(String category) {
     switch (category) {
       case 'Progress':
         return Icons.trending_up;
@@ -355,58 +412,9 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
     }
   }
 
-  void _showFilterDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Filter Observations'),
-        content: StatefulBuilder(
-          builder: (context, setState) {
-            String selectedFilter = 'all';
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  title: const Text('All'),
-                  leading: Icon(
-                    selectedFilter == 'all' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selectedFilter == 'all' ? AppTheme.primary : Colors.grey,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      selectedFilter = 'all';
-                    });
-                  },
-                ),
-                ListTile(
-                  title: const Text('Progress'),
-                  leading: Icon(
-                    selectedFilter == 'progress' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selectedFilter == 'progress' ? AppTheme.primary : Colors.grey,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      selectedFilter = 'progress';
-                    });
-                  },
-                ),
-                ListTile(
-                  title: const Text('Concerns'),
-                  leading: Icon(
-                    selectedFilter == 'concern' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selectedFilter == 'concern' ? AppTheme.primary : Colors.grey,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      selectedFilter = 'concern';
-                    });
-                  },
-                ),
-                ListTile(
-                  title: const Text('Adjustments'),
                   leading: Icon(
                     selectedFilter == 'adjustment' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selectedFilter == 'adjustment' ? AppTheme.primary : Colors.grey,
+                    color: selectedFilter == 'adjustment' ? NeonTheme.neonGreen : Colors.grey,
                   ),
                   onTap: () {
                     setState(() {
@@ -426,7 +434,7 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
+              backgroundColor: NeonTheme.neonGreen,
               foregroundColor: Colors.white,
             ),
             child: const Text('Apply'),
@@ -448,61 +456,47 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
           initialChildSize: 0.75,
           minChildSize: 0.5,
           maxChildSize: 0.95,
-          expand: false,
           builder: (context, scrollController) {
-            return SingleChildScrollView(
-              controller: scrollController,
-              padding: EdgeInsets.all(20.w),
+            return Container(
+              decoration: BoxDecoration(
+                color: NeonTheme.bgCard,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 40.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2.r),
-                      ),
+                  Container(
+                    margin: EdgeInsets.only(top: 12.h, bottom: 20.h),
+                    width: 40.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: NeonTheme.textSecondary,
+                      borderRadius: BorderRadius.circular(2.r),
                     ),
                   ),
-                  SizedBox(height: 20.h),
-                  Text(
-                    observation['title'],
-                    style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 16.h),
-                  Text(
-                    observation['observation'],
-                    style: TextStyle(fontSize: 15.sp, height: 1.6),
-                  ),
-                  SizedBox(height: 24.h),
-                  Text('Detailed Recommendations:', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 12.h),
-                  ...(observation['recommendations'] as List<String>).map((rec) {
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            margin: EdgeInsets.only(top: 4),
-                            width: 6.w,
-                            height: 6.h,
-                            decoration: const BoxDecoration(
-                              color: AppTheme.primary,
-                              shape: BoxShape.circle,
-                            ),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      children: [
+                        Text(
+                          'Observation Details',
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
-                          SizedBox(width: 12.w),
-                          Expanded(
-                            child: Text(rec, style: TextStyle(fontSize: 14.sp, height: 1.5)),
+                        ),
+                        SizedBox(height: 16.h),
+                        Text(
+                          observation['notes'] ?? 'No details available',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: NeonTheme.textSecondary,
                           ),
-                        ],
-                      ),
-                    );
-                  }),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );
@@ -511,22 +505,4 @@ class _NutritionistObservationsPageState extends State<NutritionistObservationsP
       },
     );
   }
-
-  void _markAsRead(Map<String, dynamic> observation) {
-    Get.snackbar(
-      'Marked as Read',
-      'Observation "${observation['title']}" marked as read',
-      backgroundColor: Colors.green.withValues(alpha: 0.2),
-      icon: const Icon(Icons.check_circle, color: Colors.green),
-    );
-  }
-
-  void _addObservation() {
-    Get.snackbar(
-      'Coming Soon',
-      'Add observation feature (Nutritionist only)',
-      backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
-    );
-  }
-}
 

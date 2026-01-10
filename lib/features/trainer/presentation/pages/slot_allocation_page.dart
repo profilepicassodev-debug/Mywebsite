@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 class TrainerSlotAllocationPage extends StatefulWidget {
   const TrainerSlotAllocationPage({super.key});
@@ -151,147 +152,187 @@ class _TrainerSlotAllocationPageState extends State<TrainerSlotAllocationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Slot Allocation',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
-              child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: EdgeInsets.all(16.w),
-              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-              child: Text(
-                'Weekly Calendar',
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Expanded(
-              child: Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        SizedBox(width: 70.w),
-                        ..._days.map((String d) => Expanded(
-                              child: Center(
-                                child: Text(
-                                  d,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14.sp,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            )),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: _times.length,
-                        itemBuilder: (_, int t) {
-                          return SizedBox(
-                            height: 56.h,
-                            child: Row(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Aesthetic Header - Full Width (Member Design System Style)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonGreen.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(
+                              Icons.calendar_today_rounded,
+                              color: NeonTheme.neonGreen,
+                              size: 28.sp,
+                            ),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                SizedBox(
-                                  width: 70.w,
-                                  child: Text(
-                                    _times[t],
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.sp,
-                                      color: NeonTheme.textSecondary,
-                                    ),
+                                Text(
+                                  'SLOT ALLOCATION',
+                                  style: NeonTheme.headlineSmall.copyWith(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.2,
                                   ),
                                 ),
-                                ...List<Widget>.generate(_days.length, (int d) {
-                                  final String k = _keyOf(d, t);
-                                  final bool on = _allocated.contains(k);
-                                  return Expanded(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(4.w),
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: on ? NeonTheme.neonGreen : NeonTheme.bgCardLight,
-                                          foregroundColor: on ? Colors.black : Colors.white,
-                                          padding: EdgeInsets.zero,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8.r),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Manage your weekly schedule',
+                                  style: NeonTheme.bodySmall.copyWith(
+                                    fontSize: 12.sp,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Calendar Section
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: PremiumCard(
+                        padding: EdgeInsets.all(20.w),
+                        borderRadius: 20.0,
+                        accentColor: NeonTheme.neonGreen,
+                        enableGlow: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Weekly Calendar',
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Row(
+                              children: [
+                                SizedBox(width: 70.w),
+                                ..._days.map((String d) => Expanded(
+                                      child: Center(
+                                        child: Text(
+                                          d,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14.sp,
+                                            color: Colors.white,
                                           ),
                                         ),
-                                        onPressed: () => setState(() {
-                                          if (on) {
-                                            _allocated.remove(k);
-                                          } else {
-                                            _allocated.add(k);
-                                          }
-                                        }),
-                                        child: Icon(
-                                          on ? Icons.check_rounded : Icons.add_rounded,
-                                          size: 18.sp,
+                                      ),
+                                    )),
+                              ],
+                            ),
+                            SizedBox(height: 12.h),
+                            ...List<Widget>.generate(_times.length, (int t) {
+                              return SizedBox(
+                                height: 56.h,
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 70.w,
+                                      child: Text(
+                                        _times[t],
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.sp,
+                                          color: NeonTheme.textSecondary,
                                         ),
                                       ),
                                     ),
-                                  );
-                                }),
-                              ],
-                            ),
-                          );
-                        },
+                                    ...List<Widget>.generate(_days.length, (int d) {
+                                      final String k = _keyOf(d, t);
+                                      final bool on = _allocated.contains(k);
+                                      return Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.all(4.w),
+                                          child: ElevatedButton(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: on ? NeonTheme.neonGreen : NeonTheme.bgCardLight,
+                                              foregroundColor: on ? Colors.black : Colors.white,
+                                              padding: EdgeInsets.zero,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(8.r),
+                                              ),
+                                            ),
+                                            onPressed: () => setState(() {
+                                              if (on) {
+                                                _allocated.remove(k);
+                                              } else {
+                                                _allocated.add(k);
+                                              }
+                                            }),
+                                            child: Icon(
+                                              on ? Icons.check_rounded : Icons.add_rounded,
+                                              size: 18.sp,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            ElevatedButton(
-              onPressed: _saving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: NeonTheme.neonGreen,
-                foregroundColor: Colors.black,
-                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 16.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-              ),
-              child: _saving
-                  ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                  ),
+                  // Save Button
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: ElevatedButton(
+                        onPressed: _saving ? null : _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NeonTheme.neonGreen,
+                          foregroundColor: Colors.black,
+                          padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 16.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: _saving
+                            ? SizedBox(
+                                width: 20.w,
+                                height: 20.w,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                                ),
+                              )
+                            : Text(
+                                'Save Slots',
+                                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+                              ),
                       ),
-                    )
-                  : Text(
-                      'Save Slots',
-                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                     ),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
     );
   }
 }

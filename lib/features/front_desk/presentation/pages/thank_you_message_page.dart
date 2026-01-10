@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class ThankYouMessagePage extends StatefulWidget {
   const ThankYouMessagePage({super.key});
@@ -104,38 +105,82 @@ class _ThankYouMessagePageState extends State<ThankYouMessagePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Thank You Messages', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonPink,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'Send Message',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPink))
-          : RefreshIndicator(
-              onRefresh: _fetchMessages,
-              color: NeonTheme.neonPink,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  children: [
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPink))
+            : RefreshIndicator(
+                onRefresh: _fetchMessages,
+                color: NeonTheme.neonPink,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPink.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.message_rounded,
+                                color: NeonTheme.neonPink,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'THANK YOU MESSAGES',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Send appreciation messages',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     // Create Form
                     if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                        ),
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonPink,
+                            enableGlow: true,
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -198,25 +243,49 @@ class _ThankYouMessagePageState extends State<ThankYouMessagePage> {
                           ),
                         ),
                       ),
-
+                        ),
+                      ),
                     // Messages List
-                    if (_messages.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.message_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text('No messages found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                          ],
-                        ),
-                      )
-                    else
-                      ...(_messages.map((msg) => _buildMessageCard(msg)).toList()),
+                    _messages.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonPink,
+                                  child: Column(
+                                    children: [
+                                      Icon(Icons.message_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No messages found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildMessageCard(_messages[index]),
+                                );
+                              },
+                              childCount: _messages.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)                          ),
                   ],
                 ),
               ),

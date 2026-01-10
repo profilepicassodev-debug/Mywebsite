@@ -77,98 +77,149 @@ class _MembershipPlansPageState extends State<MembershipPlansPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'MEMBERSHIP PLANS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showPlanDialog(),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Plan',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            onPressed: () => _showPlanDialog(),
-          ),
-        ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _fetchPlans,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: Column(
-          children: [
-            Container(
-              padding: EdgeInsets.all(20.w),
-              color: const Color(0xFF000000),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(100.r),
-                ),
-                child: TextField(
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                  decoration: InputDecoration(
-                    hintText: 'Search plans...',
-                    hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                    prefixIcon: Icon(Icons.search, color: Colors.black, size: 22.sp),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchPlans,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonPink.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.card_membership_rounded,
+                          color: NeonTheme.neonPink,
+                          size: 28.sp,
+                        ),
+                      ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'MEMBERSHIP PLANS',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage membership plans',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                        strokeWidth: 3,
+              // Search Section
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.bgCard,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: NeonTheme.bgCardLight),
+                    ),
+                    child: TextField(
+                      onChanged: (value) => setState(() => _searchQuery = value),
+                      style: NeonTheme.bodyMedium,
+                      decoration: InputDecoration(
+                        hintText: 'Search plans...',
+                        hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                        prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Plans List
+              _loading
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                          strokeWidth: 3,
+                        ),
                       ),
                     )
                   : _filteredPlans.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.card_membership_outlined, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Text(
-                                'No plans found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                      ? SliverFillRemaining(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.card_membership_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 20.h),
+                                Text(
+                                  'No plans found',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                                SizedBox(height: 8.h),
+                                Text(
+                                  'Pull down to refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: NeonTheme.textTertiary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         )
-                      : ListView.builder(
-                          padding: EdgeInsets.all(NeonTheme.spacingXL),
-                          itemCount: _filteredPlans.length,
-                          itemBuilder: (context, index) {
-                            return _buildPlanCard(_filteredPlans[index]);
-                          },
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildPlanCard(_filteredPlans[index]),
+                              );
+                            },
+                            childCount: _filteredPlans.length,
+                          ),
                         ),
-            ),
-          ],
+              // Bottom padding for FAB
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+            ],
+          ),
         ),
       ),
     );

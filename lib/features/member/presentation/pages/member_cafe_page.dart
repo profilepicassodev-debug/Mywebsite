@@ -7,6 +7,7 @@ import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/cafe_order_status_popup.dart';
 import '../../../../core/routing/app_routes.dart';
 import 'cafe_product_detail_page.dart';
 
@@ -28,6 +29,9 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
   final RxInt _currentTab = 0.obs; // 0: Menu, 1: My Orders
   late TabController _tabController;
   Timer? _orderStatusTimer;
+  
+  // Popup state
+  final Rx<Map<String, String>?> _activePopup = Rx<Map<String, String>?>(null); // {status, orderId, orderNumber}
 
   @override
   void initState() {
@@ -51,9 +55,7 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
   void _startOrderStatusPolling() {
     // Poll for order status updates every 5 seconds
     _orderStatusTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (_currentTab.value == 1) {
-        _fetchMyOrders(silent: true);
-      }
+      _fetchMyOrders(silent: true); // Always poll, not just when on orders tab
     });
   }
 
@@ -103,8 +105,8 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
         return bTime.compareTo(aTime);
       });
 
-      // Check for status changes and show notifications
-      if (!silent && _myOrders.isNotEmpty) {
+      // Detect status changes and show popups (check even during silent polling)
+      if (_myOrders.isNotEmpty) {
         for (var newOrder in orders) {
           final newOrderId = newOrder['id']?.toString() ?? newOrder['_id']?.toString();
           final newStatus = newOrder['status'] ?? 'pending';
@@ -115,9 +117,13 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
           
           if (oldOrder != null) {
             final oldStatus = oldOrder['status'] ?? 'pending';
-            if (oldStatus != newStatus) {
-              _showStatusNotification(newStatus, newOrder);
+            // Show popup for status changes to 'preparing' or 'ready' (even during silent polling)
+            if (oldStatus != newStatus && (newStatus == 'preparing' || newStatus == 'ready')) {
+              _showOrderStatusPopup(newStatus, newOrder);
             }
+          } else if (newStatus == 'preparing' || newStatus == 'ready') {
+            // New order with preparing or ready status (might have been placed from another device)
+            _showOrderStatusPopup(newStatus, newOrder);
           }
         }
       }
@@ -132,59 +138,39 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
     }
   }
 
-  void _showStatusNotification(String status, Map<String, dynamic> order) {
+  void _showOrderStatusPopup(String status, Map<String, dynamic> order) {
+    final orderId = order['id']?.toString() ?? order['_id']?.toString() ?? '';
+    final orderNumber = order['order_number'] ?? orderId.substring(0, 8);
+    
     String title = '';
     String message = '';
-    Color bgColor = NeonTheme.neonBlue;
-    Color textColor = Colors.white;
-
-    switch (status) {
-      case 'preparing':
-        title = '🍳 Order Being Prepared!';
-        message = 'Your order #${order['order_number'] ?? order['id']} is now being prepared. We\'ll notify you when it\'s ready!';
-        bgColor = NeonTheme.neonBlue;
-        textColor = Colors.white;
-        break;
-      case 'ready':
-        title = '✅ Your Order is Ready!';
-        message = 'Order #${order['order_number'] ?? order['id']} is ready for pickup. Thank you for your patience!';
-        bgColor = NeonTheme.neonGreen;
-        textColor = Colors.black;
-        break;
-      case 'completed':
-        title = '🎉 Thank You for Visiting NutriCafe!';
-        message = 'We hope you enjoyed your meal! Order #${order['order_number'] ?? order['id']} has been completed. See you again soon!';
-        bgColor = NeonTheme.neonGreen;
-        textColor = Colors.black;
-        break;
-      case 'cancelled':
-        title = '❌ Order Cancelled';
-        message = 'Your order #${order['order_number'] ?? order['id']} has been cancelled.';
-        bgColor = NeonTheme.neonRed;
-        textColor = Colors.white;
-        break;
+    String gifPath = '';
+    
+    if (status == 'preparing') {
+      title = '🍳 Your Food is Being Prepared!';
+      message = 'Order #$orderNumber is now being prepared. We\'ll notify you when it\'s ready!';
+      gifPath = 'assets/images/Food cooking.gif';
+    } else if (status == 'ready') {
+      title = '✅ Your Food is Ready!';
+      message = 'Order #$orderNumber is ready for pickup. Thank you for your patience!';
+      gifPath = 'assets/images/Food Ready.gif';
     }
-
-    if (title.isNotEmpty) {
-      Get.snackbar(
-        title,
-        message,
-        backgroundColor: bgColor.withOpacity(0.9),
-        colorText: textColor,
-        snackPosition: SnackPosition.TOP,
-        duration: const Duration(seconds: 4),
-        margin: EdgeInsets.all(16.w),
-        borderRadius: 12.r,
-        icon: Icon(
-          status == 'preparing' ? Icons.restaurant_rounded :
-          status == 'ready' ? Icons.check_circle_rounded :
-          status == 'completed' ? Icons.celebration_rounded :
-          Icons.cancel_rounded,
-          color: textColor,
-          size: 24.sp,
-        ),
-      );
+    
+    if (gifPath.isNotEmpty) {
+      // Show the popup
+      _activePopup.value = {
+        'status': status,
+        'orderId': orderId,
+        'orderNumber': orderNumber,
+        'title': title,
+        'message': message,
+        'gifPath': gifPath,
+      };
     }
+  }
+
+  void _dismissPopup() {
+    _activePopup.value = null;
   }
 
   void _addToCart(Map<String, dynamic> item) {
@@ -192,6 +178,8 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
       (cartItem['id'] ?? cartItem['_id']) == (item['id'] ?? item['_id'])
     );
 
+    final isNewItem = existingIndex < 0;
+    
     if (existingIndex >= 0) {
       _cartItems[existingIndex]['quantity'] = (_cartItems[existingIndex]['quantity'] ?? 1) + 1;
       _cartItems.refresh();
@@ -202,14 +190,163 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
       });
     }
 
-    Get.snackbar(
-      'Added to Cart',
-      '${item['name']} added to cart',
-      backgroundColor: NeonTheme.neonGreen.withOpacity(0.9),
-      colorText: Colors.black,
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 1),
+    // Show beautiful add to cart popup
+    _showAddToCartPopup(item, isNewItem);
+  }
+
+  void _showAddToCartPopup(Map<String, dynamic> item, bool isNewItem) {
+    Get.dialog(
+      Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(horizontal: 20.w),
+        child: Container(
+          padding: EdgeInsets.all(24.w),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                NeonTheme.neonGreen.withOpacity(0.95),
+                NeonTheme.neonBlue.withOpacity(0.95),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(24.r),
+            boxShadow: [
+              BoxShadow(
+                color: NeonTheme.neonGreen.withOpacity(0.5),
+                blurRadius: 30,
+                spreadRadius: 5,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Success Icon
+              Container(
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  size: 48.sp,
+                  color: Colors.black,
+                ),
+              ),
+              SizedBox(height: 16.h),
+              // Title
+              Text(
+                isNewItem ? 'Added to Cart!' : 'Cart Updated!',
+                style: TextStyle(
+                  fontSize: 22.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.black,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 8.h),
+              // Item Name
+              Text(
+                item['name'] ?? 'Item',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black.withOpacity(0.8),
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: 16.h),
+              // Cart Count Badge
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.shopping_cart_rounded, size: 18.sp, color: Colors.black),
+                    SizedBox(width: 8.w),
+                    Obx(() => Text(
+                      '${_cartItems.length} ${_cartItems.length == 1 ? 'item' : 'items'}',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    )),
+                  ],
+                ),
+              ),
+              SizedBox(height: 20.h),
+              // Action Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Get.back(),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.black, width: 2),
+                        foregroundColor: Colors.black,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        'Continue Shopping',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Get.back();
+                        _showCartBottomSheet();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        'View Cart',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: true,
     );
+
+    // Auto-dismiss after 3 seconds
+    Future.delayed(const Duration(seconds: 3), () {
+      if (Get.isDialogOpen ?? false) {
+        Get.back();
+      }
+    });
   }
 
   void _removeFromCart(int index) {
@@ -233,11 +370,19 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
     });
   }
 
+  final RxBool _isPlacingOrder = false.obs;
+
   Future<void> _placeOrder() async {
+    if (_isPlacingOrder.value) {
+      return; // Prevent multiple orders
+    }
+
     if (_cartItems.isEmpty) {
       Get.snackbar('Error', 'Your cart is empty');
       return;
     }
+
+    _isPlacingOrder.value = true;
 
     try {
       final authController = Get.find<AuthController>();
@@ -266,19 +411,23 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
       await api.cafeApi.createOrder(orderData);
 
       _cartItems.clear();
+      
+      // Simple confirmation (not a notification - notifications come via backend to notification system)
       Get.snackbar(
         'Order Placed! 🎉',
-        'Your order has been received. We\'ll notify you when it\'s ready!',
+        'Your order has been received. Check notifications for updates!',
         backgroundColor: NeonTheme.neonGreen.withOpacity(0.9),
         colorText: Colors.black,
         snackPosition: SnackPosition.TOP,
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 2),
       );
 
       _fetchMyOrders();
       _tabController.animateTo(1); // Switch to My Orders tab
     } catch (e) {
       Get.snackbar('Error', 'Failed to place order: $e');
+    } finally {
+      _isPlacingOrder.value = false;
     }
   }
 
@@ -321,22 +470,14 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      body: SafeArea(
-        child: Column(
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
           children: [
             // Aesthetic Header - Full Width
             Container(
               padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    NeonTheme.neonOrange.withOpacity(0.3),
-                    NeonTheme.neonYellow.withOpacity(0.3),
-                  ],
-                ),
-              ),
               child: Row(
                 children: [
                   Container(
@@ -380,28 +521,82 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
               ),
             ),
             
-            // Tab Bar
+            // Tab Bar - Custom 50/50 Split with Full Container Highlighting
             Container(
               margin: EdgeInsets.symmetric(horizontal: 20.w),
+              padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
                 color: NeonTheme.bgCard,
                 borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Obx(() => TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+              child: Obx(() => Row(
+                children: [
+                  // Menu Tab - 50% width with proper spacing
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => _tabController.animateTo(0),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 12.w),
+                        margin: EdgeInsets.only(right: 4.w),
+                        decoration: BoxDecoration(
+                          gradient: _currentTab.value == 0
+                              ? LinearGradient(
+                                  colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                                )
+                              : null,
+                          color: _currentTab.value == 0 ? null : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Menu',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w700,
+                              color: _currentTab.value == 0
+                                  ? Colors.black
+                                  : NeonTheme.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                labelColor: Colors.white,
-                unselectedLabelColor: NeonTheme.textSecondary,
-                labelStyle: NeonTheme.labelMedium.copyWith(fontWeight: FontWeight.w700),
-                dividerColor: Colors.transparent,
-                tabs: [
-                  Tab(text: 'Menu'),
-                  Tab(text: 'My Orders (${_myOrders.length})'),
+                  // My Orders Tab - 50% width with proper spacing
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => _tabController.animateTo(1),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 12.w),
+                        margin: EdgeInsets.only(left: 4.w),
+                        decoration: BoxDecoration(
+                          gradient: _currentTab.value == 1
+                              ? LinearGradient(
+                                  colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                                )
+                              : null,
+                          color: _currentTab.value == 1 ? null : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'My Orders (${_myOrders.length})',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w700,
+                              color: _currentTab.value == 1
+                                  ? Colors.black
+                                  : NeonTheme.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               )),
             ),
@@ -428,6 +623,25 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
             ),
           ],
         ),
+      ),
+          
+          // Order Status Popup - Shown when order status changes
+          Obx(() {
+            final popupData = _activePopup.value;
+            if (popupData == null) return const SizedBox.shrink();
+            
+            return CafeOrderStatusPopup(
+              title: popupData['title'] ?? '',
+              message: popupData['message'] ?? '',
+              gifAssetPath: popupData['gifPath'] ?? '',
+              onTap: () {
+                // Navigate to My Orders tab when popup is tapped
+                _tabController.animateTo(1);
+              },
+              onDismiss: _dismissPopup,
+            );
+          }),
+        ],
       ),
 
       // Cart FAB
@@ -513,44 +727,49 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
           // Category Filter
           SizedBox(
             height: 40.h,
-            child: Obx(() => ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final category = _categories[index];
-                final isSelected = _selectedCategory.value == category;
-                return GestureDetector(
-                  onTap: () => _selectedCategory.value = category,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: EdgeInsets.only(right: 10.w),
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                    decoration: BoxDecoration(
-                      gradient: isSelected
-                          ? LinearGradient(
-                              colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
-                            )
-                          : null,
-                      color: isSelected ? null : NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(10.r),
-                      border: Border.all(
-                        color: isSelected ? Colors.transparent : NeonTheme.bgCardLight,
+            child: Obx(() {
+              final categories = _categories;
+              return ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  final isSelected = _selectedCategory.value.toLowerCase() == category.toLowerCase();
+                  return GestureDetector(
+                    onTap: () {
+                      _selectedCategory.value = category;
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: EdgeInsets.only(right: 10.w),
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        gradient: isSelected
+                            ? LinearGradient(
+                                colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                              )
+                            : null,
+                        color: isSelected ? null : NeonTheme.bgCard,
+                        borderRadius: BorderRadius.circular(10.r),
+                        border: Border.all(
+                          color: isSelected ? Colors.transparent : NeonTheme.bgCardLight,
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        category == 'all' ? 'All' : category.toString().toUpperCase(),
-                        style: NeonTheme.labelMedium.copyWith(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.black : NeonTheme.textSecondary,
+                      child: Center(
+                        child: Text(
+                          category == 'all' ? 'All' : category.toString().toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? Colors.black : NeonTheme.textSecondary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
-            )),
+                  );
+                },
+              );
+            }),
           ),
 
           SizedBox(height: 20.h),
@@ -714,15 +933,16 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
               ),
             ),
 
-            // Content
+            // Content Section - Properly Structured
             Expanded(
               flex: 2,
-              child: Padding(
+              child: Container(
                 padding: EdgeInsets.all(12.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Product Name
                     Text(
                       name,
                       style: NeonTheme.titleMedium.copyWith(
@@ -732,72 +952,107 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      description,
-                      style: NeonTheme.bodySmall.copyWith(
-                        fontSize: 11.sp,
-                        color: NeonTheme.textSecondary,
-                        height: 1.3,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                     SizedBox(height: 6.h),
-                    // Nutrition Info
-                    Row(
-                      children: [
-                        if (calories > 0) ...[
-                          Icon(Icons.local_fire_department_rounded, size: 12.sp, color: NeonTheme.textTertiary),
-                          SizedBox(width: 4.w),
-                          Text(
-                            '${calories} kcal',
-                            style: NeonTheme.labelSmall.copyWith(
-                              fontSize: 10.sp,
-                              color: NeonTheme.textTertiary,
-                            ),
-                          ),
-                          if (protein > 0) ...[
-                            SizedBox(width: 8.w),
-                            Icon(Icons.fitness_center_rounded, size: 12.sp, color: NeonTheme.textTertiary),
-                            SizedBox(width: 4.w),
-                            Text(
-                              '${protein}g protein',
-                              style: NeonTheme.labelSmall.copyWith(
-                                fontSize: 10.sp,
-                                color: NeonTheme.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ],
+                    // Description
+                    Expanded(
+                      child: Text(
+                        description,
+                        style: NeonTheme.bodySmall.copyWith(
+                          fontSize: 11.sp,
+                          color: NeonTheme.textSecondary,
+                          height: 1.4,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
+                    SizedBox(height: 8.h),
+                    // Nutrition Info
+                    if (calories > 0 || protein > 0)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCardLight.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (calories > 0) ...[
+                              Icon(Icons.local_fire_department_rounded, size: 12.sp, color: NeonTheme.textTertiary),
+                              SizedBox(width: 4.w),
+                              Text(
+                                '${calories} kcal',
+                                style: NeonTheme.labelSmall.copyWith(
+                                  fontSize: 10.sp,
+                                  color: NeonTheme.textTertiary,
+                                ),
+                              ),
+                              if (protein > 0) SizedBox(width: 8.w),
+                            ],
+                            if (protein > 0) ...[
+                              Icon(Icons.fitness_center_rounded, size: 12.sp, color: NeonTheme.textTertiary),
+                              SizedBox(width: 4.w),
+                              Text(
+                                '${protein}g',
+                                style: NeonTheme.labelSmall.copyWith(
+                                  fontSize: 10.sp,
+                                  color: NeonTheme.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    SizedBox(height: 10.h),
+                    // Price and Add Button - Properly Contained in Container
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                        // Price Container
+                        Expanded(
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonGreen.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8.r),
+                              border: Border.all(
+                                color: NeonTheme.neonGreen.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
                               '₹${price.toStringAsFixed(0)}',
                               style: NeonTheme.headlineSmall.copyWith(
-                                fontSize: 18.sp,
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w900,
                                 color: NeonTheme.neonGreen,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                             ),
-                          ],
+                          ),
                         ),
+                        SizedBox(width: 8.w),
+                        // Add Button Container
                         GestureDetector(
                           onTap: () => _addToCart(item),
                           child: Container(
-                            padding: EdgeInsets.all(8.w),
+                            padding: EdgeInsets.all(10.w),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
                               ),
                               borderRadius: BorderRadius.circular(8.r),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: NeonTheme.neonGreen.withOpacity(0.3),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
                             child: Icon(
                               Icons.add_rounded,
@@ -1030,22 +1285,77 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
 
                   SizedBox(height: 16.h),
 
-                  Obx(() => _cartItems.isEmpty
-                      ? Container(
-                          padding: EdgeInsets.all(40.w),
-                          child: Column(
-                            children: [
-                              Icon(Icons.shopping_cart_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                              SizedBox(height: 16.h),
-                              Text(
-                                'Your cart is empty',
-                                style: NeonTheme.titleMedium.copyWith(color: NeonTheme.textSecondary),
+                  Expanded(
+                    child: Obx(() => _cartItems.isEmpty
+                        ? Center(
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 24,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: EdgeInsets.all(24.w),
+                                    decoration: BoxDecoration(
+                                      color: NeonTheme.neonOrange.withOpacity(0.2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.shopping_cart_outlined,
+                                      size: 80.sp,
+                                      color: NeonTheme.neonOrange,
+                                    ),
+                                  ),
+                                  SizedBox(height: 24.h),
+                                  Text(
+                                    'Your cart is empty',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 8.h),
+                                  Text(
+                                    'Add delicious items to get started!',
+                                    style: NeonTheme.bodyMedium.copyWith(
+                                      color: NeonTheme.textSecondary,
+                                      fontSize: 14.sp,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 24.h),
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      Get.back();
+                                      _tabController.animateTo(0);
+                                    },
+                                    icon: Icon(Icons.restaurant_menu_rounded, size: 20.sp),
+                                    label: Text(
+                                      'Browse Menu',
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: NeonTheme.neonGreen,
+                                      foregroundColor: Colors.black,
+                                      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 14.h),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          children: [
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            child: Column(
+                              children: [
                             ...List.generate(_cartItems.length, (index) {
                               final item = _cartItems[index];
                               return PremiumCard(
@@ -1130,8 +1440,8 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
                             SizedBox(height: 20.h),
                             SizedBox(
                               width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: _placeOrder,
+                              child: Obx(() => ElevatedButton(
+                                onPressed: _isPlacingOrder.value ? null : _placeOrder,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: NeonTheme.neonGreen,
                                   foregroundColor: Colors.black,
@@ -1141,18 +1451,44 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
                                   ),
                                   elevation: 0,
                                 ),
-                                child: Text(
-                                  'Place Order',
-                                  style: NeonTheme.titleLarge.copyWith(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
+                                child: _isPlacingOrder.value
+                                    ? Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 20.w,
+                                            height: 20.h,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                                            ),
+                                          ),
+                                          SizedBox(width: 12.w),
+                                          Text(
+                                            'Placing Order...',
+                                            style: NeonTheme.titleLarge.copyWith(
+                                              fontSize: 18.sp,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Text(
+                                        'Place Order',
+                                        style: NeonTheme.titleLarge.copyWith(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                              )),
                             ),
-                          ],
-                        )),
+                              ],
+                            ),
+                          ),
+                    ),
+                  ),
                 ],
               ),
             ),

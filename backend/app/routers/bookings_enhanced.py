@@ -243,6 +243,19 @@ async def check_availability(
         bookings_result = bookings_query.execute()
         existing_bookings = bookings_result.data if bookings_result.data else []
         
+        # Track booked times to prevent conflicts
+        booked_times = set()
+        booked_times_with_therapist = set()  # (time, therapist_id) tuples
+        
+        for booking in existing_bookings:
+            booking_time = booking.get("start_time")
+            booking_therapist = booking.get("therapist_id")
+            
+            if booking_time:
+                booked_times.add(booking_time)
+                if booking_therapist:
+                    booked_times_with_therapist.add((booking_time, booking_therapist))
+        
         # Calculate availability for each slot
         available_slots = []
         for slot in slots:
@@ -272,11 +285,62 @@ async def check_availability(
                     "is_available": False
                 })
         
+        # Generate additional time slots dynamically if no pre-defined slots exist
+        # OR if we want to allow direct booking at any time (every 30 minutes from 6 AM to 10 PM)
+        # Only generate if slots list is empty or minimal (less than 3 slots)
+        if len(slots) == 0 or (len(available_slots) < 3 and len([s for s in available_slots if s.get("is_available", False)]) < 3):
+            # Generate standard time slots (6 AM to 10 PM, every 30 minutes)
+            generated_slots = []
+            for hour in range(6, 23):  # 6 AM to 10 PM (23 is exclusive)
+                for minute in [0, 30]:  # Every 30 minutes
+                    if hour == 22 and minute == 30:  # Skip 10:30 PM (end at 10 PM)
+                        break
+                    
+                    slot_time = f"{hour:02d}:{minute:02d}:00"
+                    # Calculate end time (1 hour later)
+                    end_hour = (hour + 1) if minute == 0 else hour + 1
+                    end_minute = minute if minute == 0 else 0
+                    if end_hour >= 24:
+                        end_hour = end_hour - 24
+                    end_time = f"{end_hour:02d}:{end_minute:02d}:00"
+                    
+                    # Check if this time is already booked
+                    # For therapist-specific bookings, check both general and therapist-specific
+                    is_booked_general = slot_time in booked_times
+                    is_booked_therapist = False
+                    if therapist_id:
+                        is_booked_therapist = (slot_time, therapist_id) in booked_times_with_therapist
+                    
+                    # Only include slot if not booked (or booked for different therapist when therapist is selected)
+                    if not is_booked_general and (not therapist_id or not is_booked_therapist):
+                        generated_slots.append({
+                            "start_time": slot_time,
+                            "end_time": end_time,
+                            "duration_minutes": 60,
+                            "max_capacity": 1,
+                            "available_count": 1,
+                            "booked_count": 0,
+                            "is_available": True,
+                            "service_type": service_type,
+                            "day_of_week": day_of_week,
+                            "specific_date": booking_date,
+                            "is_generated": True  # Flag to indicate this is a generated slot
+                        })
+            
+            # Merge generated slots with existing slots, avoiding duplicates
+            existing_times = {s.get("start_time") for s in available_slots}
+            new_slots = [s for s in generated_slots if s.get("start_time") not in existing_times]
+            available_slots.extend(new_slots)
+            
+            # Sort all slots by start_time
+            available_slots.sort(key=lambda x: x.get("start_time", ""))
+        
         return {
             "date": booking_date,
             "day_of_week": day_of_week,
             "service_type": service_type,
-            "slots": available_slots
+            "slots": available_slots,
+            "allow_direct_booking": True  # Flag to indicate members can book directly
         }
         
     except Exception as e:
@@ -484,8 +548,10 @@ async def create_booking(
                 slot_id = slot.get("id")
                 max_capacity = slot.get("max_capacity", 1)
         elif not slot:
-            # For members, require a slot to exist
-            raise HTTPException(status_code=400, detail="Invalid time slot - no available slot found for this time")
+            # For members, allow direct booking without requiring pre-assigned slot
+            # Check if this time slot conflicts with existing bookings
+            # Default capacity is 1 for direct member bookings
+            max_capacity = 1
         
         # Check existing bookings for capacity
         existing_bookings_query = supabase.table("bookings").select("id").eq("booking_date", booking_date).eq("start_time", start_time).eq("service_type", service_type).in_("status", ["confirmed", "completed"])
@@ -498,6 +564,11 @@ async def create_booking(
         
         existing_result = existing_bookings_query.execute()
         existing_count = len(existing_result.data) if existing_result.data else 0
+        
+        # For direct member bookings without slots, default capacity is 1
+        # For slots with capacity, use slot's capacity
+        if not slot:
+            max_capacity = 1  # Default capacity for direct bookings
         
         if existing_count >= max_capacity:
             raise HTTPException(status_code=400, detail="This time slot is fully booked")

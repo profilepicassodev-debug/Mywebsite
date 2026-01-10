@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class MemberAssignmentPage extends StatefulWidget {
   const MemberAssignmentPage({super.key});
@@ -81,131 +82,145 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Member Assignments',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'Search assignments...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchAssignments,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.person_add_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'MEMBER ASSIGNMENTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View member assignments',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredAssignments.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(40.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.person_add_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No assignments found',
-                                  style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchAssignments,
-                          color: NeonTheme.neonGreen,
-                          backgroundColor: NeonTheme.bgCard,
-                          child: ListView.builder(
-                            itemCount: _filteredAssignments.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildAssignmentCard(_filteredAssignments[index]);
-                            },
+                          child: TextField(
+                            controller: _searchController,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search assignments...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonPurple, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Assignments List
+                    _filteredAssignments.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonPurple,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.person_add_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No assignments found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildAssignmentCard(_filteredAssignments[index]),
+                                );
+                              },
+                              childCount: _filteredAssignments.length,
+                            ),
+                          ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
 
   Widget _buildAssignmentCard(Map<String, dynamic> assignment) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  NeonTheme.neonGreen.withOpacity(0.3),
-                  NeonTheme.neonGreen.withOpacity(0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.person_add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Member: ${assignment['member_name'] ?? assignment['name'] ?? 'N/A'}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Assigned Date: ${assignment['assigned_date'] ?? assignment['created_at'] ?? 'N/A'}',
-                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final memberName = assignment['member_name'] ?? assignment['name'] ?? 'Unknown';
+    final assignedDate = assignment['assigned_date'] ?? assignment['created_at'] ?? 'N/A';
+    return PremiumListCard(
+      title: memberName,
+      subtitle: 'Assigned: $assignedDate',
+      leadingIcon: Icons.person_add_rounded,
+      accentColor: NeonTheme.neonPurple,
+      padding: EdgeInsets.all(20.w),
     );
   }
 }

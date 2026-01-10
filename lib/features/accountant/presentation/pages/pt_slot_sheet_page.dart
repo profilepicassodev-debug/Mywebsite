@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class PTSlotSheetPage extends StatefulWidget {
   const PTSlotSheetPage({super.key});

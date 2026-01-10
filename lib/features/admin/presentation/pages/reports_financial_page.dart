@@ -69,32 +69,8 @@ class _AdminReportsFinancialPageState extends State<AdminReportsFinancialPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'FINANCIAL REPORTS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: _selectDateRange,
-            icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            tooltip: 'Select Date Range',
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchPayments,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
         child: Obx(() {
           if (_isLoading.value) {
             return Center(
@@ -109,111 +85,182 @@ class _AdminReportsFinancialPageState extends State<AdminReportsFinancialPage> {
           final completedPayments = _payments.where((p) => p['status'] == 'completed').length;
           final pendingPayments = _payments.where((p) => p['status'] == 'pending').length;
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(NeonTheme.spacingXL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Date Range Display
-                Container(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  margin: EdgeInsets.only(bottom: NeonTheme.spacingXL),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(NeonTheme.spacingMD),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonGreen.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Icon(Icons.calendar_today_rounded, size: 22.sp, color: NeonTheme.neonGreen),
-                      ),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      Expanded(
-                        child: Text(
-                          '${DateFormat('MMM dd, yyyy').format(_startDate.value)} - ${DateFormat('MMM dd, yyyy').format(_endDate.value)}',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+          return RefreshIndicator(
+            onRefresh: _fetchPayments,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonGreen.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.currency_rupee_rounded,
+                            color: NeonTheme.neonGreen,
+                            size: 28.sp,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Stats
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12.w,
-                  mainAxisSpacing: 12.h,
-                  childAspectRatio: 1.5,
-                  children: [
-                    _buildStatCard('Total Revenue', '₹${(totalRevenue / 1000).toStringAsFixed(1)}K', Icons.currency_rupee_rounded, NeonTheme.neonGreen),
-                    _buildStatCard('Completed', '$completedPayments', Icons.check_circle_rounded, NeonTheme.neonGreen),
-                    _buildStatCard('Pending', '$pendingPayments', Icons.access_time_rounded, NeonTheme.neonYellow),
-                    _buildStatCard('Total Payments', '${_payments.length}', Icons.receipt_rounded, NeonTheme.neonBlue),
-                  ],
-                ),
-                SizedBox(height: NeonTheme.spacingXL),
-
-                Text(
-                  'PAYMENT RECORDS',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                // Payments List
-                if (_payments.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'FINANCIAL REPORTS',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'View financial analytics',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _selectDateRange,
+                          icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                          tooltip: 'Select Date Range',
+                        ),
+                      ],
                     ),
-                    child: Center(
-                      child: Column(
+                  ),
+                ),
+                // Date Range Display
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: PremiumCard(
+                      padding: EdgeInsets.all(20.w),
+                      borderRadius: 20.0,
+                      accentColor: NeonTheme.neonGreen,
+                      child: Row(
                         children: [
-                          Icon(Icons.receipt_long_outlined, size: 64.sp, color: NeonTheme.textTertiary),
-                          SizedBox(height: NeonTheme.spacingLG),
-                          Text(
-                            'No payments found',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w700,
-                              color: NeonTheme.textSecondary,
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonGreen.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(Icons.calendar_today_rounded, size: 22.sp, color: NeonTheme.neonGreen),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Text(
+                              '${DateFormat('MMM dd, yyyy').format(_startDate.value)} - ${DateFormat('MMM dd, yyyy').format(_endDate.value)}',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _payments.length,
-                    itemBuilder: (context, index) {
-                      return _buildPaymentCard(_payments[index]);
-                    },
                   ),
-              ],
+                ),
+                // Stats Grid
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12.w,
+                      mainAxisSpacing: 12.h,
+                      childAspectRatio: 1.5,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final stats = [
+                          ['Total Revenue', '₹${(totalRevenue / 1000).toStringAsFixed(1)}K', Icons.currency_rupee_rounded, NeonTheme.neonGreen],
+                          ['Completed', '$completedPayments', Icons.check_circle_rounded, NeonTheme.neonGreen],
+                          ['Pending', '$pendingPayments', Icons.access_time_rounded, NeonTheme.neonYellow],
+                          ['Total Payments', '${_payments.length}', Icons.receipt_rounded, NeonTheme.neonBlue],
+                        ];
+                        if (index >= stats.length) return SizedBox.shrink();
+                        return _buildStatCard(stats[index][0] as String, stats[index][1] as String, stats[index][2] as IconData, stats[index][3] as Color);
+                      },
+                      childCount: 4,
+                    ),
+                  ),
+                ),
+                // Section Header
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: Text(
+                      'PAYMENT RECORDS',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: NeonTheme.textSecondary,
+                        letterSpacing: 2.0,
+                      ),
+                    ),
+                  ),
+                ),
+                // Payments List
+                _payments.isEmpty
+                    ? SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(40.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonGreen,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.receipt_long_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 20.h),
+                                Text(
+                                  'No payments found',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                              child: _buildPaymentCard(_payments[index]),
+                            );
+                          },
+                          childCount: _payments.length,
+                        ),
+                      ),
+                      ],
+                    ),
+                  );
+                }),
             ),
-          );
-        }),
-      ),
     );
   }
 

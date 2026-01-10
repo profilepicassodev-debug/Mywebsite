@@ -167,24 +167,7 @@ class _AdminMembersPageState extends State<AdminMembersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'MEMBERS',
-          style: NeonTheme.headlineLarge.copyWith(
-            letterSpacing: 1.5,
-          ),
-        ),
-        backgroundColor: NeonTheme.bgPrimary,
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 24),
-            onPressed: () => Get.toNamed(AppRoutes.frontDeskRegistrationNew),
-          ),
-        ],
-      ),
+      backgroundColor: NeonTheme.bgPrimary,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Get.toNamed(AppRoutes.frontDeskRegistrationNew),
         backgroundColor: NeonTheme.neonGreen,
@@ -194,180 +177,232 @@ class _AdminMembersPageState extends State<AdminMembersPage> {
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _fetchMembers,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: Column(
-          children: [
-            // Search and Filter - Premium Design
-            Container(
-              padding: EdgeInsets.all(NeonTheme.spacing2XL),
-              color: NeonTheme.bgPrimary,
-              child: Column(
-                children: [
-                  // Search bar - Premium
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100),
-                      boxShadow: [
-                        BoxShadow(
-                          color: NeonTheme.neonBlue.withOpacity(0.2),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: TextField(
-                      onChanged: _onSearchChanged,
-                      style: NeonTheme.bodyMedium.copyWith(color: Colors.black),
-                      decoration: InputDecoration(
-                        hintText: 'Search members...',
-                        hintStyle: NeonTheme.bodyMedium.copyWith(color: Colors.black54),
-                        prefixIcon: Icon(Icons.search, color: Colors.black, size: 22),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingLG),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  // Filter pills - Premium
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterPill('All', 'all'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Active', 'active'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Inactive', 'inactive'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Frozen', 'frozen'),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: NeonTheme.spacingMD),
-                  // Count and Pagination Info - Premium
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchMembers,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                     children: [
-                      Text(
-                        _totalCount > 0 
-                          ? 'Showing ${_filteredMembers.length} of $_totalCount members'
-                          : '${_filteredMembers.length} members',
-                        style: NeonTheme.bodyMedium.copyWith(
-                          color: NeonTheme.textSecondary,
-                          fontWeight: FontWeight.w600,
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.people_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
                         ),
                       ),
-                      if (_totalPages > 1)
-                        Text(
-                          'Page $_currentPage/$_totalPages',
-                          style: NeonTheme.bodySmall.copyWith(
-                            color: NeonTheme.neonBlue,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'MEMBERS',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage all members',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                        onPressed: () => Get.toNamed(AppRoutes.frontDeskRegistrationNew),
+                      ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
-            
-            // Members List
-            Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                        strokeWidth: 3,
+              // Search and Filter - Premium Design
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Column(
+                    children: [
+                      // Search bar - Premium
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: NeonTheme.bgCardLight),
+                        ),
+                        child: TextField(
+                          onChanged: _onSearchChanged,
+                          style: NeonTheme.bodyMedium,
+                          decoration: InputDecoration(
+                            hintText: 'Search members...',
+                            hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                            prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingLG),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: NeonTheme.spacingLG),
+                      // Filter pills - Premium
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildFilterPill('All', 'all'),
+                            SizedBox(width: NeonTheme.spacingMD),
+                            _buildFilterPill('Active', 'active'),
+                            SizedBox(width: NeonTheme.spacingMD),
+                            _buildFilterPill('Inactive', 'inactive'),
+                            SizedBox(width: NeonTheme.spacingMD),
+                            _buildFilterPill('Frozen', 'frozen'),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: NeonTheme.spacingMD),
+                      // Count and Pagination Info - Premium
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _totalCount > 0 
+                              ? 'Showing ${_filteredMembers.length} of $_totalCount members'
+                              : '${_filteredMembers.length} members',
+                            style: NeonTheme.bodyMedium.copyWith(
+                              color: NeonTheme.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (_totalPages > 1)
+                            Text(
+                              'Page $_currentPage/$_totalPages',
+                              style: NeonTheme.bodySmall.copyWith(
+                                color: NeonTheme.neonBlue,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Members List
+              _loading
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                          strokeWidth: 3,
+                        ),
                       ),
                     )
                   : _filteredMembers.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.people_outline, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Text(
-                                'No members found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                      ? SliverFillRemaining(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.people_outline, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: NeonTheme.spacingXL),
+                                Text(
+                                  'No members found',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                                SizedBox(height: NeonTheme.spacingSM),
+                                Text(
+                                  'Pull down to refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: NeonTheme.textTertiary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         )
-                      : Column(
-                          children: [
-                            Expanded(
-                              child: ListView.builder(
-                                itemCount: _filteredMembers.length,
-                                padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL, vertical: NeonTheme.spacingMD),
-                                itemBuilder: (context, index) {
-                                  return _buildMemberCard(_filteredMembers[index]);
-                                },
-                              ),
-                            ),
-                            // Pagination Controls
-                            if (_totalPages > 1)
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL, vertical: NeonTheme.spacingLG),
-                                decoration: BoxDecoration(
-                                  color: NeonTheme.bgCard,
-                                  border: Border(top: BorderSide(color: NeonTheme.bgCardLight, width: 1)),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    ElevatedButton.icon(
-                                      onPressed: _currentPage > 1 ? _loadPreviousPage : null,
-                                      icon: Icon(Icons.arrow_back_rounded, size: 18.sp, color: Colors.white),
-                                      label: Text('Previous', style: TextStyle(color: Colors.white, fontSize: 14.sp)),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: _currentPage > 1 ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
-                                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL, vertical: NeonTheme.spacingMD),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                                      ),
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              if (index == _filteredMembers.length) {
+                                // Pagination Controls
+                                if (_totalPages > 1) {
+                                  return Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+                                    decoration: BoxDecoration(
+                                      color: NeonTheme.bgCard,
+                                      border: Border(top: BorderSide(color: NeonTheme.bgCardLight, width: 1)),
                                     ),
-                                    Text(
-                                      'Page $_currentPage of $_totalPages',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        ElevatedButton.icon(
+                                          onPressed: _currentPage > 1 ? _loadPreviousPage : null,
+                                          icon: Icon(Icons.arrow_back_rounded, size: 18.sp, color: Colors.white),
+                                          label: Text('Previous', style: TextStyle(color: Colors.white, fontSize: 14.sp)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: _currentPage > 1 ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
+                                            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                                          ),
+                                        ),
+                                        Text(
+                                          'Page $_currentPage of $_totalPages',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14.sp,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        ElevatedButton.icon(
+                                          onPressed: _hasMore ? _loadNextPage : null,
+                                          icon: Icon(Icons.arrow_forward_rounded, size: 18.sp, color: Colors.white),
+                                          label: Text('Next', style: TextStyle(color: Colors.white, fontSize: 14.sp)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: _hasMore ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
+                                            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    ElevatedButton.icon(
-                                      onPressed: _hasMore ? _loadNextPage : null,
-                                      icon: Icon(Icons.arrow_forward_rounded, size: 18.sp, color: Colors.white),
-                                      label: Text('Next', style: TextStyle(color: Colors.white, fontSize: 14.sp)),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: _hasMore ? NeonTheme.neonBlue : NeonTheme.bgCardLight,
-                                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL, vertical: NeonTheme.spacingMD),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
+                                  );
+                                }
+                                return SizedBox(height: 80.h); // Bottom padding for FAB
+                              }
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildMemberCard(_filteredMembers[index]),
+                              );
+                            },
+                            childCount: _filteredMembers.length + (_totalPages > 1 ? 1 : 0) + 1, // +1 for bottom padding
+                          ),
                         ),
-                ),
-              ],
+            ],
+          ),
         ),
       ),
     );

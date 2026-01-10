@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class CafeStaffShiftTimingsPage extends StatefulWidget {
@@ -150,65 +152,112 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
     final eveningShifts = _staffShifts.where((s) => s['shift_type'] == 'evening').length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Cafe Staff Shift Timings',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Shift',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-            )
-          : RefreshIndicator(
-              onRefresh: _fetchShifts,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Morning',
-                            value: '$morningShifts',
-                            icon: Icons.wb_sunny_rounded,
-                            color: NeonTheme.neonYellow,
-                          ),
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(color: NeonTheme.neonGreen),
+              )
+            : RefreshIndicator(
+                onRefresh: _fetchShifts,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.access_time_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'CAFE STAFF SHIFT TIMINGS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage staff schedules',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Evening',
-                            value: '$eveningShifts',
-                            icon: Icons.nightlight_round_rounded,
-                            color: NeonTheme.neonBlue,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    SizedBox(height: 24.h),
+                    // Stats
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Morning',
+                                value: '$morningShifts',
+                                icon: Icons.wb_sunny_rounded,
+                                accentColor: NeonTheme.neonYellow,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Evening',
+                                value: '$eveningShifts',
+                                icon: Icons.nightlight_round_rounded,
+                                accentColor: NeonTheme.neonBlue,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Form
                     if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonBlue,
+                            enableGlow: true,
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -405,38 +454,66 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                         ),
                       ),
                     ),
-                    Text(
-                      'Shift Timings',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18.sp,
-                        color: Colors.white,
+                    // Section Header
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'SHIFT TIMINGS',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18.sp,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
-                    SizedBox(height: 12.h),
-                    if (_staffShifts.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: NeonTheme.modernCard(),
-                        child: Column(
-                          children: [
-                            Icon(Icons.access_time_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'No shift timings',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: NeonTheme.textSecondary,
+                    // Shift Timings List
+                    _staffShifts.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonGreen,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.access_time_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No shift timings',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      )
-                    else
-                      ..._staffShifts.map((shift) => _buildShiftCard(shift)),
-                ],
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildShiftCard(_staffShifts[index]),
+                                );
+                              },
+                              childCount: _staffShifts.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
+                ),
               ),
             ),
+        ),
+      ),
     );
   }
 

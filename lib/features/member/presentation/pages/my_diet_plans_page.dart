@@ -37,16 +37,16 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
         return;
       }
 
-      final response = await api.nutritionistApi.getNutritionPlans();
-      List<dynamic> allPlans = [];
-      if (response is List) {
+        final response = await api.nutritionistApi.getNutritionPlans();
+        List<dynamic> allPlans = [];
+        if (response is List) {
         allPlans = response.map((e) => e as Map<String, dynamic>).toList();
       } else if (response is Map) {
         final responseMap = response as Map<String, dynamic>;
         final data = responseMap['data'];
-        if (data != null && data is List) {
+            if (data != null && data is List) {
           allPlans = data.map((e) => e as Map<String, dynamic>).toList();
-        }
+            }
       }
       
       // Filter by member_id if not already filtered by API
@@ -61,8 +61,8 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
       if (memberPlans.isNotEmpty) {
         _selectedPlan.value = memberPlans.first;
       }
-    } catch (e) {
-      _dietPlans.value = [];
+      } catch (e) {
+        _dietPlans.value = [];
       Get.snackbar('Error', 'Failed to fetch diet plans: $e');
     } finally {
       _isLoading.value = false;
@@ -135,24 +135,15 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
           return _buildEmptyState();
         }
 
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonGreen.withOpacity(0.3),
-                      NeonTheme.neonBlue.withOpacity(0.3),
-                    ],
-                  ),
-                ),
-                child: Row(
+        return SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                   children: [
                     Container(
                       padding: EdgeInsets.all(12.w),
@@ -191,10 +182,6 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-                      onPressed: _fetchDietPlans,
-                    ),
                   ],
                 ),
               ),
@@ -208,12 +195,12 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                   final plan = Map<String, dynamic>.from(_selectedPlan);
                   if (plan.isEmpty) return const SizedBox.shrink();
                   
-                  final planName = plan['name'] ?? plan['title'] ?? 'Diet Plan';
+    final planName = plan['name'] ?? plan['title'] ?? 'Diet Plan';
                   final description = plan['description'] ?? 'Balanced nutrition plan';
                   final calories = plan['daily_calories'] ?? plan['calories'] ?? 1500;
                   final protein = plan['daily_protein'] ?? plan['protein'] ?? 120;
                   final carbs = plan['daily_carbs'] ?? plan['carbs'] ?? 150;
-                  
+
                   return PremiumCard(
                     padding: EdgeInsets.zero,
                     accentColor: NeonTheme.neonGreen,
@@ -231,38 +218,38 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                         ),
                         borderRadius: BorderRadius.circular(20.r),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                        Row(
-                          children: [
-                            Container(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
                               padding: EdgeInsets.all(12.w),
-                              decoration: BoxDecoration(
+                decoration: BoxDecoration(
                                 color: NeonTheme.neonGreen.withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(12.r),
-                              ),
+                ),
                               child: Icon(
                                 Icons.restaurant_menu_rounded,
                                 color: NeonTheme.neonGreen,
                                 size: 24.sp,
                               ),
-                            ),
-                            SizedBox(width: 16.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    planName,
+              ),
+              SizedBox(width: 16.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      planName,
                                     style: NeonTheme.headlineSmall.copyWith(
                                       fontSize: 20.sp,
                                       fontWeight: FontWeight.w800,
                                       height: 1.2,
-                                    ),
-                                  ),
+                      ),
+                    ),
                                   SizedBox(height: 4.h),
-                                  Text(
+                    Text(
                                     description,
                                     style: NeonTheme.bodyMedium.copyWith(
                                       fontSize: 13.sp,
@@ -271,12 +258,12 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                                     ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
                         SizedBox(height: 24.h),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -382,7 +369,8 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                 ),
               ),
           ],
-        );
+        ),
+      );
       }),
     );
   }
@@ -455,8 +443,8 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
-            children: [
+            Row(
+              children: [
               Container(
                 padding: EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
@@ -480,7 +468,7 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                       ),
                     ),
                     SizedBox(height: 4.h),
-                    Text(
+                Text(
                       time,
                       style: NeonTheme.bodySmall.copyWith(
                         fontSize: 12.sp,
@@ -511,11 +499,11 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
-                    ),
-                  ],
                 ),
-              ),
-            ],
+              ],
+                ),
+            ),
+          ],
           ),
           
           SizedBox(height: 16.h),
@@ -636,16 +624,6 @@ class _MyDietPlansPageState extends State<MyDietPlansPage> {
         SliverToBoxAdapter(
           child: Container(
             padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  NeonTheme.neonGreen.withOpacity(0.3),
-                  NeonTheme.neonBlue.withOpacity(0.3),
-                ],
-              ),
-            ),
             child: Row(
               children: [
                 Container(

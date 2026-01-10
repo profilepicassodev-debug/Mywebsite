@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 class EmailSettingsPage extends StatefulWidget {
   const EmailSettingsPage({super.key});
@@ -88,157 +89,259 @@ class _EmailSettingsPageState extends State<EmailSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'EMAIL TEMPLATES',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          if (_showForm) {
+            setState(() {
+              _showForm = false;
+              _editingId = null;
+              _nameController.clear();
+              _subjectController.clear();
+              _bodyController.clear();
+            });
+          } else {
+            _showTemplateForm();
+          }
+        },
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Template',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            onPressed: () {
-              if (_showForm) {
-                setState(() {
-                  _showForm = false;
-                  _editingId = null;
-                  _nameController.clear();
-                  _subjectController.clear();
-                  _bodyController.clear();
-                });
-              } else {
-                _showTemplateForm();
-              }
-            },
-          ),
-        ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                strokeWidth: 3,
-              ),
-            )
-          : _showForm
-              ? SingleChildScrollView(
-                  padding: EdgeInsets.all(20.w),
-                  child: Container(
-                    padding: EdgeInsets.all(20.w),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _editingId == null ? 'NEW TEMPLATE' : 'EDIT TEMPLATE',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 20.sp,
-                            color: Colors.white,
-                            letterSpacing: 2.0,
-                          ),
-                        ),
-                        SizedBox(height: 24.h),
-                        _buildFormField(
-                          controller: _nameController,
-                          hint: 'Template Name',
-                          icon: Icons.title_rounded,
-                        ),
-                        SizedBox(height: 16.h),
-                        _buildFormField(
-                          controller: _subjectController,
-                          hint: 'Subject',
-                          icon: Icons.subject_rounded,
-                        ),
-                        SizedBox(height: 16.h),
-                        _buildDropdown(
-                          value: _selectedType,
-                          hint: 'Type',
-                          items: ['welcome', 'payment_reminder', 'expiry', 'renewal'],
-                          onChanged: (value) => setState(() => _selectedType = value ?? 'welcome'),
-                        ),
-                        SizedBox(height: 16.h),
-                        _buildFormField(
-                          controller: _bodyController,
-                          hint: 'Body',
-                          icon: Icons.message_rounded,
-                          maxLines: 8,
-                        ),
-                        SizedBox(height: 24.h),
-                        GestureDetector(
-                          onTap: _saveTemplate,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(vertical: 16.h),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonGreen,
-                              borderRadius: BorderRadius.circular(100.r),
-                            ),
-                            child: Center(
-                              child: Text(
-                                _editingId == null ? 'CREATE' : 'UPDATE',
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black,
-                                  letterSpacing: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadTemplates,
-                  color: NeonTheme.neonGreen,
-                  backgroundColor: NeonTheme.bgCard,
-                  child: _templates.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                  strokeWidth: 3,
+                ),
+              )
+            : _showForm
+                ? CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      // Aesthetic Header - Full Width (Member Design System Style)
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                          child: Row(
                             children: [
-                              Icon(Icons.email_outlined, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: 20.h),
-                              Text(
-                                'No templates found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                              Container(
+                                padding: EdgeInsets.all(12.w),
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.neonGreen.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                child: Icon(
+                                  Icons.email_rounded,
+                                  color: NeonTheme.neonGreen,
+                                  size: 28.sp,
                                 ),
                               ),
-                              SizedBox(height: 8.h),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                              SizedBox(width: 16.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'EMAIL TEMPLATES',
+                                      style: NeonTheme.headlineSmall.copyWith(
+                                        fontSize: 20.sp,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4.h),
+                                    Text(
+                                      _editingId == null ? 'Create new template' : 'Edit template',
+                                      style: NeonTheme.bodySmall.copyWith(
+                                        fontSize: 12.sp,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        )
-                      : ListView.builder(
-                          padding: EdgeInsets.all(20.w),
-                          itemCount: _templates.length,
-                          itemBuilder: (context, index) {
-                            return _buildTemplateCard(_templates[index]);
-                          },
                         ),
-                ),
+                      ),
+                      // Form
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonGreen,
+                            enableGlow: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildFormField(
+                                  controller: _nameController,
+                                  hint: 'Template Name',
+                                  icon: Icons.title_rounded,
+                                ),
+                                SizedBox(height: 16.h),
+                                _buildFormField(
+                                  controller: _subjectController,
+                                  hint: 'Subject',
+                                  icon: Icons.subject_rounded,
+                                ),
+                                SizedBox(height: 16.h),
+                                _buildDropdown(
+                                  value: _selectedType,
+                                  hint: 'Type',
+                                  items: ['welcome', 'payment_reminder', 'expiry', 'renewal'],
+                                  onChanged: (value) => setState(() => _selectedType = value ?? 'welcome'),
+                                ),
+                                SizedBox(height: 16.h),
+                                _buildFormField(
+                                  controller: _bodyController,
+                                  hint: 'Body',
+                                  icon: Icons.message_rounded,
+                                  maxLines: 8,
+                                ),
+                                SizedBox(height: 24.h),
+                                ElevatedButton(
+                                  onPressed: _saveTemplate,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: NeonTheme.neonGreen,
+                                    foregroundColor: Colors.black,
+                                    padding: EdgeInsets.symmetric(vertical: 16.h),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100.r)),
+                                  ),
+                                  child: Text(
+                                    _editingId == null ? 'CREATE' : 'UPDATE',
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Bottom padding for FAB
+                      SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                    ],
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadTemplates,
+                    color: NeonTheme.neonGreen,
+                    backgroundColor: NeonTheme.bgCard,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        // Aesthetic Header - Full Width (Member Design System Style)
+                        SliverToBoxAdapter(
+                          child: Container(
+                            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.all(12.w),
+                                  decoration: BoxDecoration(
+                                    color: NeonTheme.neonGreen.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                  child: Icon(
+                                    Icons.email_rounded,
+                                    color: NeonTheme.neonGreen,
+                                    size: 28.sp,
+                                  ),
+                                ),
+                                SizedBox(width: 16.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'EMAIL TEMPLATES',
+                                        style: NeonTheme.headlineSmall.copyWith(
+                                          fontSize: 20.sp,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Manage email templates',
+                                        style: NeonTheme.bodySmall.copyWith(
+                                          fontSize: 12.sp,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Templates List
+                        _templates.isEmpty
+                            ? SliverFillRemaining(
+                                child: Center(
+                                  child: Container(
+                                    padding: EdgeInsets.all(40.w),
+                                    child: PremiumCard(
+                                      padding: EdgeInsets.all(40.w),
+                                      borderRadius: 20.0,
+                                      accentColor: NeonTheme.neonGreen,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.email_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                          SizedBox(height: 20.h),
+                                          Text(
+                                            'No templates found',
+                                            style: TextStyle(
+                                              fontSize: 18.sp,
+                                              fontWeight: FontWeight.w700,
+                                              color: NeonTheme.textSecondary,
+                                            ),
+                                          ),
+                                          SizedBox(height: 8.h),
+                                          Text(
+                                            'Pull down to refresh',
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              color: NeonTheme.textTertiary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    return Padding(
+                                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                      child: _buildTemplateCard(_templates[index]),
+                                    );
+                                  },
+                                  childCount: _templates.length,
+                                ),
+                              ),
+                        // Bottom padding for FAB
+                        SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                      ],
+                    ),
+                  ),
+      ),
     );
   }
 

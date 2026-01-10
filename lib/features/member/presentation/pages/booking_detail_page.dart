@@ -127,23 +127,14 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
           statusText = 'COMPLETED';
         }
 
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonBlue.withOpacity(0.3),
-                      NeonTheme.neonGreen.withOpacity(0.3),
-                    ],
-                  ),
-                ),
+        return SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                 child: Row(
                   children: [
                     IconButton(
@@ -170,7 +161,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            serviceType.toUpperCase(),
+                            'BOOKING DETAILS',
                             style: NeonTheme.headlineSmall.copyWith(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
@@ -180,28 +171,17 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: 4.h),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                            decoration: BoxDecoration(
-                              color: statusColor.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(100.r),
-                              border: Border.all(color: statusColor, width: 1),
+                          Text(
+                            'Your appointment information',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
                             ),
-                            child: Text(
-                              statusText,
-                              style: NeonTheme.labelSmall.copyWith(
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w800,
-                                color: statusColor,
-                              ),
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Get.snackbar('Info', 'Share booking feature coming soon'),
-                      icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                     ),
                   ],
                 ),
@@ -320,7 +300,8 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
               ),
             ),
           ],
-        );
+        ),
+      );
       }),
     );
   }

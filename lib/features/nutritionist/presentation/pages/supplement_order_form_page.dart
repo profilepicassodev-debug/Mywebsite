@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class SupplementOrderFormPage extends StatefulWidget {
@@ -102,36 +103,6 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
     }
   }
 
-  Widget _buildStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: NeonTheme.statCard(color),
-      child: Column(
-        children: [
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: NeonTheme.iconContainer(color),
-            child: Icon(icon, color: color, size: 28.sp),
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            title,
-            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            value,
-            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,336 +110,410 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
     final completedOrders = _orders.where((o) => o['status'] == 'completed').length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Supplement Order Form',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Order',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-            )
-          : RefreshIndicator(
-              onRefresh: _fetchOrders,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Pending',
-                            value: '$pendingOrders',
-                            icon: Icons.pending_rounded,
-                            color: NeonTheme.neonYellow,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Completed',
-                            value: '$completedOrders',
-                            icon: Icons.check_circle_rounded,
-                            color: NeonTheme.neonGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 24.h),
-                    if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'New Order',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              SizedBox(height: 20.h),
-                              TextFormField(
-                                controller: _supplementNameController,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                decoration: InputDecoration(
-                                  labelText: 'Supplement Name *',
-                                  hintText: 'Enter supplement name',
-                                  prefixIcon: Icon(Icons.medication_rounded),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter supplement name';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              SizedBox(height: 16.h),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    flex: 2,
-                                    child: TextFormField(
-                                      controller: _quantityController,
-                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                      keyboardType: TextInputType.number,
-                                      decoration: InputDecoration(
-                                        labelText: 'Quantity *',
-                                        hintText: 'Enter quantity',
-                                        prefixIcon: Icon(Icons.numbers_rounded),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter quantity';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ),
-                                  SizedBox(width: 12.w),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _unitController,
-                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                      decoration: InputDecoration(
-                                        labelText: 'Unit',
-                                        hintText: 'e.g., bottles, boxes',
-                                        prefixIcon: Icon(Icons.scale_rounded),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 16.h),
-                              TextFormField(
-                                controller: _supplierController,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                decoration: InputDecoration(
-                                  labelText: 'Supplier *',
-                                  hintText: 'Enter supplier name',
-                                  prefixIcon: Icon(Icons.business_rounded),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter supplier name';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              SizedBox(height: 16.h),
-                              DropdownButtonFormField<String>(
-                                value: _priority,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                decoration: InputDecoration(
-                                  labelText: 'Priority',
-                                  prefixIcon: Icon(Icons.priority_high_rounded, color: Colors.black),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                                dropdownColor: Colors.white,
-                                items: [
-                                  DropdownMenuItem(value: 'low', child: Text('Low')),
-                                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                                  DropdownMenuItem(value: 'high', child: Text('High')),
-                                ],
-                                onChanged: (value) => setState(() => _priority = value ?? 'medium'),
-                              ),
-                              SizedBox(height: 16.h),
-                              GestureDetector(
-                                onTap: () async {
-                                  final date = await showDatePicker(
-                                    context: context,
-                                    initialDate: _orderDate ?? DateTime.now(),
-                                    firstDate: DateTime.now(),
-                                    lastDate: DateTime.now().add(Duration(days: 365)),
-                                  );
-                                  if (date != null) {
-                                    setState(() => _orderDate = date);
-                                  }
-                                },
-                                child: TextFormField(
-                                  controller: TextEditingController(
-                                    text: _orderDate != null
-                                        ? DateFormat('yyyy-MM-dd').format(_orderDate!)
-                                        : '',
-                                  ),
-                                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                  enabled: false,
-                                  decoration: InputDecoration(
-                                    labelText: 'Order Date *',
-                                    hintText: 'Select date',
-                                    prefixIcon: Icon(Icons.calendar_today_rounded),
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12.r),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 16.h),
-                              GestureDetector(
-                                onTap: () async {
-                                  final date = await showDatePicker(
-                                    context: context,
-                                    initialDate: _expectedDeliveryDate ?? DateTime.now().add(Duration(days: 7)),
-                                    firstDate: DateTime.now(),
-                                    lastDate: DateTime.now().add(Duration(days: 365)),
-                                  );
-                                  if (date != null) {
-                                    setState(() => _expectedDeliveryDate = date);
-                                  }
-                                },
-                                child: TextFormField(
-                                  controller: TextEditingController(
-                                    text: _expectedDeliveryDate != null
-                                        ? DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!)
-                                        : '',
-                                  ),
-                                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                  enabled: false,
-                                  decoration: InputDecoration(
-                                    labelText: 'Expected Delivery Date',
-                                    hintText: 'Select date',
-                                    prefixIcon: Icon(Icons.local_shipping_rounded),
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12.r),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 16.h),
-                              TextFormField(
-                                controller: _notesController,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                maxLines: 3,
-                                decoration: InputDecoration(
-                                  labelText: 'Notes',
-                                  hintText: 'Enter notes',
-                                  prefixIcon: Icon(Icons.note_rounded),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 20.h),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: _createOrder,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.neonGreen,
-                                        foregroundColor: Colors.black,
-                                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                      child: Text('Submit Order', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                  SizedBox(width: 12.w),
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: () => setState(() => _showForm = false),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.bgCardLight,
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Text(
-                      'Orders',
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 12.h),
-                    if (_orders.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: NeonTheme.modernCard(),
-                        child: Column(
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(color: NeonTheme.neonGreen),
+              )
+            : RefreshIndicator(
+                onRefresh: _fetchOrders,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
                           children: [
-                            Icon(Icons.shopping_cart_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'No orders',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: NeonTheme.textSecondary,
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.shopping_cart_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'SUPPLEMENT ORDER FORM',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage supplement orders',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      )
-                    else
-                      ..._orders.map((order) => _buildOrderCard(order)),
+                      ),
+                    ),
+                    // Stats
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Pending',
+                                value: '$pendingOrders',
+                                icon: Icons.pending_rounded,
+                                accentColor: NeonTheme.neonYellow,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Completed',
+                                value: '$completedOrders',
+                                icon: Icons.check_circle_rounded,
+                                accentColor: NeonTheme.neonGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Form Section
+                    if (_showForm)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonBlue,
+                            enableGlow: true,
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Create Supplement Order',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  TextFormField(
+                                    controller: _supplementNameController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Supplement Name *',
+                                      hintText: 'Enter supplement name',
+                                      prefixIcon: Icon(Icons.medication_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter supplement name';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: TextFormField(
+                                          controller: _quantityController,
+                                          style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                          keyboardType: TextInputType.number,
+                                          decoration: InputDecoration(
+                                            labelText: 'Quantity *',
+                                            hintText: 'Enter quantity',
+                                            prefixIcon: Icon(Icons.numbers_rounded),
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                          validator: (value) {
+                                            if (value == null || value.isEmpty) {
+                                              return 'Please enter quantity';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: TextFormField(
+                                          controller: _unitController,
+                                          style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                          decoration: InputDecoration(
+                                            labelText: 'Unit',
+                                            hintText: 'e.g., bottles, boxes',
+                                            prefixIcon: Icon(Icons.scale_rounded),
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  TextFormField(
+                                    controller: _supplierController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Supplier *',
+                                      hintText: 'Enter supplier name',
+                                      prefixIcon: Icon(Icons.business_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter supplier name';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  DropdownButtonFormField<String>(
+                                    value: _priority,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Priority',
+                                      prefixIcon: Icon(Icons.priority_high_rounded, color: Colors.black),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    dropdownColor: Colors.white,
+                                    items: [
+                                      DropdownMenuItem(value: 'low', child: Text('Low')),
+                                      DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                                      DropdownMenuItem(value: 'high', child: Text('High')),
+                                    ],
+                                    onChanged: (value) => setState(() => _priority = value ?? 'medium'),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      final date = await showDatePicker(
+                                        context: context,
+                                        initialDate: _orderDate ?? DateTime.now(),
+                                        firstDate: DateTime.now(),
+                                        lastDate: DateTime.now().add(Duration(days: 365)),
+                                      );
+                                      if (date != null) {
+                                        setState(() => _orderDate = date);
+                                      }
+                                    },
+                                    child: TextFormField(
+                                      controller: TextEditingController(
+                                        text: _orderDate != null
+                                            ? DateFormat('yyyy-MM-dd').format(_orderDate!)
+                                            : '',
+                                      ),
+                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                      enabled: false,
+                                      decoration: InputDecoration(
+                                        labelText: 'Order Date *',
+                                        hintText: 'Select date',
+                                        prefixIcon: Icon(Icons.calendar_today_rounded),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      final date = await showDatePicker(
+                                        context: context,
+                                        initialDate: _expectedDeliveryDate ?? DateTime.now().add(Duration(days: 7)),
+                                        firstDate: DateTime.now(),
+                                        lastDate: DateTime.now().add(Duration(days: 365)),
+                                      );
+                                      if (date != null) {
+                                        setState(() => _expectedDeliveryDate = date);
+                                      }
+                                    },
+                                    child: TextFormField(
+                                      controller: TextEditingController(
+                                        text: _expectedDeliveryDate != null
+                                            ? DateFormat('yyyy-MM-dd').format(_expectedDeliveryDate!)
+                                            : '',
+                                      ),
+                                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                      enabled: false,
+                                      decoration: InputDecoration(
+                                        labelText: 'Expected Delivery Date',
+                                        hintText: 'Select date',
+                                        prefixIcon: Icon(Icons.local_shipping_rounded),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  TextFormField(
+                                    controller: _notesController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    maxLines: 3,
+                                    decoration: InputDecoration(
+                                      labelText: 'Notes',
+                                      hintText: 'Enter notes',
+                                      prefixIcon: Icon(Icons.note_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: _createOrder,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: NeonTheme.neonGreen,
+                                            foregroundColor: Colors.black,
+                                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                          child: Text('Submit Order', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: () => setState(() => _showForm = false),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: NeonTheme.bgCardLight,
+                                            foregroundColor: Colors.white,
+                                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                          child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    // Orders List Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'ORDERS',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Orders List
+                    _orders.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonBlue,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.shopping_cart_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No orders',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildOrderCard(_orders[index]),
+                                );
+                              },
+                              childCount: _orders.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
                   ],
                 ),
               ),
@@ -492,105 +537,18 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
       statusColor = NeonTheme.neonRed;
     }
 
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: NeonTheme.modernCard(accentColor: statusColor),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
-                child: Icon(Icons.medication_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order['supplement_name'] ?? 'Unknown',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16.sp,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      '${order['quantity'] ?? 0} ${order['unit'] ?? ''}',
-                      style: TextStyle(
-                        color: NeonTheme.textSecondary,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Chip(
-                label: Text(status.toUpperCase(), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
-                backgroundColor: statusColor.withOpacity(0.2),
-                labelStyle: TextStyle(color: statusColor),
-                side: BorderSide(color: statusColor.withOpacity(0.5)),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Divider(color: NeonTheme.bgCardLight),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInfoItem('Supplier', order['supplier'] ?? 'N/A'),
-              _buildInfoItem('Order Date', orderDate != null
-                  ? DateFormat('dd MMM yyyy').format(orderDate)
-                  : 'N/A'),
-            ],
-          ),
-          if (deliveryDate != null) ...[
-            SizedBox(height: 8.h),
-            _buildInfoItem('Expected Delivery', DateFormat('dd MMM yyyy').format(deliveryDate)),
-          ],
-          if (order['notes'] != null && order['notes'].toString().isNotEmpty) ...[
-            SizedBox(height: 12.h),
-            Text(
-              'Notes: ${order['notes']}',
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: NeonTheme.textSecondary,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+    String subtitle = '${order['quantity'] ?? 0} ${order['unit'] ?? ''}';
+    if (orderDate != null) {
+      subtitle += ' • ${DateFormat('dd MMM yyyy').format(orderDate)}';
+    }
 
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: NeonTheme.textSecondary,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-            color: Colors.white,
-          ),
-        ),
-      ],
+    return PremiumListCard(
+      title: order['supplement_name'] ?? 'Unknown',
+      subtitle: subtitle,
+      trailing: status.toUpperCase(),
+      leadingIcon: Icons.medication_rounded,
+      accentColor: statusColor,
+      padding: EdgeInsets.all(20.w),
     );
   }
 

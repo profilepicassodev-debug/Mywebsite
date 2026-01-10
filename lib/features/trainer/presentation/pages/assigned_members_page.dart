@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class TrainerAssignedMembersPage extends StatefulWidget {
   const TrainerAssignedMembersPage({super.key});
@@ -91,125 +92,146 @@ class _TrainerAssignedMembersPageState extends State<TrainerAssignedMembersPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Assigned Members',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                      decoration: InputDecoration(
-                        hintText: 'Search members...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _fetchMembers,
-                    color: NeonTheme.neonGreen,
-                    backgroundColor: NeonTheme.bgCard,
-                    child: _filteredMembers.isEmpty
-                        ? Center(
-                            child: Container(
-                              padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                              decoration: NeonTheme.modernCard(),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchMembers,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.people_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
                               child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.people_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
-                                  SizedBox(height: NeonTheme.spacingLG),
                                   Text(
-                                    _searchQuery.isEmpty
-                                        ? 'No members assigned'
-                                        : 'No matching members',
-                                    style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary),
+                                    'ASSIGNED MEMBERS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View your assigned members',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : ListView.separated(
-                            padding: EdgeInsets.fromLTRB(NeonTheme.spacingLG, 0, NeonTheme.spacingLG, NeonTheme.spacing5XL),
-                            itemCount: _filteredMembers.length,
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              color: NeonTheme.bgCardLight,
-                              thickness: 1,
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search members...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonGreen, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
                             ),
-                            itemBuilder: (_, int i) {
-                              final member = _filteredMembers[i];
-                              final name = member['member_name'] ?? member['name'] ?? 'Unknown';
-                              final goal = member['goal'] ?? member['fitness_goal'] ?? 'No goal set';
-                              return Container(
-                                decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-                                margin: EdgeInsets.symmetric(vertical: NeonTheme.spacingXS),
-                                child: ListTile(
-                                  leading: Container(
-                                    width: 48.w,
-                                    height: 48.w,
-                                    decoration: NeonTheme.iconContainer(NeonTheme.neonGreen),
-                                    child: Center(
-                                      child: Text(
-                                        name.toString().isNotEmpty ? name.toString()[0].toUpperCase() : '?',
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Members List
+                    _filteredMembers.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonGreen,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.people_outline_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        _searchQuery.isEmpty
+                                            ? 'No members assigned'
+                                            : 'No matching members',
                                         style: TextStyle(
-                                          color: NeonTheme.neonGreen,
-                                          fontWeight: FontWeight.bold,
                                           fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                  title: Text(
-                                    name.toString(),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16.sp,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    goal.toString(),
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      color: NeonTheme.textSecondary,
-                                    ),
-                                  ),
-                                  trailing: Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: NeonTheme.neonGreen,
-                                  ),
-                                  onTap: () {
-                                    // Navigate to member details if needed
-                                  },
                                 ),
-                              );
-                            },
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final member = _filteredMembers[index];
+                                final name = member['member_name'] ?? member['name'] ?? 'Unknown';
+                                final goal = member['goal'] ?? member['fitness_goal'] ?? 'No goal set';
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: PremiumListCard(
+                                    title: name.toString(),
+                                    subtitle: goal.toString(),
+                                    leadingIcon: Icons.person_rounded,
+                                    accentColor: NeonTheme.neonGreen,
+                                    onTap: () {
+                                      // Navigate to member details if needed
+                                    },
+                                    padding: EdgeInsets.all(20.w),
+                                  ),
+                                );
+                              },
+                              childCount: _filteredMembers.length,
+                            ),
                           ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }

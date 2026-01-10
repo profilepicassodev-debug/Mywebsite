@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -325,45 +326,58 @@ class _RegistrationPageState extends State<RegistrationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: NeonTheme.bgPrimary,
       body: SafeArea(
         child: Column(
           children: [
             // Header
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
               decoration: BoxDecoration(
-                color: NeonTheme.bgCard,
-                border: Border(bottom: BorderSide(color: NeonTheme.bgCardLight, width: 1)),
+                color: NeonTheme.bgPrimary,
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
-                    padding: EdgeInsets.zero,
+                  Container(
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.neonGreen.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(
+                      Icons.app_registration_rounded,
+                      color: NeonTheme.neonGreen,
+                      size: 28.sp,
+                    ),
                   ),
+                  SizedBox(width: 16.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Membership Registration',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18.sp,
-                            color: Colors.white,
+                          'MEMBERSHIP REGISTRATION',
+                          style: NeonTheme.headlineSmall.copyWith(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w900,
+                            height: 1.2,
                           ),
                         ),
+                        SizedBox(height: 4.h),
                         Text(
                           'Fill in the membership form',
-                          style: TextStyle(
-                            color: NeonTheme.textSecondary,
+                          style: NeonTheme.bodySmall.copyWith(
                             fontSize: 12.sp,
+                            color: NeonTheme.textSecondary,
                           ),
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.close_rounded, color: NeonTheme.neonGreen),
                   ),
                 ],
               ),
@@ -375,7 +389,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 key: _formKey,
                 child: ListView(
                   controller: _scrollController,
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
                   children: [
                     // Form Header with Logo
                     _buildFormHeader(),

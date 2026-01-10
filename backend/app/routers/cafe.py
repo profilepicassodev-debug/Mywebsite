@@ -328,16 +328,67 @@ async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
             elif user.get("role") == "cafe":
                 action_url = "/cafe"
             
-            create_notifications_for_creator_and_admins(
-                creator_id=user_id,
+            # Create notifications for cafe staff, admins, and superadmin (NOT for members)
+            # Members don't need notification when they place order - they already see confirmation
+            from app.services.notification_helper import create_broadcast_notification, create_notifications_for_location_admins
+            
+            # Check if the creator is a member (not staff/admin)
+            user_role = user.get("role", "").lower()
+            is_member_order = user_role in ["member", "member_user"]
+            
+            # Notify all cafe staff for this location
+            create_broadcast_notification(
                 title="New Cafe Order Created",
                 body=f"New order from {member_name} - Total: ₹{order_total}",
                 notification_type="info",
                 location_id=data.get("location_id"),
-                action_url=action_url,
+                roles=["cafe"],
+                action_url=action_url or "/cafe",
                 related_entity_type="cafe_order",
-                related_entity_id=order_id
+                related_entity_id=order_id,
+                member_id=data.get("member_id")
             )
+            
+            # Notify location admins and superadmin (but NOT the member who created the order)
+            if is_member_order:
+                # If member created order, notify admins/superadmin for this location
+                create_notifications_for_location_admins(
+                    title="New Cafe Order Created",
+                    body=f"New order from {member_name} - Total: ₹{order_total}",
+                    location_id=data.get("location_id"),
+                    notification_type="info",
+                    member_id=data.get("member_id"),
+                    action_url=action_url or "/cafe/orders",
+                    related_entity_type="cafe_order",
+                    related_entity_id=order_id
+                )
+                
+                # Also notify ALL superadmins (regardless of location)
+                from app.services.notification_helper import create_broadcast_notification
+                create_broadcast_notification(
+                    title="New Cafe Order Created",
+                    body=f"New order from {member_name} at {location_id or 'Unknown Location'} - Total: ₹{order_total}",
+                    notification_type="info",
+                    location_id=None,  # None to notify all superadmins
+                    roles=["superadmin", "super_admin"],
+                    action_url=action_url or "/cafe/orders",
+                    related_entity_type="cafe_order",
+                    related_entity_id=order_id,
+                    member_id=data.get("member_id")
+                )
+            else:
+                # If staff/admin created order for member, use creator_and_admins
+                create_notifications_for_creator_and_admins(
+                    creator_id=user_id,
+                    title="New Cafe Order Created",
+                    body=f"New order from {member_name} - Total: ₹{order_total}",
+                    notification_type="info",
+                    location_id=data.get("location_id"),
+                    action_url=action_url,
+                    related_entity_type="cafe_order",
+                    related_entity_id=order_id,
+                    member_id=data.get("member_id")
+                )
         except Exception as notif_error:
             # Don't fail order creation if notification fails
             import logging
@@ -402,27 +453,17 @@ async def update_order(order_id: str, payload: dict, user=Depends(get_current_us
                     body = f"Your order #{order_number} has been cancelled."
                 
                 if title and body and member_id:
-                    # Get user_id from member_id
-                    try:
-                        from app.services.supabase_client import get_client
-                        from app.services.notification_helper import create_notification
-                        supabase = get_client()
-                        member = supabase.table("members").select("user_id, id").eq("id", member_id).execute()
-                        if member.data and len(member.data) > 0:
-                            user_id = member.data[0].get("user_id")
-                            if user_id:
-                                create_notification(
-                                    title=title,
-                                    body=body,
-                                    notification_type="info",
-                                    user_id=user_id,
-                                    member_id=member_id,
-                                    location_id=order.get("location_id"),
-                                    related_entity_type="cafe_order",
-                                    related_entity_id=order_id
-                                )
-                    except Exception as lookup_error:
-                        logger.warning(f"Failed to lookup user for member {member_id}: {str(lookup_error)}")
+                    # Send notification to member (not to member dashboard as snackbar)
+                    create_notification_for_member(
+                        member_id=member_id,
+                        title=title,
+                        body=body,
+                        notification_type="success" if new_status in ["ready", "completed"] else "info",
+                        location_id=order.get("location_id"),
+                        action_url="/member/cafe",
+                        related_entity_type="cafe_order",
+                        related_entity_id=order_id
+                    )
             except Exception as notif_error:
                 # Don't fail order update if notification fails
                 logger.warning(f"Failed to create notification for order status update {order_id}: {str(notif_error)}")

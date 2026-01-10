@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class BCReportsPage extends StatefulWidget {
   const BCReportsPage({super.key});
@@ -86,220 +87,164 @@ class _BCReportsPageState extends State<BCReportsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'BC Reports',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _fetchReports,
-            icon: Icon(Icons.refresh_rounded, size: 24.sp, color: NeonTheme.neonGreen),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(
-            child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-          );
-        }
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      title: 'Total Reports',
-                      value: '${_reports.length}',
-                      icon: Icons.description_rounded,
-                      color: NeonTheme.neonBlue,
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: _buildStatCard(
-                      title: 'This Month',
-                      value: '${_reports.where((r) {
-                        final date = r['measurement_date'] ?? r['created_at'];
-                        if (date == null) return false;
-                        try {
-                          final reportDate = DateTime.parse(date.toString());
-                          final now = DateTime.now();
-                          return reportDate.year == now.year && reportDate.month == now.month;
-                        } catch (e) {
-                          return false;
-                        }
-                      }).length}',
-                      icon: Icons.calendar_today_rounded,
-                      color: NeonTheme.neonGreen,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 20.h),
-              if (_reports.isEmpty)
-                Container(
-                  padding: EdgeInsets.all(40.w),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        Icon(Icons.description_rounded, size: 48.sp, color: NeonTheme.textSecondary),
-                        SizedBox(height: 16.h),
-                        Text(
-                          'No BC reports found',
-                          style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Obx(() => _isLoading.value
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchReports,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.assessment_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'BC REPORTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View BC counselling reports',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: _fetchReports,
+                              icon: Icon(Icons.refresh_rounded, size: 24.sp, color: NeonTheme.neonBlue),
+                              tooltip: 'Refresh',
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _reports.length,
-                  itemBuilder: (context, index) {
-                    final report = _reports[index];
-                    return _buildReportCard(report);
-                  },
-                ),
-            ],
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildReportCard(Map<String, dynamic> report) {
-    final memberName = report['member_name'] ?? report['name'] ?? 'Unknown';
-    final measurementDate = report['measurement_date'] ?? report['created_at'] ?? '';
-    final weight = report['weight'] ?? 'N/A';
-    final bodyFat = report['body_fat_percentage'] ?? report['body_fat'] ?? 'N/A';
-    final bmi = report['bmi'] ?? 'N/A';
-
-    String formatDate(dynamic date) {
-      if (date == null) return 'N/A';
-      try {
-        return DateFormat('MMM dd, yyyy').format(DateTime.parse(date.toString()));
-      } catch (e) {
-        return date.toString();
-      }
-    }
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 50.w,
-                height: 50.w,
-                decoration: BoxDecoration(
-                  color: NeonTheme.neonBlue.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Icon(Icons.trending_up_rounded, color: NeonTheme.neonBlue, size: 24.sp),
-              ),
-              SizedBox(width: 16.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      memberName,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                        color: Colors.white,
                       ),
                     ),
-                    Text(
-                      formatDate(measurementDate),
-                      style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                    // Stats Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Total Reports',
+                                value: '${_reports.length}',
+                                icon: Icons.description_rounded,
+                                accentColor: NeonTheme.neonBlue,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'This Month',
+                                value: '${_reports.where((r) {
+                                  final date = r['measurement_date'] ?? r['created_at'];
+                                  if (date == null) return false;
+                                  try {
+                                    final reportDate = DateTime.parse(date.toString());
+                                    final now = DateTime.now();
+                                    return reportDate.year == now.year && reportDate.month == now.month;
+                                  } catch (e) {
+                                    return false;
+                                  }
+                                }).length}',
+                                icon: Icons.calendar_today_rounded,
+                                accentColor: NeonTheme.neonGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                    // Reports List
+                    ...(_reports.isEmpty
+                        ? [
+                            SliverFillRemaining(
+                              child: Center(
+                                child: Container(
+                                  padding: EdgeInsets.all(40.w),
+                                  child: PremiumCard(
+                                    padding: EdgeInsets.all(40.w),
+                                    borderRadius: 20.0,
+                                    accentColor: NeonTheme.neonBlue,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.description_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                        SizedBox(height: 20.h),
+                                        Text(
+                                          'No BC reports found',
+                                          style: TextStyle(
+                                            fontSize: 18.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: NeonTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ]
+                        : [
+                            SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final report = _reports[index];
+                                  return Padding(
+                                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                    child: PremiumListCard(
+                                      title: report['member_name'] ?? 'Unknown',
+                                      subtitle: report['measurement_date'] ?? report['created_at'] ?? 'N/A',
+                                      leadingIcon: Icons.description_rounded,
+                                      accentColor: NeonTheme.neonBlue,
+                                      padding: EdgeInsets.all(20.w),
+                                    ),
+                                  );
+                                },
+                                childCount: _reports.length,
+                              ),
+                            ),
+                          ]),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
                   ],
                 ),
               ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricRow('Weight', '$weight kg', Icons.scale_rounded),
-              ),
-              Expanded(
-                child: _buildMetricRow('Body Fat', '$bodyFat%', Icons.percent_rounded),
-              ),
-              Expanded(
-                child: _buildMetricRow('BMI', '$bmi', Icons.trending_up_rounded),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          ElevatedButton(
-            onPressed: () {
-              Get.snackbar('Info', 'View detailed report coming soon');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: NeonTheme.neonBlue,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(vertical: 12.h),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.visibility_rounded, size: 18.sp),
-                SizedBox(width: 6.w),
-                Text('View Report', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ),
-        ],
       ),
-    );
-  }
-
-  Widget _buildMetricRow(String label, String value, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, size: 20.sp, color: NeonTheme.neonBlue),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 14.sp,
-            color: Colors.white,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary),
-        ),
-      ],
     );
   }
 }

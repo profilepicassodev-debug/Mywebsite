@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 class GeneralSettingsPage extends StatefulWidget {
   const GeneralSettingsPage({super.key});
@@ -92,262 +93,293 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'GENERAL SETTINGS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          if (_saving)
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                strokeWidth: 2,
-              ),
-            )
-          else
-            IconButton(
-              icon: Icon(Icons.save_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-              onPressed: _saveSettings,
-            ),
-        ],
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                strokeWidth: 3,
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(20.w),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Basic Information Section
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                  strokeWidth: 3,
+                ),
+              )
+            : CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Aesthetic Header - Full Width (Member Design System Style)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                      child: Row(
                         children: [
-                          Text(
-                            'BASIC INFORMATION',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w800,
-                              color: NeonTheme.textSecondary,
-                              letterSpacing: 2.0,
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonGreen.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(
+                              Icons.settings_rounded,
+                              color: NeonTheme.neonGreen,
+                              size: 28.sp,
                             ),
                           ),
-                          SizedBox(height: 20.h),
-                          _buildFormField(
-                            controller: _gymNameController,
-                            hint: 'Gym Name',
-                            icon: Icons.business_rounded,
-                          ),
-                          SizedBox(height: 16.h),
-                          _buildFormField(
-                            controller: _addressController,
-                            hint: 'Address',
-                            icon: Icons.location_on_rounded,
-                            maxLines: 3,
-                          ),
-                          SizedBox(height: 16.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildFormField(
-                                  controller: _phoneController,
-                                  hint: 'Phone',
-                                  icon: Icons.phone_rounded,
-                                  keyboardType: TextInputType.phone,
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'GENERAL SETTINGS',
+                                  style: NeonTheme.headlineSmall.copyWith(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.2,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: _buildFormField(
-                                  controller: _emailController,
-                                  hint: 'Email',
-                                  icon: Icons.email_rounded,
-                                  keyboardType: TextInputType.emailAddress,
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Configure gym settings',
+                                  style: NeonTheme.bodySmall.copyWith(
+                                    fontSize: 12.sp,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          if (_saving)
+                            Padding(
+                              padding: EdgeInsets.all(8.w),
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                                strokeWidth: 2,
+                              ),
+                            )
+                          else
+                            IconButton(
+                              icon: Icon(Icons.save_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                              onPressed: _saveSettings,
+                            ),
                         ],
                       ),
                     ),
-
-                    // Business Settings Section
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'BUSINESS SETTINGS',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w800,
-                              color: NeonTheme.textSecondary,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                          SizedBox(height: 20.h),
-                          _buildDropdown(
-                            value: _currency,
-                            hint: 'Currency',
-                            items: ['INR', 'USD', 'EUR', 'GBP'],
-                            onChanged: (value) => setState(() => _currency = value ?? 'INR'),
-                          ),
-                          SizedBox(height: 16.h),
-                          _buildDropdown(
-                            value: _timezone,
-                            hint: 'Timezone',
-                            items: ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London'],
-                            onChanged: (value) => setState(() => _timezone = value ?? 'Asia/Kolkata'),
-                          ),
-                          SizedBox(height: 16.h),
-                          _buildFormField(
-                            controller: _taxRateController,
-                            hint: 'Tax Rate (%)',
-                            icon: Icons.percent_rounded,
-                            keyboardType: TextInputType.number,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Working Hours Section
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 20.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'WORKING HOURS',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w800,
-                              color: NeonTheme.textSecondary,
-                              letterSpacing: 2.0,
-                            ),
-                          ),
-                          SizedBox(height: 20.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildTimePicker(
-                                  label: 'Start Time',
-                                  value: _workingHoursStart,
-                                  onTap: () async {
-                                    final TimeOfDay? picked = await showTimePicker(
-                                      context: context,
-                                      initialTime: TimeOfDay(
-                                        hour: int.parse(_workingHoursStart.split(':')[0]),
-                                        minute: int.parse(_workingHoursStart.split(':')[1]),
+                  ),
+                  // Form
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Basic Information Section
+                            PremiumCard(
+                              padding: EdgeInsets.all(20.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              enableGlow: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'BASIC INFORMATION',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: NeonTheme.textSecondary,
+                                      letterSpacing: 2.0,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  _buildFormField(
+                                    controller: _gymNameController,
+                                    hint: 'Gym Name',
+                                    icon: Icons.business_rounded,
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  _buildFormField(
+                                    controller: _addressController,
+                                    hint: 'Address',
+                                    icon: Icons.location_on_rounded,
+                                    maxLines: 3,
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildFormField(
+                                          controller: _phoneController,
+                                          hint: 'Phone',
+                                          icon: Icons.phone_rounded,
+                                          keyboardType: TextInputType.phone,
+                                        ),
                                       ),
-                                      builder: (context, child) {
-                                        return Theme(
-                                          data: ThemeData.dark(),
-                                          child: child!,
-                                        );
-                                      },
-                                    );
-                                    if (picked != null) {
-                                      setState(() {
-                                        _workingHoursStart = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                                      });
-                                    }
-                                  },
-                                ),
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: _buildTimePicker(
-                                  label: 'End Time',
-                                  value: _workingHoursEnd,
-                                  onTap: () async {
-                                    final TimeOfDay? picked = await showTimePicker(
-                                      context: context,
-                                      initialTime: TimeOfDay(
-                                        hour: int.parse(_workingHoursEnd.split(':')[0]),
-                                        minute: int.parse(_workingHoursEnd.split(':')[1]),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: _buildFormField(
+                                          controller: _emailController,
+                                          hint: 'Email',
+                                          icon: Icons.email_rounded,
+                                          keyboardType: TextInputType.emailAddress,
+                                        ),
                                       ),
-                                      builder: (context, child) {
-                                        return Theme(
-                                          data: ThemeData.dark(),
-                                          child: child!,
-                                        );
-                                      },
-                                    );
-                                    if (picked != null) {
-                                      setState(() {
-                                        _workingHoursEnd = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                                      });
-                                    }
-                                  },
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+                            // Business Settings Section
+                            PremiumCard(
+                              padding: EdgeInsets.all(20.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              enableGlow: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'BUSINESS SETTINGS',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: NeonTheme.textSecondary,
+                                      letterSpacing: 2.0,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  _buildDropdown(
+                                    value: _currency,
+                                    hint: 'Currency',
+                                    items: ['INR', 'USD', 'EUR', 'GBP'],
+                                    onChanged: (value) => setState(() => _currency = value ?? 'INR'),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  _buildDropdown(
+                                    value: _timezone,
+                                    hint: 'Timezone',
+                                    items: ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London'],
+                                    onChanged: (value) => setState(() => _timezone = value ?? 'Asia/Kolkata'),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  _buildFormField(
+                                    controller: _taxRateController,
+                                    hint: 'Tax Rate (%)',
+                                    icon: Icons.percent_rounded,
+                                    keyboardType: TextInputType.number,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+                            // Working Hours Section
+                            PremiumCard(
+                              padding: EdgeInsets.all(20.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              enableGlow: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'WORKING HOURS',
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w800,
+                                      color: NeonTheme.textSecondary,
+                                      letterSpacing: 2.0,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildTimePicker(
+                                          label: 'Start Time',
+                                          value: _workingHoursStart,
+                                          onTap: () async {
+                                            final TimeOfDay? picked = await showTimePicker(
+                                              context: context,
+                                              initialTime: TimeOfDay(
+                                                hour: int.parse(_workingHoursStart.split(':')[0]),
+                                                minute: int.parse(_workingHoursStart.split(':')[1]),
+                                              ),
+                                              builder: (context, child) {
+                                                return Theme(
+                                                  data: ThemeData.dark(),
+                                                  child: child!,
+                                                );
+                                              },
+                                            );
+                                            if (picked != null) {
+                                              setState(() {
+                                                _workingHoursStart = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: _buildTimePicker(
+                                          label: 'End Time',
+                                          value: _workingHoursEnd,
+                                          onTap: () async {
+                                            final TimeOfDay? picked = await showTimePicker(
+                                              context: context,
+                                              initialTime: TimeOfDay(
+                                                hour: int.parse(_workingHoursEnd.split(':')[0]),
+                                                minute: int.parse(_workingHoursEnd.split(':')[1]),
+                                              ),
+                                              builder: (context, child) {
+                                                return Theme(
+                                                  data: ThemeData.dark(),
+                                                  child: child!,
+                                                );
+                                              },
+                                            );
+                                            if (picked != null) {
+                                              setState(() {
+                                                _workingHoursEnd = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+                            // Save Button
+                            ElevatedButton(
+                              onPressed: _saveSettings,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: NeonTheme.neonGreen,
+                                foregroundColor: Colors.black,
+                                padding: EdgeInsets.symmetric(vertical: 16.h),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100.r)),
+                              ),
+                              child: Text(
+                                'SAVE SETTINGS',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.5,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Save Button
-                    GestureDetector(
-                      onTap: _saveSettings,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonGreen,
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'SAVE SETTINGS',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black,
-                              letterSpacing: 1.5,
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),
+                  ),
                   ],
                 ),
-              ),
-            ),
+      ),
     );
   }
 

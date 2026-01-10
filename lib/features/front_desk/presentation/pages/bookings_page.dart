@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class FrontDeskBookingsPage extends StatefulWidget {
   const FrontDeskBookingsPage({super.key});
@@ -100,45 +101,83 @@ class _FrontDeskBookingsPageState extends State<FrontDeskBookingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Slot Bookings', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: () => _showForm.value = !_showForm.value,
-            icon: Icon(Icons.add_rounded, size: 24.sp, color: Colors.white),
-            tooltip: 'New Booking',
-          ),
-          IconButton(
-            onPressed: _fetchBookings,
-            icon: Icon(Icons.refresh_rounded, size: 24.sp, color: Colors.white),
-            tooltip: 'Refresh',
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showForm.value = !_showForm.value,
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Booking',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue));
-        }
+      body: SafeArea(
+        child: Obx(() {
+          if (_isLoading.value) {
+            return Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue));
+          }
 
-        final confirmedBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'confirmed').toList();
-        final completedBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'completed').toList();
-        final cancelledBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'cancelled').toList();
+          final confirmedBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'confirmed').toList();
+          final completedBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'completed').toList();
+          final cancelledBookings = _bookings.where((b) => (b['status'] ?? '').toString().toLowerCase() == 'cancelled').toList();
 
-        return RefreshIndicator(
+          return RefreshIndicator(
           onRefresh: _fetchBookings,
           color: NeonTheme.neonBlue,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Filter Tabs
-                Container(
-                  margin: EdgeInsets.only(bottom: 16.h),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.event_available_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
+                        ),
+                      ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'SLOT BOOKINGS',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage service bookings',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Filter Tabs
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
                   decoration: BoxDecoration(
                     color: NeonTheme.bgCard,
                     borderRadius: BorderRadius.circular(16.r),
@@ -152,9 +191,10 @@ class _FrontDeskBookingsPageState extends State<FrontDeskBookingsPage> {
                     ],
                   ),
                 ),
-
-                // Create Booking Form
-                Obx(() => _showForm.value
+              ),
+              // Create Booking Form
+              SliverToBoxAdapter(
+                child: Obx(() => _showForm.value
                     ? Container(
                         margin: EdgeInsets.only(bottom: 16.h),
                         padding: EdgeInsets.all(20.w),
@@ -259,45 +299,59 @@ class _FrontDeskBookingsPageState extends State<FrontDeskBookingsPage> {
                         ),
                       )
                     : const SizedBox.shrink()),
+              ),
+              // Bookings List
+              Obx(() {
+                final filteredBookings = _filter.value == 'all'
+                    ? _bookings
+                    : _filter.value == 'confirmed'
+                        ? confirmedBookings
+                        : _filter.value == 'completed'
+                            ? completedBookings
+                            : cancelledBookings;
 
-                // Bookings List
-                Obx(() {
-                  final filteredBookings = _filter.value == 'all'
-                      ? _bookings
-                      : _filter.value == 'confirmed'
-                          ? confirmedBookings
-                          : _filter.value == 'completed'
-                              ? completedBookings
-                              : cancelledBookings;
-
-                  if (filteredBookings.isEmpty) {
-                    return Container(
-                      padding: EdgeInsets.all(40.w),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                      ),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Icon(Icons.event_busy_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text('No bookings found', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                          ],
+                if (filteredBookings.isEmpty) {
+                  return SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: PremiumCard(
+                        padding: EdgeInsets.all(40.w),
+                        borderRadius: 20.0,
+                        accentColor: NeonTheme.neonBlue,
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(Icons.event_busy_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                              SizedBox(height: 16.h),
+                              Text('No bookings found', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                            ],
+                          ),
                         ),
                       ),
-                    );
-                  }
-
-                  return Column(
-                    children: filteredBookings.map((booking) => _buildBookingCard(booking as Map<String, dynamic>)).toList(),
+                    ),
                   );
-                }),
-              ],
-            ),
+                }
+
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: _buildBookingCard(filteredBookings[index] as Map<String, dynamic>),
+                      );
+                    },
+                    childCount: filteredBookings.length,
+                  ),
+                );
+              }),
+              // Bottom padding for FAB
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+            ],
           ),
-        );
-      }),
+        )
+        ;
+        }),
+      ),
     );
   }
 

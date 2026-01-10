@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class DietPlanCreatorPage extends StatefulWidget {
   const DietPlanCreatorPage({super.key});
@@ -61,18 +63,17 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: NeonTheme.bgPrimary,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          'Diet Plan Creator',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Get.back(),
+        ),
+        title: Text(
+          'Diet Plan Creator',
+          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         actions: [
           IconButton(
@@ -82,7 +83,8 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
           ),
         ],
       ),
-      body: Row(
+      body: SafeArea(
+        child: Row(
         children: [
           Expanded(
             child: Container(
@@ -184,7 +186,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
           VerticalDivider(width: 1, color: NeonTheme.bgCardLight),
           Expanded(
             child: Container(
-              color: const Color(0xFF000000),
+              color: NeonTheme.bgPrimary,
               child: Column(
                 children: [
                   Container(
@@ -259,6 +261,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

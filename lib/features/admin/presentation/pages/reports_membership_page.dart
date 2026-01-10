@@ -48,25 +48,8 @@ class _AdminReportsMembershipPageState extends State<AdminReportsMembershipPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'MEMBERSHIP REPORTS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchMembers,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
         child: Obx(() {
           if (_isLoading.value) {
             return Center(
@@ -90,115 +73,184 @@ class _AdminReportsMembershipPageState extends State<AdminReportsMembershipPage>
             typeDistribution[type] = (typeDistribution[type] ?? 0) + 1;
           }
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(20.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Stats
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12.w,
-                  mainAxisSpacing: 12.h,
-                  childAspectRatio: 1.5,
-                  children: [
-                    _buildStatCard('Total Members', '$totalMembers', Icons.people_rounded, NeonTheme.neonBlue),
-                    _buildStatCard('Active', '$activeMembers', Icons.check_circle_rounded, NeonTheme.neonGreen),
-                    _buildStatCard('Expired', '$expiredMembers', Icons.person_remove_rounded, NeonTheme.neonRed),
-                    _buildStatCard('Pending', '$pendingMembers', Icons.person_outline_rounded, NeonTheme.neonYellow),
-                  ],
-                ),
-                SizedBox(height: NeonTheme.spacingXL),
-
-                // Membership Type Distribution
-                Text(
-                  'MEMBERSHIP TYPE DISTRIBUTION',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-                SizedBox(height: NeonTheme.spacingLG),
-                Container(
-                  padding: EdgeInsets.all(NeonTheme.spacingXL),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Column(
-                    children: [
-                      ...typeDistribution.entries.map((entry) {
-                        final type = entry.key;
-                        final count = entry.value;
-                        final percentage = totalMembers > 0 ? (count / totalMembers * 100) : 0.0;
-
-                        return Padding(
-                          padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+          return RefreshIndicator(
+            onRefresh: _fetchMembers,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonBlue.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.people_rounded,
+                            color: NeonTheme.neonBlue,
+                            size: 28.sp,
+                          ),
+                        ),
+                        SizedBox(width: 16.w),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    type.toString().toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  Text(
-                                    '$count (${percentage.toStringAsFixed(1)}%)',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontWeight: FontWeight.w700,
-                                      color: NeonTheme.neonGreen,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'MEMBERSHIP REPORTS',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
                               ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4.r),
-                                child: LinearProgressIndicator(
-                                  value: percentage / 100,
-                                  backgroundColor: NeonTheme.bgCardLight,
-                                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonBlue),
-                                  minHeight: 8.h,
+                              SizedBox(height: 4.h),
+                              Text(
+                                'View membership analytics',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      }).toList(),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                SizedBox(height: NeonTheme.spacingXL),
-
-                // Recent Members
-                Text(
-                  'RECENT MEMBERS',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 2.0,
+                // Stats Grid
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12.w,
+                      mainAxisSpacing: 12.h,
+                      childAspectRatio: 1.5,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final stats = [
+                          ['Total Members', '$totalMembers', Icons.people_rounded, NeonTheme.neonBlue],
+                          ['Active', '$activeMembers', Icons.check_circle_rounded, NeonTheme.neonGreen],
+                          ['Expired', '$expiredMembers', Icons.person_remove_rounded, NeonTheme.neonRed],
+                          ['Pending', '$pendingMembers', Icons.person_outline_rounded, NeonTheme.neonYellow],
+                        ];
+                        if (index >= stats.length) return SizedBox.shrink();
+                        return _buildStatCard(stats[index][0] as String, stats[index][1] as String, stats[index][2] as IconData, stats[index][3] as Color);
+                      },
+                      childCount: 4,
+                    ),
                   ),
                 ),
-                SizedBox(height: NeonTheme.spacingLG),
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _members.take(10).length,
-                  itemBuilder: (context, index) {
-                    return _buildMemberCard(_members[index]);
-                  },
+                // Membership Type Distribution
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'MEMBERSHIP TYPE DISTRIBUTION',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w800,
+                            color: NeonTheme.textSecondary,
+                            letterSpacing: 2.0,
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        PremiumCard(
+                          padding: EdgeInsets.all(20.w),
+                          borderRadius: 20.0,
+                          accentColor: NeonTheme.neonBlue,
+                          child: Column(
+                            children: typeDistribution.entries.map((entry) {
+                              final type = entry.key;
+                              final count = entry.value;
+                              final percentage = totalMembers > 0 ? (count / totalMembers * 100) : 0.0;
+                              return Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8.h),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          type.toString().toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        Text(
+                                          '$count (${percentage.toStringAsFixed(1)}%)',
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: NeonTheme.neonGreen,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 8.h),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4.r),
+                                      child: LinearProgressIndicator(
+                                        value: percentage / 100,
+                                        backgroundColor: NeonTheme.bgCardLight,
+                                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonBlue),
+                                        minHeight: 8.h,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Section Header
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: Text(
+                      'RECENT MEMBERS',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: NeonTheme.textSecondary,
+                        letterSpacing: 2.0,
+                      ),
+                    ),
+                  ),
+                ),
+                // Recent Members List
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index >= _members.take(10).length) return SizedBox.shrink();
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: _buildMemberCard(_members[index]),
+                      );
+                    },
+                    childCount: _members.take(10).length,
+                  ),
                 ),
               ],
             ),

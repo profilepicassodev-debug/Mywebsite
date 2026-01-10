@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/services/api_service.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -84,131 +84,97 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
     final pendingPayments = _plans.where((p) => p['payment_status'] == 'pending' || p['payment_status'] == 'partial').length;
     final totalRevenue = _plans.fold<double>(0, (sum, p) => sum + (double.tryParse(p['amount']?.toString() ?? '0') ?? 0));
 
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Paid Nutrition Plans',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Plan',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: AppTheme.primaryBlue),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatCard(
-                          title: 'Pending Payments',
-                          value: '$pendingPayments',
-                          icon: Icons.pending,
-                          color: AppTheme.warning,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: StatCard(
-                          title: 'Total Revenue',
-                          value: '₹${totalRevenue.toStringAsFixed(0)}',
-                          icon: Icons.currency_rupee,
-                          color: AppTheme.success,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
-                  if (_showForm)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchPlans,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
                           children: [
-                            Text(
-                              'Create Paid Plan',
-                              style: AppTheme.titleLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18.sp,
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.restaurant_menu_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
                               ),
                             ),
-                            SizedBox(height: 20.h),
-                            GlassTextField(
-                              label: 'Member ID *',
-                              controller: _memberIdController,
-                              hintText: 'Enter member ID',
-                              prefixIcon: Icons.person,
-                            ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Amount (₹) *',
-                              controller: _amountController,
-                              hintText: 'Enter amount',
-                              keyboardType: TextInputType.number,
-                              prefixIcon: Icons.currency_rupee,
-                            ),
-                            SizedBox(height: 16.h),
-                            DropdownButtonFormField<String>(
-                              value: _paymentStatus,
-                              decoration: InputDecoration(
-                                labelText: 'Payment Status',
-                                prefixIcon: Icon(Icons.payment),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'PAID NUTRITION PLANS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage paid nutrition plans',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              items: [
-                                DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                                DropdownMenuItem(value: 'partial', child: Text('Partial')),
-                                DropdownMenuItem(value: 'paid', child: Text('Paid')),
-                              ],
-                              onChanged: (value) => setState(() => _paymentStatus = value ?? 'pending'),
                             ),
-                            SizedBox(height: 16.h),
-                            GlassTextField(
-                              label: 'Notes',
-                              controller: _notesController,
-                              hintText: 'Additional notes',
-                              prefixIcon: Icons.note,
-                              maxLines: 3,
-                            ),
-                            SizedBox(height: 20.h),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Stats
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Column(
+                          children: [
                             Row(
                               children: [
                                 Expanded(
-                                  child: GlassButton.primary(
-                                    label: 'Create',
-                                    onPressed: _createPlan,
+                                  child: PremiumStatCard(
+                                    title: 'Pending Payments',
+                                    value: '$pendingPayments',
+                                    icon: Icons.pending_rounded,
+                                    accentColor: NeonTheme.neonYellow,
                                   ),
                                 ),
                                 SizedBox(width: 12.w),
                                 Expanded(
-                                  child: GlassButton.secondary(
-                                    label: 'Cancel',
-                                    onPressed: () => setState(() => _showForm = false),
+                                  child: PremiumStatCard(
+                                    title: 'Total Revenue',
+                                    value: '₹${totalRevenue.toStringAsFixed(0)}',
+                                    icon: Icons.currency_rupee_rounded,
+                                    accentColor: NeonTheme.neonGreen,
                                   ),
                                 ),
                               ],
@@ -217,129 +183,226 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
                         ),
                       ),
                     ),
-                  Text(
-                    'Plans',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (_plans.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.description_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No plans',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
+                    // Form Section
+                    if (_showForm)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonPurple,
+                            enableGlow: true,
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Create Paid Plan',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  TextFormField(
+                                    controller: _memberIdController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Member ID *',
+                                      hintText: 'Enter member ID',
+                                      prefixIcon: Icon(Icons.person_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter member ID';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  TextFormField(
+                                    controller: _amountController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      labelText: 'Amount (₹) *',
+                                      hintText: 'Enter amount',
+                                      prefixIcon: Icon(Icons.currency_rupee_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter amount';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  DropdownButtonFormField<String>(
+                                    value: _paymentStatus,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Payment Status',
+                                      prefixIcon: Icon(Icons.payment_rounded, color: Colors.black),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    dropdownColor: Colors.white,
+                                    items: [
+                                      DropdownMenuItem(value: 'pending', child: Text('Pending')),
+                                      DropdownMenuItem(value: 'partial', child: Text('Partial')),
+                                      DropdownMenuItem(value: 'paid', child: Text('Paid')),
+                                    ],
+                                    onChanged: (value) => setState(() => _paymentStatus = value ?? 'pending'),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  TextFormField(
+                                    controller: _notesController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    maxLines: 3,
+                                    decoration: InputDecoration(
+                                      labelText: 'Notes',
+                                      hintText: 'Additional notes',
+                                      prefixIcon: Icon(Icons.note_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: _createPlan,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: NeonTheme.neonGreen,
+                                            foregroundColor: Colors.black,
+                                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                          child: Text('Create', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: () => setState(() => _showForm = false),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: NeonTheme.bgCardLight,
+                                            foregroundColor: Colors.white,
+                                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12.r),
+                                            ),
+                                          ),
+                                          child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    )
-                  else
-                    ..._plans.map((plan) => _buildPlanCard(plan)),
-                ],
+                    // Plans List Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'PLANS',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Plans List
+                    _plans.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonPurple,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.restaurant_menu_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No plans',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildPlanCard(_plans[index]),
+                                );
+                              },
+                              childCount: _plans.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
+                ),
               ),
             ),
     );
   }
 
   Widget _buildPlanCard(Map<String, dynamic> plan) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.currency_rupee, color: AppTheme.primaryBlue, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      plan['member_name'] ?? 'Unknown Member',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      'ID: ${plan['member_id'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              GlassBadge(
-                label: plan['payment_status'] ?? 'pending',
-                variant: plan['payment_status'] == 'paid'
-                    ? BadgeVariant.success
-                    : plan['payment_status'] == 'partial'
-                        ? BadgeVariant.warning
-                        : BadgeVariant.error,
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInfoItem('Amount', '₹${plan['amount'] ?? '0'}'),
-              _buildInfoItem('Status', plan['payment_status'] ?? 'N/A'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+    final status = plan['payment_status'] ?? 'pending';
+    final statusColor = status == 'paid'
+        ? NeonTheme.neonGreen
+        : status == 'partial'
+            ? NeonTheme.neonYellow
+            : NeonTheme.neonRed;
+    final subtitle = 'ID: ${plan['member_id'] ?? 'N/A'} • ₹${plan['amount'] ?? '0'}';
 
-  Widget _buildInfoItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTheme.labelSmall.copyWith(
-            color: AppTheme.mediumGray,
-            fontSize: 11.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          value,
-          style: AppTheme.bodyMedium.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 13.sp,
-          ),
-        ),
-      ],
+    return PremiumListCard(
+      title: plan['member_name'] ?? 'Unknown Member',
+      subtitle: subtitle,
+      trailing: status.toUpperCase(),
+      leadingIcon: Icons.currency_rupee_rounded,
+      accentColor: statusColor,
+      padding: EdgeInsets.all(20.w),
     );
   }
 

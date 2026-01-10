@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class CafeMealServedPage extends StatefulWidget {
   const CafeMealServedPage({super.key});
@@ -75,93 +76,152 @@ class _CafeMealServedPageState extends State<CafeMealServedPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Mark Meals Served',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchMeals,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: _meals.isEmpty
-                  ? Center(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchMeals,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
                       child: Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: NeonTheme.modernCard(),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
                           children: [
-                            Icon(Icons.restaurant_menu_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'No meals found',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: NeonTheme.textSecondary,
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.restaurant_menu_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'MARK MEALS SERVED',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Update meal status',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.all(16.w),
-                      itemCount: _meals.length,
-                      separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                      itemBuilder: (_, int i) {
-                        final Map<String, dynamic> r = _meals[i];
-                        final served = r['served'] ?? false;
-                        return Container(
-                          padding: EdgeInsets.all(16.w),
-                          decoration: NeonTheme.modernCard(
-                            accentColor: served ? NeonTheme.neonGreen : NeonTheme.neonYellow,
-                          ),
-                          child: SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            secondary: Container(
-                              width: 40.w,
-                              height: 40.w,
-                              decoration: NeonTheme.iconContainer(served ? NeonTheme.neonGreen : NeonTheme.neonYellow),
-                              child: Icon(
-                                served ? Icons.check_circle_rounded : Icons.pending_rounded,
-                                color: served ? NeonTheme.neonGreen : NeonTheme.neonYellow,
-                                size: 24.sp,
-                              ),
-                            ),
-                            title: Text(
-                              r['member']?.toString() ?? 'Unknown Member',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            subtitle: Text(
-                              r['meal']?.toString() ?? 'N/A',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: NeonTheme.textSecondary,
-                              ),
-                            ),
-                            value: served,
-                            activeColor: NeonTheme.neonGreen,
-                            onChanged: (bool v) => _updateMealStatus(i, v),
-                          ),
-                        );
-                      },
                     ),
+                    // Meals List
+                    _meals.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonGreen,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.restaurant_menu_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No meals found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildMealCard(_meals[index], index),
+                                );
+                              },
+                              childCount: _meals.length,
+                            ),
+                          ),
+                  ],
+                ),
+              ),
             ),
+    );
+  }
+
+  Widget _buildMealCard(Map<String, dynamic> meal, int index) {
+    final isServed = meal['served'] ?? false;
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: isServed ? NeonTheme.neonGreen : NeonTheme.neonYellow,
+      enableGlow: true,
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: Container(
+          width: 40.w,
+          height: 40.w,
+          decoration: BoxDecoration(
+            color: (isServed ? NeonTheme.neonGreen : NeonTheme.neonYellow).withOpacity(0.2),
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+          child: Icon(
+            isServed ? Icons.check_circle_rounded : Icons.pending_rounded,
+            color: isServed ? NeonTheme.neonGreen : NeonTheme.neonYellow,
+            size: 24.sp,
+          ),
+        ),
+        title: Text(
+          meal['member']?.toString() ?? meal['member_name'] ?? 'Unknown Member',
+          style: TextStyle(
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        subtitle: Text(
+          meal['meal']?.toString() ?? meal['meal_type'] ?? 'N/A',
+          style: TextStyle(
+            fontSize: 14.sp,
+            color: NeonTheme.textSecondary,
+          ),
+        ),
+        value: isServed,
+        activeColor: NeonTheme.neonGreen,
+        onChanged: (bool v) => _updateMealStatus(index, v),
+      ),
     );
   }
 }

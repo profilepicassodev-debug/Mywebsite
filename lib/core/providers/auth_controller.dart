@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/user_model.dart';
@@ -8,6 +9,7 @@ import '../models/user_role.dart';
 import '../constants/app_constants.dart';
 import '../services/api_service.dart';
 import '../routing/app_routes.dart';
+import '../theme/neon_theme.dart';
 
 class AuthController extends GetxController {
   static AuthController get to => Get.find();
@@ -16,6 +18,10 @@ class AuthController extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxBool _isLoggedIn = false.obs;
   final ApiService _api = ApiService();
+  Timer? _sessionTimer;
+  static const String _sessionStartKey = 'session_start_time';
+  static const String _appRestartKey = 'app_restart_flag';
+  static const int _sessionTimeoutMinutes = 30;
 
   UserModel? get currentUser => _currentUser.value;
   bool get isLoading => _isLoading.value;
@@ -27,10 +33,41 @@ class AuthController extends GetxController {
     super.onInit();
     _checkAuthStatus();
   }
+
+  @override
+  void onClose() {
+    _sessionTimer?.cancel();
+    super.onClose();
+  }
   
   // Check if user is already logged in
   void _checkAuthStatus() async {
+    // Clear session on app restart
+    await _clearSessionOnRestart();
     await loadUserFromStorage();
+  }
+
+  // Clear session on app restart
+  Future<void> _clearSessionOnRestart() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final appRestartFlag = prefs.getBool(_appRestartKey);
+      
+      // If app was restarted (flag not set), clear session
+      if (appRestartFlag == null || appRestartFlag == false) {
+        await prefs.remove(AppConstants.userTokenKey);
+        await prefs.remove(AppConstants.userDataKey);
+        await prefs.remove(AppConstants.userRoleKey);
+        await prefs.remove(_sessionStartKey);
+        _currentUser.value = null;
+        _isLoggedIn.value = false;
+      }
+      
+      // Set flag to indicate app is running (not restarted)
+      await prefs.setBool(_appRestartKey, true);
+    } catch (e) {
+      print('Error clearing session on restart: $e');
+    }
   }
   
   // Load user from storage
@@ -41,8 +78,37 @@ class AuthController extends GetxController {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(AppConstants.userTokenKey);
       final userDataStr = prefs.getString(AppConstants.userDataKey);
+      final sessionStartStr = prefs.getString(_sessionStartKey);
       
       if (token != null && userDataStr != null) {
+        // Check if session has expired (30 minutes)
+        if (sessionStartStr != null) {
+          final sessionStart = DateTime.parse(sessionStartStr);
+          final now = DateTime.now();
+          final sessionDuration = now.difference(sessionStart);
+          
+          if (sessionDuration.inMinutes >= _sessionTimeoutMinutes) {
+            // Session expired, logout
+            await logout();
+            return;
+          }
+          
+          // Start session timer for remaining time
+          final remainingSeconds = (_sessionTimeoutMinutes * 60) - sessionDuration.inSeconds;
+          if (remainingSeconds > 0) {
+            _sessionTimer = Timer(Duration(seconds: remainingSeconds), () {
+              logout();
+            });
+          } else {
+            await logout();
+            return;
+          }
+        } else {
+          // No session start time, start fresh session
+          await prefs.setString(_sessionStartKey, DateTime.now().toIso8601String());
+          _startSessionTimer(0);
+        }
+        
         final userData = jsonDecode(userDataStr);
         _currentUser.value = UserModel.fromJson(userData);
         _isLoggedIn.value = true;
@@ -55,6 +121,26 @@ class AuthController extends GetxController {
       _isLoggedIn.value = false;
     } finally {
       _isLoading.value = false;
+    }
+  }
+
+  // Start session timer
+  void _startSessionTimer(int minutesElapsed) {
+    _sessionTimer?.cancel();
+    final remainingMinutes = _sessionTimeoutMinutes - minutesElapsed;
+    if (remainingMinutes > 0) {
+      _sessionTimer = Timer(Duration(minutes: remainingMinutes), () {
+        logout();
+        Get.snackbar(
+          'Session Expired',
+          'You have been logged out due to inactivity',
+          backgroundColor: NeonTheme.neonYellow,
+          colorText: Colors.black,
+          snackPosition: SnackPosition.TOP,
+        );
+      });
+    } else {
+      logout();
     }
   }
   
@@ -136,6 +222,13 @@ class AuthController extends GetxController {
           await prefs.setString('refresh_token', refreshToken);
         }
         await prefs.setString(AppConstants.userDataKey, jsonEncode(userData));
+        
+        // Save session start time for 30-minute timeout
+        await prefs.setString(_sessionStartKey, DateTime.now().toIso8601String());
+        await prefs.setBool(_appRestartKey, true); // Mark app as running
+        
+        // Start session timer
+        _startSessionTimer(0);
         
         // Verify data was saved
         final savedToken = prefs.getString(AppConstants.userTokenKey);
@@ -224,6 +317,9 @@ class AuthController extends GetxController {
   // Logout user
   Future<void> logout() async {
     try {
+      // Cancel session timer
+      _sessionTimer?.cancel();
+      
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(AppConstants.userTokenKey);
       
@@ -246,6 +342,8 @@ class AuthController extends GetxController {
       await prefs.remove(AppConstants.userTokenKey);
       await prefs.remove(AppConstants.userDataKey);
       await prefs.remove(AppConstants.userRoleKey);
+      await prefs.remove(_sessionStartKey);
+      await prefs.remove(_appRestartKey); // Clear restart flag so session is cleared on next restart
       
       _currentUser.value = null;
       _isLoggedIn.value = false;

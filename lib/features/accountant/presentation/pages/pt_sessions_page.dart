@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class PTSessionsPage extends StatefulWidget {
   const PTSessionsPage({super.key});
@@ -177,119 +178,182 @@ class _PTSessionsPageState extends State<PTSessionsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('PT Sessions', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchSessions,
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Column(
-                    children: [
-                      TextField(
-                        onChanged: _onSearchChanged,
-                        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                        decoration: InputDecoration(
-                          hintText: 'Search by member or trainer...',
-                          hintStyle: TextStyle(color: NeonTheme.textSecondary.withOpacity(0.6)),
-                          prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonBlue, size: 22.sp),
-                          filled: true,
-                          fillColor: Colors.white.withOpacity(0.95),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
-                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-                        ),
-                      ),
-                      SizedBox(height: 12.h),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
+            : RefreshIndicator(
+                onRefresh: _fetchSessions,
+                color: NeonTheme.neonPurple,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.95),
-                                borderRadius: BorderRadius.circular(16.r),
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
-                              child: DropdownButton<String>(
-                                value: _statusFilter,
-                                isExpanded: true,
-                                underline: SizedBox(),
-                                icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonBlue),
-                                items: const [
-                                  DropdownMenuItem(value: 'all', child: Text('All Status')),
-                                  DropdownMenuItem(value: 'completed', child: Text('Completed')),
-                                  DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                                  DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                              child: Icon(
+                                Icons.fitness_center_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'PT SESSIONS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View personal training sessions',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
                                 ],
-                                onChanged: _onStatusFilterChanged,
-                                style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
                               ),
                             ),
-                          ),
-                          SizedBox(width: 12.w),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonBlue.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Text(
-                              '${_filteredSessions.length} sessions',
-                              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: NeonTheme.neonBlue),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _filteredSessions.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(40.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.fitness_center_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No PT sessions found',
-                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(8.r),
+                                border: Border.all(color: NeonTheme.neonPurple.withOpacity(0.5)),
+                              ),
+                              child: Text(
+                                '${_filteredSessions.length}',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: NeonTheme.neonPurple,
                                 ),
-                              ],
+                              ),
                             ),
+                            SizedBox(width: 8.w),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonPurple),
+                              onPressed: _fetchSessions,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Search and Filter Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchSessions,
-                          color: NeonTheme.neonPurple,
-                          child: ListView.builder(
-                            itemCount: _filteredSessions.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildSessionCard(_filteredSessions[index]);
-                            },
+                          child: TextField(
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search by member or trainer...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
+                          ),
+                          child: DropdownButton<String>(
+                            value: _statusFilter,
+                            isExpanded: true,
+                            underline: const SizedBox(),
+                            icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonBlue),
+                            dropdownColor: Colors.white,
+                            items: const [
+                              DropdownMenuItem(value: 'all', child: Text('All Status')),
+                              DropdownMenuItem(value: 'completed', child: Text('Completed')),
+                              DropdownMenuItem(value: 'pending', child: Text('Pending')),
+                              DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+                            ],
+                            onChanged: _onStatusFilterChanged,
+                            style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Sessions List
+                    _filteredSessions.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonPurple,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.fitness_center_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No PT sessions found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildSessionCard(_filteredSessions[index]),
+                                );
+                              },
+                              childCount: _filteredSessions.length,
+                            ),
+                          ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -302,96 +366,46 @@ class _PTSessionsPageState extends State<PTSessionsPage> {
     final amountValue = amount is int ? amount.toDouble() : (amount is double ? amount : 0.0);
     final status = (session['status'] ?? 'completed').toString().toLowerCase();
     final statusColor = _getStatusColor(status);
+    final subtitle = '$trainerName • $date';
+    final trailing = '₹${amountValue.toStringAsFixed(0)}';
 
-    return GestureDetector(
+    return PremiumListCard(
+      title: memberName.toString(),
+      subtitle: subtitle,
+      trailing: trailing,
+      leadingIcon: Icons.fitness_center_rounded,
+      accentColor: statusColor,
+      padding: EdgeInsets.all(20.w),
       onTap: () => _viewSessionDetails(session),
-      child: Container(
-        padding: EdgeInsets.all(16.w),
-        margin: EdgeInsets.only(bottom: 12.h),
-        decoration: BoxDecoration(
-          color: NeonTheme.bgCard,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: statusColor.withOpacity(0.2), width: 1),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 56.w,
-              height: 56.w,
-              decoration: BoxDecoration(
-                color: NeonTheme.neonPurple.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Icon(Icons.fitness_center_rounded, color: NeonTheme.neonPurple, size: 28.sp),
+      customTrailing: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            trailing,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+              color: statusColor,
             ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    memberName.toString(),
-                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 6.h),
-                  Row(
-                    children: [
-                      Icon(Icons.person_outline_rounded, size: 14.sp, color: NeonTheme.textSecondary),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          trainerName.toString(),
-                          style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4.h),
-                  Row(
-                    children: [
-                      Icon(Icons.calendar_today_rounded, size: 14.sp, color: NeonTheme.textSecondary),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          date.toString(),
-                          style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          ),
+          SizedBox(height: 4.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+            decoration: BoxDecoration(
+              color: statusColor.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(6.r),
+            ),
+            child: Text(
+              status.toUpperCase(),
+              style: TextStyle(
+                fontSize: 10.sp,
+                fontWeight: FontWeight.bold,
+                color: statusColor,
               ),
             ),
-            SizedBox(width: 8.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '₹${amountValue.toStringAsFixed(0)}',
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: NeonTheme.neonGreen),
-                ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Text(
-                    status.toUpperCase(),
-                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: statusColor),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

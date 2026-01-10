@@ -96,7 +96,13 @@ export default function NutritionistDashboard() {
   // Update local state when query data changes
   useEffect(() => {
     if (dashboardData) {
-      setStats(dashboardData)
+      setStats({
+        pendingMembers: dashboardData.pendingMembers,
+        todayAppointments: dashboardData.todayAppointments,
+        pendingApprovals: dashboardData.pendingApprovals,
+        lowStock: dashboardData.lowStock,
+        todayInBodyMeasurements: dashboardData.todayInBodyMeasurements
+      })
     }
   }, [dashboardData])
 

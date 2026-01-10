@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/providers/auth_controller.dart';
 
 class ParametersFitnessPage extends StatefulWidget {
@@ -41,29 +42,67 @@ class _ParametersFitnessPageState extends State<ParametersFitnessPage> {
     final user = _authController.currentUser;
     
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'Fitness Parameters',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.history_rounded, color: NeonTheme.neonBlue),
-            onPressed: _showHistory,
-            tooltip: 'View History',
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonYellow.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.fitness_center_rounded,
+                        color: NeonTheme.neonYellow,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'FITNESS PARAMETERS',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'View fitness metrics',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.history_rounded, color: NeonTheme.neonYellow),
+                      onPressed: _showHistory,
+                      tooltip: 'View History',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Content
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

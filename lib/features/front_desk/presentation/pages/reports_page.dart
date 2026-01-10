@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class FrontDeskReportsPage extends StatefulWidget {
   const FrontDeskReportsPage({super.key});
@@ -73,54 +74,99 @@ class _FrontDeskReportsPageState extends State<FrontDeskReportsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Reports', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _loadReports,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : RefreshIndicator(
-              onRefresh: _loadReports,
-              color: NeonTheme.neonBlue,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  children: [
-                    _buildStatCard(
-                      'Today Enquiries',
-                      '${_getIntValue(_reports?['todayEnquiries'] ?? _reports?['today_enquiries'] ?? 0)}',
-                      Icons.help_outline_rounded,
-                      NeonTheme.neonBlue,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _loadReports,
+                color: NeonTheme.neonBlue,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.info.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.analytics_rounded,
+                                color: NeonTheme.info,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'REPORTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View daily reports',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 12.h),
-                    _buildStatCard(
-                      'Today Registrations',
-                      '${_getIntValue(_reports?['todayRegistrations'] ?? _reports?['today_registrations'] ?? 0)}',
-                      Icons.person_add_rounded,
-                      NeonTheme.neonGreen,
-                    ),
-                    SizedBox(height: 12.h),
-                    _buildStatCard(
-                      'Today Check-ins',
-                      '${_getIntValue(_reports?['todayCheckins'] ?? _reports?['today_checkins'] ?? 0)}',
-                      Icons.login_rounded,
-                      NeonTheme.neonOrange,
-                    ),
-                    SizedBox(height: 12.h),
-                    _buildStatCard(
-                      'Today Revenue',
-                      '₹${_getNumericValue(_reports?['todayRevenue'] ?? _reports?['today_revenue'] ?? 0).toStringAsFixed(0)}',
-                      Icons.currency_rupee_rounded,
-                      NeonTheme.neonGreen,
+                    // Stats Cards
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Column(
+                          children: [
+                            _buildStatCard(
+                              'Today Enquiries',
+                              '${_getIntValue(_reports?['todayEnquiries'] ?? _reports?['today_enquiries'] ?? 0)}',
+                              Icons.help_outline_rounded,
+                              NeonTheme.neonBlue,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildStatCard(
+                              'Today Registrations',
+                              '${_getIntValue(_reports?['todayRegistrations'] ?? _reports?['today_registrations'] ?? 0)}',
+                              Icons.person_add_rounded,
+                              NeonTheme.neonGreen,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildStatCard(
+                              'Today Check-ins',
+                              '${_getIntValue(_reports?['todayCheckins'] ?? _reports?['today_checkins'] ?? 0)}',
+                              Icons.login_rounded,
+                              NeonTheme.neonOrange,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildStatCard(
+                              'Today Revenue',
+                              '₹${_getNumericValue(_reports?['todayRevenue'] ?? _reports?['today_revenue'] ?? 0).toStringAsFixed(0)}',
+                              Icons.currency_rupee_rounded,
+                              NeonTheme.neonGreen,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -130,36 +176,11 @@ class _FrontDeskReportsPageState extends State<FrontDeskReportsPage> {
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(icon, color: color, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
-                SizedBox(height: 4.h),
-                Text(value, style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PremiumStatCard(
+      title: title,
+      value: value,
+      icon: icon,
+      accentColor: color,
     );
   }
 }

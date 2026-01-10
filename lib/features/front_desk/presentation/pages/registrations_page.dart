@@ -124,129 +124,185 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Registrations', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: Colors.white),
-            onPressed: () {
-              Get.toNamed(AppRoutes.adminMembers);
-            },
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Get.toNamed(AppRoutes.adminMembers),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Registration',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.95),
-                      borderRadius: BorderRadius.circular(16.r),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                      decoration: InputDecoration(
-                        hintText: 'Search registrations...',
-                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
-                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16.r),
-                          borderSide: BorderSide.none,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _fetchRegistrations,
+                color: NeonTheme.neonBlue,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.person_add_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'REGISTRATIONS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage member registrations',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(0.95),
                       ),
-                      onChanged: _onSearchChanged,
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredRegistrations.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.person_add_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: NeonTheme.spacingLG),
-                                Text(
-                                  'No registrations found',
-                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
-                                ),
-                              ],
-                            ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchRegistrations,
-                          color: NeonTheme.neonBlue,
-                          child: ListView.builder(
-                            itemCount: _filteredRegistrations.length,
-                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                            itemBuilder: (context, index) {
-                              return _buildRegistrationCard(_filteredRegistrations[index]);
-                            },
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search registrations...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Registrations List
+                    _filteredRegistrations.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonGreen,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.person_off_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No registrations found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 8.h),
+                                      Text(
+                                        'Pull down to refresh',
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          color: NeonTheme.textTertiary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildRegistrationCard(_filteredRegistrations[index]),
+                                );
+                              },
+                              childCount: _filteredRegistrations.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
 
   Widget _buildRegistrationCard(Map<String, dynamic> registration) {
-    final name = registration['name'] ?? 'Unknown';
+    final name = registration['name'] ??
+        '${registration['first_name'] ?? ''} ${registration['last_name'] ?? ''}'.trim();
     final status = (registration['status'] ?? 'pending').toString().toLowerCase();
     final statusColor = _getStatusColor(status);
-    final email = (registration['email'] ?? '').toString();
-    final phone = (registration['phone'] ?? '').toString();
     
-    IconData statusIcon = Icons.pending_rounded;
-    switch (status) {
-      case 'completed':
-      case 'approved':
-        statusIcon = Icons.check_circle_rounded;
-        break;
-      case 'rejected':
-      case 'cancelled':
-        statusIcon = Icons.close_rounded;
-        break;
-      default:
-        statusIcon = Icons.pending_rounded;
-    }
-
-    String subtitle = '';
-    if (email.isNotEmpty) {
-      subtitle = email;
-    } else if (phone.isNotEmpty) {
-      subtitle = phone;
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-      child: PremiumListCard(
-        title: name,
-        subtitle: subtitle,
-        trailing: status.toUpperCase(),
-        leadingIcon: statusIcon,
-        accentColor: statusColor,
-        onTap: () {
-          Get.snackbar('Info', 'Registration details coming soon');
-        },
-        padding: EdgeInsets.all(NeonTheme.spacingLG),
+    return PremiumListCard(
+      title: name.isNotEmpty ? name : 'Unknown',
+      subtitle: registration['email'] ?? registration['phone'] ?? '',
+      trailing: status.toUpperCase(),
+      leadingIcon: Icons.person_rounded,
+      accentColor: statusColor,
+      onTap: () {
+        Get.toNamed(AppRoutes.adminMembers);
+      },
+      padding: EdgeInsets.all(20.w),
+      customTrailing: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: statusColor.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        child: Text(
+          status.toUpperCase(),
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w700,
+            color: statusColor,
+          ),
+        ),
       ),
     );
   }

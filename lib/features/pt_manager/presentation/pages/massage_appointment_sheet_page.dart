@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class MassageAppointmentSheetPage extends StatefulWidget {
   const MassageAppointmentSheetPage({super.key});
@@ -68,16 +69,66 @@ class _MassageAppointmentSheetPageState extends State<MassageAppointmentSheetPag
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Massage Appointment Sheet', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: () async {
-              final date = await showDatePicker(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Obx(() {
+          if (_isLoading.value) {
+            return Center(child: CircularProgressIndicator(color: NeonTheme.neonPink));
+          }
+
+          return RefreshIndicator(
+            onRefresh: _fetchAppointments,
+            color: NeonTheme.neonPink,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonPink.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.spa_rounded,
+                            color: NeonTheme.neonPink,
+                            size: 28.sp,
+                          ),
+                        ),
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'MASSAGE APPOINTMENT SHEET',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                DateFormat('MMM dd, yyyy').format(_selectedDate.value),
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () async {
+                            final date = await showDatePicker(
                 context: context,
                 initialDate: _selectedDate.value,
                 firstDate: DateTime(2020),
@@ -107,97 +158,59 @@ class _MassageAppointmentSheetPageState extends State<MassageAppointmentSheetPag
             icon: Icon(Icons.refresh_rounded, size: 24.sp, color: Colors.white),
             tooltip: 'Refresh',
           ),
-        ],
-      ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: NeonTheme.neonPink));
-        }
-
-        return RefreshIndicator(
-          onRefresh: _fetchAppointments,
-          color: NeonTheme.neonPink,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(20.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Date Display
-                Container(
-                  padding: EdgeInsets.all(16.w),
-                  margin: EdgeInsets.only(bottom: 20.h),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.neonPink.withOpacity(0.2), width: 1),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(12.w),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonPink.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Icon(Icons.calendar_today_rounded, size: 24.sp, color: NeonTheme.neonPink),
-                      ),
-                      SizedBox(width: 16.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              DateFormat('MMM dd, yyyy').format(_selectedDate.value),
-                              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white),
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              '${_appointments.length} appointments',
-                              style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-
                 // Appointments List
-                if (_appointments.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(40.w),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.event_busy_rounded, size: 48.sp, color: NeonTheme.textSecondary),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No appointments for this date',
-                            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                ...(_appointments.isEmpty
+                    ? [
+                        SliverFillRemaining(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: Container(
+                              padding: EdgeInsets.all(40.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.bgCard,
+                                borderRadius: BorderRadius.circular(20.r),
+                              ),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.event_busy_rounded, size: 48.sp, color: NeonTheme.textSecondary),
+                                    SizedBox(height: 16.h),
+                                    Text(
+                                      'No appointments for this date',
+                                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ]
+                    : [
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final appointment = _appointments[index] as Map<String, dynamic>;
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildAppointmentCard(appointment),
+                              );
+                            },
+                            childCount: _appointments.length,
+                          ),
+                        ),
+                      ]
                     ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _appointments.length,
-                    itemBuilder: (context, index) {
-                      final appointment = _appointments[index];
-                      return _buildAppointmentCard(appointment);
-                    },
-                  ),
               ],
             ),
-          ),
-        );
-      }),
+          );
+        }),
+        ),
     );
   }
 

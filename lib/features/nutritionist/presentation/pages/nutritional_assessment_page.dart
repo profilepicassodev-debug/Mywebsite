@@ -40,29 +40,67 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
     final user = _authController.currentUser;
     
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'Nutritional Assessment',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.history_rounded, color: NeonTheme.neonBlue),
-            onPressed: _showHistory,
-            tooltip: 'View History',
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 80.h),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonPurple.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.assessment_rounded,
+                        color: NeonTheme.neonPurple,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'NUTRITIONAL ASSESSMENT',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'View member assessment',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.history_rounded, color: NeonTheme.neonPurple),
+                      onPressed: _showHistory,
+                      tooltip: 'View History',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Content
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

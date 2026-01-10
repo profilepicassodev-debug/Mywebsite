@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class MembershipAccessoriesPage extends StatefulWidget {
@@ -138,94 +139,112 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
     final eligibleCount = _getEligibleMembers().length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Membership Accessories', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonOrange,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'Issue Accessory',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
-          : RefreshIndicator(
-              onRefresh: _fetchMembers,
-              color: NeonTheme.neonOrange,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
+            : RefreshIndicator(
+                onRefresh: _fetchMembers,
+                color: NeonTheme.neonOrange,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonOrange.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.card_giftcard_rounded,
+                                color: NeonTheme.neonOrange,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'MEMBERSHIP ACCESSORIES',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage yearly accessories',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     // Stats Card
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: NeonTheme.neonOrange.withOpacity(0.2), width: 1),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(12.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonOrange.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            child: Icon(Icons.card_giftcard_rounded, color: NeonTheme.neonOrange, size: 28.sp),
-                          ),
-                          SizedBox(width: 16.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Eligible Members',
-                                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                                ),
-                                SizedBox(height: 4.h),
-                                Text(
-                                  '$eligibleCount',
-                                  style: TextStyle(fontSize: 32.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: PremiumStatCard(
+                          title: 'Eligible Members',
+                          value: '$eligibleCount',
+                          icon: Icons.card_giftcard_rounded,
+                          accentColor: NeonTheme.neonOrange,
+                        ),
                       ),
                     ),
-                    SizedBox(height: 24.h),
-
                     // Filter Tabs
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildFilterTab('eligible', 'Eligible'),
-                          SizedBox(width: 8.w),
-                          _buildFilterTab('received', 'Received'),
-                          SizedBox(width: 8.w),
-                          _buildFilterTab('all', 'All'),
-                        ],
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildFilterTab('eligible', 'Eligible'),
+                              SizedBox(width: 8.w),
+                              _buildFilterTab('received', 'Received'),
+                              SizedBox(width: 8.w),
+                              _buildFilterTab('all', 'All'),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    SizedBox(height: 24.h),
-
                     // Form
                     if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                        ),
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonOrange,
+                            enableGlow: true,
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -352,27 +371,61 @@ class _MembershipAccessoriesPageState extends State<MembershipAccessoriesPage> {
                           ),
                         ),
                       ),
-
+                        ),
+                      ),
+                    // Section Header
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'Members',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
                     // Members List
-                    Text('Members', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                    SizedBox(height: 12.h),
-                    if (filteredMembers.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.card_giftcard_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text('No members found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                          ],
-                        ),
-                      )
-                    else
-                      ...(filteredMembers.map((member) => _buildMemberCard(member)).toList()),
+                    filteredMembers.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonOrange,
+                                child: Column(
+                                  children: [
+                                    Icon(Icons.card_giftcard_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No members found',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildMemberCard(filteredMembers[index]),
+                                );
+                              },
+                              childCount: filteredMembers.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)                          ),
                   ],
                 ),
               ),

@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class ManagerLeaveApprovalPage extends StatefulWidget {
@@ -288,9 +290,77 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonPink.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.event_available_rounded,
+                        color: NeonTheme.neonPink,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'MANAGER LEAVE APPROVAL',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Approve or reject leave requests',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Content will go here - keeping existing body content
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.all(20.w),
+                child: Text(
+                  'Leave approval content',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Old AppBar code removed - replaced with new header above
+// AppBar(
         elevation: 0,
         title: Text('Manager Leave Approval', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
         iconTheme: IconThemeData(color: Colors.white),

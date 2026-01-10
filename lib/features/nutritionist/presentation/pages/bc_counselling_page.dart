@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class BCCounsellingPage extends StatefulWidget {
   const BCCounsellingPage({super.key});
@@ -98,79 +99,132 @@ class _BCCounsellingPageState extends State<BCCounsellingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'BC Counselling',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'Search sessions...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchBCSessions,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.psychology_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'BC COUNSELLING',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View counselling sessions',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredSessions.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(40.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.analytics_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No BC sessions found',
-                                  style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchBCSessions,
-                          color: NeonTheme.neonGreen,
-                          backgroundColor: NeonTheme.bgCard,
-                          child: ListView.builder(
-                            itemCount: _filteredSessions.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildSessionCard(_filteredSessions[index]);
-                            },
+                          child: TextField(
+                            controller: _searchController,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search sessions...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Sessions List
+                    _filteredSessions.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonBlue,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.psychology_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No BC sessions found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildSessionCard(_filteredSessions[index]),
+                                );
+                              },
+                              childCount: _filteredSessions.length,
+                            ),
+                          ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }

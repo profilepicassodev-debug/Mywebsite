@@ -86,117 +86,168 @@ class _EquipmentPageState extends State<EquipmentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'EQUIPMENT',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showEquipmentDialog(),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Equipment',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            onPressed: () => _showEquipmentDialog(),
-          ),
-        ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _fetchEquipment,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: Column(
-          children: [
-            Container(
-              padding: EdgeInsets.all(NeonTheme.spacingXL),
-              color: const Color(0xFF000000),
-              child: Column(
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      onChanged: (value) => setState(() => _searchQuery = value),
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'Search equipment...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchEquipment,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.warning.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.fitness_center_rounded,
+                          color: NeonTheme.warning,
+                          size: 28.sp,
+                        ),
                       ),
-                    ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'EQUIPMENT',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage gym equipment',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterPill('All', 'all'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Operational', 'operational'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Maintenance', 'maintenance'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Out of Service', 'out_of_service'),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                        strokeWidth: 3,
+              // Search and Filter Section
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: NeonTheme.bgCardLight),
+                        ),
+                        child: TextField(
+                          onChanged: (value) => setState(() => _searchQuery = value),
+                          style: NeonTheme.bodyMedium,
+                          decoration: InputDecoration(
+                            hintText: 'Search equipment...',
+                            hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                            prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildFilterPill('All', 'all'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Operational', 'operational'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Maintenance', 'maintenance'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Out of Service', 'out_of_service'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Equipment List
+              _loading
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                          strokeWidth: 3,
+                        ),
                       ),
                     )
                   : _filteredEquipment.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.fitness_center_outlined, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Text(
-                                'No equipment found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                      ? SliverFillRemaining(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.fitness_center_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 20.h),
+                                Text(
+                                  'No equipment found',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                                SizedBox(height: 8.h),
+                                Text(
+                                  'Pull down to refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: NeonTheme.textTertiary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         )
-                      : ListView.builder(
-                          padding: EdgeInsets.all(NeonTheme.spacingXL),
-                          itemCount: _filteredEquipment.length,
-                          itemBuilder: (context, index) {
-                            return _buildEquipmentCard(_filteredEquipment[index]);
-                          },
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildEquipmentCard(_filteredEquipment[index]),
+                              );
+                            },
+                            childCount: _filteredEquipment.length,
+                          ),
                         ),
-            ),
-          ],
+              // Bottom padding for FAB
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+            ],
+          ),
         ),
       ),
     );

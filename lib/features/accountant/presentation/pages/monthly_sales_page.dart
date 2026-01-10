@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class MonthlySalesPage extends StatefulWidget {
@@ -111,128 +112,170 @@ class _MonthlySalesPageState extends State<MonthlySalesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Monthly Sales', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.calendar_today_rounded, color: Colors.white),
-            onPressed: _selectMonth,
-            tooltip: 'Select Month',
-          ),
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _loadSales,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _loadSales,
-              color: NeonTheme.neonGreen,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${_getMonthName(_selectedMonth)} $_selectedYear',
-                                style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold, color: Colors.white),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _loadSales,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
-                              SizedBox(height: 4.h),
-                              Text(
-                                'Monthly Sales Report',
-                                style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                              child: Icon(
+                                Icons.analytics_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
                               ),
-                            ],
-                          ),
-                          Container(
-                            padding: EdgeInsets.all(12.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonGreen.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12.r),
                             ),
-                            child: Icon(Icons.analytics_rounded, size: 32.sp, color: NeonTheme.neonGreen),
-                          ),
-                        ],
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'MONTHLY SALES',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    '${_getMonthName(_selectedMonth)} $_selectedYear',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen),
+                              onPressed: _selectMonth,
+                              tooltip: 'Select Month',
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen),
+                              onPressed: _loadSales,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            'Total Sales',
-                            _formatCurrency(_sales?['total_sales'] ?? _sales?['totalSales'] ?? _sales?['total_revenue'] ?? 0),
-                            Icons.currency_rupee_rounded,
-                            NeonTheme.neonGreen,
-                          ),
+                    // Stats Cards
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Total Sales',
+                                value: _formatCurrency(_sales?['total_sales'] ?? _sales?['totalSales'] ?? _sales?['total_revenue'] ?? 0),
+                                icon: Icons.currency_rupee_rounded,
+                                accentColor: NeonTheme.neonGreen,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'New Members',
+                                value: '${_sales?['new_members'] ?? _sales?['newMembers'] ?? _sales?['new_memberships'] ?? 0}',
+                                icon: Icons.person_add_rounded,
+                                accentColor: NeonTheme.neonBlue,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard(
-                            'New Members',
-                            '${_sales?['new_members'] ?? _sales?['newMembers'] ?? _sales?['new_memberships'] ?? 0}',
-                            Icons.person_add_rounded,
-                            NeonTheme.neonBlue,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    SizedBox(height: 12.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            'Renewals',
-                            '${_sales?['renewals'] ?? _sales?['renewal_count'] ?? 0}',
-                            Icons.refresh_rounded,
-                            NeonTheme.warning,
-                          ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Renewals',
+                                value: '${_sales?['renewals'] ?? _sales?['renewal_count'] ?? 0}',
+                                icon: Icons.refresh_rounded,
+                                accentColor: NeonTheme.warning,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Transactions',
+                                value: '${_sales?['total_transactions'] ?? _sales?['transactions'] ?? _sales?['transaction_count'] ?? 0}',
+                                icon: Icons.receipt_rounded,
+                                accentColor: NeonTheme.neonPurple,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard(
-                            'Transactions',
-                            '${_sales?['total_transactions'] ?? _sales?['transactions'] ?? _sales?['transaction_count'] ?? 0}',
-                            Icons.receipt_rounded,
-                            NeonTheme.neonPurple,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
+                    // Breakdown Section
                     if (_sales != null && (_sales!.isNotEmpty)) ...[
-                      SizedBox(height: 24.h),
-                      Text(
-                        'Breakdown',
-                        style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                          child: Text(
+                            'BREAKDOWN',
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
-                      SizedBox(height: 12.h),
                       if (_sales?['membership_sales'] != null || _sales?['new_membership_revenue'] != null)
-                        _buildBreakdownItem('Membership Sales', _sales!['membership_sales'] ?? _sales!['new_membership_revenue'], Icons.card_membership_rounded, NeonTheme.neonBlue),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                            child: _buildBreakdownItem('Membership Sales', _sales!['membership_sales'] ?? _sales!['new_membership_revenue'], Icons.card_membership_rounded, NeonTheme.neonBlue),
+                          ),
+                        ),
                       if (_sales?['pt_sales'] != null || _sales?['pt_revenue'] != null)
-                        _buildBreakdownItem('PT Sales', _sales!['pt_sales'] ?? _sales!['pt_revenue'], Icons.fitness_center_rounded, NeonTheme.neonPurple),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                            child: _buildBreakdownItem('PT Sales', _sales!['pt_sales'] ?? _sales!['pt_revenue'], Icons.fitness_center_rounded, NeonTheme.neonPurple),
+                          ),
+                        ),
                       if (_sales?['nutrition_sales'] != null || _sales?['nutrition_revenue'] != null)
-                        _buildBreakdownItem('Nutrition Sales', _sales!['nutrition_sales'] ?? _sales!['nutrition_revenue'], Icons.restaurant_rounded, NeonTheme.neonGreen),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                            child: _buildBreakdownItem('Nutrition Sales', _sales!['nutrition_sales'] ?? _sales!['nutrition_revenue'], Icons.restaurant_rounded, NeonTheme.neonGreen),
+                          ),
+                        ),
                       if (_sales?['other_sales'] != null || _sales?['misc_revenue'] != null)
-                        _buildBreakdownItem('Other Sales', _sales!['other_sales'] ?? _sales!['misc_revenue'], Icons.more_rounded, NeonTheme.textSecondary),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                            child: _buildBreakdownItem('Other Sales', _sales!['other_sales'] ?? _sales!['misc_revenue'], Icons.more_rounded, NeonTheme.textSecondary),
+                          ),
+                        ),
                     ],
                   ],
                 ),
@@ -241,55 +284,18 @@ class _MonthlySalesPageState extends State<MonthlySalesPage> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: EdgeInsets.all(8.w),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(8.r),
-            ),
-            child: Icon(icon, color: color, size: 20.sp),
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            value,
-            style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            title,
-            style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBreakdownItem(String label, dynamic value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: color,
+      enableGlow: true,
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(10.w),
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(icon, color: color, size: 24.sp),

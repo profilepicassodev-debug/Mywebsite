@@ -149,28 +149,19 @@ class _MemberStorePageState extends State<MemberStorePage> {
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: _fetchProducts,
-          color: NeonTheme.neonGreen,
-          backgroundColor: NeonTheme.bgCard,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Aesthetic Header - Full Width
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        NeonTheme.neonOrange.withOpacity(0.3),
-                        NeonTheme.neonYellow.withOpacity(0.3),
-                      ],
-                    ),
-                  ),
-                  child: Row(
+        return SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _fetchProducts,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (NutriCafe Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
                     children: [
                       Container(
                         padding: EdgeInsets.all(12.w),
@@ -400,7 +391,8 @@ class _MemberStorePageState extends State<MemberStorePage> {
               ),
             ],
           ),
-        );
+        ),
+      );
       }),
     );
   }

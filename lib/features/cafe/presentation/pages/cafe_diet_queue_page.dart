@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class CafeDietQueuePage extends StatefulWidget {
   const CafeDietQueuePage({super.key});
@@ -55,96 +56,147 @@ class _CafeDietQueuePageState extends State<CafeDietQueuePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Cafe Diet Queue',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchQueue,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: _queue.isEmpty
-                  ? Center(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchQueue,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
                       child: Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: NeonTheme.modernCard(),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
                           children: [
-                            Icon(Icons.queue_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'No items in queue',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: NeonTheme.textSecondary,
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.queue_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'CAFE DIET QUEUE',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View diet queue',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.all(16.w),
-                      itemCount: _queue.length,
-                      separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                      itemBuilder: (_, int i) {
-                        final Map<String, dynamic> it = _queue[i];
-                        return Container(
-                          padding: EdgeInsets.all(16.w),
-                          decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Container(
-                              width: 40.w,
-                              height: 40.w,
-                              decoration: NeonTheme.iconContainer(NeonTheme.neonPurple),
+                    ),
+                    // Queue List
+                    ...(_queue.isEmpty
+                        ? [
+                            SliverFillRemaining(
                               child: Center(
-                                child: Text(
-                                  '${i + 1}',
-                                  style: TextStyle(
-                                    color: NeonTheme.neonPurple,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16.sp,
+                                child: Container(
+                                  padding: EdgeInsets.all(40.w),
+                                  child: PremiumCard(
+                                    padding: EdgeInsets.all(40.w),
+                                    borderRadius: 20.0,
+                                    accentColor: NeonTheme.neonPurple,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.queue_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                        SizedBox(height: 20.h),
+                                        Text(
+                                          'No items in queue',
+                                          style: TextStyle(
+                                            fontSize: 18.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: NeonTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                            title: Text(
-                              it['member']?.toString() ?? 'Unknown Member',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                          ]
+                        : [
+                            SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final item = _queue[index];
+                                  return Padding(
+                                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          width: 40.w,
+                                          height: 40.w,
+                                          margin: EdgeInsets.only(right: 12.w),
+                                          decoration: BoxDecoration(
+                                            color: NeonTheme.neonPurple.withOpacity(0.2),
+                                            borderRadius: BorderRadius.circular(12.r),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '${index + 1}',
+                                              style: TextStyle(
+                                                color: NeonTheme.neonPurple,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16.sp,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: PremiumListCard(
+                                            title: item['member_name'] ?? 'Unknown',
+                                            subtitle: item['plan_name'] ?? 'Diet Plan',
+                                            leadingIcon: Icons.queue_rounded,
+                                            accentColor: NeonTheme.neonPurple,
+                                            padding: EdgeInsets.all(20.w),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                                childCount: _queue.length,
                               ),
                             ),
-                            subtitle: Text(
-                              it['meal']?.toString() ?? 'N/A',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: NeonTheme.textSecondary,
-                              ),
-                            ),
-                            trailing: Icon(Icons.chevron_right_rounded, color: NeonTheme.neonBlue),
-                            onTap: () {
-                              Get.snackbar('Info', 'View details for ${it['member']}', backgroundColor: NeonTheme.bgCard, colorText: Colors.white);
-                            },
-                          ),
-                        );
-                      },
-                    ),
-            ),
+                          ]),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
+                ),
+              ),
+      ),
     );
   }
 }

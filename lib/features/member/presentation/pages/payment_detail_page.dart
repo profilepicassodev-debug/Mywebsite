@@ -91,23 +91,14 @@ class _PaymentDetailPageState extends State<PaymentDetailPage> {
           statusText = status == 'failed' ? 'FAILED' : 'CANCELLED';
         }
 
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonBlue.withOpacity(0.3),
-                      NeonTheme.neonGreen.withOpacity(0.3),
-                    ],
-                  ),
-                ),
+        return SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                 child: Row(
                   children: [
                     IconButton(
@@ -140,43 +131,21 @@ class _PaymentDetailPageState extends State<PaymentDetailPage> {
                               fontWeight: FontWeight.w900,
                               height: 1.2,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: 4.h),
-                          Row(
-                            children: [
-                              Text(
-                                '₹${amount.toStringAsFixed(2)}',
-                                style: NeonTheme.bodySmall.copyWith(
-                                  fontSize: 12.sp,
-                                  color: NeonTheme.textSecondary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                                decoration: BoxDecoration(
-                                  color: statusColor.withOpacity(0.2),
-                                  borderRadius: BorderRadius.circular(100.r),
-                                  border: Border.all(color: statusColor, width: 1),
-                                ),
-                                child: Text(
-                                  statusText,
-                                  style: NeonTheme.labelSmall.copyWith(
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: statusColor,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'Transaction overview',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      onPressed: _shareInvoice,
-                      icon: Icon(Icons.share_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                     ),
                   ],
                 ),
@@ -351,7 +320,8 @@ class _PaymentDetailPageState extends State<PaymentDetailPage> {
               ),
             ),
           ],
-        );
+        ),
+      );
       }),
     );
   }

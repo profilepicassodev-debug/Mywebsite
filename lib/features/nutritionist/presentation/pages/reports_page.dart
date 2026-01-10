@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class NutritionistReportsPage extends StatefulWidget {
   const NutritionistReportsPage({super.key});
@@ -86,40 +87,108 @@ class _NutritionistReportsPageState extends State<NutritionistReportsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Reports',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _loadReports,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  children: [
-                    _buildStatCard(
-                      title: 'Total Appointments',
-                      value: '${_reports?['totalAppointments']?.toString() ?? '0'}',
-                      icon: Icons.calendar_today_rounded,
-                      color: NeonTheme.neonBlue,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _loadReports,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.assessment_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'REPORTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View nutrition reports',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    _buildStatCard(
-                      title: 'Pending Members',
-                      value: '${_reports?['pendingMembers']?.toString() ?? '0'}',
-                      icon: Icons.person_rounded,
-                      color: NeonTheme.neonYellow,
+                    // Stats Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Column(
+                          children: [
+                            if (_reports != null) ...[
+                              PremiumStatCard(
+                                title: 'Total Appointments',
+                                value: '${_reports?['totalAppointments']?.toString() ?? '0'}',
+                                icon: Icons.calendar_today_rounded,
+                                accentColor: NeonTheme.neonBlue,
+                              ),
+                              SizedBox(height: 12.h),
+                              PremiumStatCard(
+                                title: 'Pending Members',
+                                value: '${_reports?['pendingMembers']?.toString() ?? '0'}',
+                                icon: Icons.person_rounded,
+                                accentColor: NeonTheme.neonYellow,
+                              ),
+                            ] else
+                              PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonBlue,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.assessment_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No reports available',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),

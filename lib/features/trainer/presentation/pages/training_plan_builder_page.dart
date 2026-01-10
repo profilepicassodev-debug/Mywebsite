@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class TrainingPlanBuilderPage extends StatefulWidget {
   const TrainingPlanBuilderPage({super.key});
@@ -33,173 +34,218 @@ class _TrainingPlanBuilderPageState extends State<TrainingPlanBuilderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Training Plan Builder',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: _save,
-            icon: Icon(Icons.save_rounded, color: NeonTheme.neonGreen),
-          )
-        ],
-      ),
-      body: Row(
-        children: [
-          Expanded(
-            child: Container(
-              margin: EdgeInsets.all(16.w),
-              padding: EdgeInsets.all(16.w),
-              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-              child: ListView(
-                children: [
-                  Text(
-                    'Exercise Templates',
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  ..._exercises.map((String e) => Container(
-                        margin: EdgeInsets.only(bottom: 8.h),
-                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonGreen),
-                        child: ListTile(
-                          title: Text(
-                            e,
-                            style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w600),
-                          ),
-                          trailing: IconButton(
-                            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-                            onPressed: () => _add(e),
-                          ),
-                        ),
-                      )),
-                  Divider(color: NeonTheme.bgCardLight, height: 32.h),
-                  Text(
-                    'Custom Exercise',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Row(
+          children: [
+            // Exercise Templates
+            Expanded(
+              child: Container(
+                margin: EdgeInsets.all(20.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: NeonTheme.neonBlue.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(12.r),
                           ),
-                          child: TextField(
-                            controller: _custom,
-                            style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                            decoration: InputDecoration(
-                              hintText: 'Enter exercise name',
-                              hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-                            ),
+                          child: Icon(
+                            Icons.fitness_center_rounded,
+                            color: NeonTheme.neonBlue,
+                            size: 28.sp,
                           ),
                         ),
-                      ),
-                      SizedBox(width: 8.w),
-                      ElevatedButton(
-                        onPressed: () {
-                          _add(_custom.text);
-                          _custom.clear();
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: NeonTheme.neonGreen,
-                          foregroundColor: Colors.black,
-                          padding: EdgeInsets.all(14.w),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                        ),
-                        child: Icon(Icons.add_rounded),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          VerticalDivider(width: 1, color: NeonTheme.bgCardLight),
-          Expanded(
-            child: Container(
-              margin: EdgeInsets.all(16.w),
-              padding: EdgeInsets.all(16.w),
-              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonPurple),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Training Plan',
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Expanded(
-                    child: _plan.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.fitness_center_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No exercises added yet',
-                                  style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary),
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'TRAINING PLAN BUILDER',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
                                 ),
-                              ],
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Build custom training plans',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _save,
+                          icon: Icon(Icons.save_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 20.h),
+                    // Exercise Templates
+                    Expanded(
+                      child: PremiumCard(
+                        padding: EdgeInsets.all(20.w),
+                        borderRadius: 20.0,
+                        accentColor: NeonTheme.neonBlue,
+                        enableGlow: true,
+                        child: ListView(
+                          children: [
+                            Text(
+                              'Exercise Templates',
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
-                          )
-                        : ListView.builder(
-                            itemCount: _plan.length,
-                            itemBuilder: (_, int i) => Container(
-                              margin: EdgeInsets.only(bottom: 8.h),
-                              decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonPurple),
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: NeonTheme.neonPurple.withOpacity(0.2),
-                                  child: Text(
-                                    '${i + 1}',
-                                    style: TextStyle(
-                                      color: NeonTheme.neonPurple,
-                                      fontWeight: FontWeight.bold,
+                            SizedBox(height: 16.h),
+                            ..._exercises.map((String e) => Padding(
+                                  padding: EdgeInsets.only(bottom: 12.h),
+                                  child: PremiumListCard(
+                                    title: e,
+                                    leadingIcon: Icons.fitness_center_rounded,
+                                    accentColor: NeonTheme.neonGreen,
+                                    onTap: () => _add(e),
+                                    padding: EdgeInsets.all(16.w),
+                                    customTrailing: IconButton(
+                                      icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
+                                      onPressed: () => _add(e),
+                                    ),
+                                  ),
+                                )),
+                            SizedBox(height: 24.h),
+                            Divider(color: NeonTheme.bgCardLight, height: 32.h),
+                            Text(
+                              'Custom Exercise',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 12.h),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                    decoration: BoxDecoration(
+                                      color: NeonTheme.bgCard,
+                                      borderRadius: BorderRadius.circular(12.r),
+                                      border: Border.all(color: NeonTheme.bgCardLight),
+                                    ),
+                                    child: TextField(
+                                      controller: _custom,
+                                      style: NeonTheme.bodyMedium,
+                                      decoration: InputDecoration(
+                                        hintText: 'Enter exercise name',
+                                        hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                                        border: InputBorder.none,
+                                        contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                                      ),
                                     ),
                                   ),
                                 ),
-                                title: Text(
-                                  _plan[i],
-                                  style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w600),
+                                SizedBox(width: 12.w),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    _add(_custom.text);
+                                    _custom.clear();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: NeonTheme.neonGreen,
+                                    foregroundColor: Colors.black,
+                                    padding: EdgeInsets.all(14.w),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                                  ),
+                                  child: Icon(Icons.add_rounded),
                                 ),
-                                trailing: IconButton(
-                                  icon: Icon(Icons.delete_outline_rounded, color: NeonTheme.neonRed),
-                                  onPressed: () => _remove(i),
-                                ),
-                              ),
+                              ],
                             ),
-                          ),
-                  ),
-                ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+            // Training Plan
+            Expanded(
+              child: Container(
+                margin: EdgeInsets.fromLTRB(0, 20.w, 20.w, 20.w),
+                child: PremiumCard(
+                  padding: EdgeInsets.all(20.w),
+                  borderRadius: 20.0,
+                  accentColor: NeonTheme.neonPurple,
+                  enableGlow: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Training Plan',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      Expanded(
+                        child: _plan.isEmpty
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.fitness_center_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No exercises added yet',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount: _plan.length,
+                                itemBuilder: (_, int i) => Padding(
+                                  padding: EdgeInsets.only(bottom: 12.h),
+                                  child: PremiumListCard(
+                                    title: _plan[i],
+                                    subtitle: 'Exercise ${i + 1}',
+                                    leadingIcon: Icons.fitness_center_rounded,
+                                    accentColor: NeonTheme.neonPurple,
+                                    padding: EdgeInsets.all(16.w),
+                                    customTrailing: IconButton(
+                                      icon: Icon(Icons.delete_outline_rounded, color: NeonTheme.neonRed),
+                                      onPressed: () => _remove(i),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        ),
     );
   }
 }

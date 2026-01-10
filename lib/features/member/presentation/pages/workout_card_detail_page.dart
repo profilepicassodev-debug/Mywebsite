@@ -102,24 +102,15 @@ class _WorkoutCardDetailPageState extends State<WorkoutCardDetailPage> {
           statusColor = NeonTheme.neonYellow;
         }
 
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonPink.withOpacity(0.3),
-                      NeonTheme.neonOrange.withOpacity(0.3),
-                    ],
-                  ),
-                ),
-                child: Row(
+        return SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                   children: [
                     IconButton(
                       icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
@@ -145,11 +136,21 @@ class _WorkoutCardDetailPageState extends State<WorkoutCardDetailPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            cardName.toUpperCase(),
+                            'WORKOUT CARD DETAILS',
                             style: NeonTheme.headlineSmall.copyWith(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
                               height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Your personalized workout plan',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -329,7 +330,8 @@ class _WorkoutCardDetailPageState extends State<WorkoutCardDetailPage> {
               ),
             ),
           ],
-        );
+        ),
+      );
       }),
     );
   }

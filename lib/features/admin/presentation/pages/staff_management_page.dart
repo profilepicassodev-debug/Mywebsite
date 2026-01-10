@@ -397,162 +397,221 @@ class _StaffManagementPageState extends State<StaffManagementPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'STAFF MANAGEMENT',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24.sp),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            onPressed: _fetchStaff,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
         backgroundColor: NeonTheme.neonGreen,
         onPressed: () => _showStaffDialog(),
-        child: Icon(Icons.add_rounded, color: Colors.black, size: 28.sp),
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'Add Staff',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: Column(
-        children: [
-          Container(
-            padding: EdgeInsets.all(20.w),
-            color: const Color(0xFF000000),
-            child: Column(
-              children: [
-                Container(
-                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(100.r),
-                  ),
-                  child: TextField(
-                    controller: TextEditingController(text: _searchQuery),
-                    onChanged: _onSearchChanged,
-                    style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                    decoration: InputDecoration(
-                      hintText: 'Search staff...',
-                      hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                      prefixIcon: Icon(Icons.search, color: Colors.black, size: 22.sp),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                    ),
-                  ),
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                  strokeWidth: 3,
                 ),
-                SizedBox(height: NeonTheme.spacingLG),
-                Row(
-                  children: [
-                    Expanded(
+              )
+            : RefreshIndicator(
+                onRefresh: _fetchStaff,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
                       child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16.r),
-                        ),
-                        child: DropdownButton<String>(
-                          value: _roleFilter,
-                          isExpanded: true,
-                          underline: const SizedBox(),
-                          icon: Icon(Icons.filter_list_rounded, color: Colors.black),
-                          dropdownColor: Colors.white,
-                          style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                          items: const [
-                            DropdownMenuItem(value: 'all', child: Text('All Roles')),
-                            DropdownMenuItem(value: 'trainer', child: Text('Trainer')),
-                            DropdownMenuItem(value: 'nutritionist', child: Text('Nutritionist')),
-                            DropdownMenuItem(value: 'front_desk', child: Text('Front Desk')),
-                            DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                            DropdownMenuItem(value: 'cafe', child: Text('Cafe')),
-                            DropdownMenuItem(value: 'accountant', child: Text('Accountant')),
-                            DropdownMenuItem(value: 'pt_manager', child: Text('PT Manager')),
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.people_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'STAFF MANAGEMENT',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage staff members',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen),
+                              onPressed: _fetchStaff,
+                            ),
                           ],
-                          onChanged: _onRoleFilterChanged,
                         ),
                       ),
                     ),
-                    SizedBox(width: NeonTheme.spacingMD),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.neonBlue,
-                        borderRadius: BorderRadius.circular(100.r),
-                      ),
-                      child: Text(
-                        '${_filteredStaff.length}',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
+                          ),
+                          child: TextField(
+                            controller: TextEditingController(text: _searchQuery),
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search staff...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonGreen, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
+                          ),
                         ),
                       ),
                     ),
+                    // Filter Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.bgCard,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(color: NeonTheme.bgCardLight),
+                                ),
+                                child: DropdownButton<String>(
+                                  value: _roleFilter,
+                                  isExpanded: true,
+                                  underline: const SizedBox(),
+                                  icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonGreen),
+                                  dropdownColor: NeonTheme.bgCard,
+                                  style: NeonTheme.bodyMedium,
+                                  items: const [
+                                    DropdownMenuItem(value: 'all', child: Text('All Roles')),
+                                    DropdownMenuItem(value: 'trainer', child: Text('Trainer')),
+                                    DropdownMenuItem(value: 'nutritionist', child: Text('Nutritionist')),
+                                    DropdownMenuItem(value: 'front_desk', child: Text('Front Desk')),
+                                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                                    DropdownMenuItem(value: 'cafe', child: Text('Cafe')),
+                                    DropdownMenuItem(value: 'accountant', child: Text('Accountant')),
+                                    DropdownMenuItem(value: 'pt_manager', child: Text('PT Manager')),
+                                  ],
+                                  onChanged: _onRoleFilterChanged,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3)),
+                              ),
+                              child: Text(
+                                '${_filteredStaff.length}',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: NeonTheme.neonBlue,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Staff List
+                    ...(_filteredStaff.isEmpty
+                        ? [
+                            SliverFillRemaining(
+                              child: Center(
+                                child: Container(
+                                  padding: EdgeInsets.all(40.w),
+                                  child: PremiumCard(
+                                    padding: EdgeInsets.all(40.w),
+                                    borderRadius: 20.0,
+                                    accentColor: NeonTheme.neonGreen,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.people_outline, size: 80.sp, color: NeonTheme.textTertiary),
+                                        SizedBox(height: 20.h),
+                                        Text(
+                                          'No staff found',
+                                          style: TextStyle(
+                                            fontSize: 18.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: NeonTheme.textSecondary,
+                                          ),
+                                        ),
+                                        SizedBox(height: 8.h),
+                                        Text(
+                                          'Pull down to refresh',
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            color: NeonTheme.textTertiary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ]
+                        : [
+                            SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return Padding(
+                                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                    child: _buildStaffCard(_filteredStaff[index]),
+                                  );
+                                },
+                                childCount: _filteredStaff.length,
+                              ),
+                            ),
+                          ]),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
                   ],
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                      strokeWidth: 3,
-                    ),
-                  )
-                : _filteredStaff.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.people_outline, size: 80.sp, color: NeonTheme.textTertiary),
-                            SizedBox(height: 20.h),
-                            Text(
-                              'No staff found',
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w700,
-                                color: NeonTheme.textSecondary,
-                              ),
-                            ),
-                            SizedBox(height: 8.h),
-                            Text(
-                              'Pull down to refresh',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: NeonTheme.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _fetchStaff,
-                        color: NeonTheme.neonGreen,
-                        backgroundColor: NeonTheme.bgCard,
-                        child: ListView.builder(
-                          itemCount: _filteredStaff.length,
-                          padding: EdgeInsets.all(20.w),
-                          itemBuilder: (context, index) {
-                            return _buildStaffCard(_filteredStaff[index]);
-                          },
-                        ),
-                      ),
-          ),
-        ],
+              ),
       ),
     );
   }

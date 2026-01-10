@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class CounsellorPage extends StatefulWidget {
   const CounsellorPage({super.key});
@@ -46,65 +47,112 @@ class _CounsellorPageState extends State<CounsellorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Counsellor Profile', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _loadProfile,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : RefreshIndicator(
-              onRefresh: _loadProfile,
-              color: NeonTheme.neonBlue,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Container(
-                  padding: EdgeInsets.all(24.w),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 100.w,
-                        height: 100.w,
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonBlue.withOpacity(0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3), width: 2),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _loadProfile,
+                color: NeonTheme.neonBlue,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.person_outline_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'COUNSELLOR PROFILE',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View counsellor stats',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonPurple),
+                              onPressed: _loadProfile,
+                            ),
+                          ],
                         ),
-                        child: Icon(Icons.person_rounded, size: 50.sp, color: NeonTheme.neonBlue),
                       ),
-                      SizedBox(height: 20.h),
-                      Text(
-                        _profile?['name'] ?? 'N/A',
-                        style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    // Profile Card
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: PremiumCard(
+                          padding: EdgeInsets.all(24.w),
+                          borderRadius: 20.0,
+                          accentColor: NeonTheme.neonPurple,
+                          enableGlow: true,
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 100.w,
+                                height: 100.w,
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.neonPurple.withOpacity(0.15),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: NeonTheme.neonPurple.withOpacity(0.3), width: 2),
+                                ),
+                                child: Icon(Icons.person_rounded, size: 50.sp, color: NeonTheme.neonPurple),
+                              ),
+                              SizedBox(height: 20.h),
+                              Text(
+                                _profile?['name'] ?? 'N/A',
+                                style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                              SizedBox(height: 8.h),
+                              Text(
+                                _profile?['email'] ?? 'N/A',
+                                style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary),
+                              ),
+                              SizedBox(height: 32.h),
+                              _buildInfoRow('Total Calls', _profile?['total_calls']?.toString() ?? '0', Icons.phone_rounded, NeonTheme.neonBlue),
+                              SizedBox(height: 16.h),
+                              _buildInfoRow('Conversions', _profile?['conversions']?.toString() ?? '0', Icons.trending_up_rounded, NeonTheme.neonGreen),
+                              if (_profile?['conversion_rate'] != null) ...[
+                                SizedBox(height: 16.h),
+                                _buildInfoRow('Conversion Rate', '${(_profile?['conversion_rate'] ?? 0).toStringAsFixed(1)}%', Icons.percent_rounded, NeonTheme.neonPurple),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        _profile?['email'] ?? 'N/A',
-                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary),
-                      ),
-                      SizedBox(height: 32.h),
-                      _buildInfoRow('Total Calls', _profile?['total_calls']?.toString() ?? '0', Icons.phone_rounded, NeonTheme.neonBlue),
-                      SizedBox(height: 16.h),
-                      _buildInfoRow('Conversions', _profile?['conversions']?.toString() ?? '0', Icons.trending_up_rounded, NeonTheme.neonGreen),
-                      if (_profile?['conversion_rate'] != null) ...[
-                        SizedBox(height: 16.h),
-                        _buildInfoRow('Conversion Rate', '${(_profile?['conversion_rate'] ?? 0).toStringAsFixed(1)}%', Icons.percent_rounded, NeonTheme.neonPurple),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

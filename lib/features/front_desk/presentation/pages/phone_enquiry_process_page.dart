@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class PhoneEnquiryProcessPage extends StatefulWidget {
@@ -134,74 +135,123 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
     final transferredEnquiries = _enquiries.where((e) => e['transferred'] == true).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Phone Enquiry Process', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonBlue,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Enquiry',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : RefreshIndicator(
-              onRefresh: _fetchEnquiries,
-              color: NeonTheme.neonBlue,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Stats Cards
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard('Morning', '$morningEnquiries', Icons.wb_sunny_rounded, NeonTheme.neonOrange),
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _fetchEnquiries,
+                color: NeonTheme.neonBlue,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.phone_in_talk_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'PHONE ENQUIRY PROCESS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage phone enquiries',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard('Evening', '$eveningEnquiries', Icons.nightlight_round_rounded, NeonTheme.neonBlue),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _buildStatCard('Transferred', '$transferredEnquiries', Icons.swap_horiz_rounded, NeonTheme.neonPurple),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 24.h),
-
-                    // Filter Tabs
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildFilterTab('all', 'All'),
-                          SizedBox(width: 8.w),
-                          _buildFilterTab('morning', 'Morning'),
-                          SizedBox(width: 8.w),
-                          _buildFilterTab('evening', 'Evening'),
-                          SizedBox(width: 8.w),
-                          _buildFilterTab('transferred', 'Transferred'),
-                        ],
                       ),
                     ),
-                    SizedBox(height: 24.h),
-
+                    // Stats Cards
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCard('Morning', '$morningEnquiries', Icons.wb_sunny_rounded, NeonTheme.neonOrange),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: _buildStatCard('Evening', '$eveningEnquiries', Icons.nightlight_round_rounded, NeonTheme.neonBlue),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: _buildStatCard('Transferred', '$transferredEnquiries', Icons.swap_horiz_rounded, NeonTheme.neonPurple),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Filter Tabs
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildFilterTab('all', 'All'),
+                              SizedBox(width: 8.w),
+                              _buildFilterTab('morning', 'Morning'),
+                              SizedBox(width: 8.w),
+                              _buildFilterTab('evening', 'Evening'),
+                              SizedBox(width: 8.w),
+                              _buildFilterTab('transferred', 'Transferred'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                     // Create Form
                     if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                        ),
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonBlue,
+                            enableGlow: true,
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -376,27 +426,61 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
                           ),
                         ),
                       ),
-
+                        ),
+                      ),
+                    // Section Header
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'Phone Enquiries',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
                     // Enquiries List
-                    Text('Phone Enquiries', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                    SizedBox(height: 12.h),
-                    if (_enquiries.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.phone_disabled_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text('No enquiries found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                          ],
-                        ),
-                      )
-                    else
-                      ...(_enquiries.map((enquiry) => _buildEnquiryCard(enquiry)).toList()),
+                    _enquiries.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonBlue,
+                                child: Column(
+                                  children: [
+                                    Icon(Icons.phone_disabled_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No enquiries found',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildEnquiryCard(_enquiries[index]),
+                                );
+                              },
+                              childCount: _enquiries.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)                          ),
                   ],
                 ),
               ),
@@ -405,6 +489,15 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return PremiumStatCard(
+      title: title,
+      value: value,
+      icon: icon,
+      accentColor: color,
+    );
+  }
+
+  Widget _buildOldStatCard(String title, String value, IconData icon, Color color) {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(

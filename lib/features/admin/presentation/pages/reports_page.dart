@@ -19,58 +19,98 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'REPORTS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          Container(
-            padding: EdgeInsets.all(NeonTheme.spacingXL),
-            color: const Color(0xFF000000),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'REPORT TYPE',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 1.5,
-                  ),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.info.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.analytics_rounded,
+                        color: NeonTheme.info,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'REPORTS',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'View analytics and insights',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: NeonTheme.spacingMD),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildReportTypePill('Financial', 'financial'),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      _buildReportTypePill('Attendance', 'attendance'),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      _buildReportTypePill('Membership', 'membership'),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _buildReportSection(),
-          ),
-        ],
+            // Report Type Selector
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'REPORT TYPE',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w800,
+                        color: NeonTheme.textSecondary,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _buildReportTypePill('Financial', 'financial'),
+                          SizedBox(width: 12.w),
+                          _buildReportTypePill('Attendance', 'attendance'),
+                          SizedBox(width: 12.w),
+                          _buildReportTypePill('Membership', 'membership'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Report Section
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _buildReportSection(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -178,21 +218,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           color: NeonTheme.neonGreen,
           backgroundColor: NeonTheme.bgCard,
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(NeonTheme.spacingXL),
+            padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('Total Revenue', _formatCurrency(data['total_revenue'] ?? data['revenue'] ?? 0), Icons.currency_rupee_rounded, NeonTheme.neonGreen)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('This Month', _formatCurrency(data['monthly_revenue'] ?? 0), Icons.calendar_month_rounded, NeonTheme.neonBlue)),
                   ],
                 ),
-                SizedBox(height: NeonTheme.spacingMD),
+                SizedBox(height: 12.h),
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('Pending', _formatCurrency(data['pending_payments'] ?? 0), Icons.pending_rounded, NeonTheme.neonYellow)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('Transactions', '${data['total_transactions'] ?? 0}', Icons.receipt_rounded, NeonTheme.neonPurple)),
                   ],
                 ),
@@ -245,21 +285,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           color: NeonTheme.neonGreen,
           backgroundColor: NeonTheme.bgCard,
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(NeonTheme.spacingXL),
+            padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('Today\'s Attendance', '${data['today_attendance'] ?? 0}', Icons.calendar_today_rounded, NeonTheme.neonBlue)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('Monthly Average', '${data['monthly_avg'] ?? 0}', Icons.trending_up_rounded, NeonTheme.neonGreen)),
                   ],
                 ),
-                SizedBox(height: NeonTheme.spacingMD),
+                SizedBox(height: 12.h),
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('Active Members', '${data['active_members'] ?? 0}', Icons.person_rounded, NeonTheme.neonPurple)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('Peak Hours', '${data['peak_hours'] ?? 'N/A'}', Icons.access_time_rounded, NeonTheme.neonYellow)),
                   ],
                 ),
@@ -312,21 +352,21 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           color: NeonTheme.neonGreen,
           backgroundColor: NeonTheme.bgCard,
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(NeonTheme.spacingXL),
+            padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('Total Members', '${data['total_members'] ?? 0}', Icons.people_rounded, NeonTheme.neonBlue)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('Active', '${data['active_members'] ?? 0}', Icons.check_circle_rounded, NeonTheme.neonGreen)),
                   ],
                 ),
-                SizedBox(height: NeonTheme.spacingMD),
+                SizedBox(height: 12.h),
                 Row(
                   children: [
                     Expanded(child: _buildStatCard('New This Month', '${data['new_members'] ?? 0}', Icons.person_add_rounded, NeonTheme.neonPurple)),
-                    SizedBox(width: NeonTheme.spacingMD),
+                    SizedBox(width: 12.w),
                     Expanded(child: _buildStatCard('Expiring Soon', '${data['expiring_soon'] ?? 0}', Icons.warning_rounded, NeonTheme.neonYellow)),
                   ],
                 ),

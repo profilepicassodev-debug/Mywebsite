@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -304,6 +305,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
   final PageController _bannerController = PageController();
   int _currentBannerIndex = 0;
   Timer? _bannerTimer;
+  Timer? _notificationRefreshTimer;
   
   // Banner data
   final List<Map<String, dynamic>> _banners = [
@@ -350,6 +352,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
     );
     _fetchDashboardData();
     _startBannerTimer();
+    _startNotificationPolling();
   }
 
   @override
@@ -357,6 +360,7 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
     _animationController.dispose();
     _bannerController.dispose();
     _bannerTimer?.cancel();
+    _notificationRefreshTimer?.cancel();
     super.dispose();
   }
 
@@ -373,6 +377,13 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
     });
   }
 
+  void _startNotificationPolling() {
+    // Poll for new notifications every 30 seconds
+    _notificationRefreshTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+      _fetchNotifications();
+    });
+  }
+
   Future<void> _fetchDashboardData() async {
     _isLoading.value = true;
     try {
@@ -384,13 +395,22 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
         return;
       }
 
-      // Fetch notifications
+      // Fetch notifications (filtered by user_id automatically via backend auth)
       try {
         final notificationsResponse = await api.notificationsApi.getAll(
-          params: {'member_id': memberId, 'limit': '50'},
+          params: {'limit': '50'},
         );
-        _notifications.value = notificationsResponse;
-        _unreadNotifications.value = notificationsResponse.where((n) => n['read'] != true).length;
+        List<dynamic> notificationsList = [];
+        if (notificationsResponse is List) {
+          notificationsList = notificationsResponse;
+        } else if (notificationsResponse is Map) {
+          final data = (notificationsResponse as Map)['data'];
+          if (data is List) {
+            notificationsList = data;
+          }
+        }
+        _notifications.value = notificationsList;
+        _unreadNotifications.value = notificationsList.where((n) => n['read'] != true && (n['read_at'] == null || n['read_at'] == '')).length;
       } catch (e) {
         _notifications.value = [];
         _unreadNotifications.value = 0;
@@ -588,9 +608,159 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
   Future<void> _markNotificationAsRead(String id) async {
     try {
       await api.notificationsApi.markAsRead(id);
-      _fetchDashboardData();
+      // Update local notification state immediately
+      final index = _notifications.indexWhere((n) => (n['id'] ?? n['_id']) == id);
+      if (index != -1) {
+        _notifications[index] = {
+          ..._notifications[index],
+          'read': true,
+          'read_at': DateTime.now().toIso8601String(),
+        };
+        _unreadNotifications.value = _notifications.where((n) => n['read'] != true && (n['read_at'] == null || n['read_at'] == '')).length;
+      }
+      // Refresh to get latest data
+      await _fetchNotifications();
     } catch (e) {
       Get.snackbar('Error', 'Failed to mark notification as read');
+    }
+  }
+
+  Future<void> _fetchNotifications() async {
+    try {
+      final notificationsResponse = await api.notificationsApi.getAll(
+        params: {'limit': '50'},
+      );
+      List<dynamic> notificationsList = [];
+      if (notificationsResponse is List) {
+        notificationsList = notificationsResponse;
+      } else if (notificationsResponse is Map) {
+        final data = (notificationsResponse as Map)['data'];
+        if (data is List) {
+          notificationsList = data;
+        }
+      }
+      _notifications.value = notificationsList;
+      _unreadNotifications.value = notificationsList.where((n) => n['read'] != true && (n['read_at'] == null || n['read_at'] == '')).length;
+    } catch (e) {
+      // Silently fail to avoid interrupting user experience
+      debugPrint('Error fetching notifications: $e');
+    }
+  }
+
+  Future<void> _clearAllNotifications() async {
+    try {
+      final confirmed = await Get.dialog<bool>(
+        AlertDialog(
+          backgroundColor: NeonTheme.bgCard,
+          title: Text(
+            'Clear All Notifications',
+            style: NeonTheme.titleLarge.copyWith(
+              color: NeonTheme.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to clear all notifications? This action cannot be undone.',
+            style: NeonTheme.bodyMedium.copyWith(
+              color: NeonTheme.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: NeonTheme.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Get.back(result: true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.neonRed,
+                foregroundColor: Colors.white,
+              ),
+              child: Text('Clear All'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        await api.notificationsApi.clearAll();
+        _notifications.value = [];
+        _unreadNotifications.value = 0;
+        Get.snackbar(
+          'Success',
+          'All notifications cleared',
+          backgroundColor: NeonTheme.neonGreen,
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to clear notifications: $e');
+    }
+  }
+
+  void _handleNotificationTap(Map<String, dynamic> notification) async {
+    final notificationId = notification['id'] ?? notification['_id'];
+    if (notificationId == null) return;
+
+    // Mark as read if not already read
+    final isRead = notification['read'] == true || (notification['read_at'] != null && notification['read_at'].toString().isNotEmpty);
+    if (!isRead) {
+      await _markNotificationAsRead(notificationId.toString());
+    }
+
+    // Navigate based on action_url
+    final actionUrl = notification['action_url'] ?? notification['actionUrl'];
+    if (actionUrl != null && actionUrl.toString().isNotEmpty) {
+      // Close notification sheet first
+      Get.back();
+      
+      // Handle member-specific routes
+      String route = actionUrl.toString();
+      
+      // Map backend action URLs to app routes
+      if (route.startsWith('/member/')) {
+        // Direct member route
+        Get.toNamed(route);
+      } else if (route.startsWith('/cafe') || route.contains('cafe')) {
+        // Cafe-related notifications
+        Get.toNamed(AppRoutes.memberCafe);
+      } else if (route.startsWith('/bookings') || route.contains('booking')) {
+        // Booking-related notifications
+        Get.toNamed(AppRoutes.memberBookings);
+        
+        // If there's a booking ID in related_entity_id, navigate to detail
+        final relatedEntityId = notification['related_entity_id'] ?? notification['relatedEntityId'];
+        if (relatedEntityId != null && relatedEntityId.toString().isNotEmpty) {
+          // Small delay to ensure bookings page is loaded
+          await Future.delayed(const Duration(milliseconds: 300));
+          Get.toNamed(AppRoutes.memberBookingDetail, arguments: {'id': relatedEntityId});
+        }
+      } else if (route.startsWith('/payments') || route.contains('payment')) {
+        // Payment-related notifications
+        Get.toNamed(AppRoutes.memberBilling);
+        
+        // If there's a payment ID in related_entity_id, navigate to detail
+        final relatedEntityId = notification['related_entity_id'] ?? notification['relatedEntityId'];
+        if (relatedEntityId != null && relatedEntityId.toString().isNotEmpty) {
+          await Future.delayed(const Duration(milliseconds: 300));
+          Get.toNamed(AppRoutes.memberPaymentDetail, arguments: {'id': relatedEntityId});
+        }
+      } else if (route.startsWith('/diet') || route.contains('diet') || route.contains('nutrition')) {
+        // Diet plan notifications
+        Get.toNamed(AppRoutes.memberDietPlans);
+      } else if (route.startsWith('/workout') || route.contains('workout')) {
+        // Workout-related notifications
+        Get.toNamed(AppRoutes.memberWorkouts);
+      } else {
+        // Default: stay on dashboard or navigate to home
+        debugPrint('Unknown notification route: $route');
+      }
+    } else {
+      // No action URL, just close the sheet
+      Get.back();
     }
   }
 
@@ -1947,6 +2117,9 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
   }
 
   void _showNotificationsSheet() {
+    // Refresh notifications when sheet is opened
+    _fetchNotifications();
+    
     Get.bottomSheet(
       Container(
         height: Get.height * 0.7,
@@ -1971,9 +2144,32 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: Icon(Icons.close_rounded, color: NeonTheme.textPrimary),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Obx(() => _notifications.isNotEmpty
+                          ? TextButton.icon(
+                              onPressed: _clearAllNotifications,
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18.sp,
+                                color: NeonTheme.neonRed,
+                              ),
+                              label: Text(
+                                'Clear All',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: NeonTheme.neonRed,
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink()),
+                      IconButton(
+                        onPressed: () => Get.back(),
+                        icon: Icon(Icons.close_rounded, color: NeonTheme.textPrimary),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1999,71 +2195,102 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                     ),
                   );
                 }
-                return ListView.builder(
-                  padding: EdgeInsets.all(20.w),
-                  itemCount: _notifications.length,
-                  itemBuilder: (context, index) {
-                    final notification = _notifications[index];
-                    final isRead = notification['read'] == true;
-                    return Container(
-                      margin: EdgeInsets.only(bottom: 12.h),
-                      padding: EdgeInsets.all(16.w),
-                      decoration: BoxDecoration(
-                        color: isRead ? NeonTheme.bgCardLight : NeonTheme.bgCard,
+                return RefreshIndicator(
+                  onRefresh: _fetchNotifications,
+                  color: NeonTheme.neonGreen,
+                  child: ListView.builder(
+                    padding: EdgeInsets.all(20.w),
+                    itemCount: _notifications.length,
+                    itemBuilder: (context, index) {
+                      final notification = _notifications[index];
+                      final isRead = notification['read'] == true || 
+                                   (notification['read_at'] != null && 
+                                    notification['read_at'].toString().isNotEmpty);
+                      return InkWell(
+                        onTap: () => _handleNotificationTap(notification),
                         borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: isRead 
-                              ? Colors.white.withOpacity(0.05)
-                              : NeonTheme.neonGreen.withOpacity(0.3),
-                          width: isRead ? 1 : 2,
+                        child: Container(
+                          margin: EdgeInsets.only(bottom: 12.h),
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            color: isRead ? NeonTheme.bgCardLight : NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(
+                              color: isRead 
+                                  ? Colors.white.withOpacity(0.05)
+                                  : NeonTheme.neonGreen.withOpacity(0.3),
+                              width: isRead ? 1 : 2,
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(8.w),
+                                decoration: BoxDecoration(
+                                  color: isRead 
+                                      ? NeonTheme.neonGreen.withOpacity(0.1)
+                                      : NeonTheme.neonGreen.withOpacity(0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.notifications_rounded,
+                                  color: NeonTheme.neonGreen,
+                                  size: 20.sp,
+                                ),
+                              ),
+                              SizedBox(width: 12.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      notification['title'] ?? 'Notification',
+                                      style: NeonTheme.titleMedium.copyWith(
+                                        fontSize: 14.sp,
+                                        fontWeight: isRead ? FontWeight.w500 : FontWeight.w700,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4.h),
+                                    Text(
+                                      notification['body'] ?? notification['message'] ?? '',
+                                      style: NeonTheme.bodySmall.copyWith(
+                                        fontSize: 12.sp,
+                                        color: NeonTheme.textSecondary,
+                                        height: 1.4,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (notification['created_at'] != null) ...[
+                                      SizedBox(height: 6.h),
+                                      Text(
+                                        _formatNotificationTime(notification['created_at']),
+                                        style: NeonTheme.labelSmall.copyWith(
+                                          fontSize: 10.sp,
+                                          color: NeonTheme.textTertiary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (!isRead)
+                                Container(
+                                  width: 8.w,
+                                  height: 8.w,
+                                  decoration: BoxDecoration(
+                                    color: NeonTheme.neonGreen,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(8.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonGreen.withOpacity(0.2),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.notifications_rounded,
-                              color: NeonTheme.neonGreen,
-                              size: 20.sp,
-                            ),
-                          ),
-                          SizedBox(width: 12.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  notification['title'] ?? 'Notification',
-                                  style: NeonTheme.titleMedium.copyWith(
-                                    fontSize: 14.sp,
-                                    fontWeight: isRead ? FontWeight.w500 : FontWeight.w700,
-                                    height: 1.3,
-                                  ),
-                                ),
-                                SizedBox(height: 4.h),
-                                Text(
-                                  notification['body'] ?? notification['message'] ?? '',
-                                  style: NeonTheme.bodySmall.copyWith(
-                                    fontSize: 12.sp,
-                                    color: NeonTheme.textSecondary,
-                                    height: 1.4,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 );
               }),
             ),
@@ -2072,5 +2299,28 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
       ),
       isScrollControlled: true,
     );
+  }
+
+  String _formatNotificationTime(String? timeString) {
+    if (timeString == null || timeString.isEmpty) return '';
+    try {
+      final time = DateTime.parse(timeString);
+      final now = DateTime.now();
+      final difference = now.difference(time);
+      
+      if (difference.inMinutes < 1) {
+        return 'Just now';
+      } else if (difference.inMinutes < 60) {
+        return '${difference.inMinutes}m ago';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours}h ago';
+      } else if (difference.inDays < 7) {
+        return '${difference.inDays}d ago';
+      } else {
+        return DateFormat('MMM dd, yyyy').format(time);
+      }
+    } catch (e) {
+      return '';
+    }
   }
 }

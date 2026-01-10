@@ -295,27 +295,7 @@ class _UsersPageState extends State<UsersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'STAFF & USERS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            onPressed: () => _showUserDialog(),
-          ),
-        ],
-      ),
+      backgroundColor: NeonTheme.bgPrimary,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showUserDialog(),
         backgroundColor: NeonTheme.neonGreen,
@@ -325,119 +305,175 @@ class _UsersPageState extends State<UsersPage> {
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _fetchUsers,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: Column(
-          children: [
-            Container(
-              padding: EdgeInsets.all(20.w),
-              color: const Color(0xFF000000),
-              child: Column(
-              children: [
-                  // Search bar
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      onChanged: _onSearchChanged,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                    hintText: 'Search users...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchUsers,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.person_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
+                        ),
                       ),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  // Filter pills
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildRoleFilterPill('All', 'all'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildRoleFilterPill('Admin', 'admin'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildRoleFilterPill('Trainer', 'trainer'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildRoleFilterPill('Front Desk', 'front_desk'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildRoleFilterPill('Nutritionist', 'nutritionist'),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: NeonTheme.spacingMD),
-                  // Count badge
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: Text(
-                      '${_filteredUsers.length} ${_filteredUsers.length == 1 ? 'user' : 'users'}',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: NeonTheme.neonGreen,
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'USERS & STAFF',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage all users and staff',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-            
-            // Users List
-                Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                        strokeWidth: 3,
+              // Search and Filter Section
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Column(
+                    children: [
+                      // Search bar
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: NeonTheme.bgCardLight),
+                        ),
+                        child: TextField(
+                          onChanged: _onSearchChanged,
+                          style: NeonTheme.bodyMedium,
+                          decoration: InputDecoration(
+                            hintText: 'Search users...',
+                            hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                            prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      // Filter pills
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildRoleFilterPill('All', 'all'),
+                            SizedBox(width: 12.w),
+                            _buildRoleFilterPill('Admin', 'admin'),
+                            SizedBox(width: 12.w),
+                            _buildRoleFilterPill('Trainer', 'trainer'),
+                            SizedBox(width: 12.w),
+                            _buildRoleFilterPill('Front Desk', 'front_desk'),
+                            SizedBox(width: 12.w),
+                            _buildRoleFilterPill('Nutritionist', 'nutritionist'),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
+                      // Count badge
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${_filteredUsers.length} ${_filteredUsers.length == 1 ? 'user' : 'users'}',
+                          style: NeonTheme.bodyMedium.copyWith(
+                            color: NeonTheme.neonGreen,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Users List
+              _loading
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                          strokeWidth: 3,
+                        ),
                       ),
                     )
                   : _filteredUsers.isEmpty
-                      ? Center(
+                      ? SliverFillRemaining(
+                          child: Center(
                             child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                              Icon(Icons.person_outline_rounded, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: NeonTheme.spacingXL),
+                                Icon(Icons.person_outline_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 20.h),
                                 Text(
                                   'No users found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                                SizedBox(height: 8.h),
+                                Text(
+                                  'Pull down to refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: NeonTheme.textTertiary,
                                   ),
                                 ),
                               ],
+                            ),
                           ),
                         )
-                      : ListView.builder(
-                            itemCount: _filteredUsers.length,
-                          padding: EdgeInsets.all(20.w),
-                            itemBuilder: (context, index) {
-                              return _buildUserCard(_filteredUsers[index]);
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildUserCard(_filteredUsers[index]),
+                              );
                             },
+                            childCount: _filteredUsers.length,
+                          ),
                         ),
-                ),
-              ],
+              // Bottom padding for FAB
+              SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+            ],
+          ),
         ),
       ),
     );

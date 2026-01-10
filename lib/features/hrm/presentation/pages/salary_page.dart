@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class SalaryPage extends StatefulWidget {
   const SalaryPage({super.key});
@@ -101,26 +102,67 @@ class _SalaryPageState extends State<SalaryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Salary Management',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-            )
-          : Column(
-              children: [
-                Padding(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: NeonTheme.neonGreen.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.payments_rounded,
+                        color: NeonTheme.neonGreen,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'SALARY MANAGEMENT',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Manage staff salaries',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_loading)
+              SliverFillRemaining(
+                child: Center(
+                  child: CircularProgressIndicator(color: NeonTheme.neonGreen),
+                ),
+              )
+            else ...[
+              SliverToBoxAdapter(
+                child: Padding(
                   padding: EdgeInsets.all(16.w),
                   child: Container(
                     decoration: BoxDecoration(
@@ -140,19 +182,23 @@ class _SalaryPageState extends State<SalaryPage> {
                     ),
                   ),
                 ),
-                Expanded(
-                  child: _filteredSalaries.isEmpty
-                      ? Center(
-                          child: Container(
+              ),
+              _filteredSalaries.isEmpty
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(40.w),
+                          child: PremiumCard(
                             padding: EdgeInsets.all(40.w),
-                            decoration: NeonTheme.modernCard(),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonGreen,
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.attach_money_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                Icon(Icons.payments_outlined, size: 64.sp, color: NeonTheme.textSecondary),
                                 SizedBox(height: 16.h),
                                 Text(
-                                  'No salary records found',
+                                  'No salaries found',
                                   style: TextStyle(
                                     fontSize: 16.sp,
                                     color: NeonTheme.textSecondary,
@@ -161,22 +207,24 @@ class _SalaryPageState extends State<SalaryPage> {
                               ],
                             ),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchSalaries,
-                          color: NeonTheme.neonGreen,
-                          backgroundColor: NeonTheme.bgCard,
-                          child: ListView.builder(
-                            itemCount: _filteredSalaries.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildSalaryCard(_filteredSalaries[index]);
-                            },
-                          ),
                         ),
-                ),
-              ],
-            ),
+                      ),
+                    )
+                  : SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+                            child: _buildSalaryCard(_filteredSalaries[index]),
+                          );
+                        },
+                        childCount: _filteredSalaries.length,
+                      ),
+                    ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

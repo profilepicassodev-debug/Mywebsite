@@ -1850,6 +1850,11 @@ class NotificationsApi {
     final response = await _api.patch('/notifications/read-all', body: {});
     return _api.handleResponse(response);
   }
+
+  Future<Map<String, dynamic>> clearAll() async {
+    final response = await _api.delete('/notifications/clear-all');
+    return _api.handleResponse(response);
+  }
 }
 
 // Merchandise API

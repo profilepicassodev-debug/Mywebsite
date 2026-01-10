@@ -70,28 +70,19 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: _fetchReports,
-          color: NeonTheme.neonGreen,
-          backgroundColor: NeonTheme.bgCard,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Aesthetic Header - Full Width
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        NeonTheme.neonPurple.withOpacity(0.3),
-                        NeonTheme.neonBlue.withOpacity(0.3),
-                      ],
-                    ),
-                  ),
-                  child: Row(
+        return SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _fetchReports,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (NutriCafe Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
                     children: [
                       Container(
                         padding: EdgeInsets.all(12.w),
@@ -129,10 +120,6 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
                             ),
                           ],
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _fetchReports,
-                        icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                       ),
                     ],
                   ),
@@ -199,7 +186,8 @@ class _MyInBodyReportsPageState extends State<MyInBodyReportsPage> {
               }),
             ],
           ),
-        );
+        ),
+      );
       }),
     );
   }

@@ -96,28 +96,19 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
           );
         }
 
-        return RefreshIndicator(
-          onRefresh: _fetchPayments,
-          color: NeonTheme.neonGreen,
-          backgroundColor: NeonTheme.bgCard,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Aesthetic Header - Full Width
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        NeonTheme.neonBlue.withOpacity(0.3),
-                        NeonTheme.neonGreen.withOpacity(0.3),
-                      ],
-                    ),
-                  ),
-                  child: Row(
+        return SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _fetchPayments,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (NutriCafe Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
                     children: [
                       Container(
                         padding: EdgeInsets.all(12.w),
@@ -155,10 +146,6 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
                             ),
                           ],
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _fetchPayments,
-                        icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                       ),
                     ],
                   ),
@@ -391,7 +378,8 @@ class _BillingInvoicesPageState extends State<BillingInvoicesPage> {
               }),
             ],
           ),
-        );
+        ),
+      );
       }),
     );
   }

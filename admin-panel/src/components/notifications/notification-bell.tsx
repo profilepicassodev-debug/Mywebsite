@@ -105,6 +105,19 @@ export function NotificationBell() {
     }
   };
 
+  const handleClearAll = async () => {
+    if (!confirm('Are you sure you want to clear all notifications? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      await notificationsApi.clearAll();
+      setNotifications([]);
+      setIsOpen(false);
+    } catch (error) {
+      console.error('Error clearing all notifications:', error);
+    }
+  };
+
   const getNotificationColor = (type: string) => {
     switch (type) {
       case 'error':
@@ -141,6 +154,15 @@ export function NotificationBell() {
           <div className="flex items-center justify-between p-4 border-b border-white/10">
             <h3 className="text-lg font-black text-white">Notifications</h3>
             <div className="flex items-center gap-2">
+              {notifications.length > 0 && (
+                <button
+                  onClick={handleClearAll}
+                  className="text-xs text-red-400 hover:text-red-300 font-semibold px-2 py-1 rounded-lg hover:bg-white/10 transition-colors"
+                  title="Clear all notifications"
+                >
+                  Clear all
+                </button>
+              )}
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}

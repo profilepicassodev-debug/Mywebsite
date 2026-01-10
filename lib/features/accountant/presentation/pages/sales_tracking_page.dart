@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class AccountantSalesTrackingPage extends StatefulWidget {
   const AccountantSalesTrackingPage({super.key});
@@ -79,100 +80,172 @@ class _AccountantSalesTrackingPageState extends State<AccountantSalesTrackingPag
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Sales Tracking', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: _fetchSales,
-            icon: Icon(Icons.refresh_rounded, color: Colors.white, size: 24.sp),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen));
-        }
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Obx(() {
+          if (_isLoading.value) {
+            return Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen));
+          }
 
-        final totalRevenue = _sales.fold<double>(0.0, (sum, item) {
-          final amount = item is Map ? item['amount'] : 0.0;
-          return sum + _getAmountValue(amount);
-        });
+          final totalRevenue = _sales.fold<double>(0.0, (sum, item) {
+            final amount = item is Map ? item['amount'] : 0.0;
+            return sum + _getAmountValue(amount);
+          });
 
-        return RefreshIndicator(
-          onRefresh: _fetchSales,
-          color: NeonTheme.neonGreen,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(20.w),
-                  margin: EdgeInsets.only(bottom: 16.h),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.2), width: 1),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Total Revenue (Last 30 Days)',
-                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        '₹${totalRevenue.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          fontSize: 32.sp,
-                          fontWeight: FontWeight.w900,
-                          color: NeonTheme.neonGreen,
-                          letterSpacing: -1.0,
+          return RefreshIndicator(
+            onRefresh: _fetchSales,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonGreen.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.trending_up_rounded,
+                            color: NeonTheme.neonGreen,
+                            size: 28.sp,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        '${_sales.length} transactions',
-                        style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                      ),
-                    ],
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'SALES TRACKING',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Track sales and revenue',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _fetchSales,
+                          icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                          tooltip: 'Refresh',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-
-                if (_sales.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(40.w),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
+                // Total Revenue Stats
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: PremiumStatCard(
+                      title: 'Total Revenue (Last 30 Days)',
+                      value: '₹${totalRevenue.toStringAsFixed(2)}',
+                      icon: Icons.currency_rupee_rounded,
+                      accentColor: NeonTheme.neonGreen,
                     ),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.attach_money_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No sales found',
-                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
+                  ),
+                ),
+                // Sales Section
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'SALES',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
-                        ],
-                      ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonGreen.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(8.r),
+                            border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.5)),
+                          ),
+                          child: Text(
+                            '${_sales.length} transactions',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: NeonTheme.neonGreen,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  )
-                else
-                  ...(_sales.map((sale) {
-                    return _buildSaleCard(sale is Map ? sale as Map<String, dynamic> : {});
-                  }).toList()),
+                  ),
+                ),
+                // Sales List
+                Obx(() => _sales.isEmpty
+                    ? SliverFillRemaining(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.attach_money_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                  SizedBox(height: 20.h),
+                                  Text(
+                                    'No sales found',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final sale = _sales[index] is Map
+                                ? _sales[index] as Map<String, dynamic>
+                                : <String, dynamic>{};
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                              child: _buildSaleCard(sale),
+                            );
+                          },
+                          childCount: _sales.length,
+                        ),
+                      )),
               ],
             ),
-          ),
-        );
-      }),
+          );
+        }),
+      ),
     );
   }
 
@@ -185,101 +258,15 @@ class _AccountantSalesTrackingPageState extends State<AccountantSalesTrackingPag
         : 'N/A';
     final memberName = sale['member_name'] ?? sale['member_id'] ?? '';
     final saleType = sale['sale_type'] ?? sale['type'] ?? sale['payment_type'] ?? '';
+    final subtitle = '$saleDate • $capitalizedMethod';
 
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              color: NeonTheme.neonGreen.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(Icons.attach_money_rounded, color: NeonTheme.neonGreen, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '₹${amount.toStringAsFixed(2)}',
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: NeonTheme.neonGreen),
-                ),
-                SizedBox(height: 6.h),
-                Row(
-                  children: [
-                    Icon(Icons.calendar_today_rounded, size: 14.sp, color: NeonTheme.textSecondary),
-                    SizedBox(width: 4.w),
-                    Expanded(
-                      child: Text(
-                        saleDate,
-                        style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4.h),
-                Row(
-                  children: [
-                    Icon(Icons.payment_rounded, size: 14.sp, color: NeonTheme.textSecondary),
-                    SizedBox(width: 4.w),
-                    Expanded(
-                      child: Text(
-                        'Method: $capitalizedMethod',
-                        style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                if (memberName.toString().isNotEmpty) ...[
-                  SizedBox(height: 4.h),
-                  Row(
-                    children: [
-                      Icon(Icons.person_rounded, size: 14.sp, color: NeonTheme.textSecondary),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          memberName.toString(),
-                          style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if (saleType.toString().isNotEmpty) ...[
-                  SizedBox(height: 4.h),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.neonBlue.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8.r),
-                    ),
-                    child: Text(
-                      saleType.toString().toUpperCase(),
-                      style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, color: NeonTheme.neonBlue),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PremiumListCard(
+      title: '₹${amount.toStringAsFixed(2)}',
+      subtitle: subtitle + (memberName.isNotEmpty ? ' • $memberName' : ''),
+      trailing: capitalizedMethod,
+      leadingIcon: Icons.attach_money_rounded,
+      accentColor: NeonTheme.neonGreen,
+      padding: EdgeInsets.all(20.w),
     );
   }
 }

@@ -534,82 +534,62 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      body: RefreshIndicator(
-        onRefresh: _fetchStats,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Container(
-                margin: EdgeInsets.all(20.w),
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonBlue.withOpacity(0.2),
-                      NeonTheme.neonGreen.withOpacity(0.15),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56.w,
-                      height: 56.w,
-                      decoration: BoxDecoration(
-                        color: NeonTheme.neonBlue.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                      child: Icon(Icons.admin_panel_settings_rounded, size: 28.sp, color: NeonTheme.neonBlue),
-                    ),
-                    SizedBox(width: NeonTheme.spacingMD),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ADMIN DASHBOARD',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18.sp,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          SizedBox(height: NeonTheme.spacingXS),
-                          Text(
-                            'Manage Everything',
-                            style: TextStyle(
-                              color: NeonTheme.textSecondary,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Get.toNamed(AppRoutes.adminReports),
-                      icon: Container(
-                        padding: EdgeInsets.all(10.w),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchStats,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
-                          color: NeonTheme.neonGreen.withOpacity(0.2),
+                          color: NeonTheme.neonBlue.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
-                        child: Icon(Icons.analytics_rounded, color: NeonTheme.neonGreen, size: 22.sp),
+                        child: Icon(
+                          Icons.admin_panel_settings_rounded,
+                          color: NeonTheme.neonBlue,
+                          size: 28.sp,
+                        ),
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'ADMIN DASHBOARD',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage Everything',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -886,6 +866,7 @@ class _AdminHomePageState extends State<AdminHomePage> with SingleTickerProvider
             // Add bottom padding to account for bottom navigation bar
             SliverToBoxAdapter(child: SizedBox(height: 80.h)),
           ],
+        ),
         ),
       ),
     );

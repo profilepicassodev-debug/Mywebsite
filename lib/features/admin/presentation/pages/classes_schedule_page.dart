@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class ClassesSchedulePage extends StatefulWidget {
   const ClassesSchedulePage({super.key});
@@ -73,22 +74,9 @@ class _ClassesSchedulePageState extends State<ClassesSchedulePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'CLASS SCHEDULE',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: RefreshIndicator(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: RefreshIndicator(
         onRefresh: _fetchClasses,
         color: NeonTheme.neonGreen,
         backgroundColor: NeonTheme.bgCard,
@@ -104,128 +92,184 @@ class _ClassesSchedulePageState extends State<ClassesSchedulePage> {
 
           final selectedDayEvents = _getEventsForDay(_selectedDay.value);
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(20.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Date Selector
-                Container(
-                  padding: EdgeInsets.all(18.w),
-                  margin: EdgeInsets.only(bottom: 20.h),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: () {
-                          _selectedDay.value = _selectedDay.value.subtract(const Duration(days: 1));
-                          _focusedDay.value = _selectedDay.value;
-                        },
-                        icon: Icon(Icons.chevron_left_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonOrange.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.calendar_today_rounded,
+                          color: NeonTheme.neonOrange,
+                          size: 28.sp,
+                        ),
                       ),
+                      SizedBox(width: 16.w),
                       Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate: _selectedDay.value,
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime(2030),
-                              builder: (context, child) {
-                                return Theme(
-                                  data: ThemeData.dark(),
-                                  child: child!,
-                                );
-                              },
-                            );
-                            if (date != null) {
-                              _selectedDay.value = date;
-                              _focusedDay.value = date;
-                            }
-                          },
-                          child: Container(
-                            padding: EdgeInsets.symmetric(vertical: 12.h),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonGreen,
-                              borderRadius: BorderRadius.circular(100.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'CLASS SCHEDULE',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
                             ),
-                            child: Center(
-                              child: Text(
-                                DateFormat('MMM dd, yyyy').format(_selectedDay.value),
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black,
-                                  letterSpacing: 1.0,
+                            SizedBox(height: 4.h),
+                            Text(
+                              'View class schedule',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Date Selector
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: PremiumCard(
+                    padding: EdgeInsets.all(18.w),
+                    borderRadius: 20.0,
+                    accentColor: NeonTheme.neonOrange,
+                    enableGlow: true,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            _selectedDay.value = _selectedDay.value.subtract(const Duration(days: 1));
+                            _focusedDay.value = _selectedDay.value;
+                          },
+                          icon: Icon(Icons.chevron_left_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () async {
+                              final date = await showDatePicker(
+                                context: context,
+                                initialDate: _selectedDay.value,
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime(2030),
+                                builder: (context, child) {
+                                  return Theme(
+                                    data: ThemeData.dark(),
+                                    child: child!,
+                                  );
+                                },
+                              );
+                              if (date != null) {
+                                _selectedDay.value = date;
+                                _focusedDay.value = date;
+                              }
+                            },
+                            child: Container(
+                              padding: EdgeInsets.symmetric(vertical: 12.h),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen,
+                                borderRadius: BorderRadius.circular(100.r),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  DateFormat('MMM dd, yyyy').format(_selectedDay.value),
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.black,
+                                    letterSpacing: 1.0,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          _selectedDay.value = _selectedDay.value.add(const Duration(days: 1));
-                          _focusedDay.value = _selectedDay.value;
-                        },
-                        icon: Icon(Icons.chevron_right_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Selected Day Events
-                Text(
-                  'CLASSES ON ${DateFormat('MMM dd, yyyy').format(_selectedDay.value).toUpperCase()}',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-
-                if (selectedDayEvents.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(40.w),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
+                        IconButton(
+                          onPressed: () {
+                            _selectedDay.value = _selectedDay.value.add(const Duration(days: 1));
+                            _focusedDay.value = _selectedDay.value;
+                          },
+                          icon: Icon(Icons.chevron_right_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                        ),
+                      ],
                     ),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.event_busy_rounded, size: 64.sp, color: NeonTheme.textTertiary),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No classes scheduled',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w700,
-                              color: NeonTheme.textSecondary,
+                  ),
+                ),
+              ),
+              // Selected Day Events
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
+                  child: Text(
+                    'CLASSES ON ${DateFormat('MMM dd, yyyy').format(_selectedDay.value).toUpperCase()}',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: NeonTheme.textSecondary,
+                      letterSpacing: 2.0,
+                    ),
+                  ),
+                ),
+              ),
+              // Events List
+              selectedDayEvents.isEmpty
+                  ? SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: PremiumCard(
+                          padding: EdgeInsets.all(40.w),
+                          borderRadius: 20.0,
+                          accentColor: NeonTheme.neonOrange,
+                          child: Center(
+                            child: Column(
+                              children: [
+                                Icon(Icons.event_busy_rounded, size: 64.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 16.h),
+                                Text(
+                                  'No classes scheduled',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    )
+                  : SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                            child: _buildScheduleCard(selectedDayEvents[index]),
+                          );
+                        },
+                        childCount: selectedDayEvents.length,
                       ),
                     ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: selectedDayEvents.length,
-                    itemBuilder: (context, index) {
-                      return _buildScheduleCard(selectedDayEvents[index]);
-                    },
-                  ),
-              ],
-            ),
+            ],
           );
         }),
+        ),
       ),
     );
   }
@@ -254,14 +298,11 @@ class _ClassesSchedulePageState extends State<ClassesSchedulePage> {
         typeColor = NeonTheme.neonBlue;
     }
 
-    return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
+    return PremiumCard(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: typeColor.withOpacity(0.2), width: 1),
-      ),
+      borderRadius: 20.0,
+      accentColor: typeColor,
+      enableGlow: true,
       child: Row(
         children: [
           Container(

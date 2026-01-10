@@ -66,26 +66,17 @@ class _SpiviDetailPageState extends State<SpiviDetailPage> with SingleTickerProv
     
     return Scaffold(
       backgroundColor: NeonTheme.bgPrimary,
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonBlue.withOpacity(0.3),
-                      NeonTheme.neonGreen.withOpacity(0.3),
-                    ],
-                  ),
-                ),
-                child: Row(
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                   children: [
                     IconButton(
                       icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
@@ -367,6 +358,7 @@ class _SpiviDetailPageState extends State<SpiviDetailPage> with SingleTickerProv
             SliverToBoxAdapter(child: SizedBox(height: 80.h)),
           ],
         ),
+      ),
       ),
     );
   }

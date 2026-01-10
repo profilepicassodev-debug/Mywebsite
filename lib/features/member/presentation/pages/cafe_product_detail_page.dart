@@ -34,19 +34,9 @@ class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Aesthetic Header - Full Width
+            // Aesthetic Header - Full Width (NutriCafe Style)
             Container(
               padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    NeonTheme.neonOrange.withOpacity(0.3),
-                    NeonTheme.neonYellow.withOpacity(0.3),
-                  ],
-                ),
-              ),
               child: Row(
                 children: [
                   IconButton(
@@ -73,7 +63,7 @@ class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          name.toUpperCase(),
+                          'PRODUCT DETAILS',
                           style: NeonTheme.headlineSmall.copyWith(
                             fontSize: 20.sp,
                             fontWeight: FontWeight.w900,
@@ -84,11 +74,13 @@ class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
                         ),
                         SizedBox(height: 4.h),
                         Text(
-                          'Product Details',
+                          'Detailed information about your selection',
                           style: NeonTheme.bodySmall.copyWith(
                             fontSize: 12.sp,
                             color: NeonTheme.textSecondary,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),

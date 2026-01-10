@@ -282,122 +282,200 @@ class _NutritionistAppointmentsPageState extends State<NutritionistAppointmentsP
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Appointments', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-            onPressed: () => _showAppointmentForm(),
-          ),
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonBlue),
-            onPressed: _fetchData,
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(48.h),
-          child: Container(
-            color: NeonTheme.bgCard,
-            child: Row(
-              children: ['today', 'upcoming', 'completed', 'all']
-                  .map((tab) => Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() => _activeTab = tab);
-                            _fetchData();
-                          },
-                          child: Container(
-                            padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  color: _activeTab == tab ? NeonTheme.neonGreen : Colors.transparent,
-                                  width: 2,
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAppointmentForm(),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Appointment',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
+      ),
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchData,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.calendar_today_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'APPOINTMENTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage your appointments',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonBlue),
+                              onPressed: _fetchData,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Tab Filter
+                    SliverToBoxAdapter(
+                      child: Container(
+                        margin: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Row(
+                          children: ['today', 'upcoming', 'completed', 'all']
+                              .map((tab) => Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() => _activeTab = tab);
+                                        _fetchData();
+                                      },
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(vertical: 14.h),
+                                        decoration: BoxDecoration(
+                                          gradient: _activeTab == tab
+                                              ? LinearGradient(
+                                                  colors: [NeonTheme.neonGreen, NeonTheme.neonBlue],
+                                                )
+                                              : null,
+                                          borderRadius: BorderRadius.circular(12.r),
+                                        ),
+                                        child: Text(
+                                          tab.toUpperCase(),
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12.sp,
+                                            color: _activeTab == tab ? Colors.black : NeonTheme.textSecondary,
+                                            fontWeight: _activeTab == tab ? FontWeight.bold : FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                    // Appointments List
+                    _appointments.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonBlue,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.calendar_today_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No appointments found',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                            child: Text(
-                              tab.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: _activeTab == tab ? NeonTheme.neonGreen : NeonTheme.textSecondary,
-                                fontWeight: _activeTab == tab ? FontWeight.bold : FontWeight.normal,
-                              ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final appointment = _appointments[index];
+                                final memberName = appointment['member_name'] ??
+                                    '${appointment['member']?['first_name'] ?? ''} ${appointment['member']?['last_name'] ?? ''}'.trim();
+                                final status = (appointment['status'] ?? 'scheduled').toString().toLowerCase();
+                                final statusColor = _getStatusColor(status);
+
+                                IconData statusIcon = Icons.event_rounded;
+                                switch (status) {
+                                  case 'completed':
+                                    statusIcon = Icons.check_circle_rounded;
+                                    break;
+                                  case 'cancelled':
+                                    statusIcon = Icons.close_rounded;
+                                    break;
+                                  case 'confirmed':
+                                    statusIcon = Icons.event_available_rounded;
+                                    break;
+                                  default:
+                                    statusIcon = Icons.event_rounded;
+                                }
+
+                                String subtitle = (appointment['type'] ?? 'consultation').toString().replaceAll('_', ' ').toUpperCase();
+                                final date = appointment['date'];
+                                final time = appointment['time'] ?? appointment['start_time'];
+                                if (date != null) {
+                                  subtitle += '\n$date';
+                                }
+                                if (time != null) {
+                                  subtitle += ' at $time';
+                                }
+
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: PremiumListCard(
+                                    title: memberName.isEmpty ? 'Unknown' : memberName,
+                                    subtitle: subtitle,
+                                    trailing: status.toUpperCase(),
+                                    leadingIcon: statusIcon,
+                                    accentColor: statusColor,
+                                    onTap: () => _showAppointmentForm(appointment: appointment),
+                                    padding: EdgeInsets.all(20.w),
+                                  ),
+                                );
+                              },
+                              childCount: _appointments.length,
                             ),
                           ),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
-        ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: _appointments.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No appointments found',
-                        style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary),
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: EdgeInsets.all(NeonTheme.spacingLG),
-                      itemCount: _appointments.length,
-                      itemBuilder: (context, index) {
-                        final appointment = _appointments[index];
-                        final memberName = appointment['member_name'] ??
-                            '${appointment['member']?['first_name'] ?? ''} ${appointment['member']?['last_name'] ?? ''}'.trim();
-                        final status = (appointment['status'] ?? 'scheduled').toString().toLowerCase();
-                        final statusColor = _getStatusColor(status);
-
-                        IconData statusIcon = Icons.event_rounded;
-                        switch (status) {
-                          case 'completed':
-                            statusIcon = Icons.check_circle_rounded;
-                            break;
-                          case 'cancelled':
-                            statusIcon = Icons.close_rounded;
-                            break;
-                          case 'confirmed':
-                            statusIcon = Icons.event_available_rounded;
-                            break;
-                          default:
-                            statusIcon = Icons.event_rounded;
-                        }
-
-                        String subtitle = (appointment['type'] ?? 'consultation').toString().replaceAll('_', ' ').toUpperCase();
-                        final date = appointment['date'];
-                        final time = appointment['time'] ?? appointment['start_time'];
-                        if (date != null) {
-                          subtitle += '\n$date';
-                        }
-                        if (time != null) {
-                          subtitle += ' at $time';
-                        }
-
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-                          child: PremiumListCard(
-                            title: memberName.isEmpty ? 'Unknown' : memberName,
-                            subtitle: subtitle,
-                            trailing: status.toUpperCase(),
-                            leadingIcon: statusIcon,
-                            accentColor: statusColor,
-                            onTap: () => _showAppointmentForm(appointment: appointment),
-                            padding: EdgeInsets.all(NeonTheme.spacingLG),
-                          ),
-                        );
-                      },
-                    ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
+                ),
+              ),
             ),
     );
   }

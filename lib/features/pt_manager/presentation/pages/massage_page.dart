@@ -3,8 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import '../../../../core/services/api_service.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class MassagePage extends StatefulWidget {
   const MassagePage({super.key});
@@ -65,167 +65,223 @@ class _MassagePageState extends State<MassagePage> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Massage Management',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppTheme.primaryBlue,
-          unselectedLabelColor: AppTheme.darkGray,
-          indicatorColor: AppTheme.primaryBlue,
-          tabs: [
-            Tab(text: 'Therapists'),
-            Tab(text: 'Appointments'),
-            Tab(text: 'Feedback'),
-          ],
-        ),
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.all(16.w),
-                      child: GlassTextField(
-                        controller: TextEditingController(text: _searchQuery),
-                        hintText: 'Search therapists...',
-                        prefixIcon: Icons.search,
-                        onChanged: _onSearchChanged,
-                      ),
-                    ),
-                    Expanded(
-                      child: _filteredTherapists.isEmpty
-                          ? Center(
-                              child: GlassCard.strong(
-                                padding: EdgeInsets.all(40.w),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.spa_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                                    SizedBox(height: 16.h),
-                                    Text(
-                                      'No therapists found',
-                                      style: AppTheme.titleMedium.copyWith(
-                                        color: AppTheme.darkGray,
-                                      ),
-                                    ),
-                                  ],
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(
+                  color: NeonTheme.neonPink,
+                ),
+              )
+            : Column(
+                children: [
+                  // Aesthetic Header - Full Width (Member Design System Style)
+                  Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonPink.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.spa_rounded,
+                            color: NeonTheme.neonPink,
+                            size: 28.sp,
+                          ),
+                        ),
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'MASSAGE MANAGEMENT',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
                                 ),
                               ),
-                            )
-                          : RefreshIndicator(
-                              onRefresh: _fetchTherapists,
-                              color: AppTheme.primaryBlue,
-                              child: ListView.builder(
-                                itemCount: _filteredTherapists.length,
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Manage massage therapists and appointments',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Tab Bar
+                  Container(
+                    margin: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.bgCard,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: NeonTheme.bgCardLight),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      labelColor: Colors.white,
+                      unselectedLabelColor: NeonTheme.textSecondary,
+                      indicator: BoxDecoration(
+                        color: NeonTheme.neonPink,
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      tabs: [
+                        Tab(text: 'Therapists'),
+                        Tab(text: 'Appointments'),
+                        Tab(text: 'Feedback'),
+                      ],
+                    ),
+                  ),
+                  // Tab Content
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        // Therapists Tab
+                        Column(
+                          children: [
+                            // Search Section
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: Container(
                                 padding: EdgeInsets.symmetric(horizontal: 16.w),
-                                itemBuilder: (context, index) {
-                                  return _buildTherapistCard(_filteredTherapists[index]);
-                                },
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.bgCard,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(color: NeonTheme.bgCardLight),
+                                ),
+                                child: TextField(
+                                  onChanged: _onSearchChanged,
+                                  style: NeonTheme.bodyMedium,
+                                  decoration: InputDecoration(
+                                    hintText: 'Search therapists...',
+                                    hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                                    prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonPink, size: 22.sp),
+                                    border: InputBorder.none,
+                                    contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                                  ),
+                                ),
                               ),
                             ),
-                    ),
-                  ],
-                ),
-                Center(
-                  child: GlassCard.strong(
-                    padding: EdgeInsets.all(40.w),
-                    child: Text(
-                      'Appointments Tab',
-                      style: AppTheme.titleMedium.copyWith(
-                        color: AppTheme.darkGray,
-                      ),
+                            // Therapists List
+                            Expanded(
+                              child: _filteredTherapists.isEmpty
+                                  ? Center(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(40.w),
+                                        child: PremiumCard(
+                                          padding: EdgeInsets.all(40.w),
+                                          borderRadius: 20.0,
+                                          accentColor: NeonTheme.neonPink,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.spa_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                              SizedBox(height: 20.h),
+                                              Text(
+                                                'No therapists found',
+                                                style: TextStyle(
+                                                  fontSize: 18.sp,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: NeonTheme.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : RefreshIndicator(
+                                      onRefresh: _fetchTherapists,
+                                      color: NeonTheme.neonPink,
+                                      backgroundColor: NeonTheme.bgCard,
+                                      child: ListView.builder(
+                                        itemCount: _filteredTherapists.length,
+                                        padding: EdgeInsets.symmetric(horizontal: 20.w),
+                                        itemBuilder: (context, index) {
+                                          return Padding(
+                                            padding: EdgeInsets.only(bottom: 12.h),
+                                            child: _buildTherapistCard(_filteredTherapists[index]),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                        // Appointments Tab
+                        Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonPink,
+                              child: Text(
+                                'Appointments Tab',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Feedback Tab
+                        Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonPink,
+                              child: Text(
+                                'Feedback Tab',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Center(
-                  child: GlassCard.strong(
-                    padding: EdgeInsets.all(40.w),
-                    child: Text(
-                      'Feedback Tab',
-                      style: AppTheme.titleMedium.copyWith(
-                        color: AppTheme.darkGray,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
+        ),
     );
   }
 
   Widget _buildTherapistCard(Map<String, dynamic> therapist) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.primaryBlue.withValues(alpha: 0.3),
-                  AppTheme.primaryBlue.withValues(alpha: 0.1),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.spa, color: AppTheme.primaryBlue, size: 24.sp),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  therapist['name'] ?? 'Unknown',
-                  style: AppTheme.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16.sp,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  therapist['specialization'] ?? '',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  'Rating: ${therapist['rating'] ?? 'N/A'}',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.darkGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final name = therapist['name'] ?? 'Unknown';
+    final specialization = therapist['specialization'] ?? '';
+    final rating = therapist['rating'] ?? 'N/A';
+    final subtitle = specialization.isNotEmpty ? specialization : 'Rating: $rating';
+
+    return PremiumListCard(
+      title: name,
+      subtitle: subtitle,
+      leadingIcon: Icons.spa_rounded,
+      accentColor: NeonTheme.neonPink,
+      padding: EdgeInsets.all(20.w),
     );
   }
 

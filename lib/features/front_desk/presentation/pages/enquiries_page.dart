@@ -225,137 +225,208 @@ class _EnquiriesPageState extends State<EnquiriesPage> with RealtimeRefreshMixin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Enquiries', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchEnquiries,
-          ),
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: Colors.white),
-            onPressed: () => Get.toNamed(AppRoutes.frontDeskOfficialEnquiry),
-          ),
-        ],
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Get.toNamed(AppRoutes.frontDeskOfficialEnquiry),
+        backgroundColor: NeonTheme.neonBlue,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'New Enquiry',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  child: Column(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(16.r),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                          decoration: InputDecoration(
-                            hintText: 'Search by name, phone, or email...',
-                            hintStyle: TextStyle(color: NeonTheme.textSecondary),
-                            prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16.r),
-                              borderSide: BorderSide.none,
-                            ),
-                            filled: true,
-                            fillColor: Colors.white.withOpacity(0.95),
-                          ),
-                          onChanged: _onSearchChanged,
-                        ),
-                      ),
-                      SizedBox(height: NeonTheme.spacingMD),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingMD),
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _fetchEnquiries,
+                color: NeonTheme.neonBlue,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.95),
-                                borderRadius: BorderRadius.circular(16.r),
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
-                              child: DropdownButton<String>(
-                                value: _statusFilter,
-                                isExpanded: true,
-                                underline: const SizedBox(),
-                                dropdownColor: Colors.white,
-                                style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                                icon: Icon(Icons.filter_list_rounded, color: NeonTheme.textSecondary),
-                                items: const [
-                                  DropdownMenuItem(value: 'all', child: Text('All Status')),
-                                  DropdownMenuItem(value: 'new', child: Text('New')),
-                                  DropdownMenuItem(value: 'contacted', child: Text('Contacted')),
-                                  DropdownMenuItem(value: 'converted', child: Text('Converted')),
-                                  DropdownMenuItem(value: 'lost', child: Text('Lost')),
-                                ],
-                                onChanged: _onStatusFilterChanged,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: NeonTheme.spacingMD),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonBlue.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            child: Text(
-                              '${_filteredEnquiries.length}',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.bold,
+                              child: Icon(
+                                Icons.help_outline_rounded,
                                 color: NeonTheme.neonBlue,
+                                size: 28.sp,
                               ),
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'ENQUIRIES',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage member enquiries',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonBlue),
+                              onPressed: _fetchEnquiries,
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _filteredEnquiries.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.inbox_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: NeonTheme.spacingLG),
-                                Text(
-                                  'No enquiries found',
-                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
-                                ),
-                              ],
-                            ),
+                    ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchEnquiries,
-                          color: NeonTheme.neonBlue,
-                          child: ListView.builder(
-                            itemCount: _filteredEnquiries.length,
-                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                            itemBuilder: (context, index) {
-                              return _buildEnquiryCard(_filteredEnquiries[index]);
-                            },
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search by name, phone, or email...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Filter Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.bgCard,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(color: NeonTheme.bgCardLight),
+                                ),
+                                child: DropdownButton<String>(
+                                  value: _statusFilter,
+                                  isExpanded: true,
+                                  underline: const SizedBox(),
+                                  dropdownColor: NeonTheme.bgCard,
+                                  style: NeonTheme.bodyMedium,
+                                  icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonBlue),
+                                  items: const [
+                                    DropdownMenuItem(value: 'all', child: Text('All Status')),
+                                    DropdownMenuItem(value: 'new', child: Text('New')),
+                                    DropdownMenuItem(value: 'contacted', child: Text('Contacted')),
+                                    DropdownMenuItem(value: 'converted', child: Text('Converted')),
+                                    DropdownMenuItem(value: 'lost', child: Text('Lost')),
+                                  ],
+                                  onChanged: _onStatusFilterChanged,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3)),
+                              ),
+                              child: Text(
+                                '${_filteredEnquiries.length}',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: NeonTheme.neonBlue,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Enquiries List
+                    _filteredEnquiries.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonRed,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.inbox_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No enquiries found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 8.h),
+                                      Text(
+                                        'Pull down to refresh',
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          color: NeonTheme.textTertiary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildEnquiryCard(_filteredEnquiries[index]),
+                                );
+                              },
+                              childCount: _filteredEnquiries.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -388,17 +459,29 @@ class _EnquiriesPageState extends State<EnquiriesPage> with RealtimeRefreshMixin
     } else if (email.isNotEmpty) {
       subtitle = email;
     }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-      child: PremiumListCard(
-        title: name,
-        subtitle: subtitle,
-        trailing: status.toUpperCase(),
-        leadingIcon: statusIcon,
-        accentColor: statusColor,
-        onTap: () => _viewEnquiryDetails(enquiry),
-        padding: EdgeInsets.all(NeonTheme.spacingLG),
+    
+    return PremiumListCard(
+      title: name,
+      subtitle: subtitle,
+      trailing: status.toUpperCase(),
+      leadingIcon: statusIcon,
+      accentColor: statusColor,
+      onTap: () => _viewEnquiryDetails(enquiry),
+      padding: EdgeInsets.all(20.w),
+      customTrailing: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: statusColor.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        child: Text(
+          status.toUpperCase(),
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w700,
+            color: statusColor,
+          ),
+        ),
       ),
     );
   }

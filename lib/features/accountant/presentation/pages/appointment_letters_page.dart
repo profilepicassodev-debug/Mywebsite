@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class AccountantAppointmentLettersPage extends StatefulWidget {
@@ -74,75 +75,137 @@ class _AccountantAppointmentLettersPageState extends State<AccountantAppointment
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Appointment Letters', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchLetters,
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: TextField(
-                    onChanged: _onSearchChanged,
-                    style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                    decoration: InputDecoration(
-                      hintText: 'Search appointment letters...',
-                      hintStyle: TextStyle(color: NeonTheme.textSecondary.withOpacity(0.6)),
-                      prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonBlue, size: 22.sp),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.95),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r), borderSide: BorderSide(color: NeonTheme.neonGreen, width: 2)),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
+            : RefreshIndicator(
+                onRefresh: _fetchLetters,
+                color: NeonTheme.neonBlue,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.description_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'APPOINTMENT LETTERS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage staff appointment letters',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonBlue),
+                              onPressed: _fetchLetters,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredLetters.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(40.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.description_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text(
-                                  'No appointment letters found',
-                                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
-                                ),
-                              ],
-                            ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchLetters,
-                          color: NeonTheme.neonBlue,
-                          child: ListView.builder(
-                            itemCount: _filteredLetters.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildLetterCard(_filteredLetters[index]);
-                            },
+                          child: TextField(
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search appointment letters...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Letters List
+                    _filteredLetters.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonBlue,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.description_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No appointment letters found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildLetterCard(_filteredLetters[index]),
+                                );
+                              },
+                              childCount: _filteredLetters.length,
+                            ),
+                          ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -164,52 +227,15 @@ class _AccountantAppointmentLettersPageState extends State<AccountantAppointment
         formattedDate = date.toString();
       }
     }
-    
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              color: NeonTheme.neonBlue.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(Icons.description_rounded, color: NeonTheme.neonBlue, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  staffName.toString(),
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 6.h),
-                Text(
-                  'Position: $position',
-                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'Date: $formattedDate',
-                  style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final subtitle = '$position • $formattedDate';
+
+    return PremiumListCard(
+      title: staffName.toString(),
+      subtitle: subtitle,
+      trailing: formattedDate,
+      leadingIcon: Icons.description_rounded,
+      accentColor: NeonTheme.neonBlue,
+      padding: EdgeInsets.all(20.w),
     );
   }
 }

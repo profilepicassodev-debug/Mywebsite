@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class PTTrialPage extends StatefulWidget {
   const PTTrialPage({super.key});
@@ -119,80 +120,138 @@ class _PTTrialPageState extends State<PTTrialPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('PT Trials', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchTrials,
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.95),
-                      borderRadius: BorderRadius.circular(16.r),
-                    ),
-                    child: TextFormField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                      decoration: InputDecoration(
-                        hintText: 'Search PT trials...',
-                        hintStyle: TextStyle(color: NeonTheme.textSecondary),
-                        prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.textSecondary),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16.r),
-                          borderSide: BorderSide.none,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange))
+            : RefreshIndicator(
+                onRefresh: _fetchTrials,
+                color: NeonTheme.neonOrange,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonOrange.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.play_circle_rounded,
+                                color: NeonTheme.neonOrange,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'PT TRIALS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage PT trial sessions',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonOrange),
+                              onPressed: _fetchTrials,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
                         ),
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(0.95),
                       ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredTrials.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(40.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.bgCard,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.play_circle_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: 16.h),
-                                Text('No PT trials found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                              ],
-                            ),
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchTrials,
-                          color: NeonTheme.neonOrange,
-                          child: ListView.builder(
-                            itemCount: _filteredTrials.length,
-                            padding: EdgeInsets.symmetric(horizontal: 16.w),
-                            itemBuilder: (context, index) {
-                              return _buildTrialCard(_filteredTrials[index]);
-                            },
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search PT trials...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search_rounded, color: NeonTheme.neonOrange, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                            ),
                           ),
                         ),
+                      ),
+                    ),
+                    // Trials List
+                    _filteredTrials.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonOrange,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.play_circle_outline_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No PT trials found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildTrialCard(_filteredTrials[index]),
+                                );
+                              },
+                              childCount: _filteredTrials.length,
+                            ),
+                          ),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -201,84 +260,28 @@ class _PTTrialPageState extends State<PTTrialPage> {
     final memberName = trial['member_name'] ?? 'N/A';
     final trainerName = trial['trainer_name'] ?? 'N/A';
     final status = (trial['status'] ?? 'active').toString().toLowerCase();
-    final isActive = status == 'active';
     final statusColor = _getStatusColor(status);
+    final subtitle = 'Trainer: $trainerName';
 
-    // Get initials for avatar
-    final initials = memberName.isNotEmpty && memberName != 'N/A'
-        ? memberName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
-        : '?';
+    IconData statusIcon = Icons.play_circle_rounded;
+    switch (status) {
+      case 'completed':
+        statusIcon = Icons.check_circle_rounded;
+        break;
+      case 'cancelled':
+        statusIcon = Icons.cancel_rounded;
+        break;
+      default:
+        statusIcon = Icons.play_circle_rounded;
+    }
 
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: statusColor.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [NeonTheme.neonOrange, NeonTheme.neonOrange.withOpacity(0.8)],
-              ),
-              borderRadius: BorderRadius.circular(28.r),
-              border: Border.all(color: NeonTheme.neonOrange.withOpacity(0.3), width: 2),
-            ),
-            child: Center(
-              child: Text(
-                initials,
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Member: $memberName', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.sp, color: Colors.white)),
-                SizedBox(height: 4.h),
-                Text('Trainer: $trainerName', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
-                SizedBox(height: 4.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Text(
-                    status.toUpperCase(),
-                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: statusColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (isActive)
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Continue trial
-                Get.snackbar('Info', 'Continue trial functionality coming soon');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: NeonTheme.neonOrange,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-              ),
-              child: Text('Continue', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-            ),
-        ],
-      ),
+    return PremiumListCard(
+      title: memberName,
+      subtitle: subtitle,
+      trailing: status.toUpperCase(),
+      leadingIcon: statusIcon,
+      accentColor: statusColor,
+      padding: EdgeInsets.all(20.w),
     );
   }
 }

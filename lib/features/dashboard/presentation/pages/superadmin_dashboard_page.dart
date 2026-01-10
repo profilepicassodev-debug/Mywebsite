@@ -544,7 +544,7 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
     final user = Get.find<AuthController>().currentUser;
     
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: NeonTheme.bgPrimary,
       body: SafeArea(
         child: _loading
             ? Center(
@@ -559,61 +559,88 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                  // Header - Premium Design
+                  // Aesthetic Header - Full Width (Member Design System Style)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        NeonTheme.spacing2XL,
-                        NeonTheme.spacing2XL,
-                        NeonTheme.spacing2XL,
-                        NeonTheme.spacingLG,
-                      ),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Dashboard',
-                            style: NeonTheme.displayLarge,
+                          Row(
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(12.w),
+                                decoration: BoxDecoration(
+                                  color: NeonTheme.neonPurple.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                child: Icon(
+                                  Icons.dashboard_rounded,
+                                  color: NeonTheme.neonPurple,
+                                  size: 28.sp,
+                                ),
+                              ),
+                              SizedBox(width: 16.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'SUPERADMIN DASHBOARD',
+                                      style: NeonTheme.headlineSmall.copyWith(
+                                        fontSize: 20.sp,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4.h),
+                                    Text(
+                                      'Welcome, ${user?.name?.split(' ').first ?? 'Admin'}',
+                                      style: NeonTheme.bodySmall.copyWith(
+                                        fontSize: 12.sp,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(height: NeonTheme.spacingSM),
-                          Text(
-                            'Welcome, ${user?.name?.split(' ').first ?? 'Admin'}',
-                            style: NeonTheme.bodyLarge.copyWith(
-                              color: NeonTheme.textSecondary,
-                            ),
-                          ),
-                          SizedBox(height: NeonTheme.spacing2XL),
-                          
+                          SizedBox(height: 20.h),
                           // Location Selector - Premium pill
                           GestureDetector(
                             onTap: () => setState(() => _showLocationDropdown = !_showLocationDropdown),
                             child: Container(
                               padding: EdgeInsets.symmetric(
-                                horizontal: NeonTheme.spacing2XL,
-                                vertical: NeonTheme.spacingLG,
+                                horizontal: 16.w,
+                                vertical: 14.h,
                               ),
-                              decoration: NeonTheme.modernCard(
-                                accentColor: NeonTheme.neonGreen,
-                                borderRadius: 100,
+                              decoration: BoxDecoration(
+                                color: NeonTheme.bgCard,
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(color: NeonTheme.bgCardLight),
                               ),
                               child: Row(
-                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     _selectedLocation == 'all' ? Icons.public_rounded : Icons.location_on_rounded,
                                     color: NeonTheme.neonGreen,
-                                    size: 20,
+                                    size: 20.sp,
                                   ),
-                                  SizedBox(width: NeonTheme.spacingMD),
-                                  Text(
-                                    _currentLocationName,
-                                    style: NeonTheme.titleMedium,
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Text(
+                                      _currentLocationName,
+                                      style: NeonTheme.titleMedium.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
-                                  SizedBox(width: NeonTheme.spacingSM),
                                   Icon(
-                                    _showLocationDropdown ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                                    _showLocationDropdown ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                                     color: NeonTheme.textSecondary,
-                                    size: 20,
+                                    size: 20.sp,
                                   ),
                                 ],
                               ),
@@ -622,12 +649,13 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                           
                           // Dropdown Menu - Clean
                           if (_showLocationDropdown) ...[
-                            SizedBox(height: NeonTheme.spacingMD),
+                            SizedBox(height: 12.h),
                             Container(
                               constraints: BoxConstraints(maxHeight: 300.h),
                               decoration: BoxDecoration(
                                 color: NeonTheme.bgCard,
-                                borderRadius: BorderRadius.circular(20.r),
+                                borderRadius: BorderRadius.circular(16.r),
+                                border: Border.all(color: NeonTheme.bgCardLight),
                               ),
                               child: ListView(
                                 shrinkWrap: true,
@@ -650,7 +678,7 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                   
                   // Stats Grid
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(NeonTheme.spacingXL, NeonTheme.spacingLG, NeonTheme.spacingXL, NeonTheme.spacingLG),
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
                     sliver: SliverGrid(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
@@ -696,12 +724,12 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                     ),
                   ),
                   
-                  SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacingXL)),
+                  SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                   
                   // Sales Performance Section
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL),
+                        padding: EdgeInsets.symmetric(horizontal: 20.w),
                         child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -819,36 +847,36 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                     ),
                   ),
                   
-                  SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
+                  SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                   
                   // Location Performance / Quick Actions
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL),
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
                       child: _selectedLocation == 'all'
                           ? _buildLocationPerformanceCards()
                           : _buildQuickActions(),
                     ),
                   ),
                   
-                  SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacingXL)),
+                  SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                   
                   // Quick Actions / Recent Activity
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL),
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
                       child: _selectedLocation == 'all'
                           ? _buildQuickActionsSidebar()
                           : _buildRecentActivity(),
                     ),
                   ),
                   
-                  SliverToBoxAdapter(child: SizedBox(height: NeonTheme.spacing2XL)),
+                  SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                   
                   // Alerts Section
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingXL),
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -973,12 +1001,11 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
   }
   
   Widget _buildTopPerformersCard() {
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      borderRadius: 20.0,
+      accentColor: NeonTheme.neonBlue,
+      enableGlow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1109,12 +1136,11 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
   }
   
   Widget _buildLocationSalesStatsCard() {
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      borderRadius: 20.0,
+      accentColor: NeonTheme.neonPurple,
+      enableGlow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1277,12 +1303,10 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
         ),
         SizedBox(height: 16.h),
         if (_locationStats.isEmpty)
-          Container(
+          PremiumCard(
             padding: EdgeInsets.all(NeonTheme.spacing4XL),
-            decoration: BoxDecoration(
-              color: NeonTheme.bgCard,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
+            borderRadius: 20.0,
+            accentColor: NeonTheme.neonPurple,
             child: Center(
               child: Column(
                 children: [
@@ -1321,13 +1345,11 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                   _fetchSalesStats();
                   _fetchRecentActivity();
                 },
-                child: Container(
+                child: PremiumCard(
                   padding: EdgeInsets.all(20.w),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
-                  ),
+                  borderRadius: 20.0,
+                  accentColor: NeonTheme.neonPurple,
+                  enableGlow: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1454,14 +1476,12 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
           itemCount: actions.length,
           itemBuilder: (context, index) {
             final action = actions[index];
-            return GestureDetector(
+            return PremiumCard(
+              padding: EdgeInsets.all(16.w),
+              borderRadius: 20.0,
+              accentColor: action['color'] as Color,
+              enableGlow: true,
               onTap: () => Get.toNamed(action['route'] as String),
-              child: Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: NeonTheme.bgCard,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1488,7 +1508,6 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                     ),
                   ],
                 ),
-              ),
             );
           },
         ),
@@ -1535,17 +1554,12 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
         ...(actions.map((action) {
           return Padding(
             padding: EdgeInsets.only(bottom: 12.h),
-            child: GestureDetector(
+            child: PremiumCard(
+              padding: EdgeInsets.all(14.w),
+              borderRadius: 16.0,
+              accentColor: action['color'] as Color,
+              enableGlow: true,
               onTap: () => Get.toNamed(action['route'] as String),
-              child: Container(
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.white.withOpacity(0.1), Colors.white.withOpacity(0.05)],
-                  ),
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: Colors.white.withOpacity(0.2), width: 1.5),
-                ),
                 child: Row(
                   children: [
                     Container(
@@ -1577,7 +1591,6 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
                       ),
                     ),
                   ],
-                ),
               ),
             ),
           );
@@ -1614,12 +1627,10 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
         ),
         SizedBox(height: 16.h),
         if (_recentActivity.isEmpty)
-          Container(
+          PremiumCard(
             padding: EdgeInsets.all(NeonTheme.spacing4XL),
-            decoration: BoxDecoration(
-              color: NeonTheme.bgCard,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
+            borderRadius: 20.0,
+            accentColor: NeonTheme.neonBlue,
             child: Text(
               'No recent activity',
               style: TextStyle(
@@ -1633,13 +1644,10 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
           ...(_recentActivity.map((activity) {
             return Padding(
               padding: EdgeInsets.only(bottom: 12.h),
-              child: Container(
+              child: PremiumCard(
                 padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
-                ),
+                borderRadius: 12.0,
+                accentColor: NeonTheme.neonBlue,
                 child: Row(
                   children: [
                     Container(
@@ -1687,13 +1695,11 @@ class _SuperAdminDashboardPageState extends State<SuperAdminDashboardPage> {
   }
   
   Widget _buildAlertCard(int value, String label, IconData icon, Color color, {bool isPercentage = false}) {
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
+      borderRadius: 20.0,
+      accentColor: color,
+      enableGlow: true,
       child: Row(
         children: [
           Container(

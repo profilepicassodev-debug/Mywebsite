@@ -19,30 +19,69 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'SETTINGS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                strokeWidth: 3,
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(NeonTheme.spacingXL),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                  strokeWidth: 3,
+                ),
+              )
+            : CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Aesthetic Header - Full Width (Member Design System Style)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.textSecondary.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(
+                              Icons.settings_rounded,
+                              color: NeonTheme.textSecondary,
+                              size: 28.sp,
+                            ),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'SETTINGS',
+                                  style: NeonTheme.headlineSmall.copyWith(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Manage system settings',
+                                  style: NeonTheme.bodySmall.copyWith(
+                                    fontSize: 12.sp,
+                                    color: NeonTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Settings Sections
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
               child: Column(
                 children: [
                   _buildSettingsSection(
@@ -56,7 +95,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                       _buildSettingsItem('Equipment', 'Manage gym equipment', Icons.fitness_center_rounded, () => Get.toNamed(AppRoutes.adminEquipment)),
                     ],
                   ),
-                  SizedBox(height: NeonTheme.spacingLG),
+                  SizedBox(height: 12.h),
                   _buildSettingsSection(
                     'Email Settings',
                     Icons.email_rounded,
@@ -66,7 +105,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                       _buildSettingsItem('Notifications', 'Email notification settings', Icons.notifications_rounded, () {}),
                     ],
                   ),
-                  SizedBox(height: NeonTheme.spacingLG),
+                  SizedBox(height: 12.h),
                   _buildSettingsSection(
                     'Integrations',
                     Icons.integration_instructions_rounded,
@@ -77,21 +116,24 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                       _buildSettingsItem('InBody Integration', 'InBody device settings', Icons.monitor_weight_rounded, () => Get.toNamed(AppRoutes.adminInBody)),
                     ],
                   ),
+                  SizedBox(height: 20.h),
                 ],
               ),
             ),
+          ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildSettingsSection(String title, IconData icon, Color color, List<Widget> items) {
-    return Container(
-      margin: EdgeInsets.only(bottom: NeonTheme.spacingXL),
-      padding: EdgeInsets.all(NeonTheme.spacingXL),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: color,
+      enableGlow: true,
+      margin: EdgeInsets.only(bottom: 12.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

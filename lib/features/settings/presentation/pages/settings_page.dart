@@ -74,20 +74,10 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              // Aesthetic Header - Full Width
+              // Aesthetic Header - Full Width (NutriCafe Style)
               SliverToBoxAdapter(
                 child: Container(
                   padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        NeonTheme.neonBlue.withOpacity(0.3),
-                        NeonTheme.neonPurple.withOpacity(0.3),
-                      ],
-                    ),
-                  ),
                   child: Row(
                     children: [
                       Container(
@@ -118,7 +108,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                             ),
                             SizedBox(height: 4.h),
                             Text(
-                              'Manage your account & preferences',
+                              'Manage your preferences',
                               style: NeonTheme.bodySmall.copyWith(
                                 fontSize: 12.sp,
                                 color: NeonTheme.textSecondary,

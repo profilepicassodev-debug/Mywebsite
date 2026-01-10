@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 import 'package:get/get.dart';
 
 class OfficialEnquiryFormPage extends StatefulWidget {
@@ -185,7 +186,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: NeonTheme.bgPrimary,
       body: SafeArea(
         child: Column(
           children: [
@@ -198,7 +199,7 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
                 key: _formKey,
                 child: ListView(
                   controller: _scrollController,
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
                   children: [
                     _buildFormHeader(),
                     SizedBox(height: 20.h),
@@ -227,6 +228,60 @@ class _OfficialEnquiryFormPageState extends State<OfficialEnquiryFormPage> {
   }
 
   Widget _buildHeader() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+      decoration: BoxDecoration(
+        color: NeonTheme.bgPrimary,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: NeonTheme.neonBlue.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Icon(
+              Icons.description_rounded,
+              color: NeonTheme.neonBlue,
+              size: 28.sp,
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'OFFICIAL ENQUIRY FORM',
+                  style: NeonTheme.headlineSmall.copyWith(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w900,
+                    height: 1.2,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Complete the enquiry form',
+                  style: NeonTheme.bodySmall.copyWith(
+                    fontSize: 12.sp,
+                    color: NeonTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: Icon(Icons.close_rounded, color: NeonTheme.neonBlue),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOldHeader() {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(

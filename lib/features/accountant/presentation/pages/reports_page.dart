@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class AccountantReportsPage extends StatefulWidget {
   const AccountantReportsPage({super.key});
@@ -72,117 +73,139 @@ class _AccountantReportsPageState extends State<AccountantReportsPage> {
     final netProfit = totalRevenue - totalExpenses;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Reports', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _loadReports,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _loadReports,
-              color: NeonTheme.neonGreen,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(16.w),
-                      margin: EdgeInsets.only(bottom: 16.h),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.95),
-                        borderRadius: BorderRadius.circular(16.r),
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _loadReports,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.assessment_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'REPORTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View financial reports',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen),
+                              onPressed: _loadReports,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
                       ),
-                      child: DropdownButton<String>(
-                        value: _reportType,
-                        isExpanded: true,
-                        underline: SizedBox(),
-                        icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonBlue),
-                        items: const [
-                          DropdownMenuItem(value: 'revenue', child: Text('Revenue Report')),
-                          DropdownMenuItem(value: 'expenses', child: Text('Expenses Report')),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _reportType = value ?? 'revenue';
-                          });
-                          _loadReports();
-                        },
-                        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                    ),
+                    // Report Type Filter
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
+                          ),
+                          child: DropdownButton<String>(
+                            value: _reportType,
+                            isExpanded: true,
+                            underline: const SizedBox(),
+                            icon: Icon(Icons.filter_list_rounded, color: NeonTheme.neonBlue),
+                            dropdownColor: Colors.white,
+                            items: const [
+                              DropdownMenuItem(value: 'revenue', child: Text('Revenue Report')),
+                              DropdownMenuItem(value: 'expenses', child: Text('Expenses Report')),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _reportType = value ?? 'revenue';
+                              });
+                              _loadReports();
+                            },
+                            style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                          ),
+                        ),
                       ),
                     ),
-                    _buildStatCard(
-                      'Total Revenue',
-                      '₹${totalRevenue.toStringAsFixed(2)}',
-                      Icons.currency_rupee_rounded,
-                      NeonTheme.neonGreen,
+                    // Stats Cards
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: PremiumStatCard(
+                          title: 'Total Revenue',
+                          value: '₹${totalRevenue.toStringAsFixed(2)}',
+                          icon: Icons.currency_rupee_rounded,
+                          accentColor: NeonTheme.neonGreen,
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 12.h),
-                    _buildStatCard(
-                      'Total Expenses',
-                      '₹${totalExpenses.toStringAsFixed(2)}',
-                      Icons.remove_circle_rounded,
-                      NeonTheme.error,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: PremiumStatCard(
+                          title: 'Total Expenses',
+                          value: '₹${totalExpenses.toStringAsFixed(2)}',
+                          icon: Icons.remove_circle_rounded,
+                          accentColor: NeonTheme.error,
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 12.h),
-                    _buildStatCard(
-                      'Net Profit',
-                      '₹${netProfit.toStringAsFixed(2)}',
-                      Icons.trending_up_rounded,
-                      netProfit >= 0 ? NeonTheme.neonGreen : NeonTheme.error,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: PremiumStatCard(
+                          title: 'Net Profit',
+                          value: '₹${netProfit.toStringAsFixed(2)}',
+                          icon: Icons.trending_up_rounded,
+                          accentColor: netProfit >= 0 ? NeonTheme.neonGreen : NeonTheme.error,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
-    );
-  }
-
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(icon, color: color, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  value,
-                  style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

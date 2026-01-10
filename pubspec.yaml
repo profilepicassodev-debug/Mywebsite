@@ -62,6 +62,7 @@ dependencies:
   # Utils
   uuid: ^4.2.1
   intl: ^0.20.2
+  connectivity_plus: ^6.0.5
   
   # File handling
   file_picker: ^8.0.0

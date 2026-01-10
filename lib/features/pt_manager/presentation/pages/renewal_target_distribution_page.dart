@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class RenewalTargetDistributionPage extends StatefulWidget {
@@ -185,249 +186,333 @@ class _RenewalTargetDistributionPageState extends State<RenewalTargetDistributio
     final progress = totalTarget > 0 ? (totalAchieved / totalTarget) : 0.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Renewal Target Distribution', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.white),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              color: NeonTheme.neonGreen,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(NeonTheme.spacingLG),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Aesthetic Header - Full Width (Member Design System Style)
+            SliverToBoxAdapter(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                child: Row(
                   children: [
-                    // Stats Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Total Target',
-                            value: '₹${totalTarget.toStringAsFixed(0)}',
-                            icon: Icons.track_changes_rounded,
-                            color: NeonTheme.neonBlue,
-                          ),
-                        ),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        Expanded(
-                          child: _buildStatCard(
-                            title: 'Achieved',
-                            value: '₹${totalAchieved.toStringAsFixed(0)}',
-                            icon: Icons.check_circle_rounded,
-                            color: NeonTheme.neonGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: NeonTheme.spacingMD),
-                    _buildStatCard(
-                      title: 'Progress',
-                      value: '${(progress * 100).toStringAsFixed(1)}%',
-                      icon: Icons.trending_up_rounded,
-                      color: NeonTheme.neonYellow,
-                    ),
-                    SizedBox(height: NeonTheme.spacing2XL),
-                    
-                    // Month Selector
                     Container(
-                      padding: EdgeInsets.all(NeonTheme.spacingLG),
-                      margin: EdgeInsets.only(bottom: NeonTheme.spacingLG),
+                      padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: NeonTheme.bgCardLight, width: 1),
+                        color: NeonTheme.neonPink.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: Row(
+                      child: Icon(
+                        Icons.track_changes_rounded,
+                        color: NeonTheme.neonPink,
+                        size: 28.sp,
+                      ),
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              'Target Month: ${_targetMonth != null ? DateFormat('MMMM yyyy').format(_targetMonth!) : 'N/A'}',
-                              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                          Text(
+                            'RENEWAL TARGET DISTRIBUTION',
+                            style: NeonTheme.headlineSmall.copyWith(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
                             ),
                           ),
-                          ElevatedButton(
-                            onPressed: () async {
-                              final date = await showDatePicker(
-                                context: context,
-                                initialDate: _targetMonth ?? DateTime.now(),
-                                firstDate: DateTime(2020),
-                                lastDate: DateTime.now().add(const Duration(days: 365)),
-                                builder: (context, child) {
-                                  return Theme(
-                                    data: Theme.of(context).copyWith(
-                                      colorScheme: ColorScheme.dark(
-                                        primary: NeonTheme.neonGreen,
-                                        surface: NeonTheme.bgCard,
-                                      ),
-                                    ),
-                                    child: child!,
-                                  );
-                                },
-                              );
-                              if (date != null) {
-                                setState(() {
-                                  _targetMonth = DateTime(date.year, date.month, 1);
-                                });
-                                _fetchData();
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: NeonTheme.neonGreen,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.calendar_today_rounded, size: 18.sp),
-                                SizedBox(width: NeonTheme.spacingSM),
-                                Text('Change', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
-                              ],
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Manage renewal target distribution',
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 12.sp,
+                              color: NeonTheme.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    
-                    // Form
-                    if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(NeonTheme.spacingXL),
-                        margin: EdgeInsets.only(bottom: NeonTheme.spacingLG),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                        ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+              ),
+            ),
+            // Loading State
+            if (_loading)
+              SliverFillRemaining(
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: NeonTheme.neonPink,
+                  ),
+                ),
+              )
+            else
+              // Content
+              RefreshIndicator(
+                onRefresh: _fetchData,
+                color: NeonTheme.neonPink,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                      // Stats Row
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: Row(
                             children: [
-                              Text('Assign Target', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingMD),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.95),
-                                  borderRadius: BorderRadius.circular(16.r),
-                                ),
-                                child: DropdownButtonFormField<String>(
-                                  value: _selectedTrainerId,
-                                  decoration: InputDecoration(
-                                    labelText: 'Trainer *',
-                                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
-                                    border: InputBorder.none,
-                                    prefixIcon: Icon(Icons.person_rounded, color: NeonTheme.textSecondary),
-                                  ),
-                                  dropdownColor: Colors.white,
-                                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                                  items: _trainers.map((trainer) {
-                                    final trainerId = (trainer['id'] ?? trainer['_id'] ?? '').toString();
-                                    final trainerName = trainer['name'] ?? 'Unknown';
-                                    return DropdownMenuItem(
-                                      value: trainerId,
-                                      child: Text(trainerName),
-                                    );
-                                  }).toList(),
-                                  onChanged: (value) => setState(() => _selectedTrainerId = value),
-                                  validator: (value) => value == null ? 'Please select a trainer' : null,
+                              Expanded(
+                                child: _buildStatCard(
+                                  title: 'Total Target',
+                                  value: '₹${totalTarget.toStringAsFixed(0)}',
+                                  icon: Icons.track_changes_rounded,
+                                  color: NeonTheme.neonBlue,
                                 ),
                               ),
-                              SizedBox(height: NeonTheme.spacingLG),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.95),
-                                  borderRadius: BorderRadius.circular(16.r),
+                              SizedBox(width: 12.w),
+                              Expanded(
+                                child: _buildStatCard(
+                                  title: 'Achieved',
+                                  value: '₹${totalAchieved.toStringAsFixed(0)}',
+                                  icon: Icons.check_circle_rounded,
+                                  color: NeonTheme.neonGreen,
                                 ),
-                                child: TextFormField(
-                                  controller: _targetAmountController,
-                                  keyboardType: TextInputType.number,
-                                  validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
-                                  style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
-                                  decoration: InputDecoration(
-                                    labelText: 'Target Amount (₹) *',
-                                    labelStyle: TextStyle(color: NeonTheme.textSecondary),
-                                    prefixIcon: Icon(Icons.currency_rupee_rounded, color: NeonTheme.textSecondary),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16.r),
-                                      borderSide: BorderSide.none,
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.white.withOpacity(0.95),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: _createTarget,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.neonGreen,
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-                                      ),
-                                      child: Text('Assign', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                  SizedBox(width: NeonTheme.spacingMD),
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: () => setState(() => _showForm = false),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.bgCardLight,
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-                                      ),
-                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
                           ),
                         ),
                       ),
-                    
-                    Text('Trainer Targets', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                    SizedBox(height: NeonTheme.spacingMD),
-                    if (_targets.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: _buildStatCard(
+                            title: 'Progress',
+                            value: '${(progress * 100).toStringAsFixed(1)}%',
+                            icon: Icons.trending_up_rounded,
+                            color: NeonTheme.neonYellow,
+                          ),
                         ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.assignment_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: NeonTheme.spacingLG),
-                            Text('No targets assigned', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                          ],
+                      ),
+                      // Month Selector
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(NeonTheme.spacingLG),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonPink,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Target Month: ${_targetMonth != null ? DateFormat('MMMM yyyy').format(_targetMonth!) : 'N/A'}',
+                                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                                  ),
+                                ),
+                                SizedBox(width: 12.w),
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    final date = await showDatePicker(
+                                      context: context,
+                                      initialDate: _targetMonth ?? DateTime.now(),
+                                      firstDate: DateTime(2020),
+                                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                                      builder: (context, child) {
+                                        return Theme(
+                                          data: Theme.of(context).copyWith(
+                                            colorScheme: ColorScheme.dark(
+                                              primary: NeonTheme.neonPink,
+                                              surface: NeonTheme.bgCard,
+                                            ),
+                                          ),
+                                          child: child!,
+                                        );
+                                      },
+                                    );
+                                    if (date != null) {
+                                      setState(() {
+                                        _targetMonth = DateTime(date.year, date.month, 1);
+                                      });
+                                      _fetchData();
+                                    }
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: NeonTheme.neonPink,
+                                    foregroundColor: Colors.white,
+                                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.calendar_today_rounded, size: 18.sp),
+                                      SizedBox(width: NeonTheme.spacingSM),
+                                      Text('Change', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      )
-                    else
-                      ...(_targets.map((target) => _buildTargetCard(target)).toList()),
+                      ),
+                      // Form
+                      if (_showForm)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(NeonTheme.spacingXL),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Assign Target', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                                    SizedBox(height: NeonTheme.spacingXL),
+                                    Container(
+                                      padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingMD),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.95),
+                                        borderRadius: BorderRadius.circular(16.r),
+                                      ),
+                                      child: DropdownButtonFormField<String>(
+                                        value: _selectedTrainerId,
+                                        decoration: InputDecoration(
+                                          labelText: 'Trainer *',
+                                          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                          border: InputBorder.none,
+                                          prefixIcon: Icon(Icons.person_rounded, color: NeonTheme.textSecondary),
+                                        ),
+                                        dropdownColor: Colors.white,
+                                        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                        items: _trainers.map((trainer) {
+                                          final trainerId = (trainer['id'] ?? trainer['_id'] ?? '').toString();
+                                          final trainerName = trainer['name'] ?? 'Unknown';
+                                          return DropdownMenuItem(
+                                            value: trainerId,
+                                            child: Text(trainerName),
+                                          );
+                                        }).toList(),
+                                        onChanged: (value) => setState(() => _selectedTrainerId = value),
+                                        validator: (value) => value == null ? 'Please select a trainer' : null,
+                                      ),
+                                    ),
+                                    SizedBox(height: NeonTheme.spacingLG),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.95),
+                                        borderRadius: BorderRadius.circular(16.r),
+                                      ),
+                                      child: TextFormField(
+                                        controller: _targetAmountController,
+                                        keyboardType: TextInputType.number,
+                                        validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                                        style: TextStyle(color: NeonTheme.textPrimary, fontSize: 15.sp),
+                                        decoration: InputDecoration(
+                                          labelText: 'Target Amount (₹) *',
+                                          labelStyle: TextStyle(color: NeonTheme.textSecondary),
+                                          prefixIcon: Icon(Icons.currency_rupee_rounded, color: NeonTheme.textSecondary),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(16.r),
+                                            borderSide: BorderSide.none,
+                                          ),
+                                          filled: true,
+                                          fillColor: Colors.white.withOpacity(0.95),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(height: NeonTheme.spacingXL),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: _createTarget,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: NeonTheme.neonGreen,
+                                              foregroundColor: Colors.white,
+                                              padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                            ),
+                                            child: Text('Assign', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ),
+                                        SizedBox(width: NeonTheme.spacingMD),
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () => setState(() => _showForm = false),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: NeonTheme.bgCardLight,
+                                              foregroundColor: Colors.white,
+                                              padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                                            ),
+                                            child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      // Targets List
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: Text('Trainer Targets', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
+                        ),
+                      ),
+                      if (_targets.isEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(NeonTheme.spacing4XL),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonPink,
+                              child: Column(
+                                children: [
+                                  Icon(Icons.assignment_outlined, size: 64.sp, color: NeonTheme.textSecondary),
+                                  SizedBox(height: NeonTheme.spacingLG),
+                                  Text('No targets assigned', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildTargetCard(_targets[index]),
+                              );
+                            },
+                            childCount: _targets.length,
+                          ),
+                        ),
+                      SliverToBoxAdapter(child: SizedBox(height: 20.h)),
                   ],
                 ),
               ),
-            ),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonPink,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Cancel' : 'New Target',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
+      ),
     );
   }
 
@@ -442,19 +527,14 @@ class _RenewalTargetDistributionPageState extends State<RenewalTargetDistributio
             ? NeonTheme.neonYellow
             : NeonTheme.neonRed;
 
-    // Get initials for avatar
     final initials = trainerName.isNotEmpty
         ? trainerName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
         : '?';
 
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(NeonTheme.spacingLG),
-      margin: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: progressColor.withOpacity(0.2), width: 1),
-      ),
+      borderRadius: 16.0,
+      accentColor: progressColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -465,10 +545,10 @@ class _RenewalTargetDistributionPageState extends State<RenewalTargetDistributio
                 height: 56.w,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [NeonTheme.neonGreen, NeonTheme.neonGreen.withOpacity(0.8)],
+                    colors: [NeonTheme.neonPink, NeonTheme.neonPink.withOpacity(0.8)],
                   ),
                   borderRadius: BorderRadius.circular(28.r),
-                  border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.3), width: 2),
+                  border: Border.all(color: NeonTheme.neonPink.withOpacity(0.3), width: 2),
                 ),
                 child: Center(
                   child: Text(

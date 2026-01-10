@@ -153,3 +153,29 @@ async def mark_all_notifications_read(user=Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=f"Failed to mark all notifications as read: {str(e)}")
 
 
+@router.delete("/clear-all")
+async def clear_all_notifications(user=Depends(get_current_user)):
+    """Delete all notifications for the current user."""
+    import logging
+    from app.services.supabase_client import get_client
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        supabase = get_client()
+        user_id = user.get("userId") or user.get("id")
+        
+        if not user_id:
+            raise HTTPException(status_code=400, detail="User ID not found")
+        
+        # Delete all notifications for the user
+        result = supabase.table("notifications").delete().eq("user_id", user_id).execute()
+        
+        count = len(result.data) if result.data else 0
+        return {"ok": True, "message": f"Cleared {count} notifications", "count": count}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error clearing all notifications: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to clear all notifications: {str(e)}")
+

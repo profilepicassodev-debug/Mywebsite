@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class CafeStockPage extends StatefulWidget {
   const CafeStockPage({super.key});
@@ -99,92 +100,145 @@ class _CafeStockPageState extends State<CafeStockPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Stock',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-            onPressed: () => _showStockDialog(),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showStockDialog(),
         backgroundColor: NeonTheme.neonGreen,
-        child: Icon(Icons.add_rounded, color: Colors.black, size: 28.sp),
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text(
+          'Add Stock',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
+        ),
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-            )
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'Search stock...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search_rounded, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG, vertical: NeonTheme.spacingMD),
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(color: NeonTheme.neonGreen),
+              )
+            : RefreshIndicator(
+                onRefresh: _fetchStock,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.inventory_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'STOCK',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage inventory',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: _filteredItems.isEmpty
-                      ? Center(
-                          child: Container(
-                            padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                            decoration: NeonTheme.modernCard(),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.inventory_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                                SizedBox(height: NeonTheme.spacingLG),
-                                Text(
-                                  'No stock items found',
-                                  style: TextStyle(
-                                    fontSize: 16.sp,
-                                    color: NeonTheme.textSecondary,
-                                  ),
-                                ),
-                              ],
+                    // Search Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.bgCard,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: NeonTheme.bgCardLight),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            style: NeonTheme.bodyMedium,
+                            decoration: InputDecoration(
+                              hintText: 'Search stock...',
+                              hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                              prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 14.h),
                             ),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchStock,
-                          color: NeonTheme.neonGreen,
-                          backgroundColor: NeonTheme.bgCard,
-                          child: ListView.builder(
-                            itemCount: _filteredItems.length,
-                            padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                            itemBuilder: (context, index) {
-                              return _buildStockCard(_filteredItems[index]);
-                            },
-                          ),
                         ),
+                      ),
+                    ),
+                    // Stock Items List
+                    _filteredItems.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonBlue,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.inventory_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No stock items found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildStockCard(_filteredItems[index]),
+                                );
+                              },
+                              childCount: _filteredItems.length,
+                            ),
+                          ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
+                  ],
                 ),
-              ],
+              ),
             ),
     );
   }
@@ -194,62 +248,14 @@ class _CafeStockPageState extends State<CafeStockPage> {
     final lowStock = quantity is num && quantity < 10;
     final accentColor = lowStock ? NeonTheme.neonRed : NeonTheme.neonBlue;
 
-    return GestureDetector(
+    return PremiumListCard(
+      title: item['name'] ?? 'Unknown',
+      subtitle: 'Quantity: ${item['quantity'] ?? '0'} • Unit: ${item['unit'] ?? 'N/A'}',
+      trailing: lowStock ? 'LOW' : 'OK',
+      leadingIcon: Icons.inventory_rounded,
+      accentColor: accentColor,
       onTap: () => _showStockDialog(stockItem: item),
-      child: Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-      decoration: NeonTheme.modernCard(accentColor: accentColor),
-      child: Row(
-        children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: NeonTheme.iconContainer(accentColor),
-            child: Icon(Icons.inventory_rounded, color: accentColor, size: 24.sp),
-          ),
-          SizedBox(width: NeonTheme.spacingMD),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item['name'] ?? 'Unknown',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.sp,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: NeonTheme.spacingXS),
-                Text(
-                  'Quantity: ${item['quantity'] ?? '0'}',
-                  style: TextStyle(
-                    color: NeonTheme.textSecondary,
-                    fontSize: 12.sp,
-                  ),
-                ),
-                SizedBox(height: NeonTheme.spacingXS),
-                Text(
-                  'Unit: ${item['unit'] ?? 'N/A'}',
-                  style: TextStyle(
-                    color: NeonTheme.textSecondary,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (lowStock)
-            Chip(
-              label: Text('LOW', style: TextStyle(fontSize: 9.sp, fontWeight: FontWeight.bold)),
-              backgroundColor: NeonTheme.neonRed.withOpacity(0.2),
-              labelStyle: TextStyle(color: NeonTheme.neonRed),
-              side: BorderSide(color: NeonTheme.neonRed.withOpacity(0.5)),
-            ),
-        ],
-      ),
-      ),
+      padding: EdgeInsets.all(20.w),
     );
   }
 

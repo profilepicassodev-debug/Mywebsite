@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class PTManagerLeaveApprovalsPage extends StatefulWidget {
   const PTManagerLeaveApprovalsPage({super.key});
@@ -64,97 +65,130 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Leave Approvals', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: _fetchLeaves,
-            icon: Icon(Icons.refresh_rounded, size: 24.sp, color: Colors.white),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple));
-        }
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Obx(() {
+          if (_isLoading.value) {
+            return Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple));
+          }
 
-        return RefreshIndicator(
-          onRefresh: _fetchLeaves,
-          color: NeonTheme.neonPurple,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(20.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Stats Card
-                Container(
-                  padding: EdgeInsets.all(20.w),
-                  margin: EdgeInsets.only(bottom: 20.h),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.2), width: 1),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Pending Approvals',
-                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        '${_pendingLeaves.length}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 32.sp,
-                          color: NeonTheme.neonYellow,
+          return RefreshIndicator(
+            onRefresh: _fetchLeaves,
+            color: NeonTheme.neonPurple,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonPurple.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.event_available_rounded,
+                            color: NeonTheme.neonPurple,
+                            size: 28.sp,
+                          ),
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'LEAVE APPROVALS',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Approve or reject leave requests',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _fetchLeaves,
+                          icon: Icon(Icons.refresh_rounded, size: 24.sp, color: NeonTheme.neonPurple),
+                          tooltip: 'Refresh',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-
-                // Leave Requests List
-                if (_pendingLeaves.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(40.w),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
+                // Stats Card
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: PremiumStatCard(
+                      title: 'Pending Approvals',
+                      value: '${_pendingLeaves.length}',
+                      icon: Icons.pending_actions_rounded,
+                      accentColor: NeonTheme.neonYellow,
                     ),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.check_circle_rounded, size: 48.sp, color: NeonTheme.neonGreen),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No pending leave requests',
-                            style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _pendingLeaves.length,
-                    itemBuilder: (context, index) {
-                      final leave = _pendingLeaves[index];
-                      return _buildLeaveCard(leave);
-                    },
                   ),
+                ),
+                // Leave Requests List
+                Obx(() => _pendingLeaves.isEmpty
+                    ? SliverFillRemaining(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonGreen,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.check_circle_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                  SizedBox(height: 20.h),
+                                  Text(
+                                    'No pending leave requests',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final leave = _pendingLeaves[index];
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                              child: _buildLeaveCard(leave),
+                            );
+                          },
+                          childCount: _pendingLeaves.length,
+                        ),
+                      )),
               ],
             ),
-          ),
-        );
-      }),
+          );
+        }),
+      ),
     );
   }
 
@@ -176,44 +210,18 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
       }
     }
 
-    // Get initials for avatar
-    final initials = trainerName.isNotEmpty
-        ? trainerName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
-        : '?';
+    final dateRange = '${formatDate(startDate)} - ${formatDate(endDate)}';
 
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.2), width: 1),
-      ),
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: NeonTheme.neonYellow,
+      enableGlow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 56.w,
-                height: 56.w,
-                decoration: BoxDecoration(
-                  color: NeonTheme.neonYellow.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(28.r),
-                  border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.3), width: 2),
-                ),
-                child: Center(
-                  child: Text(
-                    initials,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: NeonTheme.neonYellow,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,17 +229,18 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
                     Text(
                       trainerName,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.sp,
                         color: Colors.white,
                       ),
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(height: 8.h),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: NeonTheme.neonYellow.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(8.r),
+                        color: NeonTheme.neonYellow.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(6.r),
+                        border: Border.all(color: NeonTheme.neonYellow.withOpacity(0.5)),
                       ),
                       child: Text(
                         leaveType,
@@ -244,7 +253,7 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
             ],
           ),
           SizedBox(height: 16.h),
-          Container(height: 1, color: NeonTheme.bgCardLight),
+          Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
           Row(
             children: [
@@ -252,7 +261,7 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  '${formatDate(startDate)} - ${formatDate(endDate)}',
+                  dateRange,
                   style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
                 ),
               ),
@@ -278,7 +287,7 @@ class _PTManagerLeaveApprovalsPageState extends State<PTManagerLeaveApprovalsPag
                     backgroundColor: NeonTheme.neonGreen,
                     foregroundColor: Colors.white,
                     padding: EdgeInsets.symmetric(vertical: 12.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

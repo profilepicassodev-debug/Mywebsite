@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/neon_theme.dart';
 import 'core/routing/app_pages.dart';
 import 'core/routing/app_routes.dart';
@@ -12,6 +13,14 @@ import 'core/providers/media_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Clear app restart flag on app start to ensure session is cleared on restart
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('app_restart_flag');
+  } catch (e) {
+    // Ignore errors
+  }
   
   // Initialize GetX controllers
   Get.put(AuthController());

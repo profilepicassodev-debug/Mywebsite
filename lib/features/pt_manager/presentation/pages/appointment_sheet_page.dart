@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class AppointmentSheetPage extends StatefulWidget {
@@ -72,276 +73,151 @@ class _AppointmentSheetPageState extends State<AppointmentSheetPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Appointment Sheet', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchAppointments,
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonBlue))
-          : RefreshIndicator(
-              onRefresh: _fetchAppointments,
-              color: NeonTheme.neonBlue,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Date Selector Card
-                    Container(
-                      padding: EdgeInsets.all(16.w),
-                      margin: EdgeInsets.only(bottom: 20.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(12.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonBlue.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            child: Icon(Icons.calendar_today_rounded, size: 24.sp, color: NeonTheme.neonBlue),
-                          ),
-                          SizedBox(width: 16.w),
-                          Expanded(
-                            child: Text(
-                              DateFormat('EEEE, MMMM dd, yyyy').format(_selectedDate),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16.sp,
-                                color: Colors.white,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPink))
+            : RefreshIndicator(
+                onRefresh: _fetchAppointments,
+                color: NeonTheme.neonPink,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPink.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.calendar_today_rounded,
+                                color: NeonTheme.neonPink,
+                                size: 28.sp,
                               ),
                             ),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.chevron_left_rounded, color: Colors.white),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDate = _selectedDate.subtract(const Duration(days: 1));
-                                _fetchAppointments();
-                              });
-                            },
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.chevron_right_rounded, color: Colors.white),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDate = _selectedDate.add(const Duration(days: 1));
-                                _fetchAppointments();
-                              });
-                            },
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.today_rounded, color: Colors.white),
-                            onPressed: () async {
-                              final date = await showDatePicker(
-                                context: context,
-                                initialDate: _selectedDate,
-                                firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                                lastDate: DateTime.now().add(const Duration(days: 365)),
-                                builder: (context, child) {
-                                  return Theme(
-                                    data: Theme.of(context).copyWith(
-                                      colorScheme: ColorScheme.dark(
-                                        primary: NeonTheme.neonBlue,
-                                        surface: NeonTheme.bgCard,
-                                      ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'APPOINTMENT SHEET',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
                                     ),
-                                    child: child!,
-                                  );
-                                },
-                              );
-                              if (date != null) {
-                                setState(() {
-                                  _selectedDate = date;
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    DateFormat('MMM dd, yyyy').format(_selectedDate),
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonPink),
+                              onPressed: () async {
+                                final date = await showDatePicker(
+                                  context: context,
+                                  initialDate: _selectedDate,
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2025),
+                                );
+                                if (date != null) {
+                                  setState(() => _selectedDate = date);
                                   _fetchAppointments();
-                                });
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    
-                    // Stats Card
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      margin: EdgeInsets.only(bottom: 24.h),
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.2), width: 1),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(12.w),
-                            decoration: BoxDecoration(
-                              color: NeonTheme.neonBlue.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(12.r),
+                                }
+                              },
                             ),
-                            child: Icon(Icons.event_rounded, color: NeonTheme.neonBlue, size: 28.sp),
-                          ),
-                          SizedBox(width: 16.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Total Appointments',
-                                  style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                                ),
-                                SizedBox(height: 4.h),
-                                Text(
-                                  '${_appointments.length}',
-                                  style: TextStyle(fontSize: 32.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    
-                    Text('Appointments', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                    SizedBox(height: 12.h),
-                    if (_appointments.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.event_busy_rounded, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text('No appointments', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
                           ],
                         ),
-                      )
-                    else
-                      ...(_appointments.map((apt) => _buildAppointmentCard(apt)).toList()),
+                      ),
+                    ),
+                    // Appointments List
+                    _appointments.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonPink,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.event_busy_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No appointments found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final appointment = _appointments[index];
+                                final memberName = appointment['member_name'] ?? 'Unknown';
+                                final therapistName = appointment['therapist_name'] ?? 'Unknown';
+                                final time = appointment['time'] ?? appointment['appointment_time'] ?? '';
+                                final status = (appointment['status'] ?? 'scheduled').toString().toLowerCase();
+                                final statusColor = _getStatusColor(status);
+                                final subtitle = '$therapistName • $time';
+
+                                IconData statusIcon = Icons.event_rounded;
+                                switch (status) {
+                                  case 'completed':
+                                    statusIcon = Icons.check_circle_rounded;
+                                    break;
+                                  case 'cancelled':
+                                    statusIcon = Icons.cancel_rounded;
+                                    break;
+                                  default:
+                                    statusIcon = Icons.event_rounded;
+                                }
+
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: PremiumListCard(
+                                    title: memberName,
+                                    subtitle: subtitle,
+                                    trailing: status.toUpperCase(),
+                                    leadingIcon: statusIcon,
+                                    accentColor: statusColor,
+                                    padding: EdgeInsets.all(20.w),
+                                  ),
+                                );
+                              },
+                              childCount: _appointments.length,
+                            ),
+                          ),
                   ],
                 ),
               ),
             ),
-    );
-  }
-
-  Widget _buildAppointmentCard(Map<String, dynamic> appointment) {
-    final memberName = appointment['member_name'] ?? 'Unknown Member';
-    final therapistName = appointment['therapist_name'] ?? 'N/A';
-    final status = (appointment['status'] ?? 'scheduled').toString().toLowerCase();
-    final statusColor = _getStatusColor(status);
-    final appointmentTime = appointment['appointment_time'] ?? appointment['time_slot'] ?? 'N/A';
-    final appointmentType = appointment['appointment_type'] ?? appointment['type'] ?? 'N/A';
-
-    // Get initials for avatar
-    final initials = memberName.isNotEmpty
-        ? memberName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
-        : '?';
-
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: statusColor.withOpacity(0.2), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 56.w,
-                height: 56.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [NeonTheme.neonBlue, NeonTheme.neonBlue.withOpacity(0.8)],
-                  ),
-                  borderRadius: BorderRadius.circular(28.r),
-                  border: Border.all(color: NeonTheme.neonBlue.withOpacity(0.3), width: 2),
-                ),
-                child: Center(
-                  child: Text(
-                    initials,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 16.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(memberName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.sp, color: Colors.white)),
-                    SizedBox(height: 4.h),
-                    Text('Therapist: $therapistName', style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary)),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Text(
-                  status.toUpperCase(),
-                  style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: statusColor),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 16.h),
-          Container(height: 1, color: NeonTheme.bgCardLight),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Time', style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 4.h),
-                    Text(appointmentTime, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text('Type', style: TextStyle(fontSize: 11.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 4.h),
-                    Text(appointmentType, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
-}

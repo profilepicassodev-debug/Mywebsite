@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
+import '../../../../core/widgets/premium_card.dart';
 
 class PTManagerTargetsPage extends StatefulWidget {
   const PTManagerTargetsPage({super.key});
@@ -72,132 +73,160 @@ class _PTManagerTargetsPageState extends State<PTManagerTargetsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('PT Targets', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _fetchTargets,
-          ),
-        ],
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
-          : RefreshIndicator(
-              onRefresh: _fetchTargets,
-              color: NeonTheme.neonPurple,
-              child: _targets.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.track_changes_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                          SizedBox(height: 16.h),
-                          Text('No targets found', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary)),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: EdgeInsets.all(16.w),
-                      itemCount: _targets.length,
-                      itemBuilder: (context, index) {
-                        final target = _targets[index];
-                        final achieved = (target['achieved'] ?? 0) as num;
-                        final targetValue = (target['target'] ?? target['monthly_target'] ?? 1) as num;
-                        final progress = (achieved / targetValue * 100).clamp(0, 100);
-                        
-                        final trainerName = target['trainer_name'] ?? target['trainer']?['name'] ?? 'Unknown';
-                        final period = target['period'] ?? 'Monthly';
-                        
-                        // Get initials for avatar
-                        final initials = trainerName.isNotEmpty
-                            ? trainerName.split(' ').map((n) => n.isNotEmpty ? n[0].toUpperCase() : '').take(2).join()
-                            : '?';
-                        
-                        return Container(
-                          margin: EdgeInsets.only(bottom: 12.h),
-                          padding: EdgeInsets.all(16.w),
-                          decoration: BoxDecoration(
-                            color: NeonTheme.bgCard,
-                            borderRadius: BorderRadius.circular(16.r),
-                            border: Border.all(color: NeonTheme.neonPurple.withOpacity(0.2), width: 1),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
+            : RefreshIndicator(
+                onRefresh: _fetchTargets,
+                color: NeonTheme.neonPurple,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.track_changes_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Container(
-                                    width: 56.w,
-                                    height: 56.w,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [NeonTheme.neonPurple, NeonTheme.neonPurple.withOpacity(0.8)],
-                                      ),
-                                      borderRadius: BorderRadius.circular(28.r),
-                                      border: Border.all(color: NeonTheme.neonPurple.withOpacity(0.3), width: 2),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        initials,
-                                        style: TextStyle(
-                                          fontSize: 20.sp,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
+                                  Text(
+                                    'PT TARGETS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
                                     ),
                                   ),
-                                  SizedBox(width: 16.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          trainerName,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16.sp,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        SizedBox(height: 4.h),
-                                        Text(
-                                          'Period: $period',
-                                          style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                                    decoration: BoxDecoration(
-                                      color: NeonTheme.neonPurple.withOpacity(0.15),
-                                      borderRadius: BorderRadius.circular(12.r),
-                                    ),
-                                    child: Text(
-                                      '${achieved.toInt()}/${targetValue.toInt()}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18.sp,
-                                        color: NeonTheme.neonPurple,
-                                      ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage PT targets and goals',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
                                     ),
                                   ),
                                 ],
                               ),
-                              SizedBox(height: 16.h),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonPurple),
+                              onPressed: _fetchTargets,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Targets List
+                    _targets.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonPurple,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.track_changes_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No targets found',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final target = _targets[index];
+                                final achieved = (target['achieved'] ?? 0) as num;
+                                final targetValue = (target['target'] ?? target['monthly_target'] ?? 1) as num;
+                                final progress = (achieved / targetValue * 100).clamp(0, 100);
+                                
+                                final trainerName = target['trainer_name'] ?? target['trainer']?['name'] ?? 'Unknown';
+                                final period = target['period'] ?? 'Monthly';
+                                
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: PremiumCard(
+                                    padding: EdgeInsets.all(20.w),
+                                    borderRadius: 20.0,
+                                    accentColor: NeonTheme.neonPurple,
+                                    enableGlow: true,
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    trainerName,
+                                                    style: TextStyle(
+                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 18.sp,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                  SizedBox(height: 4.h),
+                                                  Text(
+                                                    'Period: $period',
+                                                    style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                                              decoration: BoxDecoration(
+                                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                                borderRadius: BorderRadius.circular(8.r),
+                                                border: Border.all(color: NeonTheme.neonPurple.withOpacity(0.5)),
+                                              ),
+                                              child: Text(
+                                                '${achieved.toInt()}/${targetValue.toInt()}',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16.sp,
+                                                  color: NeonTheme.neonPurple,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        SizedBox(height: 16.h),
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(8.r),
                                           child: LinearProgressIndicator(
@@ -215,13 +244,14 @@ class _PTManagerTargetsPageState extends State<PTManagerTargetsPage> {
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ],
+                                );
+                              },
+                              childCount: _targets.length,
+                            ),
                           ),
-                        );
-                      },
-                    ),
+                  ],
+                ),
+              ),
             ),
     );
   }

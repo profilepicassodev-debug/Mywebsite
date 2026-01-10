@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class GymExpensesPage extends StatefulWidget {
   const GymExpensesPage({super.key});
@@ -125,85 +126,113 @@ class _GymExpensesPageState extends State<GymExpensesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Gym Expenses', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            onPressed: () => _showForm.value = !_showForm.value,
-            icon: Icon(_showForm.value ? Icons.close_rounded : Icons.add_rounded, color: Colors.white, size: 24.sp),
-            tooltip: _showForm.value ? 'Close Form' : 'Add Expense',
-          ),
-          IconButton(
-            onPressed: _fetchExpenses,
-            icon: Icon(Icons.refresh_rounded, color: Colors.white, size: 24.sp),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: Obx(() {
-        if (_isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange));
-        }
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: Obx(() {
+          if (_isLoading.value) {
+            return Center(child: CircularProgressIndicator(color: NeonTheme.neonOrange));
+          }
 
-        final totalExpenses = _expenses.fold<double>(0.0, (sum, item) {
-          final amount = item is Map ? item['amount'] : 0.0;
-          return sum + _getAmountValue(amount);
-        });
+          final totalExpenses = _expenses.fold<double>(0.0, (sum, item) {
+            final amount = item is Map ? item['amount'] : 0.0;
+            return sum + _getAmountValue(amount);
+          });
 
-        return RefreshIndicator(
-          onRefresh: _fetchExpenses,
-          color: NeonTheme.neonOrange,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(20.w),
-                  margin: EdgeInsets.only(bottom: 16.h),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: NeonTheme.error.withOpacity(0.2), width: 1),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Total Expenses',
-                        style: TextStyle(fontSize: 14.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        '₹${totalExpenses.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          fontSize: 32.sp,
-                          fontWeight: FontWeight.w900,
-                          color: NeonTheme.error,
-                          letterSpacing: -1.0,
+          return RefreshIndicator(
+            onRefresh: _fetchExpenses,
+            color: NeonTheme.neonOrange,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonOrange.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.receipt_long_rounded,
+                            color: NeonTheme.neonOrange,
+                            size: 28.sp,
+                          ),
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'GYM EXPENSES',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Track and manage expenses',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(_showForm.value ? Icons.close_rounded : Icons.add_rounded, color: NeonTheme.neonOrange, size: 24.sp),
+                          onPressed: () => _showForm.value = !_showForm.value,
+                          tooltip: _showForm.value ? 'Close Form' : 'Add Expense',
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonOrange, size: 24.sp),
+                          onPressed: _fetchExpenses,
+                          tooltip: 'Refresh',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Total Stats
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: PremiumStatCard(
+                      title: 'Total Expenses',
+                      value: '₹${totalExpenses.toStringAsFixed(2)}',
+                      icon: Icons.currency_rupee_rounded,
+                      accentColor: NeonTheme.error,
+                    ),
                   ),
                 ),
 
+                // Form Section
                 Obx(() => _showForm.value
-                    ? Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: NeonTheme.bgCardLight, width: 1),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Add New Expense', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-                            SizedBox(height: 20.h),
+                    ? SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonOrange,
+                            enableGlow: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Add New Expense',
+                                  style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                                SizedBox(height: 20.h),
                             TextFormField(
                               controller: _amountController,
                               keyboardType: TextInputType.number,
@@ -324,59 +353,93 @@ class _GymExpensesPageState extends State<GymExpensesPage> {
                                 onChanged: (value) => _category.value = value ?? 'equipment',
                               ),
                             ),
-                            SizedBox(height: 24.h),
-                            ElevatedButton(
-                              onPressed: _createExpense,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: NeonTheme.neonOrange,
-                                padding: EdgeInsets.symmetric(vertical: 16.h),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-                                elevation: 0,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                                SizedBox(height: 20.h),
+                                ElevatedButton(
+                                  onPressed: _createExpense,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: NeonTheme.neonOrange,
+                                    foregroundColor: Colors.black,
+                                    padding: EdgeInsets.symmetric(vertical: 16.h),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                                    elevation: 0,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.check_rounded, size: 20.sp),
+                                      SizedBox(width: 8.w),
+                                      Text('Add Expense', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SliverToBoxAdapter(child: SizedBox.shrink())),
+                // Expenses Section
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: Text(
+                      'EXPENSES',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                // Expenses List
+                Obx(() => _expenses.isEmpty
+                    ? SliverFillRemaining(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(40.w),
+                            child: PremiumCard(
+                              padding: EdgeInsets.all(40.w),
+                              borderRadius: 20.0,
+                              accentColor: NeonTheme.neonOrange,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_rounded, color: Colors.black, size: 20.sp),
-                                  SizedBox(width: 8.w),
-                                  Text('Add Expense', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black)),
+                                  Icon(Icons.receipt_long_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                  SizedBox(height: 20.h),
+                                  Text(
+                                    'No expenses found',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       )
-                    : const SizedBox.shrink()),
-
-                if (_expenses.isEmpty)
-                  Container(
-                    padding: EdgeInsets.all(40.w),
-                    margin: EdgeInsets.only(top: 20.h),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.receipt_long_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No expenses found',
-                            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600, color: NeonTheme.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  ...(_expenses.map((expense) {
-                    return _buildExpenseCard(expense is Map ? expense as Map<String, dynamic> : {});
-                  }).toList()),
+                    : SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final expense = _expenses[index] is Map
+                                ? _expenses[index] as Map<String, dynamic>
+                                : <String, dynamic>{};
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                              child: _buildExpenseCard(expense),
+                            );
+                          },
+                          childCount: _expenses.length,
+                        ),
+                      )),
               ],
             ),
-          ),
-        );
-      }),
+          );
+        }),
+            ),
     );
   }
 
@@ -385,52 +448,16 @@ class _GymExpensesPageState extends State<GymExpensesPage> {
     final description = expense['description'] ?? 'N/A';
     final date = _formatDate(expense['expense_date'] ?? expense['date'] ?? expense['created_at']);
     final category = expense['category'] ?? 'other';
+    final vendor = expense['vendor']?.toString();
+    final subtitle = date + (vendor != null ? ' • $vendor' : '');
 
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: NeonTheme.error.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              color: NeonTheme.error.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(Icons.remove_circle_rounded, color: NeonTheme.error, size: 28.sp),
-          ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '₹${amount.toStringAsFixed(2)}',
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: NeonTheme.error),
-                ),
-                SizedBox(height: 6.h),
-                Text(
-                  description,
-                  style: TextStyle(fontSize: 14.sp, color: Colors.white),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '$date • ${category.toUpperCase()}',
-                  style: TextStyle(fontSize: 12.sp, color: NeonTheme.textTertiary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PremiumListCard(
+      title: description,
+      subtitle: subtitle,
+      trailing: '₹${amount.toStringAsFixed(2)}',
+      leadingIcon: Icons.remove_circle_rounded,
+      accentColor: NeonTheme.error,
+      padding: EdgeInsets.all(20.w),
     );
   }
 }

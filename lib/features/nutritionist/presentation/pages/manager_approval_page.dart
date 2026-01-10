@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../core/widgets/glass_widgets.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/services/api_service.dart';
 import 'dart:convert';
 
@@ -69,183 +69,391 @@ class _ManagerApprovalPageState extends State<ManagerApprovalPage> {
       return true;
     }).toList();
 
-    return GlassScaffold(
-      appBar: AppBar(
-        title: Text(
-          'Manager Approval',
-          style: AppTheme.titleLarge.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.pureBlack,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppTheme.pureBlack),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryBlue),
-              ),
-            )
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _buildFilterTab('pending', 'Pending', _pendingPlans.where((p) => p['status'] == 'pending_approval').length),
-                      SizedBox(width: 8.w),
-                      _buildFilterTab('approved', 'Approved', _pendingPlans.where((p) => p['status'] == 'approved').length),
-                      SizedBox(width: 8.w),
-                      _buildFilterTab('rejected', 'Rejected', _pendingPlans.where((p) => p['status'] == 'rejected').length),
-                    ],
-                  ),
-                  SizedBox(height: 24.h),
-                  Text(
-                    'Nutrition Plans',
-                    style: AppTheme.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18.sp,
+    final pendingCount = _pendingPlans.where((p) => p['status'] == 'pending_approval').length;
+    final approvedCount = _pendingPlans.where((p) => p['status'] == 'approved').length;
+
+    return Scaffold(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchPlans,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonYellow.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.verified_rounded,
+                                color: NeonTheme.neonYellow,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'MANAGER APPROVAL',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Approve nutrition plans',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 12.h),
-                  if (filteredPlans.isEmpty)
-                    GlassCard.strong(
-                      padding: EdgeInsets.all(40.w),
-                      child: Column(
-                        children: [
-                          Icon(Icons.description_outlined, size: 64.sp, color: AppTheme.mediumGray),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'No plans',
-                            style: AppTheme.titleMedium.copyWith(
-                              color: AppTheme.darkGray,
+                    // Stats
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Pending',
+                                value: '$pendingCount',
+                                icon: Icons.pending_rounded,
+                                accentColor: NeonTheme.neonYellow,
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: PremiumStatCard(
+                                title: 'Approved',
+                                value: '$approvedCount',
+                                icon: Icons.check_circle_rounded,
+                                accentColor: NeonTheme.neonGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Filter Tabs
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setState(() => _filter = 'pending'),
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: _filter == 'pending'
+                                        ? NeonTheme.neonYellow.withOpacity(0.2)
+                                        : NeonTheme.bgCard,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    border: Border.all(
+                                      color: _filter == 'pending'
+                                          ? NeonTheme.neonYellow
+                                          : NeonTheme.bgCardLight,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        '${_pendingPlans.where((p) => p['status'] == 'pending_approval').length}',
+                                        style: TextStyle(
+                                          fontSize: 24.sp,
+                                          fontWeight: FontWeight.w900,
+                                          color: _filter == 'pending'
+                                              ? NeonTheme.neonYellow
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Pending',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: _filter == 'pending'
+                                              ? NeonTheme.neonYellow
+                                              : NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setState(() => _filter = 'approved'),
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: _filter == 'approved'
+                                        ? NeonTheme.neonGreen.withOpacity(0.2)
+                                        : NeonTheme.bgCard,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    border: Border.all(
+                                      color: _filter == 'approved'
+                                          ? NeonTheme.neonGreen
+                                          : NeonTheme.bgCardLight,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        '${_pendingPlans.where((p) => p['status'] == 'approved').length}',
+                                        style: TextStyle(
+                                          fontSize: 24.sp,
+                                          fontWeight: FontWeight.w900,
+                                          color: _filter == 'approved'
+                                              ? NeonTheme.neonGreen
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Approved',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: _filter == 'approved'
+                                              ? NeonTheme.neonGreen
+                                              : NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setState(() => _filter = 'rejected'),
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: _filter == 'rejected'
+                                        ? NeonTheme.neonRed.withOpacity(0.2)
+                                        : NeonTheme.bgCard,
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    border: Border.all(
+                                      color: _filter == 'rejected'
+                                          ? NeonTheme.neonRed
+                                          : NeonTheme.bgCardLight,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        '${_pendingPlans.where((p) => p['status'] == 'rejected').length}',
+                                        style: TextStyle(
+                                          fontSize: 24.sp,
+                                          fontWeight: FontWeight.w900,
+                                          color: _filter == 'rejected'
+                                              ? NeonTheme.neonRed
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Rejected',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: _filter == 'rejected'
+                                              ? NeonTheme.neonRed
+                                              : NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Plans List Section
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: Text(
+                          'NUTRITION PLANS',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Plans List
+                    filteredPlans.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                              child: PremiumCard(
+                                padding: EdgeInsets.all(40.w),
+                                borderRadius: 20.0,
+                                accentColor: NeonTheme.neonYellow,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.description_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                    SizedBox(height: 20.h),
+                                    Text(
+                                      'No plans',
+                                      style: TextStyle(
+                                        fontSize: 18.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: NeonTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: _buildPlanCard(filteredPlans[index]),
+                                );
+                              },
+                              childCount: filteredPlans.length,
                             ),
                           ),
-                        ],
-                      ),
-                    )
-                  else
-                    ...filteredPlans.map((plan) => _buildPlanCard(plan)),
-                ],
+                  ],
+                ),
               ),
             ),
     );
   }
 
-  Widget _buildFilterTab(String filter, String label, int count) {
-    final isSelected = _filter == filter;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _filter = filter),
-        child: GlassCard(
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            children: [
-              Text(
-                '$count',
-                style: AppTheme.headlineSmall.copyWith(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 24.sp,
-                  color: isSelected ? AppTheme.primaryBlue : AppTheme.darkGray,
-                ),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                label,
-                style: AppTheme.labelMedium.copyWith(
-                  color: isSelected ? AppTheme.primaryBlue : AppTheme.mediumGray,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 12.sp,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildPlanCard(Map<String, dynamic> plan) {
-    return GlassCard.strong(
-      padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
+    final status = plan['status'] ?? 'pending';
+    final statusColor = status == 'approved'
+        ? NeonTheme.neonGreen
+        : status == 'rejected'
+            ? NeonTheme.neonRed
+            : NeonTheme.neonYellow;
+    final subtitle = 'Member: ${plan['member_name'] ?? 'Unknown'} • Plan: ${plan['plan_name'] ?? 'N/A'}';
+
+    return PremiumCard(
+      padding: EdgeInsets.all(20.w),
+      borderRadius: 20.0,
+      accentColor: statusColor,
+      enableGlow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primaryBlue.withValues(alpha: 0.3),
-                      AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.description, color: AppTheme.primaryBlue, size: 24.sp),
-              ),
-              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      plan['member_name'] ?? 'Unknown Member',
-                      style: AppTheme.titleMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16.sp,
+                      plan['plan_name'] ?? 'Nutrition Plan',
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(height: 8.h),
                     Text(
-                      'Created by: ${plan['created_by'] ?? 'N/A'}',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.darkGray,
+                      subtitle,
+                      style: TextStyle(
                         fontSize: 12.sp,
+                        color: NeonTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              GlassBadge(
-                label: plan['status'] ?? 'pending',
-                variant: plan['status'] == 'approved'
-                    ? BadgeVariant.success
-                    : plan['status'] == 'rejected'
-                        ? BadgeVariant.error
-                        : BadgeVariant.warning,
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: statusColor.withOpacity(0.5)),
+                ),
+                child: Text(
+                  status.toUpperCase().replaceAll('_', ' '),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
+                ),
               ),
             ],
           ),
-          SizedBox(height: 12.h),
-          Divider(),
-          SizedBox(height: 12.h),
-          if (plan['status'] == 'pending_approval') ...[
+          if (status == 'pending_approval') ...[
+            SizedBox(height: 16.h),
+            Divider(color: NeonTheme.bgCardLight),
+            SizedBox(height: 12.h),
             Row(
               children: [
                 Expanded(
-                  child: GlassButton.primary(
-                    label: 'Approve',
-                    icon: Icons.check_circle,
-                    onPressed: () => _handleApproval(plan['id']?.toString() ?? plan['_id']?.toString() ?? '', 'approve'),
+                  child: ElevatedButton(
+                    onPressed: () => _handleApproval(plan['id'].toString(), 'approve'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NeonTheme.neonGreen,
+                      foregroundColor: Colors.black,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                    ),
+                    child: Text('Approve', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
                   ),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
-                  child: GlassButton.secondary(
-                    label: 'Reject',
-                    icon: Icons.cancel,
-                    onPressed: () => _handleApproval(plan['id']?.toString() ?? plan['_id']?.toString() ?? '', 'reject'),
+                  child: ElevatedButton(
+                    onPressed: () => _handleApproval(plan['id'].toString(), 'reject'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NeonTheme.neonRed,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                    ),
+                    child: Text('Reject', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

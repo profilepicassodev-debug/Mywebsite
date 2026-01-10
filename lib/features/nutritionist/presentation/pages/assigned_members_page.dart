@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/services/api_service.dart' as api;
 
 class NutritionistAssignedMembersPage extends StatefulWidget {
@@ -55,69 +56,122 @@ class _NutritionistAssignedMembersPageState extends State<NutritionistAssignedMe
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Assigned Members',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchMembers,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: _members.isEmpty
-                  ? Center(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchMembers,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
                       child: Container(
-                        padding: EdgeInsets.all(NeonTheme.spacing4XL),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.bgCard,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
                           children: [
-                            Icon(Icons.person_outline_rounded, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: NeonTheme.spacingLG),
-                            Text(
-                              'No assigned members',
-                              style: TextStyle(fontSize: 16.sp, color: NeonTheme.textSecondary, fontWeight: FontWeight.w600),
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.people_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'ASSIGNED MEMBERS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View your assigned members',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(NeonTheme.spacingLG, NeonTheme.spacingLG, NeonTheme.spacingLG, NeonTheme.spacing5XL),
-                      itemCount: _members.length,
-                      separatorBuilder: (_, __) => Divider(height: 1, color: NeonTheme.bgCardLight),
-                      itemBuilder: (_, int i) {
-                        final member = _members[i];
-                        final name = member['name'] ?? member['first_name'] ?? 'Unknown';
-                        final focus = member['goal'] ?? member['focus'] ?? 'General';
-                        final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-                          child: PremiumListCard(
-                            title: name,
-                            subtitle: focus,
-                            leadingIcon: Icons.person_rounded,
-                            accentColor: NeonTheme.neonGreen,
-                            onTap: () {
-                              Get.snackbar('Info', 'Member details coming soon');
-                            },
-                            padding: EdgeInsets.all(NeonTheme.spacingLG),
-                          ),
-                        );
-                      },
                     ),
+                    // Members List
+                    _members.isEmpty
+                        ? SliverFillRemaining(
+                            child: Center(
+                              child: Container(
+                                padding: EdgeInsets.all(40.w),
+                                child: PremiumCard(
+                                  padding: EdgeInsets.all(40.w),
+                                  borderRadius: 20.0,
+                                  accentColor: NeonTheme.neonGreen,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.person_outline_rounded, size: 80.sp, color: NeonTheme.textTertiary),
+                                      SizedBox(height: 20.h),
+                                      Text(
+                                        'No assigned members',
+                                        style: TextStyle(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeonTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final member = _members[index];
+                                final name = member['name'] ?? member['first_name'] ?? 'Unknown';
+                                final focus = member['goal'] ?? member['focus'] ?? 'General';
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                  child: PremiumListCard(
+                                    title: name,
+                                    subtitle: focus,
+                                    leadingIcon: Icons.person_rounded,
+                                    accentColor: NeonTheme.neonGreen,
+                                    onTap: () {
+                                      Get.snackbar('Info', 'Member details coming soon');
+                                    },
+                                    padding: EdgeInsets.all(20.w),
+                                  ),
+                                );
+                              },
+                              childCount: _members.length,
+                            ),
+                          ),
+                  ],
+                ),
+              ),
             ),
+        ),
+      ),
     );
   }
 }

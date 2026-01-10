@@ -329,6 +329,23 @@ export default function FrontDeskDashboard() {
     }
   }
 
+  // Handle clear all notifications
+  const handleClearAllNotifications = async () => {
+    if (!confirm('Are you sure you want to clear all notifications? This action cannot be undone.')) {
+      return
+    }
+    try {
+      await notificationsApi.clearAll()
+      setNotifications([])
+      // Refresh recent activities
+      queryClient.invalidateQueries({ queryKey: ['front-desk-dashboard'] })
+      toast.success('All notifications cleared')
+    } catch (error: any) {
+      console.error('Failed to clear all notifications:', error)
+      toast.error('Failed to clear all notifications')
+    }
+  }
+
   // Filter members based on search term
   const filteredMembers = members.filter(member => 
     member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1025,15 +1042,26 @@ export default function FrontDeskDashboard() {
           <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
             <div className="px-6 py-5 border-b border-white/20 flex justify-between items-center">
               <h3 className="text-xl font-black text-gray-900">Recent Activities & Notifications</h3>
-              {notifications.filter((n: any) => !n.read).length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAllAsRead}
-                  className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
-                >
-                  Mark all as read
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                {notifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAllNotifications}
+                    className="text-sm font-bold text-red-500 hover:text-red-600 transition-colors"
+                  >
+                    Clear all
+                  </button>
+                )}
+                {notifications.filter((n: any) => !n.read).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllAsRead}
+                    className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
             </div>
             <div className="px-6 py-6">
               <div className="flow-root">

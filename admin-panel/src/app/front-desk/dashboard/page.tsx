@@ -563,6 +563,23 @@ export default function FrontDeskDashboard() {
     }
   }
 
+  // Handle clear all notifications
+  const handleClearAllNotifications = async () => {
+    if (!confirm('Are you sure you want to clear all notifications? This action cannot be undone.')) {
+      return
+    }
+    try {
+      await notificationsApi.clearAll()
+      setNotifications([])
+      // Refresh recent activities
+      fetchStats()
+      toast.success('All notifications cleared')
+    } catch (error: any) {
+      console.error('Failed to clear all notifications:', error)
+      toast.error('Failed to clear all notifications')
+    }
+  }
+
   return (
       <div className="space-y-6">
       {/* Header with Action Buttons */}
@@ -1108,12 +1125,14 @@ function QuickActions({ router }: any) {
   )
 }
 
-function RecentActivity({ activities, onMarkAllAsRead, onNotificationClick }: { 
+function RecentActivity({ activities, onMarkAllAsRead, onClearAll, onNotificationClick }: { 
   activities: Array<{ text: string; time: string; type?: string; read?: boolean; id?: string }>; 
   onMarkAllAsRead?: () => void;
+  onClearAll?: () => void;
   onNotificationClick?: (id: string) => void;
 }) {
   const unreadCount = activities.filter(a => a.type === 'notification' && !a.read).length
+  const notificationCount = activities.filter(a => a.type === 'notification').length
   
   return (
     <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
@@ -1124,15 +1143,26 @@ function RecentActivity({ activities, onMarkAllAsRead, onNotificationClick }: {
           </div>
           Recent Activity & Notifications
         </h2>
-        {unreadCount > 0 && onMarkAllAsRead && (
-          <button
-            type="button"
-            onClick={onMarkAllAsRead}
-            className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
-          >
-            Mark all as read
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {notificationCount > 0 && onClearAll && (
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="text-sm font-bold text-red-500 hover:text-red-600 transition-colors"
+            >
+              Clear all
+            </button>
+          )}
+          {unreadCount > 0 && onMarkAllAsRead && (
+            <button
+              type="button"
+              onClick={onMarkAllAsRead}
+              className="text-sm font-bold text-gray-900 hover:text-[#87CEEB] transition-colors"
+            >
+              Mark all as read
+            </button>
+          )}
+        </div>
       </div>
       <div className="space-y-3">
         {activities.length > 0 ? (

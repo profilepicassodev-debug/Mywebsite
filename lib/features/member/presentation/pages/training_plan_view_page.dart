@@ -78,24 +78,15 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
         final exercises = _plan['exercises'] ?? [];
         final description = _plan['description'] ?? '';
 
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Aesthetic Header - Full Width
-            SliverToBoxAdapter(
-              child: Container(
-                padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      NeonTheme.neonPurple.withOpacity(0.3),
-                      NeonTheme.neonBlue.withOpacity(0.3),
-                    ],
-                  ),
-                ),
-                child: Row(
+        return SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (NutriCafe Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                   children: [
                     IconButton(
                       icon: Icon(Icons.arrow_back_ios_new, color: NeonTheme.textPrimary, size: 20.sp),
@@ -121,7 +112,7 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            planName.toUpperCase(),
+                            'TRAINING PLAN',
                             style: NeonTheme.headlineSmall.copyWith(
                               fontSize: 20.sp,
                               fontWeight: FontWeight.w900,
@@ -132,11 +123,13 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                           ),
                           SizedBox(height: 4.h),
                           Text(
-                            'By $trainerName',
+                            'Your personalized workout routine',
                             style: NeonTheme.bodySmall.copyWith(
                               fontSize: 12.sp,
                               color: NeonTheme.textSecondary,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -182,7 +175,7 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                     // Exercises
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+        children: [
                         Text(
                           'Exercises',
                           style: NeonTheme.headlineSmall.copyWith(
@@ -196,10 +189,10 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                           style: NeonTheme.bodyMedium.copyWith(
                             fontSize: 14.sp,
                             color: NeonTheme.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+            ),
+          ),
+        ],
+      ),
                     SizedBox(height: 16.h),
                   ],
                 ),
@@ -228,7 +221,8 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
               );
             }),
           ],
-        );
+        ),
+      );
       }),
     );
   }
@@ -299,15 +293,15 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                     children: [
                       Icon(Icons.calendar_today_rounded, size: 14.sp, color: NeonTheme.textSecondary),
                       SizedBox(width: 6.w),
-                      Text(
+                Text(
                         day,
                         style: NeonTheme.bodySmall.copyWith(
-                          fontSize: 12.sp,
+                    fontSize: 12.sp,
                           color: NeonTheme.textSecondary,
-                        ),
-                      ),
-                    ],
                   ),
+                ),
+              ],
+            ),
                 ],
                 if (notes.isNotEmpty) ...[
                   SizedBox(height: 8.h),
@@ -318,7 +312,7 @@ class _TrainingPlanViewPageState extends State<TrainingPlanViewPage> {
                       color: NeonTheme.textTertiary,
                       fontStyle: FontStyle.italic,
                     ),
-                  ),
+            ),
                 ],
               ],
             ),

@@ -81,7 +81,10 @@ def create_notifications_for_location_admins(
     body: str,
     location_id: str,
     notification_type: str = "info",
-    member_id: Optional[str] = None
+    member_id: Optional[str] = None,
+    action_url: Optional[str] = None,
+    related_entity_type: Optional[str] = None,
+    related_entity_id: Optional[str] = None
 ) -> List[str]:
     """
     Create notifications for all admin users in a specific location.
@@ -118,12 +121,50 @@ def create_notifications_for_location_admins(
                         notification_type=notification_type,
                         user_id=user_id,
                         member_id=member_id,
-                        location_id=location_id
+                        location_id=location_id,
+                        action_url=action_url,
+                        related_entity_type=related_entity_type,
+                        related_entity_id=related_entity_id
                     )
                     if notification_id:
                         notification_ids.append(notification_id)
         
-        logger.info(f"Created {len(notification_ids)} notifications for location {location_id} admins")
+        # Also notify ALL superadmins regardless of location (for web notifications)
+        try:
+            superadmin_roles = ["superadmin", "super_admin", "super-admin"]
+            superadmin_query = supabase.table("users").select("id, role, location_id")
+            superadmin_result = superadmin_query.execute()
+            
+            if superadmin_result.data:
+                superadmins = [
+                    u for u in superadmin_result.data 
+                    if (u.get("role") or "").lower() in [r.lower() for r in superadmin_roles]
+                ]
+                
+                # Get already notified user IDs to avoid duplicates
+                notified_ids = {u.get("id") for u in admin_users if u.get("id")} if users_result.data else set()
+                
+                for superadmin in superadmins:
+                    user_id = superadmin.get("id")
+                    # Skip if already notified (location admin who is also superadmin)
+                    if user_id and user_id not in notified_ids:
+                        notification_id = create_notification(
+                            title=title,
+                            body=body,
+                            notification_type=notification_type,
+                            user_id=user_id,
+                            member_id=member_id,
+                            location_id=location_id,  # Include location_id for context
+                            action_url=action_url,
+                            related_entity_type=related_entity_type,
+                            related_entity_id=related_entity_id
+                        )
+                        if notification_id:
+                            notification_ids.append(notification_id)
+        except Exception as e:
+            logger.warning(f"Failed to notify superadmins: {str(e)}")
+        
+        logger.info(f"Created {len(notification_ids)} notifications for location {location_id} admins and superadmins")
         return notification_ids
     except Exception as e:
         logger.warning(f"Failed to create notifications for location admins: {str(e)}")
@@ -168,7 +209,11 @@ def create_broadcast_notification(
     notification_type: str = "info",
     location_id: Optional[str] = None,
     roles: Optional[List[str]] = None,
-    member_id: Optional[str] = None
+    member_id: Optional[str] = None,
+    action_url: Optional[str] = None,
+    related_entity_type: Optional[str] = None,
+    related_entity_id: Optional[str] = None,
+    created_by: Optional[str] = None
 ) -> int:
     """
     Create notifications for multiple users (broadcast).
@@ -211,7 +256,11 @@ def create_broadcast_notification(
                         notification_type=notification_type,
                         user_id=user_id,
                         member_id=member_id,
-                        location_id=location_id
+                        location_id=location_id,
+                        action_url=action_url,
+                        related_entity_type=related_entity_type,
+                        related_entity_id=related_entity_id,
+                        created_by=created_by
                     )
                     if notification_id:
                         created_count += 1
@@ -315,3 +364,66 @@ def create_notifications_for_creator_and_admins(
         logger.warning(f"Failed to create notifications for creator and admins: {str(e)}")
         return []
 
+
+def create_notification_for_member(
+    member_id: str,
+    title: str,
+    body: str,
+    notification_type: str = "info",
+    location_id: Optional[str] = None,
+    action_url: Optional[str] = None,
+    related_entity_type: Optional[str] = None,
+    related_entity_id: Optional[str] = None,
+    created_by: Optional[str] = None
+) -> Optional[str]:
+    """
+    Create a notification specifically for a member by looking up their user_id.
+    
+    Args:
+        member_id: Member ID to send notification to
+        title: Notification title
+        body: Notification body/message
+        notification_type: Type of notification (info, success, warning, error)
+        location_id: Optional location ID
+        action_url: Optional URL to navigate to when notification is clicked
+        related_entity_type: Type of related entity (e.g., 'cafe_order', 'booking')
+        related_entity_id: ID of the related entity
+        created_by: Optional user ID who created this notification
+        
+    Returns:
+        The created notification ID, or None if creation failed
+    """
+    try:
+        supabase = get_client()
+        
+        # Get member's user_id
+        member_result = supabase.table("members").select("user_id, id").eq("id", member_id).execute()
+        
+        if not member_result.data or len(member_result.data) == 0:
+            logger.warning(f"Member {member_id} not found")
+            return None
+            
+        user_id = member_result.data[0].get("user_id")
+        if not user_id:
+            logger.warning(f"Member {member_id} has no associated user_id")
+            return None
+        
+        # Create notification for the member's user account
+        notification_id = create_notification(
+            title=title,
+            body=body,
+            notification_type=notification_type,
+            user_id=user_id,
+            member_id=member_id,
+            location_id=location_id,
+            action_url=action_url,
+            related_entity_type=related_entity_type,
+            related_entity_id=related_entity_id,
+            created_by=created_by
+        )
+        
+        logger.info(f"Notification created for member {member_id} (user_id: {user_id})")
+        return notification_id
+    except Exception as e:
+        logger.warning(f"Failed to create notification for member {member_id}: {str(e)}")
+        return None

@@ -1321,6 +1321,10 @@ export const notificationsApi = {
     const response = await api.post('/notifications/read-all');
     return response.data;
   },
+  clearAll: async () => {
+    const response = await api.delete('/notifications/clear-all');
+    return response.data;
+  },
   create: async (data: any) => {
     const response = await api.post('/notifications', data);
     return response.data;

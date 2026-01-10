@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class PTManagerReportsPage extends StatefulWidget {
   const PTManagerReportsPage({super.key});
@@ -54,108 +55,116 @@ class _PTManagerReportsPageState extends State<PTManagerReportsPage> {
     }
   }
 
-  Widget _buildStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: NeonTheme.bgCard,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            child: Icon(icon, color: color, size: 32.sp),
-          ),
-          SizedBox(width: 20.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: NeonTheme.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 28.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text('Reports', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white)),
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: _loadReports,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
-          : RefreshIndicator(
-              onRefresh: _loadReports,
-              color: NeonTheme.neonPurple,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  children: [
-                    _buildStatCard(
-                      title: 'Active Sessions',
-                      value: '${_reports?['activeSessions']?.toString() ?? _reports?['active_sessions']?.toString() ?? '0'}',
-                      icon: Icons.fitness_center_rounded,
-                      color: NeonTheme.neonPurple,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonPurple))
+            : RefreshIndicator(
+                onRefresh: _loadReports,
+                color: NeonTheme.neonPurple,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonPurple.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.assessment_rounded,
+                                color: NeonTheme.neonPurple,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'REPORTS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'View PT Manager reports',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonPurple),
+                              onPressed: _loadReports,
+                              tooltip: 'Refresh',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    _buildStatCard(
-                      title: 'Total Revenue',
-                      value: '₹${_reports?['totalRevenue']?.toString() ?? _reports?['total_revenue']?.toString() ?? '0'}',
-                      icon: Icons.currency_rupee_rounded,
-                      color: NeonTheme.neonGreen,
+                    // Stats Cards
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: PremiumStatCard(
+                          title: 'Active Sessions',
+                          value: '${_reports?['activeSessions']?.toString() ?? _reports?['active_sessions']?.toString() ?? '0'}',
+                          icon: Icons.fitness_center_rounded,
+                          accentColor: NeonTheme.neonPurple,
+                        ),
+                      ),
                     ),
-                    _buildStatCard(
-                      title: 'Completed Sessions',
-                      value: '${_reports?['completedSessions']?.toString() ?? _reports?['completed_sessions']?.toString() ?? '0'}',
-                      icon: Icons.check_circle_rounded,
-                      color: NeonTheme.neonGreen,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: PremiumStatCard(
+                          title: 'Total Revenue',
+                          value: '₹${_reports?['totalRevenue']?.toString() ?? _reports?['total_revenue']?.toString() ?? '0'}',
+                          icon: Icons.currency_rupee_rounded,
+                          accentColor: NeonTheme.neonGreen,
+                        ),
+                      ),
                     ),
-                    _buildStatCard(
-                      title: 'Pending Sessions',
-                      value: '${_reports?['pendingSessions']?.toString() ?? _reports?['pending_sessions']?.toString() ?? '0'}',
-                      icon: Icons.pending_rounded,
-                      color: NeonTheme.neonYellow,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        child: PremiumStatCard(
+                          title: 'Completed Sessions',
+                          value: '${_reports?['completedSessions']?.toString() ?? _reports?['completed_sessions']?.toString() ?? '0'}',
+                          icon: Icons.check_circle_rounded,
+                          accentColor: NeonTheme.neonGreen,
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: PremiumStatCard(
+                          title: 'Pending Sessions',
+                          value: '${_reports?['pendingSessions']?.toString() ?? _reports?['pending_sessions']?.toString() ?? '0'}',
+                          icon: Icons.pending_rounded,
+                          accentColor: NeonTheme.neonYellow,
+                        ),
+                      ),
                     ),
                   ],
                 ),

@@ -134,102 +134,131 @@ class _IntegrationsSettingsPageState extends State<IntegrationsSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'INTEGRATIONS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                strokeWidth: 3,
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _loadIntegrations,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(20.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'THIRD-PARTY INTEGRATIONS',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
-                        color: NeonTheme.textSecondary,
-                        letterSpacing: 2.0,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _loading
+            ? Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                  strokeWidth: 3,
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _loadIntegrations,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonGreen.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Icon(
+                                Icons.integration_instructions_rounded,
+                                color: NeonTheme.neonGreen,
+                                size: 28.sp,
+                              ),
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'INTEGRATIONS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage external service integrations',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Manage external service integrations',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
-                        color: NeonTheme.textTertiary,
+                    // Integrations List
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildIntegrationCard(
+                              'email',
+                              'Email Service',
+                              'Send emails via SMTP',
+                              Icons.email_rounded,
+                              NeonTheme.neonBlue,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildIntegrationCard(
+                              'sms',
+                              'SMS Gateway',
+                              'Send SMS notifications',
+                              Icons.message_rounded,
+                              NeonTheme.neonBlue,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildIntegrationCard(
+                              'whatsapp',
+                              'WhatsApp Business',
+                              'Send messages via WhatsApp',
+                              Icons.chat_rounded,
+                              NeonTheme.neonGreen,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildIntegrationCard(
+                              'payment',
+                              'Payment Gateway',
+                              'Process online payments',
+                              Icons.payment_rounded,
+                              NeonTheme.neonYellow,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildIntegrationCard(
+                              'biometric',
+                              'Biometric System (eSSL)',
+                              'Thumb attendance integration',
+                              Icons.fingerprint_rounded,
+                              NeonTheme.neonOrange,
+                            ),
+                            SizedBox(height: 12.h),
+                            _buildIntegrationCard(
+                              'analytics',
+                              'Analytics',
+                              'InBody and analytics integration',
+                              Icons.analytics_rounded,
+                              NeonTheme.neonPurple,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 20.h),
-                    _buildIntegrationCard(
-                      'email',
-                      'Email Service',
-                      'Send emails via SMTP',
-                      Icons.email_rounded,
-                      NeonTheme.neonBlue,
-                    ),
-                    _buildIntegrationCard(
-                      'sms',
-                      'SMS Gateway',
-                      'Send SMS notifications',
-                      Icons.message_rounded,
-                      NeonTheme.neonBlue,
-                    ),
-                    _buildIntegrationCard(
-                      'whatsapp',
-                      'WhatsApp Business',
-                      'Send messages via WhatsApp',
-                      Icons.chat_rounded,
-                      NeonTheme.neonGreen,
-                    ),
-                    _buildIntegrationCard(
-                      'payment',
-                      'Payment Gateway',
-                      'Process online payments',
-                      Icons.payment_rounded,
-                      NeonTheme.neonYellow,
-                    ),
-                    _buildIntegrationCard(
-                      'biometric',
-                      'Biometric System (eSSL)',
-                      'Thumb attendance integration',
-                      Icons.fingerprint_rounded,
-                      NeonTheme.neonOrange,
-                    ),
-                    _buildIntegrationCard(
-                      'analytics',
-                      'Analytics',
-                      'InBody and analytics integration',
-                      Icons.analytics_rounded,
-                      NeonTheme.neonPurple,
                     ),
                   ],
                 ),
               ),
-            ),
+      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -642,7 +642,7 @@ class _AdminClassesPageState extends State<AdminClassesPage> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  date.isNotEmpty ? '$date • $startTime' : 'No date set',
+                  date.isNotEmpty ? '$date ΓÇó $startTime' : 'No date set',
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,

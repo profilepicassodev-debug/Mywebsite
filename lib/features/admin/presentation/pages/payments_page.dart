@@ -170,134 +170,178 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'PAYMENTS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchPayments,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
-        child: Column(
-          children: [
-            // Stats Section
-            Container(
-              padding: EdgeInsets.all(20.w),
-              color: const Color(0xFF000000),
-              child: Column(
-                children: [
-                  // Revenue and Completed
-                  Row(
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchPayments,
+          color: NeonTheme.neonGreen,
+          backgroundColor: NeonTheme.bgCard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Aesthetic Header - Full Width (Member Design System Style)
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                  child: Row(
                     children: [
-                      Expanded(child: _buildStatCard('Revenue', '₹${(_totalRevenue / 1000).toStringAsFixed(0)}K', Icons.trending_up_rounded, NeonTheme.neonGreen)),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      Expanded(child: _buildStatCard('Completed', '$_completedCount', Icons.check_circle_rounded, NeonTheme.neonBlue)),
-                    ],
-                  ),
-                  SizedBox(height: NeonTheme.spacingMD),
-                  // Pending and Total
-                  Row(
-                    children: [
-                      Expanded(child: _buildStatCard('Pending', '$_pendingCount', Icons.pending_rounded, NeonTheme.neonYellow)),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      Expanded(child: _buildStatCard('Total', '${_filteredPayments.length}', Icons.receipt_rounded, NeonTheme.neonPurple)),
-                    ],
-                  ),
-                  SizedBox(height: 20.h),
-                  // Search bar
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: NeonTheme.spacingLG),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100.r),
-                    ),
-                    child: TextField(
-                      onChanged: _onSearchChanged,
-                      style: TextStyle(color: Colors.black, fontSize: 15.sp, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: 'Search payments...',
-                        hintStyle: TextStyle(color: Colors.black54, fontSize: 15.sp),
-                        prefixIcon: Icon(Icons.search, color: Colors.black, size: 22.sp),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
+                      Container(
+                        padding: EdgeInsets.all(12.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.neonYellow.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.payment_rounded,
+                          color: NeonTheme.neonYellow,
+                          size: 28.sp,
+                        ),
                       ),
-                    ),
+                      SizedBox(width: 16.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'PAYMENTS',
+                              style: NeonTheme.headlineSmall.copyWith(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Manage all payments',
+                              style: NeonTheme.bodySmall.copyWith(
+                                fontSize: 12.sp,
+                                color: NeonTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  // Filter pills
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterPill('All', 'all'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Completed', 'completed'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Pending', 'pending'),
-                        SizedBox(width: NeonTheme.spacingMD),
-                        _buildFilterPill('Failed', 'failed'),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            
-            // Payments List
-            Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                        strokeWidth: 3,
+              // Stats Section
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  child: Column(
+                    children: [
+                      // Revenue and Completed
+                      Row(
+                        children: [
+                          Expanded(child: _buildStatCard('Revenue', '₹${(_totalRevenue / 1000).toStringAsFixed(0)}K', Icons.trending_up_rounded, NeonTheme.neonGreen)),
+                          SizedBox(width: 12.w),
+                          Expanded(child: _buildStatCard('Completed', '$_completedCount', Icons.check_circle_rounded, NeonTheme.neonBlue)),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
+                      // Pending and Total
+                      Row(
+                        children: [
+                          Expanded(child: _buildStatCard('Pending', '$_pendingCount', Icons.pending_rounded, NeonTheme.neonYellow)),
+                          SizedBox(width: 12.w),
+                          Expanded(child: _buildStatCard('Total', '${_filteredPayments.length}', Icons.receipt_rounded, NeonTheme.neonPurple)),
+                        ],
+                      ),
+                      SizedBox(height: 20.h),
+                      // Search bar
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        decoration: BoxDecoration(
+                          color: NeonTheme.bgCard,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: NeonTheme.bgCardLight),
+                        ),
+                        child: TextField(
+                          onChanged: _onSearchChanged,
+                          style: NeonTheme.bodyMedium,
+                          decoration: InputDecoration(
+                            hintText: 'Search payments...',
+                            hintStyle: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                            prefixIcon: Icon(Icons.search, color: NeonTheme.neonBlue, size: 22.sp),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      // Filter pills
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildFilterPill('All', 'all'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Completed', 'completed'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Pending', 'pending'),
+                            SizedBox(width: 12.w),
+                            _buildFilterPill('Failed', 'failed'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              
+              // Payments List
+              _loading
+                  ? SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                          strokeWidth: 3,
+                        ),
                       ),
                     )
                   : _filteredPayments.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.payment_outlined, size: 80.sp, color: NeonTheme.textTertiary),
-                              SizedBox(height: NeonTheme.spacingXL),
-                              Text(
-                                'No payments found',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: NeonTheme.textSecondary,
+                      ? SliverFillRemaining(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.payment_outlined, size: 80.sp, color: NeonTheme.textTertiary),
+                                SizedBox(height: 20.h),
+                                Text(
+                                  'No payments found',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: NeonTheme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: NeonTheme.spacingSM),
-                              Text(
-                                'Pull down to refresh',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: NeonTheme.textTertiary,
+                                SizedBox(height: 8.h),
+                                Text(
+                                  'Pull down to refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    color: NeonTheme.textTertiary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         )
-                      : ListView.builder(
-                          itemCount: _filteredPayments.length,
-                          padding: EdgeInsets.all(NeonTheme.spacingXL),
-                          itemBuilder: (context, index) {
-                            return _buildPaymentCard(_filteredPayments[index]);
-                          },
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return Padding(
+                                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                                child: _buildPaymentCard(_filteredPayments[index]),
+                              );
+                            },
+                            childCount: _filteredPayments.length,
+                          ),
                         ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

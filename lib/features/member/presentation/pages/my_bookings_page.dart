@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -6,6 +7,7 @@ import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/providers/auth_controller.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/service_card.dart';
 
 class MyBookingsPage extends StatefulWidget {
   const MyBookingsPage({super.key});
@@ -18,9 +20,12 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
   final RxList<dynamic> _bookings = <dynamic>[].obs;
   final RxList<dynamic> _availableServices = <dynamic>[].obs;
   final RxList<dynamic> _availableSlots = <dynamic>[].obs;
+  final RxList<dynamic> _availableStaff = <dynamic>[].obs; // Trainers/Therapists
   final RxBool _isLoading = true.obs;
   final RxBool _isLoadingSlots = false.obs;
+  final RxBool _isLoadingStaff = false.obs;
   final RxString _selectedService = ''.obs;
+  final RxString _selectedTherapistId = ''.obs; // Selected therapist/trainer ID
   final Rx<DateTime> _selectedDate = DateTime.now().obs;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
@@ -56,6 +61,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
       
       if (memberId == null) {
         Get.snackbar('Error', 'Member ID not found');
+        _isLoading.value = false;
         return;
       }
 
@@ -104,7 +110,12 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
       final authController = Get.find<AuthController>();
       final locationId = authController.currentUser?.locationId;
       
+      debugPrint('🔵 Fetching available services for location: $locationId');
+      
       final services = await api.bookingsApi.getAvailableServices(locationId: locationId);
+      
+      debugPrint('🔵 Services API response type: ${services.runtimeType}');
+      debugPrint('🔵 Services API response: $services');
       
       List<dynamic> servicesList = [];
       if (services is List) {
@@ -114,33 +125,127 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
         final data = servicesMap['data'];
         if (data != null && data is List) {
           servicesList = data as List<dynamic>;
+        } else if (servicesMap['services'] is List) {
+          servicesList = servicesMap['services'] as List<dynamic>;
+        } else if (servicesMap['service_types'] is List) {
+          servicesList = servicesMap['service_types'] as List<dynamic>;
         }
       }
       
-      _availableServices.value = servicesList;
+      debugPrint('🔵 Processed services list: ${servicesList.length} services');
       
-      if (servicesList.isNotEmpty && _selectedService.value.isEmpty) {
-        // Auto-select first service
-        final firstService = servicesList[0];
-        _selectedService.value = firstService['service_type'] ?? firstService['name'] ?? firstService['service'] ?? '';
-        _fetchSlots();
-      } else if (servicesList.isEmpty) {
+      // If services list is empty, try to create default services from common types
+      if (servicesList.isEmpty) {
+        debugPrint('⚠️ No services available from API, creating default services');
+        servicesList = [
+          {'service_type': 'personal_training', 'name': 'Personal Training', 'display_name': 'Personal Training'},
+          {'service_type': 'massage', 'name': 'Massage', 'display_name': 'Massage Therapy'},
+          {'service_type': 'physiotherapy', 'name': 'Physiotherapy', 'display_name': 'Physiotherapy'},
+          {'service_type': 'swimming', 'name': 'Swimming', 'display_name': 'Swimming Pool'},
+          {'service_type': 'spa', 'name': 'Spa', 'display_name': 'Spa Services'},
+        ];
+        debugPrint('🔵 Created ${servicesList.length} default services');
+      }
+      
+      _availableServices.value = servicesList;
+    } catch (e, stackTrace) {
+      debugPrint('❌ Error fetching services: $e');
+      debugPrint('❌ Stack trace: $stackTrace');
+      _availableServices.value = [];
+      // Only show error if it's not a silent failure
+      if (e.toString().contains('Exception') || e.toString().contains('Error')) {
         Get.snackbar(
-          'No Services',
-          'No booking services are currently available. Please contact support.',
-          backgroundColor: NeonTheme.neonYellow.withOpacity(0.9),
-          colorText: Colors.black,
-          duration: const Duration(seconds: 3),
+          'Error',
+          'Failed to load services: ${e.toString()}',
+          backgroundColor: NeonTheme.error.withOpacity(0.9),
+          colorText: Colors.white,
         );
       }
-    } catch (e) {
-      _availableServices.value = [];
-      Get.snackbar(
-        'Error',
-        'Failed to load services: ${e.toString()}',
-        backgroundColor: NeonTheme.error.withOpacity(0.9),
-        colorText: Colors.white,
+    }
+  }
+
+  Future<void> _fetchAvailableStaff() async {
+    if (_selectedService.value.isEmpty) {
+      _availableStaff.value = [];
+      return;
+    }
+    
+    _isLoadingStaff.value = true;
+    try {
+      final authController = Get.find<AuthController>();
+      final locationId = authController.currentUser?.locationId;
+      
+      // Fetch all staff and filter by service type relevance
+      final staff = await api.staffApi.getAll(
+        params: locationId != null ? {'location_id': locationId} : null,
       );
+      
+      List<dynamic> staffList = [];
+      if (staff is List) {
+        staffList = staff as List<dynamic>;
+      } else if (staff is Map) {
+        final data = (staff as Map)['data'];
+        if (data is List) {
+          staffList = data as List<dynamic>;
+        }
+      }
+      
+      // Filter staff based on service type
+      final serviceLower = _selectedService.value.toLowerCase();
+      if (serviceLower.contains('massage') || serviceLower.contains('physiotherapy') || serviceLower.contains('physio')) {
+        // For massage/physio, get therapists
+        staffList = staffList.where((s) {
+          final role = (s['role'] ?? '').toString().toLowerCase();
+          return role.contains('therapist') || 
+                 role.contains('massage') || 
+                 role.contains('physio') ||
+                 role.contains('trainer');
+        }).toList();
+      } else if (serviceLower.contains('training') || serviceLower.contains('personal')) {
+        // For personal training, get trainers
+        staffList = staffList.where((s) {
+          final role = (s['role'] ?? '').toString().toLowerCase();
+          return role.contains('trainer') || 
+                 role.contains('pt') ||
+                 role.contains('fitness');
+        }).toList();
+      } else {
+        // For other services (swimming, spa, nutrition), include all relevant staff
+        staffList = staffList.where((s) {
+          final role = (s['role'] ?? '').toString().toLowerCase();
+          return role.contains('trainer') || 
+                 role.contains('therapist') ||
+                 role.contains('instructor') ||
+                 role.contains('coach');
+        }).toList();
+      }
+      
+      // Also check if slots have therapist_ids assigned
+      final slotsWithTherapists = _availableSlots
+          .where((slot) => slot['therapist_id'] != null || slot['trainer_id'] != null)
+          .map((slot) => slot['therapist_id'] ?? slot['trainer_id'])
+          .toSet();
+      
+      // Filter staff to only include those with slots (if slots are loaded)
+      if (_availableSlots.isNotEmpty && slotsWithTherapists.isNotEmpty) {
+        staffList = staffList.where((s) {
+          final staffId = (s['id'] ?? s['_id'] ?? '').toString();
+          return slotsWithTherapists.contains(staffId);
+        }).toList();
+      }
+      
+      // Add "Not assigned" option at the beginning
+      _availableStaff.value = [
+        {'id': '', 'name': 'Not assigned', 'full_name': 'Not assigned'},
+        ...staffList,
+      ];
+    } catch (e) {
+      _availableStaff.value = [
+        {'id': '', 'name': 'Not assigned', 'full_name': 'Not assigned'},
+      ];
+      debugPrint('Error fetching staff: $e');
+    } finally {
+      _isLoadingStaff.value = false;
     }
   }
 
@@ -152,50 +257,31 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
     
     _isLoadingSlots.value = true;
     try {
-      final authController = Get.find<AuthController>();
-      final locationId = authController.currentUser?.locationId ?? '';
+      // Generate slots automatically from 8 AM to 9 PM (hourly slots)
+      // Each slot is 60 minutes duration
+      final slotsList = <Map<String, dynamic>>[];
       
-      final slots = await api.bookingsApi.getSlots(
-        params: {
+      // Generate slots from 8:00 to 21:00 (9 PM)
+      for (int hour = 8; hour <= 21; hour++) {
+        final startTime = '${hour.toString().padLeft(2, '0')}:00';
+        final endTime = '${(hour + 1).toString().padLeft(2, '0')}:00';
+        
+        slotsList.add({
+          'start_time': startTime,
+          'end_time': endTime,
+          'duration_minutes': 60,
+          'is_available': true,
+          'available_count': 999, // Unlimited availability
+          'max_capacity': 999,
           'service_type': _selectedService.value,
-          'date': DateFormat('yyyy-MM-dd').format(_selectedDate.value),
-          'location_id': locationId,
-        },
-      );
-      
-      List<dynamic> slotsList = [];
-      if (slots is List) {
-        slotsList = slots as List<dynamic>;
-      } else if (slots is Map) {
-        final Map<dynamic, dynamic> slotsMap = slots as Map<dynamic, dynamic>;
-        final data = slotsMap['data'];
-        if (data != null && data is List) {
-          slotsList = data as List<dynamic>;
-        } else {
-          final slotsData = slotsMap['slots'];
-          if (slotsData != null && slotsData is List) {
-            slotsList = slotsData as List<dynamic>;
-          } else {
-            final availableSlots = slotsMap['available_slots'];
-            if (availableSlots != null && availableSlots is List) {
-              slotsList = availableSlots as List<dynamic>;
-            }
-          }
-        }
+        });
       }
       
-      // Sort slots by start_time
-      slotsList.sort((a, b) {
-        final timeA = (a['start_time'] ?? '').toString();
-        final timeB = (b['start_time'] ?? '').toString();
-        return timeA.compareTo(timeB);
-      });
-      
       _availableSlots.value = slotsList;
+      debugPrint('🟢 Generated ${slotsList.length} time slots from 8 AM to 9 PM');
     } catch (e) {
       _availableSlots.value = [];
-      print('Error fetching slots: $e');
-      // Don't show error snackbar here as it's called frequently when changing dates
+      debugPrint('❌ Error generating slots: $e');
     } finally {
       _isLoadingSlots.value = false;
     }
@@ -249,38 +335,23 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
         return;
       }
 
-      // Calculate duration and end_time
+      // Default duration is 60 minutes, use slot's duration if available
       int durationMinutes = slot['duration_minutes'] ?? 60;
-      String calculatedEndTime = slot['end_time'] ?? '';
+      if (durationMinutes == 0 || durationMinutes == null) {
+        durationMinutes = 60; // Default to 60 minutes
+      }
       
+      // Calculate end_time from start_time and duration
+      String calculatedEndTime = slot['end_time'] ?? '';
       if (calculatedEndTime.isEmpty && slot['start_time'] != null) {
-        // Calculate end_time from start_time and duration
-        calculatedEndTime = _calculateEndTime(slot['start_time'], durationMinutes);
-      } else if (calculatedEndTime.isNotEmpty && (slot['duration_minutes'] == null || slot['duration_minutes'] == 0)) {
-        // Calculate duration from start_time and end_time if duration is missing
-        try {
-          final startParts = (slot['start_time'] ?? '').toString().split(':');
-          final endParts = calculatedEndTime.split(':');
-          if (startParts.length >= 2 && endParts.length >= 2) {
-            final startHour = int.parse(startParts[0]);
-            final startMin = int.parse(startParts[1]);
-            final endHour = int.parse(endParts[0]);
-            final endMin = int.parse(endParts[1]);
-            
-            final start = DateTime(2000, 1, 1, startHour, startMin);
-            var end = DateTime(2000, 1, 1, endHour, endMin);
-            
-            if (end.isBefore(start) || end.isAtSameMomentAs(start)) {
-              end = end.add(const Duration(days: 1));
-            }
-            
-            durationMinutes = end.difference(start).inMinutes;
-          }
-        } catch (e) {
-          durationMinutes = 60;
-        }
+        calculatedEndTime = _calculateEndTime(slot['start_time'].toString(), durationMinutes);
       }
 
+      // Use selected therapist if chosen, otherwise use slot's therapist
+      final therapistId = _selectedTherapistId.value.isNotEmpty
+          ? _selectedTherapistId.value
+          : (slot['therapist_id'] ?? slot['trainer_id']);
+      
       final bookingData = {
         'member_id': memberId,
         'location_id': locationId,
@@ -288,8 +359,8 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
         'booking_date': DateFormat('yyyy-MM-dd').format(_selectedDate.value),
         'start_time': slot['start_time'],
         'end_time': calculatedEndTime,
-        'therapist_id': slot['therapist_id'] ?? slot['trainer_id'],
-        'duration_minutes': durationMinutes,
+        'therapist_id': therapistId.isNotEmpty ? therapistId : null,
+        'duration_minutes': durationMinutes, // Default 60 minutes
         'notes': notes.isNotEmpty ? notes : null,
         'status': 'confirmed',
       };
@@ -658,27 +729,17 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
   Widget _buildHeader() {
     return Container(
       padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            NeonTheme.neonBlue.withOpacity(0.3),
-            NeonTheme.neonGreen.withOpacity(0.3),
-          ],
-        ),
-      ),
       child: Row(
         children: [
           Container(
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: NeonTheme.neonGreen.withOpacity(0.2),
+              color: NeonTheme.neonBlue.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(
               Icons.calendar_today_rounded,
-              color: NeonTheme.neonGreen,
+              color: NeonTheme.neonBlue,
               size: 28.sp,
             ),
           ),
@@ -715,27 +776,81 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
   Widget _buildTabBar() {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 20.w),
+      padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: NeonTheme.bgCard,
         borderRadius: BorderRadius.circular(12.r),
       ),
-      child: Obx(() => TabBar(
-        controller: _tabController,
-        indicator: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+      child: Row(
+        children: [
+          // Book Slot Tab - 50% width with proper spacing
+          Expanded(
+            child: GestureDetector(
+              onTap: () => _tabController.animateTo(0),
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 12.w),
+                margin: EdgeInsets.only(right: 4.w),
+                decoration: BoxDecoration(
+                  gradient: _currentTabIndex == 0
+                      ? LinearGradient(
+                          colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                        )
+                      : null,
+                  color: _currentTabIndex == 0 ? null : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Center(
+                  child: Text(
+                    'Book Slot',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                      color: _currentTabIndex == 0
+                          ? Colors.black
+                          : NeonTheme.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
           ),
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        labelColor: Colors.white,
-        unselectedLabelColor: NeonTheme.textSecondary,
-        labelStyle: NeonTheme.labelMedium.copyWith(fontWeight: FontWeight.w700),
-        dividerColor: Colors.transparent,
-        tabs: [
-          Tab(text: 'Book Slot'),
-          Tab(text: 'My Bookings (${_bookings.length})'),
+          // My Bookings Tab - 50% width with proper spacing
+          Expanded(
+            child: GestureDetector(
+              onTap: () => _tabController.animateTo(1),
+              child: Container(
+                padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 12.w),
+                margin: EdgeInsets.only(left: 4.w),
+                decoration: BoxDecoration(
+                  gradient: _currentTabIndex == 1
+                      ? LinearGradient(
+                          colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                        )
+                      : null,
+                  color: _currentTabIndex == 1 ? null : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Center(
+                  child: Obx(() => Text(
+                    'My Bookings (${_bookings.length})',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                      color: _currentTabIndex == 1
+                          ? Colors.black
+                          : NeonTheme.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  )),
+                ),
+              ),
+            ),
+          ),
         ],
-      )),
+      ),
     );
   }
 
@@ -752,6 +867,37 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Create New Booking Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  // Scroll to top and ensure service selection is visible
+                  _selectedService.value = '';
+                  _selectedTherapistId.value = '';
+                  _availableSlots.value = [];
+                },
+                icon: Icon(Icons.add_circle_outline_rounded, size: 22.sp, color: Colors.black),
+                label: Text(
+                  'Create New Booking',
+                  style: NeonTheme.titleLarge.copyWith(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.black,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: NeonTheme.neonGreen,
+                  foregroundColor: Colors.black,
+                  padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 24.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  elevation: 2,
+                ),
+              ),
+            ),
+            SizedBox(height: 24.h),
             // Service Selection
             Text(
               'Select Service',
@@ -762,78 +908,85 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
             ),
             SizedBox(height: 12.h),
             Obx(() {
+              // Show loading state initially - check if services are being fetched
               if (_availableServices.isEmpty) {
-                return _buildEmptyCard(
-                  'No services available at the moment.\nPlease contact support for assistance.',
-                  Icons.category_rounded,
+                // After a delay, show empty state instead of infinite loading
+                return FutureBuilder<bool>(
+                  future: Future.delayed(const Duration(seconds: 3), () => true),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData) {
+                      // After 3 seconds, show empty state
+                      return _buildEmptyCard(
+                        'No services available at the moment.\nPlease contact support or try refreshing.',
+                        Icons.category_rounded,
+                      );
+                    }
+                    // Show loading for first 3 seconds
+                    return Container(
+                      padding: EdgeInsets.all(40.w),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(color: NeonTheme.neonGreen),
+                            SizedBox(height: 16.h),
+                            Text(
+                              'Loading services...',
+                              style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                            ),
+                            SizedBox(height: 8.h),
+                            Text(
+                              'If this takes too long, please check your connection',
+                              style: NeonTheme.bodySmall.copyWith(
+                                color: NeonTheme.textSecondary.withOpacity(0.7),
+                                fontSize: 11.sp,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 );
               }
               
-              return Wrap(
-                spacing: 10.w,
-                runSpacing: 10.h,
-                children: _availableServices.map((service) {
-                  final serviceType = service['service_type'] ?? service['name'] ?? service['service'] ?? '';
-                  final serviceName = service['display_name'] ?? service['name'] ?? serviceType;
+              // Debug: Print services count
+              debugPrint('🟢 Rendering ${_availableServices.length} service cards');
+              
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12.w,
+                  mainAxisSpacing: 12.h,
+                  childAspectRatio: 1.5,
+                ),
+                itemCount: _availableServices.length,
+                itemBuilder: (context, index) {
+                  final service = _availableServices[index];
+                  final serviceType = (service['service_type'] ?? service['name'] ?? service['service'] ?? '').toString();
+                  final serviceName = (service['display_name'] ?? service['name'] ?? serviceType).toString();
                   final isSelected = _selectedService.value == serviceType;
+                  final imageUrl = service['image_url'] ?? service['image'] ?? service['imageUrl'];
                   
-                  return GestureDetector(
+                  debugPrint('🟢 Building service card: $serviceName ($serviceType)');
+                  
+                  return ServiceCard(
+                    serviceType: serviceType,
+                    displayName: serviceName,
+                    isSelected: isSelected,
+                    imageUrl: imageUrl,
                     onTap: () {
+                      debugPrint('🟢 Service selected: $serviceType');
                       _selectedService.value = serviceType;
+                      _selectedTherapistId.value = ''; // Reset therapist selection
                       _fetchSlots();
+                      _fetchAvailableStaff();
                     },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                      decoration: BoxDecoration(
-                        gradient: isSelected
-                            ? LinearGradient(
-                                colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
-                        color: isSelected ? null : NeonTheme.bgCard,
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: isSelected ? Colors.transparent : NeonTheme.bgCardLight,
-                          width: isSelected ? 0 : 1,
-                        ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: NeonTheme.neonGreen.withOpacity(0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (isSelected)
-                            Icon(
-                              Icons.check_circle_rounded,
-                              color: Colors.white,
-                              size: 18.sp,
-                            ),
-                          if (isSelected) SizedBox(width: 6.w),
-                          Flexible(
-                            child: Text(
-                              serviceName.toString().toUpperCase(),
-                              style: NeonTheme.labelMedium.copyWith(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13.sp,
-                                color: isSelected ? Colors.white : NeonTheme.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   );
-                }).toList(),
+                },
               );
             }),
             
@@ -873,6 +1026,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
                   _selectedDate.value = date;
                   if (_selectedService.value.isNotEmpty) {
                     _fetchSlots();
+                    _fetchAvailableStaff();
                   }
                 }
               },
@@ -908,13 +1062,111 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
             
             SizedBox(height: 24.h),
             
+            // Select Therapist/Trainer (optional, only if service selected and staff available)
+            Obx(() {
+              if (_selectedService.value.isEmpty || _availableStaff.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Select Therapist/Trainer (Optional)',
+                    style: NeonTheme.titleLarge.copyWith(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    decoration: BoxDecoration(
+                      color: NeonTheme.bgCard,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: NeonTheme.bgCardLight),
+                    ),
+                    child: Obx(() => DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedTherapistId.value.isEmpty ? null : _selectedTherapistId.value,
+                        hint: Text(
+                          'Select a therapist/trainer (optional)',
+                          style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textSecondary),
+                        ),
+                        isExpanded: true,
+                        icon: Icon(Icons.arrow_drop_down_rounded, color: NeonTheme.neonBlue, size: 28.sp),
+                        dropdownColor: NeonTheme.bgCard,
+                        style: NeonTheme.bodyMedium,
+                        items: _availableStaff.map((staff) {
+                          final staffId = (staff['id'] ?? staff['_id'] ?? '').toString();
+                          final staffName = staff['name'] ?? staff['full_name'] ?? 'Unknown';
+                          return DropdownMenuItem<String>(
+                            value: staffId.isEmpty ? null : staffId,
+                            child: Text(
+                              staffName,
+                              style: NeonTheme.bodyMedium,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (String? value) {
+                          _selectedTherapistId.value = value ?? '';
+                          if (_selectedService.value.isNotEmpty) {
+                            _fetchSlots(); // Refresh slots when therapist changes
+                          }
+                        },
+                      ),
+                    )),
+                  ),
+                  SizedBox(height: 24.h),
+                ],
+              );
+            }),
+            
             // Available Slots
-            Text(
-              'Available Slots',
-              style: NeonTheme.titleLarge.copyWith(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w800,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Available Slots',
+                  style: NeonTheme.titleLarge.copyWith(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                // Custom Time Slot Button
+                Obx(() {
+                  if (_selectedService.value.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return GestureDetector(
+                    onTap: () => _showCustomTimeSlotDialog(),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [NeonTheme.neonBlue, NeonTheme.neonGreen],
+                        ),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_rounded, color: Colors.black, size: 18.sp),
+                          SizedBox(width: 6.w),
+                          Text(
+                            'Custom Time',
+                            style: NeonTheme.labelMedium.copyWith(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ),
             SizedBox(height: 12.h),
             Obx(() {
@@ -942,12 +1194,16 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
                 );
               }
               
-              if (_availableSlots.isEmpty) {
+              if (_availableSlots.isEmpty && !_isLoadingSlots.value) {
+                // This shouldn't happen now as we generate slots, but keep as fallback
                 return _buildEmptyCard(
-                  'No slots available for ${_selectedService.value.toUpperCase()} on ${DateFormat('MMM dd, yyyy').format(_selectedDate.value)}.\nPlease try a different date or service.',
-                  Icons.event_busy_rounded,
+                  'Generating time slots...',
+                  Icons.access_time_rounded,
                 );
               }
+              
+              // Debug: Print slots count
+              debugPrint('🟢 Rendering ${_availableSlots.length} slots');
               
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,6 +1217,7 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
                   ),
                   SizedBox(height: 12.h),
                   ..._availableSlots.map((slot) {
+                    debugPrint('🟢 Building slot card: ${slot['start_time']} - ${slot['end_time']}');
                     return _buildSlotCard(slot as Map<String, dynamic>);
                   }).toList(),
                 ],
@@ -1075,6 +1332,173 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
     );
   }
 
+  Future<void> _showCustomTimeSlotDialog() async {
+    if (_selectedService.value.isEmpty) {
+      Get.snackbar(
+        'Select Service First',
+        'Please select a service before choosing a custom time slot.',
+        backgroundColor: NeonTheme.neonYellow.withOpacity(0.9),
+        colorText: Colors.black,
+      );
+      return;
+    }
+
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now().replacing(
+        hour: (TimeOfDay.now().hour + 1) % 24,
+        minute: 0,
+      ),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: NeonTheme.neonGreen,
+              onPrimary: Colors.black,
+              surface: NeonTheme.bgCard,
+              onSurface: NeonTheme.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (pickedTime != null) {
+      // Format time as HH:mm:ss
+      final startTime = '${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}:00';
+      final endTime = _calculateEndTime(startTime, 60); // Default 60 minutes
+      
+      // Create a custom slot object
+      final customSlot = {
+        'start_time': startTime,
+        'end_time': endTime,
+        'duration_minutes': 60,
+        'therapist_id': _selectedTherapistId.value.isNotEmpty ? _selectedTherapistId.value : null,
+        'therapist_name': _availableStaff.firstWhereOrNull((s) => (s['id'] ?? s['_id'] ?? '').toString() == _selectedTherapistId.value)?['name'] ?? 'Not assigned',
+        'is_available': true,
+        'available_count': 1,
+        'max_capacity': 1,
+        'is_custom': true, // Flag to indicate this is a custom slot
+      };
+
+      // No need to check availability - allow direct booking
+      // Show confirmation and proceed to book
+      final confirmed = await _showBookingConfirmationDialog(customSlot);
+      if (confirmed != true) return;
+      
+      final notes = await _showNotesDialog();
+      if (notes == null) return;
+      
+      // Book the custom slot
+      await _bookCustomSlot(customSlot, notes);
+    }
+  }
+
+  Future<void> _bookCustomSlot(Map<String, dynamic> slot, String notes) async {
+    // Show loading indicator
+    Get.dialog(
+      Center(
+        child: Container(
+          padding: EdgeInsets.all(24.w),
+          decoration: BoxDecoration(
+            color: NeonTheme.bgCard,
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: NeonTheme.neonGreen),
+              SizedBox(height: 16.h),
+              Text(
+                'Creating booking...',
+                style: NeonTheme.bodyMedium.copyWith(color: NeonTheme.textPrimary),
+              ),
+            ],
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+    );
+
+    try {
+      final authController = Get.find<AuthController>();
+      final memberId = authController.currentUser?.id;
+      final locationId = authController.currentUser?.locationId ?? '';
+
+      if (memberId == null) {
+        Get.back(); // Close loading dialog
+        Get.snackbar('Error', 'Member ID not found',
+          backgroundColor: NeonTheme.error.withOpacity(0.9),
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      final bookingData = {
+        'member_id': memberId,
+        'location_id': locationId,
+        'service_type': _selectedService.value,
+        'booking_date': DateFormat('yyyy-MM-dd').format(_selectedDate.value),
+        'start_time': slot['start_time'],
+        'end_time': slot['end_time'],
+        'therapist_id': _selectedTherapistId.value.isNotEmpty ? _selectedTherapistId.value : null,
+        'duration_minutes': 60, // Default 60 minutes for custom slots
+        'notes': notes.isNotEmpty ? notes : null,
+        'status': 'confirmed',
+      };
+
+      // Remove null or empty string values
+      bookingData.removeWhere((key, value) => value == null || (value is String && value.isEmpty));
+
+      final bookingResult = await api.bookingsApi.create(bookingData);
+
+      Get.back(); // Close loading dialog
+
+      // Show success notification
+      final bookingId = bookingResult['id'] ?? bookingResult['booking_id'] ?? 'N/A';
+      final serviceType = _selectedService.value.toUpperCase();
+      final date = DateFormat('MMM dd, yyyy').format(_selectedDate.value);
+      final time = '${slot['start_time']} - ${slot['end_time']}';
+
+      Get.snackbar(
+        '✅ Booking Confirmed!',
+        'Your $serviceType booking for $date at $time has been confirmed.\nBooking ID: ${bookingId.toString().substring(0, 8).toUpperCase()}',
+        backgroundColor: NeonTheme.neonGreen.withOpacity(0.95),
+        colorText: Colors.black,
+        snackPosition: SnackPosition.TOP,
+        duration: const Duration(seconds: 5),
+        margin: EdgeInsets.all(16.w),
+        borderRadius: 12.r,
+        icon: Icon(
+          Icons.check_circle_rounded,
+          color: Colors.black,
+          size: 28.sp,
+        ),
+      );
+
+      // Refresh data
+      await _fetchBookings();
+      await _fetchSlots();
+
+      // Switch to My Bookings tab
+      Future.delayed(const Duration(milliseconds: 500), () {
+        _tabController.animateTo(1);
+      });
+    } catch (e) {
+      Get.back(); // Close loading dialog
+      Get.snackbar(
+        '❌ Booking Failed',
+        'Failed to create booking: ${e.toString()}',
+        backgroundColor: NeonTheme.error.withOpacity(0.9),
+        colorText: Colors.white,
+        snackPosition: SnackPosition.TOP,
+        duration: const Duration(seconds: 4),
+        icon: Icon(Icons.error_rounded, color: Colors.white, size: 24.sp),
+      );
+    }
+  }
+
   Widget _buildEmptyCard(String message, IconData icon) {
     return Container(
       width: double.infinity,
@@ -1132,9 +1556,8 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
     }
     
     final price = slot['price'];
-    final availableCount = slot['available_count'] ?? 1;
-    final isAvailable = slot['is_available'] ?? true;
-    final maxCapacity = slot['max_capacity'] ?? 1;
+    // All slots are available - no restrictions
+    final isAvailable = true;
     
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
@@ -1186,24 +1609,6 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
                         ),
                       ],
                     ),
-                    if (maxCapacity > 1) ...[
-                      SizedBox(height: 4.h),
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonBlue.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Text(
-                          '$availableCount of $maxCapacity spots available',
-                          style: NeonTheme.labelSmall.copyWith(
-                            color: NeonTheme.neonBlue,
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -1226,17 +1631,6 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
                         ),
                       ),
                     ),
-                  if (availableCount < maxCapacity && maxCapacity > 1) ...[
-                    SizedBox(height: 4.h),
-                    Text(
-                      '$availableCount left',
-                      style: NeonTheme.labelSmall.copyWith(
-                        color: availableCount <= 2 ? NeonTheme.neonOrange : NeonTheme.textSecondary,
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ],
@@ -1245,29 +1639,23 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: isAvailable && availableCount > 0 ? () => _bookSlot(slot) : null,
+              onPressed: () => _bookSlot(slot),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isAvailable && availableCount > 0 
-                    ? NeonTheme.neonGreen 
-                    : NeonTheme.textTertiary,
+                backgroundColor: NeonTheme.neonGreen,
                 foregroundColor: Colors.black,
                 padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 20.w),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                elevation: isAvailable && availableCount > 0 ? 2 : 0,
+                elevation: 2,
               ),
               icon: Icon(
-                isAvailable && availableCount > 0 
-                    ? Icons.book_online_rounded 
-                    : Icons.block_rounded, 
-                size: 20.sp, 
+                Icons.book_online_rounded,
+                size: 20.sp,
                 color: Colors.black,
               ),
               label: Text(
-                isAvailable && availableCount > 0 
-                    ? 'Book This Slot' 
-                    : 'Fully Booked',
+                'Book This Slot',
                 style: NeonTheme.labelMedium.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w800,

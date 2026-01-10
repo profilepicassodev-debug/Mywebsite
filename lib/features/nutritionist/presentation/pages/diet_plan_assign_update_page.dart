@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/premium_card.dart';
 
 class DietPlanAssignUpdatePage extends StatefulWidget {
   const DietPlanAssignUpdatePage({super.key});
@@ -89,128 +91,163 @@ class _DietPlanAssignUpdatePageState extends State<DietPlanAssignUpdatePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Assign/Update Diet Plan',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: _fetching
-          ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
-          : RefreshIndicator(
-              onRefresh: _fetchData,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
+        child: _fetching
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Aesthetic Header - Full Width (Member Design System Style)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                      child: Row(
                         children: [
-                          Text(
-                            'Member',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(height: 12.h),
                           Container(
+                            padding: EdgeInsets.all(12.w),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: NeonTheme.neonPurple.withOpacity(0.2),
                               borderRadius: BorderRadius.circular(12.r),
                             ),
-                            child: DropdownButtonFormField<String>(
-                              value: _selectedMemberId,
-                              isExpanded: true,
-                              style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                              decoration: InputDecoration(
-                                hintText: 'Select member',
-                                hintStyle: TextStyle(color: Colors.black54),
-                                prefixIcon: Icon(Icons.person_rounded, color: Colors.black),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
-                                ),
-                                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                              ),
-                              dropdownColor: Colors.white,
-                              items: _members.map((member) {
-                                return DropdownMenuItem<String>(
-                                  value: member['id']?.toString(),
-                                  child: Text(
-                                    '${member['name'] ?? 'Unknown'} (${member['id'] ?? 'N/A'})',
-                                    style: TextStyle(color: Colors.black),
+                            child: Icon(
+                              Icons.restaurant_menu_rounded,
+                              color: NeonTheme.neonPurple,
+                              size: 28.sp,
+                            ),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'ASSIGN/UPDATE DIET PLAN',
+                                  style: NeonTheme.headlineSmall.copyWith(
+                                    fontSize: 20.sp,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.2,
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (value) => setState(() => _selectedMemberId = value),
-                            ),
-                          ),
-                          SizedBox(height: 24.h),
-                          Text(
-                            'Plan Version',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(height: 12.h),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            child: DropdownButtonFormField<String>(
-                              value: _selectedPlanId,
-                              isExpanded: true,
-                              style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                              decoration: InputDecoration(
-                                hintText: 'Select plan version',
-                                hintStyle: TextStyle(color: Colors.black54),
-                                prefixIcon: Icon(Icons.restaurant_menu_rounded, color: Colors.black),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12.r),
                                 ),
-                                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                              ),
-                              dropdownColor: Colors.white,
-                              items: _plans.map((plan) {
-                                final name = plan['name'] ?? 'Unknown Plan';
-                                final version = plan['version'] ?? '';
-                                final date = plan['created_at'] != null
-                                    ? DateTime.tryParse(plan['created_at'].toString())
-                                    : null;
-                                final dateStr = date != null
-                                    ? ' - ${date.day}/${date.month}/${date.year}'
-                                    : '';
-                                return DropdownMenuItem<String>(
-                                  value: plan['id']?.toString(),
-                                  child: Text(
-                                    '$name${version.isNotEmpty ? ' v$version' : ''}$dateStr',
-                                    style: TextStyle(color: Colors.black),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Assign diet plans to members',
+                                  style: NeonTheme.bodySmall.copyWith(
+                                    fontSize: 12.sp,
+                                    color: NeonTheme.textSecondary,
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (value) => setState(() => _selectedPlanId = value),
+                                ),
+                              ],
                             ),
                           ),
-                          SizedBox(height: 32.h),
-                          ElevatedButton(
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Form Section
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: PremiumCard(
+                        padding: EdgeInsets.all(20.w),
+                        borderRadius: 20.0,
+                        accentColor: NeonTheme.neonPurple,
+                        enableGlow: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Select Member',
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: DropdownButtonFormField<String>(
+                                value: _selectedMemberId,
+                                isExpanded: true,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  hintText: 'Select member',
+                                  hintStyle: TextStyle(color: Colors.black54),
+                                  prefixIcon: Icon(Icons.person_rounded, color: Colors.black),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: _members.map((member) {
+                                  return DropdownMenuItem<String>(
+                                    value: member['id']?.toString(),
+                                    child: Text(
+                                      '${member['name'] ?? 'Unknown'} (${member['id'] ?? 'N/A'})',
+                                      style: TextStyle(color: Colors.black),
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (value) => setState(() => _selectedMemberId = value),
+                              ),
+                            ),
+                            SizedBox(height: 24.h),
+                            Text(
+                              'Select Plan',
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: DropdownButtonFormField<String>(
+                                value: _selectedPlanId,
+                                isExpanded: true,
+                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                decoration: InputDecoration(
+                                  hintText: 'Select plan version',
+                                  hintStyle: TextStyle(color: Colors.black54),
+                                  prefixIcon: Icon(Icons.restaurant_menu_rounded, color: Colors.black),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                  ),
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                                ),
+                                dropdownColor: Colors.white,
+                                items: _plans.map((plan) {
+                                  final name = plan['name'] ?? 'Unknown Plan';
+                                  final version = plan['version'] ?? '';
+                                  final date = plan['created_at'] != null
+                                      ? DateTime.tryParse(plan['created_at'].toString())
+                                      : null;
+                                  final dateStr = date != null
+                                      ? ' - ${date.day}/${date.month}/${date.year}'
+                                      : '';
+                                  return DropdownMenuItem<String>(
+                                    value: plan['id']?.toString(),
+                                    child: Text(
+                                      '$name${version.isNotEmpty ? ' v$version' : ''}$dateStr',
+                                      style: TextStyle(color: Colors.black),
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (value) => setState(() => _selectedPlanId = value),
+                              ),
+                            ),
+                            SizedBox(height: 32.h),
+                            ElevatedButton(
                             onPressed: _loading ? null : _assign,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: NeonTheme.neonGreen,

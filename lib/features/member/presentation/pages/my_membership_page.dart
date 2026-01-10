@@ -139,28 +139,19 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
           statusColor = NeonTheme.neonYellow;
         }
 
-        return RefreshIndicator(
-          onRefresh: _fetchMembership,
-          color: NeonTheme.neonGreen,
-          backgroundColor: NeonTheme.bgCard,
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Aesthetic Header - Full Width
-              SliverToBoxAdapter(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        NeonTheme.neonYellow.withOpacity(0.3),
-                        NeonTheme.neonOrange.withOpacity(0.3),
-                      ],
-                    ),
-                  ),
-                  child: Row(
+        return SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _fetchMembership,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (NutriCafe Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
                     children: [
                       Container(
                         padding: EdgeInsets.all(12.w),
@@ -198,10 +189,6 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
                             ),
                           ],
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _fetchMembership,
-                        icon: Icon(Icons.refresh_rounded, color: NeonTheme.neonGreen, size: 24.sp),
                       ),
                     ],
                   ),
@@ -604,7 +591,8 @@ class _MyMembershipPageState extends State<MyMembershipPage> {
               SliverToBoxAdapter(child: SizedBox(height: 20.h)),
             ],
           ),
-        );
+        ),
+      );
       }),
     );
   }

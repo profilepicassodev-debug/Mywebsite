@@ -124,32 +124,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        title: Text(
-          'ANALYTICS',
-          style: TextStyle(
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            fontSize: 18.sp,
-            letterSpacing: 2.0,
-          ),
-        ),
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: _selectDateRange,
-            icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen, size: 24.sp),
-            tooltip: 'Select Date Range',
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _fetchAnalytics,
-        color: NeonTheme.neonGreen,
-        backgroundColor: NeonTheme.bgCard,
+      backgroundColor: NeonTheme.bgPrimary,
+      body: SafeArea(
         child: Obx(() {
           if (_isLoading.value) {
             return Center(
@@ -160,313 +136,326 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             );
           }
 
-          return SingleChildScrollView(
-                    padding: EdgeInsets.all(NeonTheme.spacingXL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Date Range Display
-                Container(
-                  padding: EdgeInsets.all(NeonTheme.spacingLG),
-                  margin: EdgeInsets.only(bottom: NeonTheme.spacingXL),
-                  decoration: BoxDecoration(
-                    color: NeonTheme.bgCard,
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(NeonTheme.spacingMD),
-                        decoration: BoxDecoration(
-                          color: NeonTheme.neonGreen.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Icon(Icons.calendar_today_rounded, size: 22.sp, color: NeonTheme.neonGreen),
-                      ),
-                      SizedBox(width: NeonTheme.spacingMD),
-                      Expanded(
-                        child: Text(
-                          '${DateFormat('MMM dd, yyyy').format(_startDate.value)} - ${DateFormat('MMM dd, yyyy').format(_endDate.value)}',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+          return RefreshIndicator(
+            onRefresh: _fetchAnalytics,
+            color: NeonTheme.neonGreen,
+            backgroundColor: NeonTheme.bgCard,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Aesthetic Header - Full Width (Member Design System Style)
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: NeonTheme.neonGreen.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.analytics_rounded,
+                            color: NeonTheme.neonGreen,
+                            size: 28.sp,
                           ),
                         ),
+                        SizedBox(width: 16.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'ANALYTICS',
+                                style: NeonTheme.headlineSmall.copyWith(
+                                  fontSize: 20.sp,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.2,
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                'Business insights and metrics',
+                                style: NeonTheme.bodySmall.copyWith(
+                                  fontSize: 12.sp,
+                                  color: NeonTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _selectDateRange,
+                          icon: Icon(Icons.calendar_today_rounded, color: NeonTheme.neonGreen, size: 24.sp),
+                          tooltip: 'Select Date Range',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Date Range Display
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                    child: PremiumCard(
+                      padding: EdgeInsets.all(20.w),
+                      borderRadius: 20.0,
+                      accentColor: NeonTheme.neonGreen,
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: NeonTheme.neonGreen.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            child: Icon(Icons.calendar_today_rounded, size: 22.sp, color: NeonTheme.neonGreen),
+                          ),
+                          SizedBox(width: 16.w),
+                          Expanded(
+                            child: Text(
+                              '${DateFormat('MMM dd, yyyy').format(_startDate.value)} - ${DateFormat('MMM dd, yyyy').format(_endDate.value)}',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-
-                // Metrics Cards
-                Text(
-                  'KEY METRICS',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
-                    color: NeonTheme.textSecondary,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-                SizedBox(height: NeonTheme.spacingLG),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12.w,
-                  mainAxisSpacing: 12.h,
-                  childAspectRatio: 1.5,
-                  children: [
-                    _buildStatCard(
-                      'Total Members',
-                      '${_metrics['totalMembers'] ?? _metrics['total_members'] ?? 0}',
-                      Icons.people_rounded,
-                      NeonTheme.neonBlue,
-                    ),
-                    _buildStatCard(
-                      'Active Members',
-                      '${_metrics['activeMembers'] ?? _metrics['active_members'] ?? 0}',
-                      Icons.check_circle_rounded,
-                      NeonTheme.neonGreen,
-                    ),
-                    _buildStatCard(
-                      'New Members',
-                      '${_metrics['newMembers'] ?? _metrics['new_members'] ?? 0}',
-                      Icons.person_add_rounded,
-                      NeonTheme.neonPurple,
-                    ),
-                    _buildStatCard(
-                      'Revenue',
-                      '₹${((_metrics['revenue'] ?? 0.0) / 1000).toStringAsFixed(1)}K',
-                      Icons.currency_rupee_rounded,
-                      NeonTheme.neonGreen,
-                    ),
-                    _buildStatCard(
-                      'Attendance Rate',
-                      '${_metrics['attendanceRate'] ?? _metrics['attendance_rate'] ?? 0.0}%',
-                      Icons.trending_up_rounded,
-                      NeonTheme.neonYellow,
-                    ),
-                  ],
-                ),
-
-              SizedBox(height: NeonTheme.spacing3XL),
-
-                SizedBox(height: NeonTheme.spacing3XL),
-
-                // Member Growth Chart
-                if (_memberGrowthData.isNotEmpty) ...[
-                  Text(
-                    'MEMBER GROWTH TREND',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NeonTheme.textSecondary,
-                      letterSpacing: 2.0,
                     ),
                   ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  Container(
-                    padding: EdgeInsets.all(NeonTheme.spacingXL),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
+                ),
+                // Section Header
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                    child: Text(
+                      'KEY METRICS',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: NeonTheme.textSecondary,
+                        letterSpacing: 2.0,
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        ..._memberGrowthData.take(12).map((item) {
-                          final name = item['name'] ?? '';
-                          final members = item['members'] ?? 0;
-                          return Padding(
-                            padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    name,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  flex: 5,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    child: LinearProgressIndicator(
-                                      value: members / 200,
-                                      backgroundColor: NeonTheme.bgCardLight,
-                                      valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonBlue),
-                                      minHeight: 20.h,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: NeonTheme.spacingMD),
-                                Text(
-                                  '$members',
-                                  style: TextStyle(
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
+                  ),
+                ),
+                // Metrics Grid
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12.w,
+                      mainAxisSpacing: 12.h,
+                      childAspectRatio: 1.5,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final metrics = [
+                          ['Total Members', '${_metrics['totalMembers'] ?? _metrics['total_members'] ?? 0}', Icons.people_rounded],
+                          ['Active Members', '${_metrics['activeMembers'] ?? _metrics['active_members'] ?? 0}', Icons.check_circle],
+                          ['Revenue', '₹${_metrics['revenue'] ?? _metrics['total_revenue'] ?? 0}', Icons.currency_rupee_rounded],
+                          ['New Members', '${_metrics['newMembers'] ?? _metrics['new_members'] ?? 0}', Icons.person_add_rounded],
+                        ];
+                        if (index >= metrics.length) return SizedBox.shrink();
+                        return _buildStatCard(metrics[index][0] as String, metrics[index][1] as String, metrics[index][2] as IconData, NeonTheme.neonGreen);
+                      },
+                      childCount: 4,
+                    ),
+                  ),
+                ),
+                // Member Growth Chart Section
+                Obx(() {
+                  if (_memberGrowthData.isEmpty) return SizedBox.shrink();
+                  return SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'MEMBER GROWTH TREND',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w800,
+                              color: NeonTheme.textSecondary,
+                              letterSpacing: 2.0,
                             ),
-                          );
-                        }).toList(),
-                      ],
+                          ),
+                          SizedBox(height: 12.h),
+                          PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonBlue,
+                            child: Column(
+                              children: _memberGrowthData.take(12).map((item) {
+                                final name = item['name'] ?? '';
+                                final members = item['members'] ?? 0;
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8.h),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(name, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
+                                      ),
+                                      Expanded(
+                                        flex: 5,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(10.r),
+                                          child: LinearProgressIndicator(
+                                            value: (members as num).toDouble() / 200,
+                                            backgroundColor: NeonTheme.bgCardLight,
+                                            valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonBlue),
+                                            minHeight: 20.h,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Text('$members', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: NeonTheme.spacing3XL),
-                ],
-
+                  );
+                }),
                 // Revenue Trend
-                if (_revenueData.isNotEmpty) ...[
-                  Text(
-                    'REVENUE TREND',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NeonTheme.textSecondary,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  Container(
-                    padding: EdgeInsets.all(NeonTheme.spacingXL),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Column(
-                      children: [
-                        ..._revenueData.take(12).map((item) {
-                          final name = item['name'] ?? '';
-                          final revenue = item['revenue'] ?? 0.0;
-                          return Padding(
-                            padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    name,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  flex: 5,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    child: LinearProgressIndicator(
-                                      value: revenue / 200000,
-                                      backgroundColor: NeonTheme.bgCardLight,
-                                      valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
-                                      minHeight: 20.h,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: NeonTheme.spacingMD),
-                                Text(
-                                  '₹${(revenue / 1000).toStringAsFixed(1)}K',
-                                  style: TextStyle(
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
+                Obx(() {
+                  if (_revenueData.isEmpty) return SizedBox.shrink();
+                  return SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'REVENUE TREND',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w800,
+                              color: NeonTheme.textSecondary,
+                              letterSpacing: 2.0,
                             ),
-                          );
-                        }).toList(),
-                      ],
+                          ),
+                          SizedBox(height: 12.h),
+                          PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonGreen,
+                            child: Column(
+                              children: _revenueData.take(12).map((item) {
+                                final name = item['name'] ?? '';
+                                final revenue = item['revenue'] ?? 0.0;
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8.h),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(name, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
+                                      ),
+                                      Expanded(
+                                        flex: 5,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(10.r),
+                                          child: LinearProgressIndicator(
+                                            value: revenue / 200000,
+                                            backgroundColor: NeonTheme.bgCardLight,
+                                            valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonGreen),
+                                            minHeight: 20.h,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Text('₹${(revenue / 1000).toStringAsFixed(1)}K', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: NeonTheme.spacing3XL),
-                ],
-
+                  );
+                }),
                 // Membership Distribution
-                if (_membershipDistribution.isNotEmpty) ...[
-                  Text(
-                    'MEMBERSHIP DISTRIBUTION',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
-                      color: NeonTheme.textSecondary,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                  SizedBox(height: NeonTheme.spacingLG),
-                  Container(
-                    padding: EdgeInsets.all(NeonTheme.spacingXL),
-                    decoration: BoxDecoration(
-                      color: NeonTheme.bgCard,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Column(
-                      children: [
-                        ..._membershipDistribution.map((item) {
-                          final name = item['name'] ?? 'Unknown';
-                          final value = item['value'] ?? 0;
-                          final total = _membershipDistribution.fold<int>(0, (sum, item) => sum + ((item['value'] ?? 0) as num).toInt());
-                          final percentage = total > 0 ? (value / total * 100) : 0.0;
-                          
-                          return Padding(
-                            padding: EdgeInsets.symmetric(vertical: NeonTheme.spacingMD),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    name,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  flex: 5,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    child: LinearProgressIndicator(
-                                      value: percentage / 100,
-                                      backgroundColor: NeonTheme.bgCardLight,
-                                      valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonYellow),
-                                      minHeight: 20.h,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: NeonTheme.spacingMD),
-                                Text(
-                                  '$value (${percentage.toStringAsFixed(1)}%)',
-                                  style: TextStyle(
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
+                Obx(() {
+                  if (_membershipDistribution.isEmpty) return SizedBox.shrink();
+                  return SliverToBoxAdapter(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'MEMBERSHIP DISTRIBUTION',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w800,
+                              color: NeonTheme.textSecondary,
+                              letterSpacing: 2.0,
                             ),
-                          );
-                        }).toList(),
-                      ],
+                          ),
+                          SizedBox(height: 12.h),
+                          PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonYellow,
+                            child: Column(
+                              children: _membershipDistribution.map((item) {
+                                final name = item['name'] ?? 'Unknown';
+                                final value = item['value'] ?? 0;
+                                final total = _membershipDistribution.fold<int>(0, (sum, item) => sum + ((item['value'] ?? 0) as num).toInt());
+                                final percentage = total > 0 ? (value / total * 100) : 0.0;
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8.h),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 2,
+                                        child: Text(name, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
+                                      ),
+                                      Expanded(
+                                        flex: 5,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(10.r),
+                                          child: LinearProgressIndicator(
+                                            value: percentage / 100,
+                                            backgroundColor: NeonTheme.bgCardLight,
+                                            valueColor: AlwaysStoppedAnimation<Color>(NeonTheme.neonYellow),
+                                            minHeight: 20.h,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Text('$value (${percentage.toStringAsFixed(1)}%)', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  );
+                }),
                 ],
-              ],
+              ),
+            );
+          }),
             ),
-          );
-        }),
-      ),
     );
   }
 

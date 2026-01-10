@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/theme/neon_theme.dart';
+import '../../../../core/widgets/premium_card.dart';
 import 'package:intl/intl.dart';
 
 class PlanNotificationsPage extends StatefulWidget {
@@ -84,166 +85,179 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF000000),
-        elevation: 0,
-        title: Text(
-          'Plan Notifications',
-          style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.white),
+      backgroundColor: NeonTheme.bgPrimary,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _showForm = !_showForm),
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(_showForm ? Icons.close_rounded : Icons.add_rounded, color: Colors.black),
+        label: Text(
+          _showForm ? 'Close Form' : 'New Notification',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14.sp),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
-            onPressed: () => setState(() => _showForm = !_showForm),
-          ),
-        ],
       ),
-      body: _loading
-          ? Center(
-              child: CircularProgressIndicator(color: NeonTheme.neonGreen),
-            )
-          : RefreshIndicator(
-              onRefresh: _fetchNotifications,
-              color: NeonTheme.neonGreen,
-              backgroundColor: NeonTheme.bgCard,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_showForm)
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        margin: EdgeInsets.only(bottom: 16.h),
-                        decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Send Notification',
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: NeonTheme.neonGreen))
+            : RefreshIndicator(
+                onRefresh: _fetchNotifications,
+                color: NeonTheme.neonGreen,
+                backgroundColor: NeonTheme.bgCard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Aesthetic Header - Full Width (Member Design System Style)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(12.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
-                              SizedBox(height: 20.h),
-                              TextFormField(
-                                controller: _memberIdController,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                decoration: InputDecoration(
-                                  labelText: 'Member ID *',
-                                  hintText: 'Enter member ID',
-                                  prefixIcon: Icon(Icons.person_rounded),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter member ID';
-                                  }
-                                  return null;
-                                },
+                              child: Icon(
+                                Icons.notifications_rounded,
+                                color: NeonTheme.neonBlue,
+                                size: 28.sp,
                               ),
-                              SizedBox(height: 16.h),
-                              TextFormField(
-                                controller: _messageController,
-                                style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                                maxLines: 4,
-                                decoration: InputDecoration(
-                                  labelText: 'Message *',
-                                  hintText: 'Enter notification message',
-                                  prefixIcon: Icon(Icons.message_rounded),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter message';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              SizedBox(height: 20.h),
-                              Row(
+                            ),
+                            SizedBox(width: 16.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: _sendNotification,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.neonGreen,
-                                        foregroundColor: Colors.black,
-                                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                      child: Text('Send', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                  Text(
+                                    'PLAN NOTIFICATIONS',
+                                    style: NeonTheme.headlineSmall.copyWith(
+                                      fontSize: 20.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
                                     ),
                                   ),
-                                  SizedBox(width: 12.w),
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: () => setState(() => _showForm = false),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: NeonTheme.bgCardLight,
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12.r),
-                                        ),
-                                      ),
-                                      child: Text('Cancel', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'Manage plan notifications',
+                                    style: NeonTheme.bodySmall.copyWith(
+                                      fontSize: 12.sp,
+                                      color: NeonTheme.textSecondary,
                                     ),
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Text(
-                      'Notifications',
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 12.h),
-                    if (_notifications.isEmpty)
-                      Container(
-                        padding: EdgeInsets.all(40.w),
-                        decoration: NeonTheme.modernCard(),
-                        child: Column(
-                          children: [
-                            Icon(Icons.notifications_outlined, size: 64.sp, color: NeonTheme.textSecondary),
-                            SizedBox(height: 16.h),
-                            Text(
-                              'No notifications',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: NeonTheme.textSecondary,
-                              ),
                             ),
                           ],
                         ),
-                      )
-                    else
-                      ..._notifications.map((notification) => _buildNotificationCard(notification)),
+                      ),
+                    ),
+                    // Form Section
+                    if (_showForm)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                          child: PremiumCard(
+                            padding: EdgeInsets.all(20.w),
+                            borderRadius: 20.0,
+                            accentColor: NeonTheme.neonBlue,
+                            enableGlow: true,
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Send Notification',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  TextFormField(
+                                    controller: _memberIdController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    decoration: InputDecoration(
+                                      labelText: 'Member ID *',
+                                      hintText: 'Enter member ID',
+                                      prefixIcon: Icon(Icons.person_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter member ID';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  TextFormField(
+                                    controller: _messageController,
+                                    style: TextStyle(color: Colors.black, fontSize: 15.sp),
+                                    maxLines: 4,
+                                    decoration: InputDecoration(
+                                      labelText: 'Message *',
+                                      hintText: 'Enter notification message',
+                                      prefixIcon: Icon(Icons.message_rounded),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Please enter message';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  SizedBox(height: 20.h),
+                                  ElevatedButton(
+                                    onPressed: _sendNotification,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: NeonTheme.neonGreen,
+                                      foregroundColor: Colors.black,
+                                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12.r),
+                                      ),
+                                    ),
+                                    child: Text('Send', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    // Notifications List
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final notification = _notifications[index];
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                            child: PremiumListCard(
+                              title: notification['member_name'] ?? 'Unknown',
+                              subtitle: notification['message'] ?? notification['created_at'] ?? 'N/A',
+                              leadingIcon: Icons.notifications_rounded,
+                              accentColor: NeonTheme.neonBlue,
+                              padding: EdgeInsets.all(20.w),
+                            ),
+                          );
+                        },
+                        childCount: _notifications.length,
+                      ),
+                    ),
+                    // Bottom padding for FAB
+                    SliverToBoxAdapter(child: SizedBox(height: 80.h)),
                   ],
                 ),
               ),
