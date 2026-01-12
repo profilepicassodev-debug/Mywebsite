@@ -335,64 +335,64 @@ export default function Home() {
       </section>
 
       {/* Premium What We Help You Achieve Section */}
-      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 relative overflow-hidden">
+      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 via-indigo-50/50 to-purple-50 relative overflow-hidden">
         {/* Animated background elements */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/2 via-purple-500/2 to-indigo-500/2">
-          <div className="absolute top-32 left-32 w-48 h-48 sm:w-72 sm:h-72 bg-indigo-300/15 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute bottom-32 right-32 w-48 h-48 sm:w-72 sm:h-72 bg-purple-300/15 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '1.5s' }}></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-purple-500/3 to-indigo-500/3">
+          <div className="absolute top-20 right-20 w-64 h-64 sm:w-96 sm:h-96 bg-indigo-300/10 rounded-full blur-3xl animate-float hidden sm:block"></div>
+          <div className="absolute bottom-20 left-20 w-64 h-64 sm:w-96 sm:h-96 bg-purple-300/10 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '2s' }}></div>
         </div>
         
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-8 sm:mb-12">
-            <div className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-3 sm:mb-4 backdrop-blur-sm shadow-lg">
+          <div className="text-center mb-10 sm:mb-12 md:mb-16">
+            <div className="inline-flex items-center px-4 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-lg">
               <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse" />
               <span className="text-blue-700 text-xs sm:text-sm font-bold tracking-wider uppercase">Our Services</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4 leading-tight px-2">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-3 sm:mb-4 leading-tight px-2">
               What We Help You{' '}
               <span className="relative inline-block">
-                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   Achieve
                 </span>
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-700/10 rounded-xl blur-xl"></div>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-xl blur-xl"></div>
               </span>
             </h2>
-            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed font-light mb-4 px-2">
+            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
               Every engagement is built around two goals: strengthen your personal brand and turn that visibility into business outcomes.
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-6 md:gap-8">
             {[
               {
                 title: "Thought Leadership & Personal Brand Building",
                 description: "We turn your experience into consistent, credible content on LinkedIn and beyond – posts, long-form articles, and point-of-view pieces that position you as a reference voice in your space.",
                 icon: PenTool,
-                color: "from-blue-500 to-indigo-600"
+                color: "from-blue-500 via-indigo-500 to-purple-600"
               },
               {
                 title: "Lead Generation & Customised Database Creation",
                 description: "We build clean, targeted databases and outreach flows so your content and invitations land in front of the right founders, CXOs, investors, and partners.",
                 icon: Target,
-                color: "from-orange-500 to-red-600"
+                color: "from-orange-500 via-red-500 to-pink-600"
               },
               {
                 title: "Personal Website Building",
                 description: "We translate your story, work, and proof of impact into a focused personal site that becomes the home for your brand, not just a digital CV.",
                 icon: Globe,
-                color: "from-indigo-500 to-purple-600"
+                color: "from-indigo-500 via-purple-500 to-violet-600"
               },
               {
                 title: "Podcast / Video Creation and Editing",
                 description: "We help you capture deeper conversations – and repurpose them into clips, posts, and snippets that keep your thinking visible across platforms.",
                 icon: Video,
-                color: "from-green-500 to-emerald-600"
+                color: "from-emerald-500 via-teal-500 to-cyan-600"
               },
               {
                 title: "Blog Article Writing and Newsletters",
                 description: "We craft structured, research-backed pieces that go beyond opinion and show how you think about markets, sectors, and leadership.",
                 icon: MessageSquare,
-                color: "from-pink-500 to-rose-600"
+                color: "from-pink-500 via-rose-500 to-red-600"
               }
             ].map((item, index) => {
               const IconComponent = item.icon;
@@ -406,29 +406,28 @@ export default function Home() {
                     transform: isVisible ? 'translateY(0)' : 'translateY(30px)'
                   }}
                 >
-                  <Card className="relative border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl bg-white/95 backdrop-blur-sm cursor-pointer h-full overflow-hidden">
+                  <Card className="relative bg-white/95 backdrop-blur-sm border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl hover:shadow-blue-500/20 overflow-hidden h-full">
                     {/* Animated gradient border */}
-                    <div className="absolute inset-0 rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                      <div className="w-full h-full bg-white rounded-[calc(0.75rem-2px)] sm:rounded-[14px]"></div>
-            </div>
+                    <div className={`absolute inset-0 rounded-2xl p-[2px] bg-gradient-to-r ${item.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}>
+                      <div className="w-full h-full bg-white rounded-[14px]"></div>
+                    </div>
                     
-                    <CardContent className="p-4 sm:p-6 relative z-10">
-                      <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
-                        <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-xl flex-shrink-0`}>
-                          <IconComponent className="h-6 w-6 sm:h-8 sm:w-8 text-white group-hover:animate-pulse" />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="text-base sm:text-lg md:text-xl font-black text-gray-900 mb-2 sm:mb-3 group-hover:text-blue-600 transition-colors duration-300 leading-tight">
-                            {item.title}
-                          </h3>
-                          <p className="text-gray-600 leading-relaxed text-xs sm:text-sm md:text-base">
-                            {item.description}
-                          </p>
-                        </div>
+                    {/* Subtle background gradient on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-blue-50/0 via-indigo-50/0 to-purple-50/0 group-hover:from-blue-50/30 group-hover:via-indigo-50/30 group-hover:to-purple-50/30 transition-all duration-500 rounded-2xl"></div>
+                    
+                    <CardContent className="p-8 sm:p-10 relative z-10">
+                      <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center mb-6 sm:mb-8 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-xl group-hover:shadow-2xl`}>
+                        <IconComponent className="h-8 w-8 sm:h-10 sm:w-10 text-white group-hover:animate-pulse" />
                       </div>
+                      <h3 className="text-lg sm:text-xl md:text-2xl font-black text-gray-900 mb-4 sm:mb-5 group-hover:text-blue-600 transition-colors duration-300 leading-tight break-words">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm sm:text-base md:text-lg text-gray-600 leading-relaxed">
+                        {item.description}
+                      </p>
                       
                       {/* Decorative bottom accent */}
-                      <div className={`mt-3 sm:mt-4 h-0.5 sm:h-1 w-0 group-hover:w-full bg-gradient-to-r ${item.color} transition-all duration-500 rounded-full`}></div>
+                      <div className={`mt-6 sm:mt-8 h-1 w-0 group-hover:w-full bg-gradient-to-r ${item.color} transition-all duration-500 rounded-full`}></div>
                     </CardContent>
                   </Card>
                 </div>
