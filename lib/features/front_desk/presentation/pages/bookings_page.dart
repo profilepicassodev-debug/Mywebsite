@@ -491,30 +491,46 @@ class _FrontDeskBookingsPageState extends State<FrontDeskBookingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  serviceType.toUpperCase(),
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                Expanded(
+                  child: Text(
+                    serviceType.toUpperCase(),
+                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 SizedBox(height: 6.h),
-                Text(
-                  'Member: $memberId',
-                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                Expanded(
+                  child: Text(
+                    'Member: $memberId',
+                    style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 SizedBox(height: 4.h),
                 Row(
                   children: [
                     Icon(Icons.calendar_today_rounded, size: 12.sp, color: NeonTheme.textSecondary),
                     SizedBox(width: 4.w),
-                    Text(
-                      '$date',
-                      style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                    Expanded(
+                      child: Text(
+                        '$date',
+                        style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     SizedBox(width: 12.w),
                     Icon(Icons.access_time_rounded, size: 12.sp, color: NeonTheme.textSecondary),
                     SizedBox(width: 4.w),
-                    Text(
-                      '$timeSlot',
-                      style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                    Expanded(
+                      child: Text(
+                        '$timeSlot',
+                        style: TextStyle(fontSize: 12.sp, color: NeonTheme.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -527,14 +543,16 @@ class _FrontDeskBookingsPageState extends State<FrontDeskBookingsPage> {
               color: statusColor.withOpacity(0.15),
               borderRadius: BorderRadius.circular(20.r),
             ),
-            child: Text(
-              status.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.bold,
-                color: statusColor,
-              ),
-            ),
+            child:                 Text(
+                  status.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
           ),
         ],
       ),

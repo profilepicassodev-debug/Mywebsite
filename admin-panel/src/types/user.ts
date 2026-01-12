@@ -204,8 +204,14 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Gym Expenses', href: '/accountant/gym-expenses', icon: 'DollarSign', permissions: ['payment:read'] },
     { title: 'Cash Handover', href: '/accountant/cash-handover', icon: 'DollarSign', permissions: ['payment:read'] },
     
+    // Sales Reports
+    { title: 'Monthly Sales Sheet', href: '/accountant/monthly-sales-sheet', icon: 'FileText', permissions: ['payment:read'] },
+    { title: 'Annual Sales', href: '/accountant/annual-sales', icon: 'BarChart3', permissions: ['payment:read'] },
+    { title: 'Department Sales', href: '/accountant/department-sales-report', icon: 'TrendingUp', permissions: ['payment:read'] },
+    
     // HR & Operations
     { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['payment:read'] },
+    { title: 'Salary Sheet', href: '/accountant/salary-sheet', icon: 'Users', permissions: ['payment:read'] },
     
     // Reports
     { title: 'Reports', href: '/accountant/reports', icon: 'FileText', permissions: ['report:view'] },
@@ -230,6 +236,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   ],
   pt_manager: [
     // Dashboard removed - PT Managers use mobile app only
+    { title: 'Profile', href: '/pt-manager/profile', icon: 'User', permissions: [] },
     { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
     { title: 'PT Sessions', href: '/pt-manager/sessions', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['report:view'] },
@@ -248,6 +255,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   nutritionist: [
     { title: 'Dashboard', href: '/nutritionist/dashboard', icon: 'LayoutDashboard', permissions: [] },
     { title: 'BC Reports', href: '/nutritionist/bc-reports', icon: 'FileText', permissions: ['member:read'] },
+    { title: 'BC Checklist', href: '/nutritionist/bc-checklist', icon: 'ClipboardCheck', permissions: ['member:read'] },
     { title: 'Supplements', href: '/nutritionist/supplements', icon: 'Package', permissions: ['member:read'] },
     { title: 'Plan Notifications', href: '/nutritionist/plan-notifications', icon: 'Bell', permissions: ['member:read'] },
     { title: 'Result Sheet Upload', href: '/nutritionist/result-sheet', icon: 'Upload', permissions: ['member:read'] },
@@ -256,6 +264,9 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Orders', href: '/cafe', icon: 'ShoppingCart', permissions: [] },
     { title: 'Menu', href: '/cafe/menu', icon: 'Utensils', permissions: [] },
     { title: 'Stock', href: '/cafe/stock', icon: 'Package', permissions: [] },
+    { title: 'Member Nutrition Plans', href: '/cafe/member-nutrition-plans', icon: 'UtensilsCrossed', permissions: ['member:read'] },
+    { title: 'Birthday Wishes', href: '/cafe/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
+    { title: 'Follow-ups', href: '/cafe/follow-ups', icon: 'MessageSquare', permissions: ['member:read'] },
   ],
   // Superadmin (lowercase alias) - same as super_admin
   superadmin: [

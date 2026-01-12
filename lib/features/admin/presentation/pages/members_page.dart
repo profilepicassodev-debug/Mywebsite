@@ -466,6 +466,8 @@ class _AdminMembersPageState extends State<AdminMembersPage> {
                 fontWeight: FontWeight.w700,
                 color: statusColor,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           SizedBox(width: NeonTheme.spacingSM),

@@ -507,32 +507,32 @@ export default function AdminDashboard() {
   ]
 
   return (
-      <div className="space-y-6">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">
             Welcome back, {session?.user?.name?.split(' ')[0] || 'Admin'}
           </h1>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             {session?.user?.location_id 
               ? `Here's what's happening at your location today.`
               : `Here's what's happening with your gym today.`
             }
           </p>
         </div>
-        <div className="flex gap-3">
-          <button className="btn-glass-premium text-gray-900 font-bold">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+          <button className="btn-glass-premium text-gray-900 font-bold text-xs sm:text-sm px-4 sm:px-6 py-2 w-full sm:w-auto">
             Export data
           </button>
-          <button className="btn-glass-primary font-bold">
+          <button className="btn-glass-primary font-bold text-xs sm:text-sm px-4 sm:px-6 py-2 w-full sm:w-auto">
             Create report
           </button>
         </div>
       </div>
 
       {/* Key Metrics - Top Row with Premium Glass Effect - CLICKABLE */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {/* Total Members - CLICKABLE */}
         <div 
           onClick={() => router.push('/admin/members')}

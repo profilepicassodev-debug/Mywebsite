@@ -213,7 +213,7 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Member ID *',
                                       hintText: 'Enter member ID',
-                                      prefixIcon: Icon(Icons.person_rounded),
+                                      prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -235,7 +235,7 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Amount (₹) *',
                                       hintText: 'Enter amount',
-                                      prefixIcon: Icon(Icons.currency_rupee_rounded),
+                                      prefixIcon: Icon(Icons.currency_rupee_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -278,7 +278,7 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Notes',
                                       hintText: 'Additional notes',
-                                      prefixIcon: Icon(Icons.note_rounded),
+                                      prefixIcon: Icon(Icons.note_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

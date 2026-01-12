@@ -131,18 +131,18 @@ export default function MonthlyServiceCallPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Monthly Service Calls</h1>
-          <p className="text-base text-gray-600 font-semibold">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Monthly Service Calls</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Assign and manage monthly service calls to front desk employees
           </p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="btn-glass-primary font-bold flex items-center"
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
         >
           <Phone className="h-4 w-4 mr-2" />
           <span>New Service Call</span>

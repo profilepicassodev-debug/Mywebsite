@@ -140,19 +140,19 @@ export default function TherapistProfilesPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Therapist Profiles</h1>
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Therapist Profiles</h1>
             {userLocationName && (
-              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
-                <MapPin size={14} className="text-gray-600" />
-                <span className="text-gray-900">{userLocationName}</span>
+              <span className="glass-badge flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-lg sm:rounded-full text-xs sm:text-sm font-bold w-fit">
+                <MapPin size={12} className="sm:w-3.5 sm:h-3.5 text-gray-600" />
+                <span className="text-gray-900 truncate">{userLocationName}</span>
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage therapist profiles with customised timings and notifications
           </p>
         </div>
@@ -161,9 +161,9 @@ export default function TherapistProfilesPage() {
             setSelectedTherapist(null)
             setShowForm(true)
           }}
-          className="btn-glass-primary font-bold flex items-center"
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
         >
-          <Plus size={18} className="mr-2" />
+          <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
           Add Therapist
         </button>
       </div>

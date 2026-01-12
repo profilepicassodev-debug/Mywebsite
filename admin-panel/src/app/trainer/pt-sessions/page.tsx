@@ -181,36 +181,36 @@ export default function PTSessionsPage() {
   ]
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">PT Sessions</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">PT Sessions</h1>
             {userLocationName && (
-              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
-                <MapPin size={14} className="text-gray-600" />
-                <span className="text-gray-900">{userLocationName}</span>
+              <span className="glass-badge flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-lg sm:rounded-full text-xs sm:text-sm font-bold w-fit">
+                <MapPin size={12} className="sm:w-3.5 sm:h-3.5 text-gray-600" />
+                <span className="text-gray-900 truncate">{userLocationName}</span>
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage your personal training sessions
           </p>
         </div>
-        <div className="flex gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
             <input 
               type="text"
               id="member-search-trainer-pt-sessions"
               name="member-search-trainer-pt-sessions"
               placeholder="Search members..." 
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
+              className="glass-input pl-10 pr-4 py-2 sm:py-2.5 rounded-xl font-medium w-full sm:w-auto text-sm sm:text-base"
             />
           </div>
-          <button className="btn-glass-primary font-bold flex items-center">
-            <Plus size={18} className="mr-2" />
+          <button className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto">
+            <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
             New Session
           </button>
         </div>
@@ -222,32 +222,32 @@ export default function PTSessionsPage() {
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('upcoming')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
+              className={`py-2.5 sm:py-4 px-4 sm:px-6 text-center border-b-2 font-bold text-xs sm:text-sm transition-colors ${
                 activeTab === 'upcoming'
                   ? 'glass-tab-button-active'
                   : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
-                <ClockIcon size={16} />
+                <ClockIcon size={14} className="sm:w-4 sm:h-4" />
                 <span>Upcoming</span>
-                <span className="ml-1 glass-badge">
+                <span className="ml-1 glass-badge text-xs">
                   {sessions.filter((s: any) => s.status === 'scheduled').length}
                 </span>
               </div>
             </button>
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
+              className={`py-2.5 sm:py-4 px-4 sm:px-6 text-center border-b-2 font-bold text-xs sm:text-sm transition-colors ${
                 activeTab === 'completed'
                   ? 'glass-tab-button-active'
                   : 'glass-tab-button'
               }`}
             >
               <div className="flex items-center justify-center gap-2">
-                <Check size={16} />
+                <Check size={14} className="sm:w-4 sm:h-4" />
                 <span>Completed</span>
-                <span className="ml-1 glass-badge">
+                <span className="ml-1 glass-badge text-xs">
                   {sessions.filter((s: any) => s.status === 'completed').length}
                 </span>
               </div>
@@ -255,17 +255,17 @@ export default function PTSessionsPage() {
           </nav>
         </div>
         
-        <div className="p-4">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-black text-gray-900">
+        <div className="p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
+            <h3 className="text-base sm:text-lg font-black text-gray-900">
               {activeTab === 'upcoming' ? 'Upcoming Sessions' : 'Session History'}
             </h3>
-            <div className="flex items-center gap-2">
-              <button className="btn-glass-premium p-2 text-gray-700">
-                <Filter size={18} />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button className="btn-glass-premium p-2 text-gray-700 flex-shrink-0">
+                <Filter size={16} className="sm:w-4 sm:h-4" />
               </button>
-              <button className="btn-glass-premium p-2 text-gray-700">
-                <Clock size={18} />
+              <button className="btn-glass-premium p-2 text-gray-700 flex-shrink-0">
+                <Clock size={16} className="sm:w-4 sm:h-4" />
               </button>
             </div>
           </div>
@@ -283,20 +283,20 @@ export default function PTSessionsPage() {
               </p>
             </div>
           ) : (
-            <div className="glass-card-premium overflow-hidden">
-              <table className="w-full">
+            <div className="glass-card-premium overflow-hidden overflow-x-auto">
+              <table className="w-full min-w-[600px]">
                 <thead className="bg-white/30 border-b-2 border-white/50">
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
-                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date & Time</th>
-                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
-                    <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+                    <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                    <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date & Time</th>
+                    <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
+                    <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-white/50">
                   {sessions.map((session: any) => (
                     <tr key={session.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
                             <User size={18} className="text-gray-600" />
@@ -307,19 +307,19 @@ export default function PTSessionsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4">
                         <div>
                           <div className="flex items-center gap-2">
-                            <Calendar size={16} className="text-gray-400" />
-                            <span className="text-sm font-semibold text-gray-900">{new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                            <Calendar size={14} className="sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                            <span className="text-xs sm:text-sm font-semibold text-gray-900">{new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                           </div>
                           <div className="flex items-center gap-2 mt-1">
-                            <Clock size={16} className="text-gray-400" />
-                            <span className="text-sm font-semibold text-gray-900">{session.time} • {session.duration}</span>
+                            <Clock size={14} className="sm:w-4 sm:h-4 text-gray-400 flex-shrink-0" />
+                            <span className="text-xs sm:text-sm font-semibold text-gray-900">{session.time} • {session.duration}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4">
                         <div className="w-full bg-white/20 rounded-full h-2.5">
                           <div 
                             className={`h-2.5 rounded-full ${
@@ -330,32 +330,32 @@ export default function PTSessionsPage() {
                         </div>
                         <p className="text-xs font-semibold text-gray-600 mt-1">{session.progress}% complete</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex gap-2">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4">
+                        <div className="flex gap-1.5 sm:gap-2">
                           {session.status === 'scheduled' && (
                             <>
                               <button 
                                 onClick={() => handleStatusUpdate(session.id, 'completed')}
-                                className="btn-glass-success p-2"
+                                className="btn-glass-success p-1.5 sm:p-2"
                                 title="Mark as Completed"
                               >
-                                <Check size={18} />
+                                <Check size={14} className="sm:w-4 sm:h-4" />
                               </button>
                               <button 
                                 onClick={() => handleStatusUpdate(session.id, 'cancelled')}
-                                className="btn-glass-danger p-2"
+                                className="btn-glass-danger p-1.5 sm:p-2"
                                 title="Cancel Session"
                               >
-                                <X size={18} />
+                                <X size={14} className="sm:w-4 sm:h-4" />
                               </button>
                             </>
                           )}
                           <button 
                             onClick={() => {}}
-                            className="btn-glass-premium p-2 text-gray-700"
+                            className="btn-glass-premium p-1.5 sm:p-2 text-gray-700"
                             title="View Details"
                           >
-                            <User size={18} />
+                            <User size={14} className="sm:w-4 sm:h-4" />
                           </button>
                         </div>
                       </td>
@@ -369,9 +369,9 @@ export default function PTSessionsPage() {
       </div>
       
       {/* Summary Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card-premium p-6">
-          <h3 className="font-black text-gray-900 mb-4">Today's Schedule</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="glass-card-premium p-4 sm:p-6">
+          <h3 className="text-base sm:text-lg font-black text-gray-900 mb-3 sm:mb-4">Today's Schedule</h3>
           <div className="space-y-4">
             {sessions
               .filter((s: any) => s.status === 'scheduled')
@@ -395,22 +395,22 @@ export default function PTSessionsPage() {
           </div>
         </div>
         
-        <div className="md:col-span-2 glass-card-premium p-6 overflow-hidden">
-          <h3 className="font-black text-gray-900 mb-4">Member Progress</h3>
+        <div className="md:col-span-2 glass-card-premium p-4 sm:p-6 overflow-hidden">
+          <h3 className="text-base sm:text-lg font-black text-gray-900 mb-3 sm:mb-4">Member Progress</h3>
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Last Session</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Next Session</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Last Session</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Next Session</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Progress</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-white/50">
                 {sessions.slice(0, 4).map((session: any) => (
                   <tr key={session.id} className="hover:bg-white/20 transition-colors">
-                    <td className="py-3">
+                    <td className="px-4 sm:px-6 py-2 sm:py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center border-2 border-white/50">
                           <User size={14} className="text-gray-600" />
@@ -418,13 +418,13 @@ export default function PTSessionsPage() {
                         <span className="font-black text-gray-900">{session.memberName}</span>
                       </div>
                     </td>
-                    <td className="text-sm font-semibold text-gray-900">
+                    <td className="px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-gray-900">
                       {session.lastSession ? new Date(session.lastSession).toLocaleDateString() : 'N/A'}
                     </td>
-                    <td className="text-sm font-semibold text-gray-900">
+                    <td className="px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-gray-900">
                       {session.nextSession ? new Date(session.nextSession).toLocaleDateString() : 'N/A'}
                     </td>
-                    <td>
+                    <td className="px-4 sm:px-6 py-2 sm:py-3">
                       <div className="w-full bg-white/20 rounded-full h-2">
                         <div 
                           className={`h-2 rounded-full ${

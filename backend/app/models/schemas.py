@@ -235,6 +235,8 @@ class CafeMenu(BaseModel):
     price: float
     category: str
     visible: bool = True
+    image_url: Optional[str] = None  # Kept for backward compatibility
+    images: Optional[List[str]] = None  # Array of image URLs for carousel
     nutrition_info: Optional[dict] = None
 
 
@@ -248,6 +250,8 @@ class CafeStock(BaseModel):
 class CafeOrder(BaseModel):
     member_id: str
     member_name: Optional[str] = None  # Store member name for quick access
+    member_mobile: Optional[str] = None  # Store member mobile for quick access
+    order_type: Optional[str] = "dine_in"  # "dine_in" or "take_away"
     items: List[dict]
     total_amount: float
     status: str = "pending"

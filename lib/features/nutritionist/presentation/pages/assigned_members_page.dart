@@ -26,30 +26,59 @@ class _NutritionistAssignedMembersPageState extends State<NutritionistAssignedMe
   Future<void> _fetchMembers() async {
     setState(() => _loading = true);
     try {
-      // Using nutritionist API or members API - adjust endpoint as needed
-      final response = await api.membersApi.getAll(params: {'limit': '10000', 'page': '1'});
-      List<Map<String, dynamic>> membersList = [];
-      if (response is List) {
-        membersList = (response as List).map((item) {
+      // Get member assignments to get assigned members
+      final assignmentsResponse = await api.nutritionistApi.getMemberAssignments();
+      List<Map<String, dynamic>> assignmentsList = [];
+      if (assignmentsResponse is List) {
+        assignmentsList = (assignmentsResponse as List).map((item) {
           if (item is Map<String, dynamic>) return item;
           return <String, dynamic>{};
         }).where((item) => item.isNotEmpty).toList();
-      } else if (response is Map) {
-        final data = response['data'];
+      } else if (assignmentsResponse is Map) {
+        final data = assignmentsResponse['data'];
         if (data != null && data is List) {
-          membersList = (data as List).map((item) {
+          assignmentsList = (data as List).map((item) {
             if (item is Map<String, dynamic>) return item;
             return <String, dynamic>{};
           }).where((item) => item.isNotEmpty).toList();
         }
       }
+
+      // Get all members to enrich assignment data
+      final membersResponse = await api.membersApi.getAll(params: {'limit': '10000', 'page': '1'});
+      List<Map<String, dynamic>> allMembersList = [];
+      if (membersResponse is List) {
+        allMembersList = (membersResponse as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (membersResponse is Map) {
+        final data = membersResponse['data'];
+        if (data != null && data is List) {
+          allMembersList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+
+      // Enrich assignments with member data
+      final assignedMemberIds = assignmentsList.map((a) => a['member_id']).toSet();
+      final assignedMembers = allMembersList.where((m) {
+        final memberId = m['id'] ?? m['_id'];
+        return assignedMemberIds.contains(memberId);
+      }).toList();
+
       setState(() {
-        _members = membersList;
+        _members = assignedMembers;
         _loading = false;
       });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch members');
-      setState(() => _loading = false);
+      Get.snackbar('Error', 'Failed to fetch assigned members: ${e.toString()}');
+      setState(() {
+        _members = [];
+        _loading = false;
+      });
     }
   }
 

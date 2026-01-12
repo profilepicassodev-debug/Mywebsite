@@ -791,3 +791,48 @@ async def get_salary_sheet(month: int = None, year: int = None, user=Depends(get
         "total_payroll": sum(s["net_salary"] for s in salary_sheet),
         "salary_sheet": salary_sheet
     }
+
+
+# ============================================
+# ANNUAL SALES REPORT
+# ============================================
+
+@router.get("/annual_sales_sheet")
+async def get_annual_sales_sheet(year: int = None, user=Depends(get_current_user)):
+    """Get annual sales sheet with monthly breakdown"""
+    from datetime import datetime
+    
+    if not year:
+        year = datetime.utcnow().year
+    
+    location_filter = get_location_filter(user)
+    
+    payments = list_docs("payments", limit=50000)
+    annual_payments = [p for p in payments if str(p.get("created_at", "")).startswith(str(year))]
+    
+    # Group by month
+    monthly_sales = {}
+    for payment in annual_payments:
+        date_str = str(payment.get("created_at", ""))
+        if len(date_str) >= 7:
+            month_str = date_str[:7]  # YYYY-MM
+            if month_str not in monthly_sales:
+                monthly_sales[month_str] = {
+                    "month": int(month_str.split("-")[1]),
+                    "year": year,
+                    "transactions": [],
+                    "total": 0
+                }
+            monthly_sales[month_str]["transactions"].append(payment)
+            monthly_sales[month_str]["total"] += payment.get("amount", 0)
+    
+    # Sort by month
+    sorted_sales = sorted(monthly_sales.values(), key=lambda x: x["month"])
+    
+    return {
+        "year": year,
+        "monthly_sales": sorted_sales,
+        "total_revenue": sum(m["total"] for m in sorted_sales),
+        "total_transactions": sum(len(m["transactions"]) for m in sorted_sales),
+        "average_monthly": sum(m["total"] for m in sorted_sales) / len(sorted_sales) if sorted_sales else 0
+    }

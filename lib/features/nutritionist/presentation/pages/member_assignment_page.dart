@@ -16,6 +16,7 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
   List<Map<String, dynamic>> _assignments = [];
   List<Map<String, dynamic>> _filteredAssignments = [];
   bool _loading = true;
+  String _membershipFilter = 'all'; // 'all', 'gold', 'silver'
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -55,7 +56,7 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
       }
       setState(() {
         _assignments = assignmentsList;
-        _filteredAssignments = assignmentsList;
+        _applyFilters();
       });
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch assignments');
@@ -65,17 +66,32 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
   }
 
   void _onSearchChanged(String query) {
+    _applyFilters();
+  }
+
+  void _applyFilters() {
     setState(() {
-      if (query.isEmpty) {
-        _filteredAssignments = _assignments;
-      } else {
-        _filteredAssignments = _assignments.where((assignment) {
+      var filtered = List<Map<String, dynamic>>.from(_assignments);
+
+      // Apply search filter
+      if (_searchController.text.isNotEmpty) {
+        final searchLower = _searchController.text.toLowerCase();
+        filtered = filtered.where((assignment) {
           final memberName = (assignment['member_name'] ?? assignment['name'] ?? '').toString().toLowerCase();
           final assignedDate = (assignment['assigned_date'] ?? assignment['created_at'] ?? '').toString().toLowerCase();
-          final searchLower = query.toLowerCase();
           return memberName.contains(searchLower) || assignedDate.contains(searchLower);
         }).toList();
       }
+
+      // Apply membership filter
+      if (_membershipFilter != 'all') {
+        filtered = filtered.where((assignment) {
+          final membershipType = (assignment['membership_type'] ?? 'silver').toString().toLowerCase();
+          return membershipType == _membershipFilter.toLowerCase();
+        }).toList();
+      }
+
+      _filteredAssignments = filtered;
     });
   }
 
@@ -143,7 +159,7 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
                     // Search Section
                     SliverToBoxAdapter(
                       child: Container(
-                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
                         child: Container(
                           padding: EdgeInsets.symmetric(horizontal: 16.w),
                           decoration: BoxDecoration(
@@ -162,6 +178,27 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
                               contentPadding: EdgeInsets.symmetric(vertical: 14.h),
                             ),
                           ),
+                        ),
+                      ),
+                    ),
+                    // Filter Buttons
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _buildFilterButton('All', 'all'),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _buildFilterButton('Gold', 'gold'),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _buildFilterButton('Silver', 'silver'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -212,15 +249,101 @@ class _MemberAssignmentPageState extends State<MemberAssignmentPage> {
     );
   }
 
+  Widget _buildFilterButton(String label, String value) {
+    final isSelected = _membershipFilter == value;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _membershipFilter = value;
+          _applyFilters();
+        });
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (value == 'gold' ? Colors.amber.withOpacity(0.3) : value == 'silver' ? Colors.grey.withOpacity(0.3) : NeonTheme.neonPurple.withOpacity(0.3))
+              : NeonTheme.bgCardLight,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: isSelected
+                ? (value == 'gold' ? Colors.amber : value == 'silver' ? Colors.grey : NeonTheme.neonPurple)
+                : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.bold,
+              color: isSelected ? Colors.white : NeonTheme.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAssignmentCard(Map<String, dynamic> assignment) {
     final memberName = assignment['member_name'] ?? assignment['name'] ?? 'Unknown';
     final assignedDate = assignment['assigned_date'] ?? assignment['created_at'] ?? 'N/A';
-    return PremiumListCard(
-      title: memberName,
-      subtitle: 'Assigned: $assignedDate',
-      leadingIcon: Icons.person_add_rounded,
-      accentColor: NeonTheme.neonPurple,
+    final membershipType = (assignment['membership_type'] ?? 'silver').toString();
+    return PremiumCard(
       padding: EdgeInsets.all(20.w),
+      borderRadius: 15.0,
+      accentColor: NeonTheme.neonPurple,
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: NeonTheme.neonPurple.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Icon(Icons.person_add_rounded, color: NeonTheme.neonPurple, size: 24.sp),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        memberName,
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: membershipType.toLowerCase() == 'gold' ? Colors.amber.withOpacity(0.3) : Colors.grey.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        membershipType.toUpperCase() == 'GOLD' ? 'Gold' : 'Silver',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Assigned: $assignedDate',
+                  style: TextStyle(fontSize: 13.sp, color: NeonTheme.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

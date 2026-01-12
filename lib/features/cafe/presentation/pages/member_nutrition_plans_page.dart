@@ -15,9 +15,15 @@ class MemberNutritionPlansPage extends StatefulWidget {
 class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
   List<Map<String, dynamic>> _plans = [];
   List<Map<String, dynamic>> _filteredPlans = [];
+  List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _availablePlans = [];
   bool _loading = true;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  bool _showAssignModal = false;
+  String? _selectedMemberId;
+  String? _selectedPlanId;
+  bool _assigning = false;
 
   @override
   void initState() {
@@ -37,32 +43,100 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
   Future<void> _fetchPlans() async {
     setState(() => _loading = true);
     try {
-      final apiService = api.ApiService();
-      final response = await apiService.get('/cafe/member-nutrition-plans');
-      final data = apiService.handleResponse(response);
+      final [plansResponse, membersResponse, nutritionPlansResponse] = await Future.wait([
+        api.cafeApi.getMemberNutritionPlans().catchError((e) => []),
+        api.membersApi.getAll(params: {'limit': '10000', 'page': '1'}).catchError((e) => []),
+        api.nutritionistApi.getNutritionPlans().catchError((e) => []),
+      ]);
+
       List<Map<String, dynamic>> plansList = [];
-      if (data is Map<String, dynamic>) {
-        final plansData = data['data'];
-        if (plansData is List) {
-          plansList = (plansData as List).map((item) {
+      if (plansResponse is List) {
+        plansList = (plansResponse as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (plansResponse is Map) {
+        final data = plansResponse['data'];
+        if (data != null && data is List) {
+          plansList = (data as List).map((item) {
             if (item is Map<String, dynamic>) return item;
             return <String, dynamic>{};
           }).where((item) => item.isNotEmpty).toList();
         }
-      } else if (data is List) {
-        plansList = (data as List).map((item) {
+      }
+
+      List<Map<String, dynamic>> membersList = [];
+      if (membersResponse is List) {
+        membersList = (membersResponse as List).map((item) {
           if (item is Map<String, dynamic>) return item;
           return <String, dynamic>{};
         }).where((item) => item.isNotEmpty).toList();
+      } else if (membersResponse is Map) {
+        final data = membersResponse['data'];
+        if (data != null && data is List) {
+          membersList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
-        setState(() {
-          _plans = plansList;
-          _filteredPlans = plansList;
-        });
+
+      List<Map<String, dynamic>> nutritionPlansList = [];
+      if (nutritionPlansResponse is List) {
+        nutritionPlansList = (nutritionPlansResponse as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (nutritionPlansResponse is Map) {
+        final data = nutritionPlansResponse['data'];
+        if (data != null && data is List) {
+          nutritionPlansList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
+      }
+
+      setState(() {
+        _plans = plansList;
+        _filteredPlans = plansList;
+        _members = membersList;
+        _availablePlans = nutritionPlansList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch plans');
+      Get.snackbar('Error', 'Failed to fetch plans: ${e.toString()}');
+      setState(() {
+        _plans = [];
+        _filteredPlans = [];
+      });
     } finally {
       setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _assignPlan() async {
+    if (_selectedMemberId == null || _selectedPlanId == null) {
+      Get.snackbar('Error', 'Please select both member and plan');
+      return;
+    }
+
+    try {
+      setState(() => _assigning = true);
+      await api.cafeApi.assignNutritionPlan({
+        'member_id': _selectedMemberId,
+        'plan_id': _selectedPlanId,
+      });
+      Get.snackbar('Success', 'Nutrition plan assigned successfully', backgroundColor: NeonTheme.neonGreen, colorText: Colors.black);
+      setState(() {
+        _showAssignModal = false;
+        _selectedMemberId = null;
+        _selectedPlanId = null;
+      });
+      _fetchPlans();
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to assign plan: ${e.toString()}');
+    } finally {
+      setState(() => _assigning = false);
     }
   }
 
@@ -221,6 +295,104 @@ class _MemberNutritionPlansPageState extends State<MemberNutritionPlansPage> {
                 ),
               ),
             ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showAssignPlanDialog,
+        backgroundColor: NeonTheme.neonGreen,
+        icon: Icon(Icons.add_rounded, color: Colors.black),
+        label: Text('Assign Plan', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+      ),
+    );
+  }
+
+  void _showAssignPlanDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: NeonTheme.bgCard,
+        title: Text('Assign Nutrition Plan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18.sp)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: _selectedMemberId,
+                decoration: InputDecoration(
+                  labelText: 'Member *',
+                  labelStyle: TextStyle(color: NeonTheme.textSecondary, fontSize: 14.sp),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                  filled: true,
+                  fillColor: NeonTheme.bgCardLight,
+                ),
+                style: TextStyle(color: Colors.white, fontSize: 14.sp),
+                items: _members.map((member) {
+                  final memberId = (member['id'] ?? member['_id']).toString();
+                  final memberName = '${member['first_name'] ?? ''} ${member['last_name'] ?? ''}'.trim();
+                  return DropdownMenuItem<String>(
+                    value: memberId,
+                    child: Text(memberName, style: TextStyle(color: Colors.white)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedMemberId = value;
+                  });
+                },
+              ),
+              SizedBox(height: 16.h),
+              DropdownButtonFormField<String>(
+                value: _selectedPlanId,
+                decoration: InputDecoration(
+                  labelText: 'Nutrition Plan *',
+                  labelStyle: TextStyle(color: NeonTheme.textSecondary, fontSize: 14.sp),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+                  filled: true,
+                  fillColor: NeonTheme.bgCardLight,
+                ),
+                style: TextStyle(color: Colors.white, fontSize: 14.sp),
+                items: _availablePlans.map((plan) {
+                  final planId = (plan['id'] ?? plan['_id']).toString();
+                  final planName = plan['name'] ?? plan['plan_name'] ?? 'Nutrition Plan';
+                  return DropdownMenuItem<String>(
+                    value: planId,
+                    child: Text(planName, style: TextStyle(color: Colors.white)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedPlanId = value;
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() {
+                _showAssignModal = false;
+                _selectedMemberId = null;
+                _selectedPlanId = null;
+              });
+            },
+            child: Text('Cancel', style: TextStyle(color: NeonTheme.textSecondary, fontSize: 14.sp)),
+          ),
+          ElevatedButton(
+            onPressed: _assigning || _selectedMemberId == null || _selectedPlanId == null
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    _assignPlan();
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeonTheme.neonGreen,
+              foregroundColor: Colors.black,
+            ),
+            child: Text(_assigning ? 'Assigning...' : 'Assign', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
     );
   }
 

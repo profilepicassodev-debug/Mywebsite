@@ -138,119 +138,119 @@ export default function SupplementsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Supplement Management</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Supplement Management</h1>
             {userLocationName && (
-              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
                 {userLocationName}
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage supplement stock and sales
           </p>
         </div>
         {activeTab === 'stock' && (
           <button
             onClick={() => setShowForm(true)}
-            className="btn-glass-primary font-bold flex items-center"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 w-full sm:w-auto"
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
             <span>Add Supplement</span>
           </button>
         )}
       </div>
 
       {/* Tabs */}
-      <div className="glass-card-premium p-1 mb-6">
-        <nav className="flex space-x-2">
+      <div className="glass-card-premium p-1 mb-4 sm:mb-6">
+        <nav className="flex gap-1 sm:gap-2">
           <button
             onClick={() => setActiveTab('stock')}
-            className={`px-6 py-3 rounded-xl font-bold text-sm transition-all ${
+            className={`flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm transition-all ${
               activeTab === 'stock'
                 ? 'btn-glass-primary'
                 : 'btn-glass-premium text-gray-700'
             }`}
           >
-            <Package className="h-4 w-4 inline mr-2" />
-            Stock
+            <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1 sm:mr-2" />
+            <span>Stock</span>
           </button>
           <button
             onClick={() => setActiveTab('sales')}
-            className={`px-6 py-3 rounded-xl font-bold text-sm transition-all ${
+            className={`flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl font-bold text-xs sm:text-sm transition-all ${
               activeTab === 'sales'
                 ? 'btn-glass-primary'
                 : 'btn-glass-premium text-gray-700'
             }`}
           >
-            <ShoppingCart className="h-4 w-4 inline mr-2" />
-            Sales
+            <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1 sm:mr-2" />
+            <span>Sales</span>
           </button>
         </nav>
       </div>
 
       {/* Add Supplement Form */}
       {showForm && activeTab === 'stock' && (
-        <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-black text-gray-900 mb-4">Add Supplement</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-3 sm:mb-4">Add Supplement</h2>
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Name</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Quantity</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Quantity *</label>
                 <input
                   type="number"
                   required
                   value={formData.quantity}
                   onChange={(e) => setFormData({...formData, quantity: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹)</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Price (₹) *</label>
                 <input
                   type="number"
                   required
                   value={formData.price}
                   onChange={(e) => setFormData({...formData, price: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Reorder Level</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Reorder Level *</label>
                 <input
                   type="number"
                   required
                   value={formData.reorder_level}
                   onChange={(e) => setFormData({...formData, reorder_level: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
             </div>
-            <div className="flex space-x-2 pt-4">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4">
               <button
                 type="submit"
-                className="btn-glass-primary font-bold"
+                className="btn-glass-primary font-bold text-xs sm:text-sm px-4 sm:px-6 py-2 w-full sm:w-auto order-2 sm:order-1"
               >
                 Add Supplement
               </button>
               <button
                 type="button"
                   onClick={() => setShowForm(false)}
-                className="btn-glass-premium text-gray-700 font-bold px-6"
+                className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2 text-xs sm:text-sm w-full sm:w-auto order-1 sm:order-2"
               >
                 Cancel
               </button>
@@ -261,77 +261,87 @@ export default function SupplementsPage() {
 
       {/* Stock/Sales Table */}
       {loading ? (
-        <div className="flex justify-center items-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+        <div className="flex justify-center items-center min-h-[300px] sm:min-h-[400px]">
+          <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
         </div>
       ) : activeTab === 'stock' ? (
         <div className="glass-card-premium overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-white/30 border-b-2 border-white/50">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Name</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Quantity</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Price</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Reorder Level</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-white/50">
-              {stock.length === 0 ? (
+          <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
+            <table className="w-full min-w-[600px]">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No stock items found</td>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Name</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Quantity</th>
+                  <th className="hidden sm:table-cell px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Price</th>
+                  <th className="hidden md:table-cell px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Reorder Level</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Status</th>
                 </tr>
-              ) : (
-                stock.map((item) => {
-                  const isLowStock = item.quantity <= item.reorder_level
-                  return (
-                    <tr key={item.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{item.name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{item.quantity}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">₹{parseFloat(item.price || 0).toLocaleString()}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{item.reorder_level}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                          isLowStock ? "bg-red-100 text-red-800 border-red-200" : "bg-green-100 text-green-800 border-green-200"
-                        }`}>
-                          {isLowStock ? "Low Stock" : "In Stock"}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y-2 divide-white/50">
+                {stock.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-8 sm:py-12 text-center">
+                      <Package className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm sm:text-base text-gray-600 font-semibold">No stock items found</p>
+                    </td>
+                  </tr>
+                ) : (
+                  stock.map((item) => {
+                    const isLowStock = item.quantity <= item.reorder_level
+                    return (
+                      <tr key={item.id} className="hover:bg-white/20 transition-colors">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900 truncate max-w-[150px] sm:max-w-none">{item.name}</td>
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">{item.quantity}</td>
+                        <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">₹{parseFloat(item.price || 0).toLocaleString()}</td>
+                        <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{item.reorder_level}</td>
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <span className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold border-2 whitespace-nowrap ${
+                            isLowStock ? "bg-red-100 text-red-800 border-red-200" : "bg-green-100 text-green-800 border-green-200"
+                          }`}>
+                            {isLowStock ? "Low Stock" : "In Stock"}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <div className="glass-card-premium overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-white/30 border-b-2 border-white/50">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member ID</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Supplement</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Quantity</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Total Price</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-white/50">
-              {sales.length === 0 ? (
+          <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
+            <table className="w-full min-w-[600px]">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-gray-600 font-semibold">No sales found</td>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Member ID</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Supplement</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Quantity</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">Total Price</th>
                 </tr>
-              ) : (
-                sales.map((sale) => (
-                  <tr key={sale.id} className="hover:bg-white/20 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{sale.member_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{sale.supplement_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{sale.quantity}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">₹{parseFloat(sale.total_price || 0).toLocaleString()}</td>
+              </thead>
+              <tbody className="divide-y-2 divide-white/50">
+                {sales.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-8 sm:py-12 text-center">
+                      <ShoppingCart className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm sm:text-base text-gray-600 font-semibold">No sales found</p>
+                    </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  sales.map((sale) => (
+                    <tr key={sale.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900 truncate max-w-[120px] sm:max-w-none">{sale.member_id}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900 truncate max-w-[150px] sm:max-w-none">{sale.supplement_id}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">{sale.quantity}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900">₹{parseFloat(sale.total_price || 0).toLocaleString()}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

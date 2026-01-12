@@ -285,31 +285,31 @@ export default function MembershipExpiryPage() {
   const totalCount = paginationInfo?.total || expiringMembers.length
 
   return (
-    <div className="glass-container-premium p-8 min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 shadow-lg">
-              <Calendar size={28} className="text-white" />
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <div className="p-2 sm:p-3 rounded-lg sm:rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 shadow-lg flex-shrink-0 w-fit">
+              <Calendar size={20} className="sm:w-7 sm:h-7 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Membership Expiry Management</h1>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Membership Expiry Management</h1>
             {(session?.user as any)?.location_name && (
-              <span className="px-3 py-1 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-sm font-bold text-blue-700">
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-xs sm:text-sm font-bold text-blue-700 w-fit">
                 {(session?.user as any)?.location_name}
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Track expired and expiring memberships. Renew memberships and manage expiry dates.
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => queryClient.invalidateQueries({ queryKey: ['members', 'expiry'] })}
-            className="btn-glass-secondary font-bold flex items-center"
+            className="btn-glass-secondary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
             disabled={membersLoading}
           >
-            <RefreshCw size={18} className={`mr-2 ${membersLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw size={16} className={`sm:w-4 sm:h-4 mr-2 ${membersLoading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
         </div>

@@ -531,26 +531,26 @@ export default function MembersPage() {
   };
 
   return (
-    <div className="space-y-6 p-6 animate-fade-in-up min-h-screen">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen">
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="relative">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-30"></div>
+        <div className="relative flex-1 min-w-0">
+          <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 gradient-orb-blue opacity-30"></div>
           <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-                <User className="h-5 w-5 text-white" />
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+                <User className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <div>
-                <h1 className="text-3xl font-black text-gray-900 tracking-tight">Members</h1>
+              <div className="flex-1 min-w-0">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Members</h1>
                 {(session?.user as any)?.location_name && (
-                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                  <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
                     Location: {(session?.user as any)?.location_name}
                   </p>
                 )}
               </div>
             </div>
-            <p className="text-base text-gray-600 font-semibold">
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
               Manage your gym members and their memberships
             </p>
           </div>

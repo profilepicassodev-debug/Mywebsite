@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../theme/neon_theme.dart';
 
 /// Premium Animated Card with proper text fitting and spacing
@@ -155,39 +156,51 @@ class PremiumStatCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(NeonTheme.spacingMD),
+                padding: EdgeInsets.all(12.w),
                 decoration: NeonTheme.iconContainer(accentColor),
                 child: Icon(
                   icon,
                   color: accentColor,
-                  size: 24,
+                  size: 24.sp,
                 ),
               ),
               if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: NeonTheme.labelSmall.copyWith(
-                    color: NeonTheme.textTertiary,
+                Flexible(
+                  child: Text(
+                    subtitle!,
+                    style: NeonTheme.labelSmall.copyWith(
+                      fontSize: 11.sp,
+                      color: NeonTheme.textTertiary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: NeonTheme.spacingXL),
-          Text(
-            value,
-            style: NeonTheme.displayMedium.copyWith(
-              color: accentColor,
-              fontSize: 32,
-              fontWeight: FontWeight.w900,
+          SizedBox(height: 16.h),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: NeonTheme.displayMedium.copyWith(
+                color: accentColor,
+                fontSize: 28.sp,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: NeonTheme.spacingSM),
+          SizedBox(height: 8.h),
           Text(
             title,
             style: NeonTheme.bodyMedium.copyWith(
+              fontSize: 13.sp,
               color: NeonTheme.textSecondary,
+              height: 1.3,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -231,17 +244,17 @@ class PremiumListCard extends StatelessWidget {
         children: [
           if (leadingIcon != null) ...[
             Container(
-              padding: const EdgeInsets.all(NeonTheme.spacingMD),
+              padding: EdgeInsets.all(12.w),
               decoration: NeonTheme.iconContainer(
                 accentColor ?? NeonTheme.neonBlue,
               ),
               child: Icon(
                 leadingIcon,
                 color: accentColor ?? NeonTheme.neonBlue,
-                size: 20,
+                size: 20.sp,
               ),
             ),
-            const SizedBox(width: NeonTheme.spacingLG),
+            SizedBox(width: 12.w),
           ],
           Expanded(
             child: Column(
@@ -250,15 +263,22 @@ class PremiumListCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: NeonTheme.titleMedium,
+                  style: NeonTheme.titleMedium.copyWith(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: NeonTheme.spacingXS),
+                  SizedBox(height: 4.h),
                   Text(
                     subtitle!,
-                    style: NeonTheme.bodySmall,
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      height: 1.3,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -269,23 +289,27 @@ class PremiumListCard extends StatelessWidget {
           if (customTrailing != null)
             customTrailing!
           else if (trailing != null) ...[
-            const SizedBox(width: NeonTheme.spacingMD),
-            Text(
-              trailing!,
-              style: NeonTheme.bodyMedium.copyWith(
-                color: accentColor ?? NeonTheme.textSecondary,
-                fontWeight: FontWeight.w600,
+            SizedBox(width: 8.w),
+            Flexible(
+              child: Text(
+                trailing!,
+                style: NeonTheme.bodyMedium.copyWith(
+                  fontSize: 13.sp,
+                  color: accentColor ?? NeonTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
           if (onTap != null) ...[
-            const SizedBox(width: NeonTheme.spacingMD),
+            SizedBox(width: 8.w),
             Icon(
               Icons.chevron_right_rounded,
               color: NeonTheme.textTertiary,
-              size: 20,
+              size: 18.sp,
             ),
           ],
         ],
@@ -313,9 +337,9 @@ class PremiumSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding ??
-          const EdgeInsets.symmetric(
-            horizontal: NeonTheme.spacingLG,
-            vertical: NeonTheme.spacingMD,
+          EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 12.h,
           ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -328,15 +352,22 @@ class PremiumSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: NeonTheme.headlineMedium,
+                  style: NeonTheme.headlineMedium.copyWith(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: NeonTheme.spacingXS),
+                  SizedBox(height: 4.h),
                   Text(
                     subtitle!,
-                    style: NeonTheme.bodySmall,
+                    style: NeonTheme.bodySmall.copyWith(
+                      fontSize: 12.sp,
+                      height: 1.3,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

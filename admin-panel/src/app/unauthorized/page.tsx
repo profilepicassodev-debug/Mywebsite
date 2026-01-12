@@ -45,23 +45,23 @@ export default function UnauthorizedPage() {
         backgroundSize: '50px 50px'
       }}></div>
       
-      <div className="glass-card-premium p-8 md:p-12 max-w-md w-full relative z-10">
+      <div className="glass-card-premium p-4 sm:p-6 md:p-8 lg:p-12 max-w-md w-full relative z-10">
         <div className="text-center">
           <div className="flex justify-center mb-6">
             <Logo size="lg" variant="default" />
           </div>
           
-          <div className="flex justify-center mb-6">
-            <div className="h-20 w-20 rounded-xl bg-gradient-to-br from-red-500/20 to-red-600/20 flex items-center justify-center border-2 border-red-500/30">
-              <Shield className="h-10 w-10 text-red-500" />
+          <div className="flex justify-center mb-4 sm:mb-6">
+            <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-gradient-to-br from-red-500/20 to-red-600/20 flex items-center justify-center border-2 border-red-500/30">
+              <Shield className="h-8 w-8 sm:h-10 sm:w-10 text-red-500" />
             </div>
           </div>
           
-          <h1 className="text-4xl font-black text-gray-900 mb-4">403</h1>
-          <h2 className="text-2xl font-black text-gray-900 mb-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4">403</h1>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-gray-900 mb-3 sm:mb-4">
             {isMobileOnlyRole ? 'Mobile App Access Only' : 'Access Denied'}
           </h2>
-          <p className="text-base text-gray-600 font-semibold mb-8">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold mb-6 sm:mb-8">
             {isMobileOnlyRole 
               ? `As a ${session?.user?.role === 'trainer' ? 'Trainer' : 'PT Manager'}, please use the mobile app to access your dashboard and features. The web dashboard is not available for your role.`
               : "You don't have permission to access this page. You'll be redirected to your dashboard shortly."}
@@ -74,24 +74,24 @@ export default function UnauthorizedPage() {
                   (session.user.role === 'admin' ? '/admin/dashboard' : 
                    session.user.role === 'super_admin' || session.user.role === 'superadmin' ? '/admin/superadmin-dashboard' :
                    `/${session.user.role.replace('_', '-')}/dashboard`) : '/login'}
-                className="btn-glass-primary w-full font-bold inline-flex items-center justify-center"
+                className="btn-glass-primary w-full font-bold inline-flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3"
               >
-                <Home className="h-5 w-5 mr-2" />
+                <Home className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
                 <span>Go to Dashboard</span>
               </Link>
             )}
             
             <button
               onClick={() => router.back()}
-              className="btn-glass-premium w-full text-gray-700 font-bold inline-flex items-center justify-center"
+              className="btn-glass-premium w-full text-gray-700 font-bold inline-flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3"
             >
-              <ArrowLeft className="h-5 w-5 mr-2" />
+              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
               <span>Go Back</span>
             </button>
             
             <Link
               href="/login"
-              className="btn-glass-secondary w-full text-gray-700 font-bold inline-flex items-center justify-center"
+              className="btn-glass-secondary w-full text-gray-700 font-bold inline-flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3"
             >
               <span>Back to Login</span>
             </Link>

@@ -236,7 +236,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Supplement Name *',
                                       hintText: 'Enter supplement name',
-                                      prefixIcon: Icon(Icons.medication_rounded),
+                                      prefixIcon: Icon(Icons.medication_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -262,7 +262,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                           decoration: InputDecoration(
                                             labelText: 'Quantity *',
                                             hintText: 'Enter quantity',
-                                            prefixIcon: Icon(Icons.numbers_rounded),
+                                            prefixIcon: Icon(Icons.numbers_rounded, size: 20.sp),
                                             filled: true,
                                             fillColor: Colors.white,
                                             border: OutlineInputBorder(
@@ -285,7 +285,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                           decoration: InputDecoration(
                                             labelText: 'Unit',
                                             hintText: 'e.g., bottles, boxes',
-                                            prefixIcon: Icon(Icons.scale_rounded),
+                                            prefixIcon: Icon(Icons.scale_rounded, size: 20.sp),
                                             filled: true,
                                             fillColor: Colors.white,
                                             border: OutlineInputBorder(
@@ -303,7 +303,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Supplier *',
                                       hintText: 'Enter supplier name',
-                                      prefixIcon: Icon(Icons.business_rounded),
+                                      prefixIcon: Icon(Icons.business_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -323,7 +323,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                     style: TextStyle(color: Colors.black, fontSize: 15.sp),
                                     decoration: InputDecoration(
                                       labelText: 'Priority',
-                                      prefixIcon: Icon(Icons.priority_high_rounded, color: Colors.black),
+                                      prefixIcon: Icon(Icons.priority_high_rounded, color: Colors.black, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -362,7 +362,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                       decoration: InputDecoration(
                                         labelText: 'Order Date *',
                                         hintText: 'Select date',
-                                        prefixIcon: Icon(Icons.calendar_today_rounded),
+                                        prefixIcon: Icon(Icons.calendar_today_rounded, size: 20.sp),
                                         filled: true,
                                         fillColor: Colors.white,
                                         border: OutlineInputBorder(
@@ -395,7 +395,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                       decoration: InputDecoration(
                                         labelText: 'Expected Delivery Date',
                                         hintText: 'Select date',
-                                        prefixIcon: Icon(Icons.local_shipping_rounded),
+                                        prefixIcon: Icon(Icons.local_shipping_rounded, size: 20.sp),
                                         filled: true,
                                         fillColor: Colors.white,
                                         border: OutlineInputBorder(
@@ -412,7 +412,7 @@ class _SupplementOrderFormPageState extends State<SupplementOrderFormPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Notes',
                                       hintText: 'Enter notes',
-                                      prefixIcon: Icon(Icons.note_rounded),
+                                      prefixIcon: Icon(Icons.note_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

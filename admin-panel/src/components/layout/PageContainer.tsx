@@ -62,21 +62,21 @@ export const PageContainer: React.FC<PageContainerProps> = ({
 
         {/* Header */}
         {(title || actions) && (
-          <div className="mb-8 animate-fade-in-up">
+          <div className="mb-4 sm:mb-8 animate-fade-in-up">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
+              <div className="flex-1 min-w-0">
                 {title && (
-                  <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-2">
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white mb-2 leading-tight truncate">
                     {title}
                   </h1>
                 )}
                 {subtitle && (
-                  <p className="text-base text-gray-600 dark:text-gray-400 font-medium">
+                  <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 font-medium">
                     {subtitle}
                   </p>
                 )}
               </div>
-              {actions && <div className="flex gap-3">{actions}</div>}
+              {actions && <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">{actions}</div>}
             </div>
           </div>
         )}
@@ -128,10 +128,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               {icon}
             </div>
           )}
-          <div>
+          <div className="flex-1 min-w-0">
             <h1
               className={cn(
-                'text-2xl md:text-3xl font-bold mb-1',
+                'text-xl sm:text-2xl lg:text-3xl font-bold mb-1 leading-tight truncate',
                 gradient ? 'text-white' : 'text-gray-900 dark:text-white'
               )}
             >
@@ -140,7 +140,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
             {subtitle && (
               <p
                 className={cn(
-                  'text-sm',
+                  'text-xs sm:text-sm',
                   gradient
                     ? 'text-white/90'
                     : 'text-gray-600 dark:text-gray-400'

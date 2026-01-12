@@ -278,7 +278,7 @@ class _CafeStaffShiftTimingsPageState extends State<CafeStaffShiftTimingsPage> {
                                 decoration: InputDecoration(
                                   labelText: 'Staff Name *',
                                   hintText: 'Enter staff name',
-                                  prefixIcon: Icon(Icons.person_rounded),
+                                  prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                   filled: true,
                                   fillColor: Colors.white,
                                   border: OutlineInputBorder(

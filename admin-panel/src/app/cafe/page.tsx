@@ -578,49 +578,49 @@ export default function OrdersPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-                <ShoppingCart className="h-5 w-5 text-white" />
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+                <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <div>
-                <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Orders</h1>
+              <div className="flex-1 min-w-0">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Cafe Orders</h1>
                 {userLocationName && (
-                  <p className="text-sm text-gray-600 font-semibold mt-1">
+                  <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
                     Location: {userLocationName}
                   </p>
                 )}
               </div>
             </div>
-            <p className="text-base text-gray-600 font-semibold">
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
               Manage cafe orders and track their status
             </p>
           </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+          <div className="relative w-full sm:w-auto sm:min-w-[250px]">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
             <input 
               type="text" 
               placeholder="Search orders..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-64"
+              className="glass-input pl-10 pr-4 py-2 sm:py-2.5 rounded-xl font-medium w-full sm:w-64 text-sm sm:text-base"
             />
           </div>
         </div>
       </div>
 
       {/* Tabs and Search */}
-      <div className="glass-card-premium overflow-hidden mb-6 rounded-2xl border-2 border-white/60">
+      <div className="glass-card-premium overflow-hidden mb-4 sm:mb-6 rounded-2xl border-2 border-white/60">
         <div className="bg-white/20 border-b-2 border-white/50">
-          <nav className="flex items-center justify-between px-4">
-            <div className="flex items-center flex-1">
+          <nav className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between px-2 sm:px-4 gap-2 sm:gap-0">
+            <div className="flex items-center flex-1 overflow-x-auto">
               <button
                 onClick={() => setActiveTab('all')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'all'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -631,9 +631,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'all' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   All Orders
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'all' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -645,7 +645,7 @@ export default function OrdersPage() {
               
               <button
                 onClick={() => setActiveTab('pending')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'pending'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -656,9 +656,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'pending' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   Pending
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'pending' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -670,7 +670,7 @@ export default function OrdersPage() {
               
               <button
                 onClick={() => setActiveTab('preparing')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'preparing'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -681,9 +681,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'preparing' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   Preparing
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'preparing' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -695,7 +695,7 @@ export default function OrdersPage() {
               
               <button
                 onClick={() => setActiveTab('ready')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'ready'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -706,9 +706,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'ready' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   Ready
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'ready' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -720,7 +720,7 @@ export default function OrdersPage() {
               
               <button
                 onClick={() => setActiveTab('completed')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'completed'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -731,9 +731,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'completed' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   Completed
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'completed' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -745,7 +745,7 @@ export default function OrdersPage() {
               
               <button
                 onClick={() => setActiveTab('cancelled')}
-                className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-1 ${
+                className={`py-2.5 sm:py-4 px-2 sm:px-4 flex-1 text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl mx-0.5 sm:mx-1 ${
                   activeTab === 'cancelled'
                     ? 'text-[#87CEEB] bg-white/40 shadow-md'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -756,9 +756,9 @@ export default function OrdersPage() {
                   borderBottomColor: activeTab === 'cancelled' ? '#87CEEB' : 'transparent',
                 }}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-2">
                   Cancelled
-                  <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                  <span className={`ml-1 px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ${
                     activeTab === 'cancelled' 
                       ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                       : 'bg-gray-200/50 text-gray-600'
@@ -775,9 +775,9 @@ export default function OrdersPage() {
                   fetchMenuItems()
                 }
               }}
-              className="btn-glass-primary font-bold flex items-center whitespace-nowrap px-4 py-2 text-sm"
+              className="btn-glass-primary font-bold flex items-center justify-center whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm w-full sm:w-auto mt-2 sm:mt-0"
             >
-              <Plus size={16} className="mr-2" />
+              <Plus size={14} className="sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
               New Order
             </button>
           </nav>
@@ -1202,9 +1202,9 @@ export default function OrdersPage() {
         </div>
       </div>
       {/* Summary Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card-premium p-6">
-          <h3 className="font-black text-gray-900 mb-4">Today's Summary</h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="glass-card-premium p-4 sm:p-6">
+          <h3 className="text-base sm:text-lg font-black text-gray-900 mb-3 sm:mb-4">Today's Summary</h3>
           <div className="space-y-4">
             <div className="stat-card-premium group">
               <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
@@ -1265,19 +1265,19 @@ export default function OrdersPage() {
         
         <div className="md:col-span-2">
           <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden bg-white/20">
-            <div className="bg-white/40 px-6 py-4 border-b-2 border-white/50">
-              <div className="flex justify-between items-center">
-                <h3 className="text-xl font-black text-gray-900">Recent Orders</h3>
+            <div className="bg-white/40 px-4 sm:px-6 py-3 sm:py-4 border-b-2 border-white/50">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4">
+                <h3 className="text-base sm:text-lg lg:text-xl font-black text-gray-900">Recent Orders</h3>
                 <button 
                   onClick={() => setActiveTab('all')}
-                  className="text-sm font-bold text-gray-600 hover:text-gray-900 transition-colors"
+                  className="text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 transition-colors"
                 >
                   View All
                 </button>
               </div>
             </div>
             
-            <div className="p-6 space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="p-4 sm:p-6 space-y-3 max-h-[600px] overflow-y-auto">
               {allOrders
                 .sort((a, b) => new Date(b.orderTime).getTime() - new Date(a.orderTime).getTime())
                 .slice(0, 5)

@@ -356,17 +356,17 @@ export default function BookingsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900">Slot Bookings</h1>
-          <p className="text-sm text-gray-600 mt-1">Manage member bookings - Google Calendar style</p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 leading-tight truncate">Slot Bookings</h1>
+          <p className="text-xs sm:text-sm text-gray-600 mt-1">Manage member bookings - Google Calendar style</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => setShowSlotModal(true)}
-            className="btn-glass-subtle flex items-center gap-2"
+            className="btn-glass-subtle flex items-center justify-center gap-2 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
             <Timer className="h-4 w-4" />
             Manage Slots
@@ -376,7 +376,7 @@ export default function BookingsPage() {
               setEditingBooking(null)
               setShowBookingModal(true)
             }}
-            className="btn-glass-premium flex items-center gap-2"
+            className="btn-glass-premium flex items-center justify-center gap-2 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             New Booking

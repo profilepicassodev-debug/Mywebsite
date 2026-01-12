@@ -182,7 +182,7 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Member ID *',
                                       hintText: 'Enter member ID',
-                                      prefixIcon: Icon(Icons.person_rounded),
+                                      prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -204,7 +204,7 @@ class _PlanNotificationsPageState extends State<PlanNotificationsPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Message *',
                                       hintText: 'Enter notification message',
-                                      prefixIcon: Icon(Icons.message_rounded),
+                                      prefixIcon: Icon(Icons.message_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

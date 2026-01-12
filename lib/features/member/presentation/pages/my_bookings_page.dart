@@ -1862,7 +1862,12 @@ class _MyBookingsPageState extends State<MyBookingsPage> with SingleTickerProvid
               backgroundColor: NeonTheme.error,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
             ),
-            child: Text('Yes, Cancel', style: NeonTheme.labelMedium),
+            child: Text(
+              'Yes, Cancel',
+              style: NeonTheme.labelMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

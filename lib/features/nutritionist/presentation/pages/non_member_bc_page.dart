@@ -237,7 +237,7 @@ class _NonMemberBCPageState extends State<NonMemberBCPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Name *',
                                       hintText: 'Enter name',
-                                      prefixIcon: Icon(Icons.person_rounded),
+                                      prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -259,7 +259,7 @@ class _NonMemberBCPageState extends State<NonMemberBCPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Phone *',
                                       hintText: 'Enter phone number',
-                                      prefixIcon: Icon(Icons.phone_rounded),
+                                      prefixIcon: Icon(Icons.phone_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -281,7 +281,7 @@ class _NonMemberBCPageState extends State<NonMemberBCPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Email',
                                       hintText: 'Enter email',
-                                      prefixIcon: Icon(Icons.email_rounded),
+                                      prefixIcon: Icon(Icons.email_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -297,7 +297,7 @@ class _NonMemberBCPageState extends State<NonMemberBCPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Amount (₹) *',
                                       hintText: 'Enter amount',
-                                      prefixIcon: Icon(Icons.currency_rupee_rounded),
+                                      prefixIcon: Icon(Icons.currency_rupee_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -339,7 +339,7 @@ class _NonMemberBCPageState extends State<NonMemberBCPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Notes',
                                       hintText: 'Additional notes',
-                                      prefixIcon: Icon(Icons.note_rounded),
+                                      prefixIcon: Icon(Icons.note_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

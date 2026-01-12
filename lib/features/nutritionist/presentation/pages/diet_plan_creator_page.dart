@@ -68,7 +68,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24.sp),
           onPressed: () => Get.back(),
         ),
         title: Text(
@@ -139,7 +139,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
                         child: ListTile(
                           title: Text(t, style: TextStyle(color: Colors.white, fontSize: 15.sp)),
                           trailing: IconButton(
-                            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen),
+                            icon: Icon(Icons.add_rounded, color: NeonTheme.neonGreen, size: 20.sp),
                             onPressed: () => _add(t),
                           ),
                         ),
@@ -183,7 +183,7 @@ class _DietPlanCreatorPageState extends State<DietPlanCreatorPage> {
               ),
             ),
           ),
-          VerticalDivider(width: 1, color: NeonTheme.bgCardLight),
+          VerticalDivider(width: 1.w, color: NeonTheme.bgCardLight),
           Expanded(
             child: Container(
               color: NeonTheme.bgPrimary,

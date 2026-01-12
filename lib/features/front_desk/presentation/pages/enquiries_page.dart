@@ -481,6 +481,8 @@ class _EnquiriesPageState extends State<EnquiriesPage> with RealtimeRefreshMixin
             fontWeight: FontWeight.w700,
             color: statusColor,
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

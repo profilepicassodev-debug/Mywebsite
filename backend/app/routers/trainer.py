@@ -24,9 +24,23 @@ async def update_trainer_profile(payload: dict, user=Depends(get_current_user)):
     return {"ok": True}
 
 @router.get("/leave_applications")
-async def get_leave_applications(user=Depends(get_current_user)):
+async def get_leave_applications(status: str = None, user=Depends(get_current_user)):
+    """Get leave applications. For Floor Supervisor/Operations Manager, returns all leaves filtered by status. For trainers, returns only their own leaves."""
+    user_role = user.get("role", "").lower()
     user_id = user.get("userId") or user.get("id")
-    return list_docs("trainer_leave", limit=500, where=[("trainer_id", "==", user_id)])
+    
+    # Floor Supervisor, Operations Manager, Admin, Superadmin can see all leaves
+    if user_role in ["floor_supervisor", "operations", "admin", "superadmin", "super_admin"]:
+        where = []
+        if status:
+            where.append(("status", "==", status))
+        return list_docs("trainer_leave", limit=500, where=where if where else None)
+    
+    # Trainers can only see their own leaves
+    where = [("trainer_id", "==", user_id)]
+    if status:
+        where.append(("status", "==", status))
+    return list_docs("trainer_leave", limit=500, where=where)
 
 @router.post("/leave_applications")
 async def create_leave_application(payload: dict, user=Depends(get_current_user)):

@@ -47,6 +47,9 @@ routers_to_load = [
     ('configuration', 'configuration'),
     ('bookings_enhanced', 'bookings_enhanced'),  # Enhanced booking system with Google Calendar UI
     ('crossfit_studio', 'crossfit_studio'),  # CrossFit studio management
+    ('employees', 'employees'),  # Employee profile management
+    ('stock', 'stock'),  # Stock management (all categories)
+    ('roles', 'roles'),  # Roles management for dropdowns
 ]
 
 loaded_routers = []

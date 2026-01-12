@@ -374,13 +374,13 @@ export default function NewEnquiryPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 print:bg-white print:min-h-0">
       {/* Header Actions */}
-      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-6 py-4 print:hidden">
-        <div className="flex items-center justify-between max-w-5xl mx-auto">
-          <div>
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight">Enquiry Form</h1>
-            <p className="text-sm text-gray-600 font-medium">Fill in the enquiry form for new visitor</p>
+      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-lg border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4 print:hidden">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-5xl mx-auto">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-gray-900 tracking-tight leading-tight truncate">Enquiry Form</h1>
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">Fill in the enquiry form for new visitor</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={handlePrint}

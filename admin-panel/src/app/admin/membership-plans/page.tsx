@@ -279,14 +279,14 @@ export default function MembershipPlansPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">
             Membership Plans
           </h1>
-          <p className="text-base text-gray-600 font-medium">
+          <p className="text-sm sm:text-base text-gray-600 font-medium">
             Create and manage membership plans
           </p>
         </div>
@@ -296,9 +296,9 @@ export default function MembershipPlansPage() {
             setEditingPlan(null)
             setIsDialogOpen(true)
           }}
-          className="btn-glass-primary flex items-center"
+          className="btn-glass-primary flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
         >
-          <Plus className="h-5 w-5 mr-2" />
+          <Plus className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
           Add Plan
         </button>
       </div>

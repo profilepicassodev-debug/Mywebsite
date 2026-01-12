@@ -393,7 +393,11 @@ class _RenewalTargetDistributionPageState extends State<RenewalTargetDistributio
                                           final trainerName = trainer['name'] ?? 'Unknown';
                                           return DropdownMenuItem(
                                             value: trainerId,
-                                            child: Text(trainerName),
+                                            child: Text(
+                                              trainerName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                           );
                                         }).toList(),
                                         onChanged: (value) => setState(() => _selectedTrainerId = value),

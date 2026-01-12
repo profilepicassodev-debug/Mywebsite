@@ -288,16 +288,16 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Reports & Analytics</h1>
-          <p className="text-base text-gray-600 font-semibold">Comprehensive insights into your gym operations</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Reports & Analytics</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">Comprehensive insights into your gym operations</p>
         </div>
         <button 
           onClick={() => downloadReport(selectedReport || 'Financial', 'html')}
-          className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 h-auto sm:h-12 w-full sm:w-auto"
           disabled={!selectedReport || !reportContent}
         >
           <Download size={18} className="mr-2" />

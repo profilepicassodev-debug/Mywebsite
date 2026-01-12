@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi, membersApi } from "@/lib/services/api.service"
-import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2 } from "lucide-react"
+import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2, Package } from "lucide-react"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 
@@ -15,12 +15,16 @@ type OrderItem = {
   name: string
   quantity: number
   price: number
+  image_url?: string | null
+  description?: string | null
 }
 
 type Order = {
   id: number
   orderNumber: string
   memberName: string
+  memberMobile?: string
+  orderType?: string  // "dine_in" or "take_away"
   items: OrderItem[]
   total: number
   status: OrderStatus
@@ -101,14 +105,27 @@ function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChang
                   onMouseDown={(e) => e.preventDefault()}
                   className="px-4 py-3 hover:bg-[#87CEEB]/20 cursor-pointer border-b border-white/30 last:border-b-0"
                 >
-                  <div className="flex justify-between items-center">
-                    <div>
+                  <div className="flex gap-3 items-center">
+                    {menuItem.image_url && (
+                      <img 
+                        src={menuItem.image_url} 
+                        alt={menuItem.name}
+                        className="w-12 h-12 rounded-lg object-cover border border-white/30 flex-shrink-0"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
                       <p className="font-bold text-gray-900">{menuItem.name}</p>
                       {menuItem.category && (
                         <p className="text-xs text-gray-600 font-semibold capitalize">{menuItem.category}</p>
                       )}
+                      {menuItem.description && (
+                        <p className="text-xs text-gray-500 mt-1 line-clamp-1">{menuItem.description}</p>
+                      )}
                     </div>
-                    <p className="text-sm font-black text-[#87CEEB]">₹{menuItem.price || 0}</p>
+                    <p className="text-sm font-black text-[#87CEEB] whitespace-nowrap">₹{menuItem.price || 0}</p>
                   </div>
                 </div>
               ))}
@@ -173,6 +190,8 @@ export default function OrdersPage() {
   const [newOrder, setNewOrder] = useState({
     member_id: '',
     memberName: '',
+    memberMobile: '',
+    orderType: 'dine_in',
     items: [{ id: 1, name: '', quantity: 1, price: 0 }]
   })
   const [members, setMembers] = useState<any[]>([])
@@ -261,6 +280,8 @@ export default function OrdersPage() {
         id: o.id || o._id,
         orderNumber: o.order_number || o.orderNumber || `ORD-${(o.id || o._id || index).toString().slice(0, 8)}`,
         memberName: o.member_name || o.memberName || o.member?.name || o.member?.full_name || `${o.member?.first_name || ''} ${o.member?.last_name || ''}`.trim() || 'Unknown Member',
+        memberMobile: o.member_mobile || o.memberMobile || o.member?.phone || o.member?.mobile || o.member?.phone_number || '',
+        orderType: o.order_type || o.orderType || 'dine_in',
         items: o.items || [],
         total: o.total || o.total_amount || 0,
         status: o.status || 'pending',
@@ -384,7 +405,9 @@ export default function OrdersPage() {
           ? { 
               ...item, 
               name: menuItem.name, 
-              price: menuItem.price || 0 
+              price: menuItem.price || 0,
+              image_url: menuItem.image_url || menuItem.image || null,
+              description: menuItem.description || null
             } 
           : item
       )
@@ -455,10 +478,13 @@ export default function OrdersPage() {
   const handleMemberSelect = (member: any) => {
     // Get member name from various possible fields
     const memberName = member.name || member.full_name || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown Member'
+    // Get member mobile from various possible fields
+    const memberMobile = member.phone || member.mobile || member.phone_number || ''
     setNewOrder({
       ...newOrder,
       member_id: member.id,
-      memberName: memberName
+      memberName: memberName,
+      memberMobile: memberMobile
     })
     setMemberSearchTerm(memberName)
     setShowMemberDropdown(false)
@@ -484,10 +510,12 @@ export default function OrdersPage() {
       const totalAmount = validItems.reduce((sum, item) => sum + (item.quantity * item.price), 0)
       
       // Format items for backend
-      const formattedItems = validItems.map(item => ({
+      const formattedItems = validItems.map((item: OrderItem) => ({
         name: item.name,
         quantity: item.quantity,
-        price: item.price
+        price: item.price,
+        image_url: item.image_url || null,
+        description: item.description || null
       }))
 
       // Add location_id to payload
@@ -495,6 +523,8 @@ export default function OrdersPage() {
       const orderPayload: any = {
         member_id: newOrder.member_id,
         member_name: newOrder.memberName, // Include member name in payload
+        member_mobile: newOrder.memberMobile, // Include member mobile in payload
+        order_type: newOrder.orderType, // Include order type (dine_in/take_away)
         items: formattedItems,
         total_amount: totalAmount,
         status: 'pending',
@@ -521,6 +551,8 @@ export default function OrdersPage() {
       setNewOrder({
         member_id: '',
         memberName: '',
+        memberMobile: '',
+        orderType: 'dine_in',
         items: [{ id: 1, name: '', quantity: 1, price: 0 }]
       })
       setMemberSearchTerm('')
@@ -581,35 +613,35 @@ export default function OrdersPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-              <Coffee className="h-5 w-5 text-white" />
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-6">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2">
+            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+              <Coffee className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
             </div>
-            <div>
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Orders</h1>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Cafe Orders</h1>
               {userLocationName && (
-                <p className="text-sm text-gray-600 font-semibold mt-1">
+                <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
                   Location: {userLocationName}
                 </p>
               )}
             </div>
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage cafe orders and track their status
           </p>
         </div>
-        <div className="relative">
+        <div className="relative w-full sm:w-auto sm:min-w-[250px]">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
           <input 
             type="text" 
             placeholder="Search orders..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium"
+            className="glass-input w-full sm:w-auto pl-10 pr-4 py-2.5 rounded-xl font-medium text-sm sm:text-base"
           />
         </div>
       </div>
@@ -661,9 +693,9 @@ export default function OrdersPage() {
                 </button>
               </div>
               
-              <form onSubmit={handleCreateOrder} className="space-y-4" style={{ position: 'relative' }}>
+              <form onSubmit={handleCreateOrder} className="space-y-3 sm:space-y-4" style={{ position: 'relative' }}>
                 <div className="relative" style={{ position: 'relative' }}>
-                  <label className="block text-sm font-bold text-gray-900 mb-2">Member</label>
+                  <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Member *</label>
                   <div className="relative" style={{ position: 'relative' }}>
                     <input
                       type="text"
@@ -673,7 +705,7 @@ export default function OrdersPage() {
                         setMemberSearchTerm(e.target.value)
                         setShowMemberDropdown(true)
                         if (!e.target.value) {
-                          setNewOrder({...newOrder, member_id: '', memberName: ''})
+                          setNewOrder({...newOrder, member_id: '', memberName: '', memberMobile: ''})
                         }
                         // Recalculate position when typing
                         if (memberInputRef.current) {
@@ -706,20 +738,57 @@ export default function OrdersPage() {
                         setTimeout(() => setShowMemberDropdown(false), 200)
                       }}
                       ref={memberInputRef}
-                      className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                      className="glass-input w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                       placeholder="Search member by name or phone..."
                     />
                   </div>
                   {newOrder.member_id && (
-                    <p className="text-xs text-gray-600 font-semibold mt-1">Selected: {newOrder.memberName}</p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-xs sm:text-sm text-gray-600 font-semibold truncate">Selected: {newOrder.memberName}</p>
+                      {newOrder.memberMobile && (
+                        <p className="text-xs text-gray-500 font-medium truncate">Mobile: {newOrder.memberMobile}</p>
+                      )}
+                    </div>
                   )}
                 </div>
                 
-                <div className="glass-card-premium rounded-xl" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden' }}>
-                  <div className="bg-white/30 px-4 py-3 border-b-2 border-white/50">
-                    <h4 className="font-black text-gray-900">Order Items</h4>
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5 sm:mb-2">Order Type *</label>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setNewOrder({...newOrder, orderType: 'dine_in'})}
+                      className={`px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-bold border-2 transition-all text-xs sm:text-sm ${
+                        newOrder.orderType === 'dine_in'
+                          ? 'bg-blue-100 text-blue-800 border-blue-300 shadow-md'
+                          : 'bg-white/50 text-gray-700 border-white/60 hover:bg-white/70'
+                      }`}
+                    >
+                      <Coffee className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Dine In</span>
+                      <span className="sm:hidden">Dine</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewOrder({...newOrder, orderType: 'take_away'})}
+                      className={`px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-bold border-2 transition-all text-xs sm:text-sm ${
+                        newOrder.orderType === 'take_away'
+                          ? 'bg-green-100 text-green-800 border-green-300 shadow-md'
+                          : 'bg-white/50 text-gray-700 border-white/60 hover:bg-white/70'
+                      }`}
+                    >
+                      <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">Take Away</span>
+                      <span className="sm:hidden">Take</span>
+                    </button>
                   </div>
-                  <div className="p-4 space-y-4" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden', overflowY: 'visible', zIndex: 'auto' }}>
+                </div>
+                
+                <div className="glass-card-premium rounded-lg sm:rounded-xl" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden' }}>
+                  <div className="bg-white/30 px-3 sm:px-4 py-2 sm:py-3 border-b-2 border-white/50">
+                    <h4 className="text-sm sm:text-base font-black text-gray-900">Order Items</h4>
+                  </div>
+                  <div className="p-3 sm:p-4 space-y-3 sm:space-y-4" style={{ position: 'relative', overflow: 'visible', overflowX: 'hidden', overflowY: 'visible', zIndex: 'auto' }}>
                     {newOrder.items.map((item, index) => (
                       <MenuItemSelector
                         key={item.id}
@@ -734,20 +803,21 @@ export default function OrdersPage() {
                       />
                     ))}
                   </div>
-                  <div className="p-4 border-t-2 border-white/50">
-                    <div className="flex justify-between items-center pt-2">
+                  <div className="p-3 sm:p-4 border-t-2 border-white/50">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-2">
                       <button
                         type="button"
                         onClick={handleAddItem}
-                        className="btn-glass-premium text-gray-700 font-bold text-sm"
+                        className="btn-glass-premium text-gray-700 font-bold text-xs sm:text-sm w-full sm:w-auto px-3 sm:px-4 py-2"
                       >
-                        <Plus size={16} className="mr-1" />
+                        <Plus size={14} className="sm:hidden mr-1" />
+                        <Plus size={16} className="hidden sm:block mr-1 sm:mr-2" />
                         Add Item
                       </button>
                       
-                      <div className="text-right">
-                        <p className="text-sm font-bold text-gray-600">Subtotal</p>
-                        <p className="text-lg font-black text-gray-900">
+                      <div className="text-left sm:text-right w-full sm:w-auto">
+                        <p className="text-xs sm:text-sm font-bold text-gray-600">Subtotal</p>
+                        <p className="text-base sm:text-lg font-black text-gray-900">
                           ₹{newOrder.items.reduce((sum, item) => sum + (item.quantity * item.price), 0).toFixed(2)}
                         </p>
                       </div>
@@ -755,17 +825,17 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 pt-3 sm:pt-4">
                   <button
                     type="button"
                     onClick={() => setShowNewOrder(false)}
-                    className="btn-glass-premium text-gray-700 font-bold px-6"
+                    className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2 text-xs sm:text-sm w-full sm:w-auto order-2 sm:order-1"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="btn-glass-primary font-bold"
+                    className="btn-glass-primary font-bold text-xs sm:text-sm w-full sm:w-auto order-1 sm:order-2"
                   >
                     Place Order
                   </button>
@@ -807,13 +877,13 @@ export default function OrdersPage() {
         document.body
       )}
       {/* Tabs Navigation */}
-      <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden mb-6">
-        <div className="border-b-2 border-white/50 bg-white/20 px-4 py-2">
-          <div className="flex items-center justify-between gap-4">
-            <nav className="flex-1 flex -mb-px justify-between">
+      <div className="glass-card-premium rounded-xl sm:rounded-2xl border-2 border-white/60 overflow-hidden mb-4 sm:mb-6">
+        <div className="border-b-2 border-white/50 bg-white/20 px-3 sm:px-4 py-2 sm:py-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+            <nav className="flex-1 flex flex-wrap -mb-px justify-between gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
             <button
               onClick={() => setActiveTab('all')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'all'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -824,10 +894,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'all' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <ShoppingCart size={16} />
-                <span>All Orders</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <ShoppingCart size={14} className="sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <ShoppingCart size={14} className="hidden sm:block" />
+                  <span className="truncate">All</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'all' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -839,7 +912,7 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('pending')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'pending'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -850,10 +923,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'pending' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <Clock size={16} />
-                <span>Pending</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <Clock size={14} className="sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Clock size={14} className="hidden sm:block" />
+                  <span className="truncate">Pending</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'pending' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -865,7 +941,7 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('preparing')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'preparing'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -876,10 +952,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'preparing' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <Coffee size={16} />
-                <span>Preparing</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <Coffee size={14} className="sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Coffee size={14} className="hidden sm:block" />
+                  <span className="truncate">Prep</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'preparing' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -891,7 +970,7 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('ready')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'ready'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -902,10 +981,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'ready' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <Check size={16} />
-                <span>Ready</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <Check size={14} className="sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <Check size={14} className="hidden sm:block" />
+                  <span className="truncate">Ready</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'ready' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -917,7 +999,7 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('completed')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'completed'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -928,10 +1010,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'completed' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <CheckCircle className="w-4 h-4" />
-                <span>Completed</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <CheckCircle className="w-4 h-4 hidden sm:block" />
+                  <span className="truncate">Done</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'completed' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -943,7 +1028,7 @@ export default function OrdersPage() {
             
             <button
               onClick={() => setActiveTab('cancelled')}
-              className={`py-4 px-4 flex-1 text-center font-bold text-sm whitespace-nowrap transition-all duration-200 rounded-t-xl ${
+              className={`py-2 sm:py-3 px-2 sm:px-4 flex-1 min-w-[80px] text-center font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-200 rounded-t-lg sm:rounded-t-xl ${
                 activeTab === 'cancelled'
                   ? 'text-[#87CEEB] bg-white/40 shadow-md'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-white/20'
@@ -954,10 +1039,13 @@ export default function OrdersPage() {
                 borderBottomColor: activeTab === 'cancelled' ? '#87CEEB' : 'transparent',
               }}
             >
-              <div className="flex items-center justify-center gap-2">
-                <X size={16} />
-                <span>Cancelled</span>
-                <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                <X size={14} className="sm:hidden" />
+                <div className="flex items-center gap-1 sm:gap-2">
+                  <X size={14} className="hidden sm:block" />
+                  <span className="truncate">Cancel</span>
+                </div>
+                <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
                   activeTab === 'cancelled' 
                     ? 'bg-[#87CEEB]/20 text-[#87CEEB]' 
                     : 'bg-gray-200/50 text-gray-600'
@@ -974,44 +1062,70 @@ export default function OrdersPage() {
                   fetchMenuItems()
                 }
               }}
-              className="btn-glass-primary font-bold flex items-center whitespace-nowrap px-4 py-2 text-sm"
+              className="btn-glass-primary font-bold flex items-center justify-center whitespace-nowrap px-3 sm:px-4 py-2 text-xs sm:text-sm w-full sm:w-auto mt-2 sm:mt-0"
             >
-              <Plus size={16} className="mr-2" />
-              New Order
+              <Plus size={14} className="sm:hidden mr-1" />
+              <Plus size={16} className="hidden sm:block mr-2" />
+              <span>New Order</span>
             </button>
           </div>
         </div>
         
-        <div className="p-6 min-h-[400px]">
+        <div className="p-4 sm:p-6 min-h-[300px] sm:min-h-[400px]">
           {isLoading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            <div className="flex justify-center items-center h-48 sm:h-64">
+              <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
             </div>
           ) : orders.length === 0 ? (
-            <div className="text-center py-12">
-              <ShoppingCart className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-black text-gray-900">No orders</h3>
+            <div className="text-center py-8 sm:py-12">
+              <ShoppingCart className="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+              <h3 className="mt-3 text-base sm:text-lg font-black text-gray-900">No orders</h3>
               <p className="mt-1 text-sm text-gray-600 font-semibold">
                 {activeTab === 'all' 
                   ? 'No orders found.' 
                   : `No ${activeTab} orders found.`}
               </p>
+              <button
+                onClick={() => {
+                  setShowNewOrder(true)
+                  if (menuItems.length === 0) {
+                    fetchMenuItems()
+                  }
+                }}
+                className="mt-4 btn-glass-primary font-bold text-sm px-4 py-2"
+              >
+                Create First Order
+              </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {orders.map((order) => (
                 <div 
                   key={order.id} 
                   className="glass-card-premium overflow-hidden hover:shadow-lg transition-shadow"
                 >
-                  <div className="bg-white/30 px-4 py-3 border-b-2 border-white/50 flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <span className="font-black text-gray-900">{order.orderNumber}</span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xl text-xs font-bold glass-badge">
-                        <User size={12} />
-                        {order.memberName}
+                  <div className="bg-white/30 px-3 sm:px-4 py-2 sm:py-3 border-b-2 border-white/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0">
+                      <span className="font-black text-gray-900 text-sm sm:text-base truncate">{order.orderNumber}</span>
+                      <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl text-xs font-bold glass-badge truncate max-w-full">
+                        <User size={12} className="flex-shrink-0" />
+                        <span className="truncate">{order.memberName}</span>
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                      {order.memberMobile && (
+                        <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl text-xs font-bold bg-white/40 text-gray-700 border border-white/50 whitespace-nowrap">
+                          📱 <span className="truncate">{order.memberMobile}</span>
+                        </span>
+                      )}
+                      <span className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg sm:rounded-xl text-xs font-bold border whitespace-nowrap flex-shrink-0 ${
+                        order.orderType === 'take_away' 
+                          ? 'bg-green-100 text-green-800 border-green-300' 
+                          : 'bg-blue-100 text-blue-800 border-blue-300'
+                      }`}>
+                        {order.orderType === 'take_away' ? <Package size={12} /> : <Coffee size={12} />}
+                        <span className="hidden sm:inline">{order.orderType === 'take_away' ? 'Take Away' : 'Dine In'}</span>
+                        <span className="sm:hidden">{order.orderType === 'take_away' ? 'Take' : 'Dine'}</span>
+                      </span>
+                      <span className={`inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold border-2 whitespace-nowrap flex-shrink-0 ${
                         order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
                         order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
                         order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
@@ -1019,52 +1133,72 @@ export default function OrdersPage() {
                         'bg-red-100 text-red-800 border-red-200'
                       }`}>
                         {getStatusIcon(order.status)}
-                        {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                        <span className="hidden sm:inline">{order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span>
+                        <span className="sm:hidden">{order.status.charAt(0).toUpperCase() + order.status.slice(1).substring(0, 3)}</span>
                       </span>
                     </div>
-                    <div className="text-sm font-semibold text-gray-600">
+                    <div className="text-xs sm:text-sm font-semibold text-gray-600 whitespace-nowrap">
                       {formatTimeAgo(order.orderTime)}
                     </div>
                   </div>
                   
-                  <div className="p-4">
-                    <div className="space-y-2 mb-4">
-                      {order.items.map((item, index) => (
-                        <div key={index} className="flex justify-between text-sm glass-list-item p-2 rounded-xl">
-                          <div className="flex items-center gap-2">
-                            <span className="font-black text-gray-900">{item.quantity}x</span>
-                            <span className="font-semibold text-gray-900">{item.name}</span>
+                  <div className="p-3 sm:p-4">
+                    <div className="space-y-2 sm:space-y-3 mb-3 sm:mb-4">
+                      {order.items.map((item: any, index: number) => (
+                        <div key={index} className="flex gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg sm:rounded-xl bg-white/30 border border-white/40">
+                          {item.image_url && (
+                            <img 
+                              src={item.image_url} 
+                              alt={item.name}
+                              className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-cover border border-white/50 flex-shrink-0"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
+                            />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
+                                  <span className="font-black text-gray-900 text-xs sm:text-sm whitespace-nowrap">{item.quantity}x</span>
+                                  <span className="font-bold text-gray-900 text-xs sm:text-sm truncate flex-1">{item.name || 'Item'}</span>
+                                </div>
+                                {item.description && (
+                                  <p className="text-xs text-gray-600 font-medium mt-1 line-clamp-2 break-words">{item.description}</p>
+                                )}
+                              </div>
+                              <span className="font-black text-gray-900 text-xs sm:text-sm whitespace-nowrap flex-shrink-0">₹{(item.quantity * item.price).toFixed(2)}</span>
+                            </div>
                           </div>
-                          <span className="font-black text-gray-900">₹{(item.quantity * item.price).toFixed(2)}</span>
                         </div>
                       ))}
                     </div>
                     
-                    <div className="flex justify-between items-center pt-3 border-t-2 border-white/50">
-                      <div className="text-sm font-semibold text-gray-600">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3 pt-2 sm:pt-3 border-t-2 border-white/50">
+                      <div className="text-xs sm:text-sm font-semibold text-gray-600 truncate w-full sm:w-auto">
                         {order.preparedBy && (
-                          <span>Prepared by: {order.preparedBy}</span>
+                          <span className="truncate block">Prepared by: {order.preparedBy}</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-gray-900">Total:</span>
-                        <span className="text-lg font-black text-gray-900">₹{order.total.toFixed(2)}</span>
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start">
+                        <span className="font-bold text-gray-900 text-sm sm:text-base">Total:</span>
+                        <span className="text-base sm:text-lg font-black text-gray-900">₹{order.total.toFixed(2)}</span>
                       </div>
                     </div>
                     
                     {order.status !== 'completed' && order.status !== 'cancelled' && (
-                      <div className="mt-4 pt-3 border-t-2 border-white/50 flex justify-end gap-2">
+                      <div className="mt-3 sm:mt-4 pt-2 sm:pt-3 border-t-2 border-white/50 flex flex-col sm:flex-row justify-end gap-2">
                         {order.status === 'pending' && (
                           <>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'preparing')}
-                              className="btn-glass-primary font-bold text-sm"
+                              className="btn-glass-primary font-bold text-xs sm:text-sm w-full sm:w-auto"
                             >
                               Start Preparing
                             </button>
                             <button
                               onClick={() => handleStatusUpdate(order.id, 'cancelled')}
-                              className="btn-glass-danger font-bold text-sm"
+                              className="btn-glass-danger font-bold text-xs sm:text-sm w-full sm:w-auto"
                             >
                               Cancel Order
                             </button>
@@ -1074,7 +1208,7 @@ export default function OrdersPage() {
                         {order.status === 'preparing' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'ready')}
-                            className="btn-glass-success font-bold text-sm"
+                            className="btn-glass-success font-bold text-xs sm:text-sm w-full sm:w-auto"
                           >
                             Mark as Ready
                           </button>
@@ -1083,7 +1217,7 @@ export default function OrdersPage() {
                         {order.status === 'ready' && (
                           <button
                             onClick={() => handleStatusUpdate(order.id, 'completed')}
-                            className="btn-glass-secondary font-bold text-sm"
+                            className="btn-glass-secondary font-bold text-xs sm:text-sm w-full sm:w-auto"
                           >
                             Complete Order
                           </button>
@@ -1098,53 +1232,53 @@ export default function OrdersPage() {
         </div>
       </div>
       {/* Summary Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card-premium p-6">
-          <h3 className="font-black text-gray-900 mb-4">Today's Summary</h3>
-          <div className="space-y-4">
-            <div className="stat-card-premium group">
-              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="glass-card-premium p-4 sm:p-6">
+          <h3 className="text-base sm:text-lg font-black text-gray-900 mb-3 sm:mb-4">Today's Summary</h3>
+          <div className="space-y-3 sm:space-y-4">
+            <div className="stat-card-premium group min-h-[120px] sm:min-h-[140px]">
+              <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-blue opacity-50"></div>
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Orders</p>
-                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-                    <ShoppingCart className="h-6 w-6 text-[#3B82F6]" />
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider leading-tight break-words pr-2">Total Orders</p>
+                  <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                    <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 text-[#3B82F6]" />
                   </div>
                 </div>
-                <div className="stat-number mb-3">
+                <div className="stat-number text-2xl sm:text-3xl mb-2 sm:mb-3 break-words">
                   {orders.filter(o => new Date(o.orderTime).toDateString() === new Date().toDateString()).length}
                 </div>
               </div>
             </div>
             
-            <div className="stat-card-premium group">
-              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
+            <div className="stat-card-premium group min-h-[120px] sm:min-h-[140px]">
+              <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-green opacity-50"></div>
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Revenue</p>
-                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
-                    <DollarSign className="h-6 w-6 text-[#10B981]" />
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider leading-tight break-words pr-2">Revenue</p>
+                  <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #10B98130 0%, #10B98120 100%)', border: '1px solid #10B98130' }}>
+                    <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-[#10B981]" />
                   </div>
                 </div>
-                <div className="stat-number mb-3">
+                <div className="stat-number text-xl sm:text-2xl lg:text-3xl mb-2 sm:mb-3 break-words overflow-hidden text-ellipsis">
                   ₹{allOrders
                     .filter(o => new Date(o.orderTime).toDateString() === new Date().toDateString())
                     .reduce((sum, order) => sum + order.total, 0)
-                    .toFixed(2)}
+                    .toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                 </div>
               </div>
             </div>
             
-            <div className="stat-card-premium group">
-              <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+            <div className="stat-card-premium group min-h-[120px] sm:min-h-[140px]">
+              <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-yellow opacity-50"></div>
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Avg. Order Value</p>
-                  <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
-                    <BarChart2 className="h-6 w-6 text-[#F59E0B]" />
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider leading-tight break-words pr-2">Avg. Order Value</p>
+                  <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                    <BarChart2 className="h-5 w-5 sm:h-6 sm:w-6 text-[#F59E0B]" />
                   </div>
                 </div>
-                <div className="stat-number mb-3">
+                <div className="stat-number text-xl sm:text-2xl lg:text-3xl mb-2 sm:mb-3 break-words overflow-hidden text-ellipsis">
                   {(() => {
                     const todayOrders = allOrders.filter(o => 
                       new Date(o.orderTime).toDateString() === new Date().toDateString()
@@ -1159,32 +1293,38 @@ export default function OrdersPage() {
           </div>
         </div>
         
-        <div className="md:col-span-2 glass-card-premium p-6 overflow-hidden">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-black text-gray-900">Recent Orders</h3>
-            <button className="text-sm font-bold text-gray-600 hover:text-gray-900">View All</button>
+        <div className="lg:col-span-2 glass-card-premium p-4 sm:p-6 overflow-hidden">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 mb-3 sm:mb-4">
+            <h3 className="text-base sm:text-lg font-black text-gray-900">Recent Orders</h3>
+            <button className="text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 whitespace-nowrap">View All</button>
           </div>
           
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6">
             <table className="min-w-full">
               <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Order
                   </th>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Member
                   </th>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="hidden sm:table-cell px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
+                    Mobile
+                  </th>
+                  <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
+                    Type
+                  </th>
+                  <th scope="col" className="hidden md:table-cell px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Items
                   </th>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Total
                   </th>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Status
                   </th>
-                  <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                  <th scope="col" className="hidden lg:table-cell px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider whitespace-nowrap">
                     Time
                   </th>
                 </tr>
@@ -1195,30 +1335,46 @@ export default function OrdersPage() {
                   .slice(0, 5)
                   .map((order) => (
                     <tr key={order.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900 truncate max-w-[100px] sm:max-w-none">
                         {order.orderNumber}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900 truncate max-w-[120px] sm:max-w-none">
                         {order.memberName}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-700 truncate">
+                        {order.memberMobile || 'N/A'}
+                      </td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-lg text-[10px] sm:text-xs font-bold border ${
+                          order.orderType === 'take_away' 
+                            ? 'bg-green-100 text-green-800 border-green-300' 
+                            : 'bg-blue-100 text-blue-800 border-blue-300'
+                        }`}>
+                          {order.orderType === 'take_away' ? <Package size={10} className="sm:hidden" /> : <Coffee size={10} className="sm:hidden" />}
+                          {order.orderType === 'take_away' ? <Package size={12} className="hidden sm:block" /> : <Coffee size={12} className="hidden sm:block" />}
+                          <span className="hidden sm:inline">{order.orderType === 'take_away' ? 'Take Away' : 'Dine In'}</span>
+                          <span className="sm:hidden">{order.orderType === 'take_away' ? 'Take' : 'Dine'}</span>
+                        </span>
+                      </td>
+                      <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {order.items.length} items
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         ₹{order.total.toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-3 py-1.5 inline-flex text-xs font-bold rounded-xl border-2 ${
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span className={`px-2 sm:px-3 py-1 sm:py-1.5 inline-flex text-[10px] sm:text-xs font-bold rounded-lg sm:rounded-xl border-2 ${
                           order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
                           order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
                           order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
                           order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
                           'bg-red-100 text-red-800 border-red-200'
                         }`}>
-                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                          <span className="hidden sm:inline">{order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span>
+                          <span className="sm:hidden">{order.status.charAt(0).toUpperCase() + order.status.slice(1).substring(0, 3)}</span>
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {formatTimeAgo(order.orderTime)}
                       </td>
                     </tr>
@@ -1226,7 +1382,7 @@ export default function OrdersPage() {
                 
                 {allOrders.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
+                    <td colSpan={8} className="px-6 py-8 text-center text-sm text-gray-500">
                       No orders found
                     </td>
                   </tr>

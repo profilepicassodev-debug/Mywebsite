@@ -63,6 +63,108 @@ async def get_absent_members(days: int = 3, user=Depends(get_current_user)):
     return absent
 
 
+@router.get("/absent-followup")
+@router.get("/absent_followup")
+async def get_absent_followup(days: int = 3, user=Depends(get_current_user)):
+    """Get absent members with enhanced fields and their followups"""
+    from app.services.supabase_client import get_client
+    from app.deps import get_location_filter
+    from app.services.followup_triggers import check_absent_members
+    from app.services.supabase import get_doc
+    
+    supabase = get_client()
+    location_filter = get_location_filter(user)
+    
+    # Get absent members with full member details
+    absent_members_raw = await check_absent_members(days=days)
+    absent_members = []
+    
+    for member in absent_members_raw:
+        if location_filter and member.get("location_id") != location_filter:
+            continue
+            
+        # Get full member details including membership dates and birthday/anniversary
+        member_details = supabase.table("members").select(
+            "id, first_name, last_name, phone, email, birthday, anniversary, "
+            "start_date, end_date, membership_expiry, membership_status, membership_type, location_id"
+        ).eq("id", member["id"]).execute()
+        
+        if member_details.data:
+            member_data = member_details.data[0]
+            # Calculate days absent
+            attendance_result = supabase.table("attendance").select("check_in").eq("member_id", member["id"]).order("check_in", desc=True).limit(1).execute()
+            last_attendance = attendance_result.data[0]["check_in"] if attendance_result.data else None
+            days_absent = 0
+            if last_attendance:
+                from datetime import datetime
+                last_date = datetime.fromisoformat(last_attendance.replace("Z", "+00:00")).date()
+                days_absent = (datetime.utcnow().date() - last_date).days
+            
+            absent_members.append({
+                "id": member_data["id"],
+                "name": f"{member_data.get('first_name', '')} {member_data.get('last_name', '')}".strip(),
+                "contact": member_data.get("phone", ""),
+                "email": member_data.get("email", ""),
+                "birthday": member_data.get("birthday"),
+                "anniversary": member_data.get("anniversary"),
+                "membership_start_date": member_data.get("start_date"),
+                "membership_end_date": member_data.get("end_date"),
+                "membership_expiry": member_data.get("membership_expiry"),
+                "membership_status": member_data.get("membership_status"),
+                "membership_type": member_data.get("membership_type"),
+                "days_absent": days_absent,
+                "location_id": member_data.get("location_id"),
+            })
+    
+    # Get followups for these members
+    member_ids = [m["id"] for m in absent_members]
+    followups = []
+    if member_ids:
+        followups_query = supabase.table("followups").select(
+            "*, members(first_name, last_name, phone)"
+        ).in_("member_id", member_ids).order("created_at", desc=True)
+        
+        if location_filter:
+            followups_query = followups_query.eq("location_id", location_filter)
+        
+        followups_result = followups_query.execute()
+        followups_raw = followups_result.data if followups_result.data else []
+        
+        for followup in followups_raw:
+            # Get staff name who created the followup
+            created_by_id = followup.get("created_by") or followup.get("staff_id")
+            created_by_name = "Unknown"
+            if created_by_id:
+                # Try to get from users table first
+                user_result = supabase.table("users").select("id, name, email").eq("id", created_by_id).execute()
+                if user_result.data and user_result.data[0]:
+                    created_by_name = user_result.data[0].get("name", "Unknown")
+                else:
+                    # Fallback to staff table
+                    staff_doc = get_doc("staff", created_by_id)
+                    if staff_doc:
+                        created_by_name = f"{staff_doc.get('first_name', '')} {staff_doc.get('last_name', '')}".strip()
+            
+            member = followup.get("members")
+            followups.append({
+                "id": followup["id"],
+                "member_id": followup.get("member_id"),
+                "member_name": f"{member.get('first_name', '')} {member.get('last_name', '')}".strip() if member else "Unknown",
+                "call_done_by": created_by_id,
+                "call_done_by_name": created_by_name,
+                "remarks": followup.get("notes", ""),
+                "next_followup_date": followup.get("next_followup_date"),
+                "status": followup.get("status", "pending"),
+                "followup_type": followup.get("followup_type", "absence"),
+                "created_at": followup.get("created_at"),
+            })
+    
+    return {
+        "absent_members": absent_members,
+        "follow_ups": followups,
+    }
+
+
 @router.get("/birthdays_anniversaries")
 async def get_birthdays_anniversaries(days_ahead: int = 7, user=Depends(get_current_user)):
     """Get upcoming birthdays and anniversaries (filtered by location for location admins)"""
@@ -248,6 +350,50 @@ async def create_followup(payload: dict, user=Depends(get_current_user)):
         payload["status"] = "pending"
     followup_id = create_doc("followups", payload)
     return {"id": followup_id}
+
+
+@router.post("/absent-followup")
+@router.post("/absent_followup")
+async def create_absent_followup(payload: dict, user=Depends(get_current_user)):
+    """Create a follow-up entry for absent member (mobile endpoint)"""
+    from app.deps import get_location_filter
+    from app.services.supabase_client import get_client
+    
+    supabase = get_client()
+    user_id = user.get("userId") or user.get("id")
+    location_filter = get_location_filter(user)
+    
+    # Get member's location if not provided
+    member_location = location_filter
+    if payload.get("member_id"):
+        member_result = supabase.table("members").select("location_id").eq("id", payload["member_id"]).execute()
+        if member_result.data and member_result.data[0].get("location_id"):
+            member_location = member_result.data[0]["location_id"]
+    
+    followup_data = {
+        "member_id": payload.get("member_id"),
+        "followup_type": "absence",
+        "notes": payload.get("remarks") or payload.get("notes", ""),
+        "status": "pending",
+        "created_by": user_id,
+        "staff_id": user_id,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    
+    # Handle call_date and call_time
+    if payload.get("call_date"):
+        followup_data["next_followup_date"] = payload["call_date"]
+    
+    # Handle outcome
+    if payload.get("outcome"):
+        if payload["outcome"] in ["not_contacted", "not_interested"]:
+            followup_data["status"] = "completed"
+    
+    if member_location:
+        followup_data["location_id"] = member_location
+    
+    followup_id = create_doc("followups", followup_data)
+    return {"id": followup_id, "success": True}
 
 
 @router.patch("/followups/{followup_id}")

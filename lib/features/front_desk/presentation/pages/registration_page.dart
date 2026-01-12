@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/services/api_service.dart' as api;
 import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/widgets/signature_pad.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -49,6 +50,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
   File? _photo;
   bool _isLoading = false;
   bool _showTerms = false;
+  
+  // Signatures
+  String? _memberSignature;
+  String? _parentGuardianSignature;
+  String? _counselorSignature;
+  String? _frontDeskSignature;
   
   // Package Includes
   bool _packageGymActivity = false;
@@ -138,6 +145,21 @@ class _RegistrationPageState extends State<RegistrationPage> {
     if (!_termsAccepted || !_disclaimerAccepted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please accept terms and disclaimer'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    
+    // Validate required signatures
+    if (_memberSignature == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Member signature is required'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    
+    if (_frontDeskSignature == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Front desk officer signature is required'), backgroundColor: Colors.orange),
       );
       return;
     }
@@ -263,16 +285,17 @@ class _RegistrationPageState extends State<RegistrationPage> {
           },
           'parent_guardian': {
             'name': null,
-            'signature': null,
+            'signature': _parentGuardianSignature != null ? await signatureToBase64(_parentGuardianSignature) : null,
           },
           'counselor': {
             'name': null,
-            'signature': null,
+            'signature': _counselorSignature != null ? await signatureToBase64(_counselorSignature) : null,
           },
           'front_desk_officer': {
             'name': null,
-            'signature': null,
+            'signature': _frontDeskSignature != null ? await signatureToBase64(_frontDeskSignature) : null,
           },
+          'member_signature': _memberSignature != null ? await signatureToBase64(_memberSignature) : null,
         },
         
         // Store complete form data
@@ -1443,8 +1466,104 @@ class _RegistrationPageState extends State<RegistrationPage> {
               ],
             ),
           ),
+          
+          // Signature Section
+          Container(
+            margin: EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: NeonTheme.bgCard,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: NeonTheme.bgCardLight),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Signatures',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                
+                // Member Signature
+                _buildSignatureField(
+                  'Member Signature *',
+                  _memberSignature,
+                  (path) => setState(() => _memberSignature = path),
+                ),
+                SizedBox(height: 16.h),
+                
+                // Parent/Guardian Signature (Optional)
+                _buildSignatureField(
+                  'Parent/Guardian Signature (if applicable)',
+                  _parentGuardianSignature,
+                  (path) => setState(() => _parentGuardianSignature = path),
+                  required: false,
+                ),
+                SizedBox(height: 16.h),
+                
+                // Counselor Signature (Optional)
+                _buildSignatureField(
+                  'Counselor Signature (if applicable)',
+                  _counselorSignature,
+                  (path) => setState(() => _counselorSignature = path),
+                  required: false,
+                ),
+                SizedBox(height: 16.h),
+                
+                // Front Desk Officer Signature
+                _buildSignatureField(
+                  'Front Desk Officer Signature *',
+                  _frontDeskSignature,
+                  (path) => setState(() => _frontDeskSignature = path),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+  
+  Widget _buildSignatureField(String label, String? signaturePath, Function(String?) onChanged, {bool required = true}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+            if (required)
+              Text(
+                ' *',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: Colors.red,
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: 8.h),
+        SignaturePad(
+          width: MediaQuery.of(context).size.width - 64.w,
+          height: 150.h,
+          backgroundColor: Colors.white,
+          penColor: Colors.black,
+          strokeWidth: 2.0,
+          initialSignaturePath: signaturePath,
+          onSignatureChanged: onChanged,
+        ),
+      ],
     );
   }
 

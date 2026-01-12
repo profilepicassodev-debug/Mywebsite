@@ -99,26 +99,26 @@ export default function MassageMaterialRequisitionPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Massage Material Requisition</h1>
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Massage Material Requisition</h1>
               {userLocationName && (
-                <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
-                  <MapPin size={14} className="text-gray-600" />
-                  <span className="text-gray-900">{userLocationName}</span>
+                <span className="glass-badge flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-lg sm:rounded-full text-xs sm:text-sm font-bold w-fit">
+                  <MapPin size={12} className="sm:w-3.5 sm:h-3.5 text-gray-600" />
+                  <span className="text-gray-900 truncate">{userLocationName}</span>
                 </span>
               )}
             </div>
-            <p className="text-base text-gray-600 font-semibold">
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
               Request materials for massage therapy department
             </p>
           </div>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="btn-glass-primary font-bold flex items-center"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
             <Plus className="h-4 w-4 mr-2" />
             {showForm ? 'Cancel' : 'New Requisition'}

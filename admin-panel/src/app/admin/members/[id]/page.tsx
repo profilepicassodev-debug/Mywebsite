@@ -67,28 +67,28 @@ export default function MemberDetailPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
           <button
             onClick={() => router.push("/admin/members")}
-            className="p-2 rounded-xl bg-white/50 border border-gray-200 hover:bg-white transition-all"
+            className="p-2 sm:p-2 rounded-lg sm:rounded-xl bg-white/50 border border-gray-200 hover:bg-white transition-all flex-shrink-0"
           >
-            <ArrowLeft className="h-5 w-5 text-gray-700" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 text-gray-700" />
           </button>
-          <div>
-            <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">
               {member.first_name || member.firstName} {member.last_name || member.lastName}
             </h1>
-            <p className="text-base text-gray-600 font-semibold">Member Details</p>
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">Member Details</p>
           </div>
         </div>
         <button
           onClick={() => router.push(`/admin/members/new?id=${member.id || member._id}&edit=true&return=/admin/members/${member.id || member._id}`)}
-          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold hover:shadow-lg transition-all"
+          className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 sm:py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-lg sm:rounded-xl font-bold hover:shadow-lg transition-all text-xs sm:text-sm w-full sm:w-auto"
         >
-          <Edit className="h-4 w-4" />
+          <Edit className="h-3 w-3 sm:h-4 sm:w-4" />
           Edit Member
         </button>
       </div>

@@ -15,13 +15,27 @@ class CafeProductDetailPage extends StatefulWidget {
 
 class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
   int _quantity = 1;
+  final PageController _imagePageController = PageController();
+  int _currentImageIndex = 0;
+
+  @override
+  void dispose() {
+    _imagePageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final name = widget.product['name'] ?? 'Item';
     final price = (widget.product['price'] ?? 0.0) as double;
     final description = widget.product['description'] ?? 'Delicious and healthy meal option.';
-    final imageUrl = widget.product['image_url'] ?? widget.product['image'];
+    // Support both images array and image_url for backward compatibility
+    final images = (widget.product['images'] != null && widget.product['images'] is List
+        ? List<String>.from(widget.product['images'])
+        : (widget.product['image_url'] != null || widget.product['image'] != null
+            ? [widget.product['image_url'] ?? widget.product['image']] as List<String>
+            : <String>[])) as List<String>;
+    final imageUrl = images.isNotEmpty ? images[0] : null;
     final category = widget.product['category'] ?? '';
     final calories = widget.product['calories'] ?? widget.product['calorie'] ?? 0;
     final protein = widget.product['protein'] ?? 0;
@@ -95,21 +109,23 @@ class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Image
-                    Container(
-                      height: 300.h,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: NeonTheme.bgCardLight,
-                      ),
-                      child: imageUrl != null && imageUrl.toString().isNotEmpty
-                          ? Image.network(
-                              imageUrl.toString(),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
-                            )
-                          : _buildPlaceholderImage(),
-                    ),
+                    // Image Carousel (if multiple images) or single image
+                    images.length > 1
+                        ? _buildImageCarousel(images, 300.h)
+                        : Container(
+                            height: 300.h,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: NeonTheme.bgCardLight,
+                            ),
+                            child: imageUrl != null && imageUrl.toString().isNotEmpty
+                                ? Image.network(
+                                    imageUrl.toString(),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
+                                  )
+                                : _buildPlaceholderImage(),
+                          ),
 
                     Padding(
                       padding: EdgeInsets.all(20.w),
@@ -318,6 +334,73 @@ class _CafeProductDetailPageState extends State<CafeProductDetailPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildImageCarousel(List<String> images, double height) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _imagePageController,
+            onPageChanged: (index) {
+              setState(() {
+                _currentImageIndex = index;
+              });
+            },
+            itemCount: images.length,
+            itemBuilder: (context, index) {
+              final imageUrl = images[index];
+              return Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: NeonTheme.bgCardLight,
+                ),
+                child: imageUrl != null && imageUrl.toString().isNotEmpty
+                    ? Image.network(
+                        imageUrl.toString(),
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
+                      )
+                    : _buildPlaceholderImage(),
+              );
+            },
+          ),
+          // Page Indicators
+          if (images.length > 1)
+            Positioned(
+              bottom: 12.h,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  images.length,
+                  (index) => GestureDetector(
+                    onTap: () => _imagePageController.animateToPage(
+                      index,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                    ),
+                    child: Container(
+                      width: _currentImageIndex == index ? 24.w : 8.w,
+                      height: 8.h,
+                      margin: EdgeInsets.symmetric(horizontal: 4.w),
+                      decoration: BoxDecoration(
+                        color: _currentImageIndex == index
+                            ? NeonTheme.neonGreen
+                            : Colors.white.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

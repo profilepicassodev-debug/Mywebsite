@@ -38,6 +38,7 @@ class AppRoutes {
   static const String trainerDashboard = '/trainer/dashboard';
   static const String nutritionistDashboard = '/nutritionist/dashboard';
   static const String ptManagerDashboard = '/pt-manager/dashboard';
+  static const String floorSupervisorDashboard = '/floor-supervisor/dashboard';
   static const String backOfficeDashboard = '/back-office/dashboard';
   static const String accountantDashboard = '/accountant/dashboard';
   
@@ -92,6 +93,9 @@ class AppRoutes {
   static const String accountantGymExpenses = '/accountant/gym-expenses';
   static const String accountantPTSlotSheet = '/accountant/pt-slot-sheet';
   static const String accountantMerchandising = '/accountant/merchandising';
+  static const String accountantSalarySheet = '/accountant/salary-sheet';
+  static const String accountantMonthlySalesSheet = '/accountant/monthly-sales-sheet';
+  static const String accountantAnnualSales = '/accountant/annual-sales';
   
   // Front Desk Routes
   static const String frontDeskEnquiries = '/front-desk/enquiries';
@@ -124,9 +128,13 @@ class AppRoutes {
   static const String backOfficeAbsentFollowup = '/back-office/absent-followup';
   static const String backOfficeBirthdayWishes = '/back-office/birthday-wishes';
   
-  // Floor Supervisor Routes - REMOVED (not in web)
+  // Floor Supervisor Routes (Mobile-only)
+  static const String floorSupervisorTrainersDuty = '/floor-supervisor/trainers-duty';
+  static const String floorSupervisorTargets = '/floor-supervisor/targets';
+  static const String floorSupervisorCardPlans = '/floor-supervisor/card-plans';
   
   // PT Manager Routes
+  static const String ptManagerProfile = '/pt-manager/profile';
   static const String ptManagerSessions = '/pt-manager/sessions';
   static const String ptManagerTargets = '/pt-manager/targets';
   static const String ptManagerTrial = '/pt-manager/pt-trial';
@@ -156,6 +164,7 @@ class AppRoutes {
   static const String nutritionistFollowUpTracking = '/nutritionist/follow-up-tracking';
   static const String nutritionistReports = '/nutritionist/reports';
   static const String nutritionistBCReports = '/nutritionist/bc-reports';
+  static const String nutritionistBCChecklist = '/nutritionist/bc-checklist';
   static const String nutritionistBirthdayWishes = '/nutritionist/birthday-wishes';
   static const String nutritionistFollowUpCalls = '/nutritionist/follow-up-calls';
   static const String nutritionistManagerApproval = '/nutritionist/manager-approval';
@@ -170,9 +179,11 @@ class AppRoutes {
   static const String cafeOrders = '/cafe/orders';
   static const String cafeStaffAttendance = '/cafe/staff-attendance';
   static const String cafeStock = '/cafe/stock';
+  static const String cafeSettings = '/cafe/settings';
   static const String cafeAssetChecklist = '/cafe/asset-checklist';
-  static const String cafeMonthlyAudit = '/cafe/monthly-audit';
   static const String cafeMemberNutritionPlans = '/cafe/member-nutrition-plans';
+  static const String cafeBirthdayWishes = '/cafe/birthday-wishes';
+  static const String cafeFollowUps = '/cafe/follow-ups';
   static const String cafeReports = '/cafe/reports';
   static const String cafeDietQueue = '/cafe/diet-queue';
   static const String cafeMealServed = '/cafe/meal-served';
@@ -214,6 +225,8 @@ class AppRoutes {
         return nutritionistDashboard;
       case UserRole.ptManager:
         return ptManagerDashboard;
+      case UserRole.floorSupervisor:
+        return floorSupervisorDashboard;
       case UserRole.backOffice:
         return backOfficeDashboard;
       case UserRole.accountant:

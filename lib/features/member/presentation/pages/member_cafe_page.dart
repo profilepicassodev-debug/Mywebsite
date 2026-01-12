@@ -398,6 +398,8 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
         'name': item['name'],
         'quantity': item['quantity'],
         'price': item['price'],
+        'image_url': item['image_url'] ?? item['image'] ?? null,
+        'description': item['description'] ?? null,
       }).toList();
 
       final orderData = {
@@ -884,7 +886,13 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
     final name = item['name'] ?? 'Item';
     final price = (item['price'] ?? 0.0) as double;
     final description = item['description'] ?? 'Delicious and healthy meal.';
-    final imageUrl = item['image_url'] ?? item['image'];
+    // Support both images array and image_url for backward compatibility
+    final images = item['images'] != null && item['images'] is List
+        ? List<String>.from(item['images'])
+        : (item['image_url'] != null || item['image'] != null
+            ? [item['image_url'] ?? item['image']]
+            : <String>[]);
+    final imageUrl = images.isNotEmpty ? images[0] : null;
     final category = item['category'] ?? '';
     final calories = item['calories'] ?? item['calorie'] ?? 0;
     final protein = item['protein'] ?? 0;
@@ -981,11 +989,15 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
                             if (calories > 0) ...[
                               Icon(Icons.local_fire_department_rounded, size: 12.sp, color: NeonTheme.textTertiary),
                               SizedBox(width: 4.w),
-                              Text(
-                                '${calories} kcal',
-                                style: NeonTheme.labelSmall.copyWith(
-                                  fontSize: 10.sp,
-                                  color: NeonTheme.textTertiary,
+                              Flexible(
+                                child: Text(
+                                  '${calories} kcal',
+                                  style: NeonTheme.labelSmall.copyWith(
+                                    fontSize: 10.sp,
+                                    color: NeonTheme.textTertiary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               if (protein > 0) SizedBox(width: 8.w),
@@ -1187,27 +1199,88 @@ class _MemberCafePageState extends State<MemberCafePage> with SingleTickerProvid
           SizedBox(height: 16.h),
 
           // Items
-          ...items.map<Widget>((item) => Padding(
-                padding: EdgeInsets.only(bottom: 8.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item['quantity'] ?? 1}x ${item['name'] ?? 'Item'}',
-                        style: NeonTheme.bodyMedium.copyWith(fontSize: 14.sp),
+          ...items.map<Widget>((item) {
+            final itemName = item['name'] ?? 'Item';
+            final itemQuantity = item['quantity'] ?? 1;
+            final itemPrice = (item['price'] ?? 0.0) as double;
+            final itemTotal = itemQuantity * itemPrice;
+            final itemImageUrl = item['image_url'] ?? item['image'] ?? null;
+            final itemDescription = item['description'] ?? '';
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Item Image
+                  if (itemImageUrl != null && itemImageUrl.toString().isNotEmpty)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8.r),
+                      child: Image.network(
+                        itemImageUrl.toString(),
+                        width: 50.w,
+                        height: 50.w,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 50.w,
+                          height: 50.w,
+                          color: NeonTheme.bgCardLight,
+                          child: Icon(Icons.restaurant_rounded, size: 20.sp, color: NeonTheme.textSecondary),
+                        ),
                       ),
-                    ),
-                    Text(
-                      '₹${((item['price'] ?? 0.0) * (item['quantity'] ?? 1)).toStringAsFixed(0)}',
-                      style: NeonTheme.bodyMedium.copyWith(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                    )
+                  else
+                    Container(
+                      width: 50.w,
+                      height: 50.w,
+                      decoration: BoxDecoration(
+                        color: NeonTheme.bgCardLight,
+                        borderRadius: BorderRadius.circular(8.r),
                       ),
+                      child: Icon(Icons.restaurant_rounded, size: 20.sp, color: NeonTheme.textSecondary),
                     ),
-                  ],
-                ),
-              )),
+                  SizedBox(width: 12.w),
+                  // Item Details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${itemQuantity}x $itemName',
+                          style: NeonTheme.bodyMedium.copyWith(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (itemDescription.isNotEmpty) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            itemDescription,
+                            style: NeonTheme.bodySmall.copyWith(
+                              fontSize: 11.sp,
+                              color: NeonTheme.textSecondary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  // Item Total
+                  Text(
+                    '₹${itemTotal.toStringAsFixed(0)}',
+                    style: NeonTheme.bodyMedium.copyWith(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: NeonTheme.neonGreen,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
 
           Divider(color: NeonTheme.bgCardLight, height: 20.h),
 

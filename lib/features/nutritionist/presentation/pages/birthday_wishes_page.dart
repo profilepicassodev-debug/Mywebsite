@@ -3,8 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/neon_theme.dart';
 import '../../../../core/widgets/premium_card.dart';
-import '../../../../core/services/api_service.dart';
-import 'dart:convert';
+import '../../../../core/services/api_service.dart' as api;
 import 'package:intl/intl.dart';
 
 class NutritionistBirthdayWishesPage extends StatefulWidget {
@@ -15,7 +14,6 @@ class NutritionistBirthdayWishesPage extends StatefulWidget {
 }
 
 class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWishesPage> {
-  final ApiService _apiService = ApiService();
   bool _loading = true;
   List<Map<String, dynamic>> _wishes = [];
   String _filter = 'today';
@@ -29,37 +27,58 @@ class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWis
   Future<void> _fetchWishes() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/birthday-wishes', queryParams: {
-        'filter': _filter,
-      });
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _wishes = List<Map<String, dynamic>>.from(data['data'] ?? data ?? []);
-        });
+      final response = await api.nutritionistApi.getBirthdayAnniversaryCalls(params: {'days_ahead': '7'});
+      List<Map<String, dynamic>> wishesList = [];
+      if (response is List) {
+        wishesList = (response as List).map((item) {
+          if (item is Map<String, dynamic>) return item;
+          return <String, dynamic>{};
+        }).where((item) => item.isNotEmpty).toList();
+      } else if (response is Map) {
+        final data = (response as Map)['data'];
+        if (data != null && data is List) {
+          wishesList = (data as List).map((item) {
+            if (item is Map<String, dynamic>) return item;
+            return <String, dynamic>{};
+          }).where((item) => item.isNotEmpty).toList();
+        }
       }
+
+      // Filter based on _filter
+      final today = DateTime.now();
+      if (_filter == 'today') {
+        wishesList = wishesList.where((w) {
+          final daysUntil = w['days_until'] ?? 999;
+          return daysUntil == 0;
+        }).toList();
+      } else if (_filter == 'upcoming') {
+        wishesList = wishesList.where((w) {
+          final daysUntil = w['days_until'] ?? 999;
+          return daysUntil > 0 && daysUntil <= 7;
+        }).toList();
+      }
+
+      setState(() {
+        _wishes = wishesList;
+      });
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch wishes');
+      Get.snackbar('Error', 'Failed to fetch wishes: ${e.toString()}');
+      setState(() => _wishes = []);
     } finally {
       setState(() => _loading = false);
     }
   }
 
-  Future<void> _sendWish(String memberId) async {
+  Future<void> _sendWish(String memberId, String eventType) async {
     try {
-      final response = await _apiService.post(
-        '/nutritionist/birthday-wishes',
-        body: {'member_id': memberId},
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Wish sent');
-        _fetchWishes();
-      } else {
-        Get.snackbar('Error', 'Failed to send wish');
-      }
+      await api.nutritionistApi.recordBirthdayAnniversaryCall({
+        'member_id': memberId,
+        'event_type': eventType,
+      });
+      Get.snackbar('Success', 'Call recorded successfully', backgroundColor: NeonTheme.neonGreen, colorText: Colors.black);
+      _fetchWishes();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send wish');
+      Get.snackbar('Error', 'Failed to record call: ${e.toString()}');
     }
   }
 
@@ -253,13 +272,18 @@ class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWis
   }
 
   Widget _buildWishCard(Map<String, dynamic> wish) {
-    final wishDate = wish['date'] != null ? DateTime.tryParse(wish['date'].toString()) : null;
-    final isToday = wishDate != null && DateFormat('yyyy-MM-dd').format(wishDate) == DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final dateStr = wishDate != null
-        ? DateFormat('dd MMM yyyy').format(wishDate)
+    final eventType = wish['event_type'] ?? 'birthday';
+    final daysUntil = wish['days_until'] ?? 999;
+    final isToday = daysUntil == 0;
+    final eventDateStr = wish['event_date'] ?? '';
+    final eventDate = eventDateStr.isNotEmpty ? DateTime.tryParse(eventDateStr) : null;
+    final dateStr = eventDate != null
+        ? DateFormat('dd MMM yyyy').format(eventDate)
         : 'N/A';
-    final subtitle = '${wish['member_name'] ?? 'Unknown'} • $dateStr';
-    final sent = wish['sent'] == true || wish['status'] == 'sent';
+    final memberName = '${wish['first_name'] ?? ''} ${wish['last_name'] ?? ''}'.trim();
+    final memberNameDisplay = memberName.isNotEmpty ? memberName : 'Unknown Member';
+    final phone = wish['phone'] ?? '';
+    final called = wish['called'] == true || wish['call_recorded'] == true;
 
     return PremiumCard(
       padding: EdgeInsets.all(20.w),
@@ -276,7 +300,7 @@ class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWis
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.cake_rounded,
+              eventType == 'birthday' ? Icons.cake_rounded : Icons.celebration_rounded,
               color: isToday ? NeonTheme.neonYellow : NeonTheme.neonBlue,
               size: 28.sp,
             ),
@@ -286,15 +310,38 @@ class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWis
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  wish['member_name'] ?? 'Unknown Member',
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        memberNameDisplay,
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: eventType == 'birthday' ? Colors.pink.withOpacity(0.2) : Colors.purple.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        eventType == 'birthday' ? 'Birthday' : 'Anniversary',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 8.h),
+                SizedBox(height: 4.h),
                 Text(
                   dateStr,
                   style: TextStyle(
@@ -302,42 +349,71 @@ class _NutritionistBirthdayWishesPageState extends State<NutritionistBirthdayWis
                     color: NeonTheme.textSecondary,
                   ),
                 ),
+                if (daysUntil > 0) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'In $daysUntil day${daysUntil == 1 ? '' : 's'}',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: NeonTheme.neonYellow,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ] else if (isToday) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Today!',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: NeonTheme.neonYellow,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+                if (phone.isNotEmpty) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Phone: $phone',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: NeonTheme.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
-          if (!sent)
+          if (!called)
             ElevatedButton(
-              onPressed: () => _sendWish(wish['member_id']?.toString() ?? ''),
+              onPressed: () => _sendWish(wish['id'] ?? wish['_id'], eventType),
               style: ElevatedButton.styleFrom(
                 backgroundColor: NeonTheme.neonGreen,
                 foregroundColor: Colors.black,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
               ),
-              child: Text('Send', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold)),
+              child: Text(
+                'Call',
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+              ),
             )
           else
             Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
                 color: NeonTheme.neonGreen.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(8.r),
-                border: Border.all(color: NeonTheme.neonGreen.withOpacity(0.5)),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_rounded, size: 16.sp, color: NeonTheme.neonGreen),
+                  Icon(Icons.check_circle, color: NeonTheme.neonGreen, size: 18.sp),
                   SizedBox(width: 4.w),
                   Text(
-                    'Sent',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: NeonTheme.neonGreen,
-                    ),
+                    'Called',
+                    style: TextStyle(fontSize: 12.sp, color: NeonTheme.neonGreen, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),

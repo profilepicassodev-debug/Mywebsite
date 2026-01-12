@@ -850,6 +850,15 @@ BEGIN
     END IF;
 END $$;
 
+-- Add images column to cafe_menu for multiple images (JSONB array)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'cafe_menu' AND column_name = 'images') THEN
+        ALTER TABLE cafe_menu ADD COLUMN images JSONB DEFAULT '[]'::jsonb;
+    END IF;
+END $$;
+
 -- Cafe Stock Checkouts
 CREATE TABLE IF NOT EXISTS cafe_stock_checkouts (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -879,6 +888,24 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'cafe_orders' AND column_name = 'member_name') THEN
         ALTER TABLE cafe_orders ADD COLUMN member_name VARCHAR(255);
+    END IF;
+END $$;
+
+-- Add member_mobile column if it doesn't exist
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'cafe_orders' AND column_name = 'member_mobile') THEN
+        ALTER TABLE cafe_orders ADD COLUMN member_mobile VARCHAR(50);
+    END IF;
+END $$;
+
+-- Add order_type column if it doesn't exist
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'cafe_orders' AND column_name = 'order_type') THEN
+        ALTER TABLE cafe_orders ADD COLUMN order_type VARCHAR(20) DEFAULT 'dine_in';
     END IF;
 END $$;
 
@@ -9766,6 +9793,819 @@ EXCEPTION
     WHEN OTHERS THEN
         RAISE NOTICE 'Error updating notifications table: %', SQLERRM;
 END $$;
+
+-- =====================================================
+-- EMPLOYEE ENHANCEMENT TABLES
+-- =====================================================
+
+-- Employee Documents Table
+CREATE TABLE IF NOT EXISTS employee_documents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_type VARCHAR(50) NOT NULL, -- 'aadhar', 'pan', 'certificate', 'degree', 'experience', 'photo_id', 'address_proof', 'bank_details', 'other'
+    document_name VARCHAR(255) NOT NULL,
+    document_url TEXT NOT NULL,
+    file_size INTEGER, -- in bytes
+    mime_type VARCHAR(100),
+    uploaded_at TIMESTAMP DEFAULT NOW(),
+    uploaded_by UUID REFERENCES users(id),
+    verified BOOLEAN DEFAULT false,
+    verified_at TIMESTAMP,
+    verified_by UUID REFERENCES users(id),
+    notes TEXT,
+    location_id UUID REFERENCES locations(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_employee_documents_employee ON employee_documents(employee_id);
+CREATE INDEX idx_employee_documents_type ON employee_documents(document_type);
+CREATE INDEX idx_employee_documents_location ON employee_documents(location_id);
+
+COMMENT ON TABLE employee_documents IS 'Stores employee document uploads (certificates, IDs, etc.)';
+
+-- Employee Appreciation Table
+CREATE TABLE IF NOT EXISTS employee_appreciation (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    appreciation_type VARCHAR(50) NOT NULL, -- 'award', 'recognition', 'bonus', 'certificate', 'appreciation_letter', 'employee_of_month', 'performance_bonus'
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    amount DECIMAL(10,2), -- for monetary appreciation
+    certificate_url TEXT,
+    given_by UUID REFERENCES users(id),
+    given_at TIMESTAMP DEFAULT NOW(),
+    announcement_made BOOLEAN DEFAULT false,
+    public BOOLEAN DEFAULT true, -- whether to show in public feed
+    location_id UUID REFERENCES locations(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_employee_appreciation_employee ON employee_appreciation(employee_id);
+CREATE INDEX idx_employee_appreciation_type ON employee_appreciation(appreciation_type);
+CREATE INDEX idx_employee_appreciation_date ON employee_appreciation(given_at);
+CREATE INDEX idx_employee_appreciation_location ON employee_appreciation(location_id);
+
+COMMENT ON TABLE employee_appreciation IS 'Stores employee awards, recognition, and appreciation records';
+
+-- Employee Remarks Table
+CREATE TABLE IF NOT EXISTS employee_remarks (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    employee_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    remark_type VARCHAR(50) NOT NULL, -- 'positive', 'negative', 'neutral', 'warning', 'feedback'
+    remark TEXT NOT NULL,
+    severity VARCHAR(20), -- 'low', 'medium', 'high', 'critical'
+    created_by UUID REFERENCES users(id),
+    is_private BOOLEAN DEFAULT false,
+    action_required BOOLEAN DEFAULT false,
+    action_taken BOOLEAN DEFAULT false,
+    action_notes TEXT,
+    location_id UUID REFERENCES locations(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_employee_remarks_employee ON employee_remarks(employee_id);
+CREATE INDEX idx_employee_remarks_type ON employee_remarks(remark_type);
+CREATE INDEX idx_employee_remarks_location ON employee_remarks(location_id);
+
+COMMENT ON TABLE employee_remarks IS 'Stores remarks and feedback for employees';
+
+-- =====================================================
+-- STOCK MANAGEMENT ENHANCEMENT TABLES
+-- =====================================================
+
+-- Stock Categories Table
+CREATE TABLE IF NOT EXISTS stock_categories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL, -- 'gym', 'nutricare', 'housekeeping', 'nutrition', 'machine', 'cafe', 'massage', 'other'
+    description TEXT,
+    icon VARCHAR(50),
+    color VARCHAR(20),
+    location_id UUID REFERENCES locations(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(name, location_id)
+);
+
+CREATE INDEX idx_stock_categories_location ON stock_categories(location_id);
+CREATE INDEX idx_stock_categories_active ON stock_categories(is_active);
+
+COMMENT ON TABLE stock_categories IS 'Categories for different types of stock (gym, nutricare, housekeeping, etc.)';
+
+-- Enhanced Gym Stock (add category support)
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS category_id UUID REFERENCES stock_categories(id);
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS is_equipment BOOLEAN DEFAULT false;
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS maintenance_required BOOLEAN DEFAULT false;
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS last_maintenance_date DATE;
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS next_maintenance_date DATE;
+ALTER TABLE gym_stock ADD COLUMN IF NOT EXISTS maintenance_notes TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_gym_stock_category ON gym_stock(category_id);
+CREATE INDEX IF NOT EXISTS idx_gym_stock_equipment ON gym_stock(is_equipment);
+
+-- Nutricare Stock Table
+CREATE TABLE IF NOT EXISTS nutricare_stock (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_id UUID REFERENCES stock_categories(id),
+    item_name VARCHAR(255) NOT NULL,
+    item_code VARCHAR(50),
+    description TEXT,
+    unit VARCHAR(50), -- 'pieces', 'kg', 'liters', 'boxes'
+    current_quantity INTEGER DEFAULT 0,
+    minimum_quantity INTEGER DEFAULT 0,
+    maximum_quantity INTEGER,
+    unit_price DECIMAL(10,2),
+    supplier VARCHAR(255),
+    last_restocked_date DATE,
+    expiry_date DATE,
+    location_id UUID REFERENCES locations(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_nutricare_stock_category ON nutricare_stock(category_id);
+CREATE INDEX idx_nutricare_stock_location ON nutricare_stock(location_id);
+CREATE INDEX idx_nutricare_stock_active ON nutricare_stock(is_active);
+CREATE INDEX idx_nutricare_stock_low ON nutricare_stock(current_quantity, minimum_quantity);
+
+COMMENT ON TABLE nutricare_stock IS 'Stock management for nutricare products';
+
+-- Housekeeping Stock Table
+CREATE TABLE IF NOT EXISTS housekeeping_stock (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_id UUID REFERENCES stock_categories(id),
+    item_name VARCHAR(255) NOT NULL,
+    item_code VARCHAR(50),
+    description TEXT,
+    unit VARCHAR(50), -- 'pieces', 'kg', 'liters', 'boxes'
+    current_quantity INTEGER DEFAULT 0,
+    minimum_quantity INTEGER DEFAULT 0,
+    maximum_quantity INTEGER,
+    unit_price DECIMAL(10,2),
+    supplier VARCHAR(255),
+    last_restocked_date DATE,
+    location_id UUID REFERENCES locations(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_housekeeping_stock_category ON housekeeping_stock(category_id);
+CREATE INDEX idx_housekeeping_stock_location ON housekeeping_stock(location_id);
+CREATE INDEX idx_housekeeping_stock_active ON housekeeping_stock(is_active);
+CREATE INDEX idx_housekeeping_stock_low ON housekeeping_stock(current_quantity, minimum_quantity);
+
+COMMENT ON TABLE housekeeping_stock IS 'Stock management for housekeeping supplies';
+
+-- Machine/Equipment Stock Table
+CREATE TABLE IF NOT EXISTS machine_stock (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    category_id UUID REFERENCES stock_categories(id),
+    equipment_name VARCHAR(255) NOT NULL,
+    equipment_code VARCHAR(50),
+    brand VARCHAR(100),
+    model VARCHAR(100),
+    serial_number VARCHAR(100),
+    purchase_date DATE,
+    purchase_price DECIMAL(10,2),
+    warranty_expiry_date DATE,
+    condition VARCHAR(50), -- 'excellent', 'good', 'fair', 'poor', 'needs_repair'
+    maintenance_schedule VARCHAR(50), -- 'daily', 'weekly', 'monthly', 'quarterly', 'yearly'
+    last_maintenance_date DATE,
+    next_maintenance_date DATE,
+    maintenance_notes TEXT,
+    location_id UUID REFERENCES locations(id),
+    assigned_to VARCHAR(100), -- area/department
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_machine_stock_category ON machine_stock(category_id);
+CREATE INDEX idx_machine_stock_location ON machine_stock(location_id);
+CREATE INDEX idx_machine_stock_condition ON machine_stock(condition);
+CREATE INDEX idx_machine_stock_maintenance ON machine_stock(next_maintenance_date);
+CREATE INDEX idx_machine_stock_active ON machine_stock(is_active);
+
+COMMENT ON TABLE machine_stock IS 'Stock and maintenance tracking for gym equipment and machines';
+
+-- Machine Maintenance Log
+CREATE TABLE IF NOT EXISTS machine_maintenance_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    machine_id UUID NOT NULL REFERENCES machine_stock(id) ON DELETE CASCADE,
+    maintenance_type VARCHAR(50), -- 'routine', 'repair', 'inspection', 'emergency'
+    description TEXT,
+    performed_by UUID REFERENCES users(id),
+    performed_at TIMESTAMP DEFAULT NOW(),
+    cost DECIMAL(10,2),
+    parts_replaced TEXT,
+    next_maintenance_date DATE,
+    notes TEXT,
+    location_id UUID REFERENCES locations(id),
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_machine_maintenance_machine ON machine_maintenance_log(machine_id);
+CREATE INDEX idx_machine_maintenance_date ON machine_maintenance_log(performed_at);
+CREATE INDEX idx_machine_maintenance_location ON machine_maintenance_log(location_id);
+
+COMMENT ON TABLE machine_maintenance_log IS 'Maintenance history for gym equipment';
+
+-- =====================================================
+-- NOTIFICATION ENHANCEMENT TABLES
+-- =====================================================
+
+-- Notification Types Enum (stored as reference table)
+CREATE TABLE IF NOT EXISTS notification_types (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    code VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    category VARCHAR(50), -- 'member', 'staff', 'system', 'alert'
+    default_priority VARCHAR(20) DEFAULT 'medium', -- 'low', 'medium', 'high', 'critical'
+    icon VARCHAR(50),
+    color VARCHAR(20),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_notification_types_code ON notification_types(code);
+CREATE INDEX idx_notification_types_category ON notification_types(category);
+
+COMMENT ON TABLE notification_types IS 'Defines all notification types in the system';
+
+-- Insert notification types
+INSERT INTO notification_types (code, name, description, category, default_priority) VALUES
+('PT_FOLLOWUP_ENQUIRY', 'PT Followup for Enquiry', 'PT has followup for enquiry', 'member', 'high'),
+('FORMALITY_SERVICE_CALL', 'Formality/Service Call', 'Formality service call for card, BC, equalities, membership', 'member', 'medium'),
+('FIFTEEN_DAY_WORKOUT_CALL', '15 Day Workout Call', '15 days call for workout', 'member', 'medium'),
+('BUDDY_REFERRAL', 'Buddy Referral', 'Buddy referral notification', 'member', 'medium'),
+('BC_BOOKING', 'BC Booking', 'Body composition booking notification', 'member', 'high'),
+('BC_RENEWAL', 'BC Renewal', 'Body composition renewal notification', 'member', 'high'),
+('PT_RENEWAL', 'PT Renewal', 'Personal training renewal notification', 'member', 'high'),
+('MEMBERSHIP_RENEWAL', 'Membership Renewal', 'Membership renewal notification', 'member', 'critical'),
+('CALL_FOLLOWUP', 'Call Followup', 'Call followup notification', 'member', 'medium'),
+('SLOTS_PENDING', 'Slots Pending', 'Pending slots notification', 'staff', 'high'),
+('BC_TODAY', 'BC Today', 'Today''s BC appointments', 'staff', 'high'),
+('BDAY_CALL_ASSIGNED', 'Birthday Call Assigned', 'Birthday call only for assigned members', 'member', 'medium'),
+('DIET_PLAN_UPDATE', 'Diet Plan Update', 'Diet plan update notification', 'member', 'medium'),
+('MEMBER_QUERY', 'Member Query', 'Member query notification', 'staff', 'high'),
+('ABSENT_MEMBER', 'Absent Member', 'Absent member notification', 'staff', 'high'),
+('PAYMENT_DUE', 'Payment Due', 'Payment due notification', 'member', 'high'),
+('PAYMENT_OVERDUE', 'Payment Overdue', 'Payment overdue notification', 'member', 'critical'),
+('APPOINTMENT_REMINDER', 'Appointment Reminder', 'Appointment reminder notification', 'member', 'medium'),
+('CLASS_BOOKING', 'Class Booking', 'Class booking confirmation', 'member', 'medium'),
+('FREEZE_REQUEST', 'Freeze Request', 'Membership freeze request', 'staff', 'medium')
+ON CONFLICT (code) DO NOTHING;
+
+-- Enhanced Notifications Table
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS notification_type_code VARCHAR(50) REFERENCES notification_types(code);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS priority VARCHAR(20) DEFAULT 'medium';
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS action_url TEXT;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS action_label VARCHAR(100);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS read_at TIMESTAMP;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS dismissed_at TIMESTAMP;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS metadata JSONB;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS sent_via VARCHAR(50)[]; -- ['app', 'email', 'whatsapp', 'sms']
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS delivery_status JSONB; -- {app: 'delivered', email: 'sent', whatsapp: 'failed'}
+
+CREATE INDEX IF NOT EXISTS idx_notifications_type_code ON notifications(notification_type_code);
+CREATE INDEX IF NOT EXISTS idx_notifications_priority ON notifications(priority);
+CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read_at);
+CREATE INDEX IF NOT EXISTS idx_notifications_dismissed ON notifications(dismissed_at);
+CREATE INDEX IF NOT EXISTS idx_notifications_expires ON notifications(expires_at);
+
+-- Notification Preferences Table
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    notification_type_code VARCHAR(50) REFERENCES notification_types(code),
+    enabled BOOLEAN DEFAULT true,
+    channels VARCHAR(50)[], -- ['app', 'email', 'whatsapp', 'sms']
+    frequency VARCHAR(50) DEFAULT 'immediate', -- 'immediate', 'hourly', 'daily', 'weekly'
+    quiet_hours_start TIME,
+    quiet_hours_end TIME,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(user_id, notification_type_code)
+);
+
+CREATE INDEX idx_notification_preferences_user ON notification_preferences(user_id);
+CREATE INDEX idx_notification_preferences_type ON notification_preferences(notification_type_code);
+
+COMMENT ON TABLE notification_preferences IS 'User preferences for notification delivery';
+
+-- Notification Queue Table (for batch processing)
+CREATE TABLE IF NOT EXISTS notification_queue (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    notification_type_code VARCHAR(50) REFERENCES notification_types(code),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    priority VARCHAR(20) DEFAULT 'medium',
+    channels VARCHAR(50)[], -- ['app', 'email', 'whatsapp', 'sms']
+    metadata JSONB,
+    scheduled_for TIMESTAMP DEFAULT NOW(),
+    processed_at TIMESTAMP,
+    status VARCHAR(50) DEFAULT 'pending', -- 'pending', 'processing', 'sent', 'failed'
+    error_message TEXT,
+    retry_count INTEGER DEFAULT 0,
+    max_retries INTEGER DEFAULT 3,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_notification_queue_status ON notification_queue(status);
+CREATE INDEX idx_notification_queue_scheduled ON notification_queue(scheduled_for);
+CREATE INDEX idx_notification_queue_user ON notification_queue(user_id);
+CREATE INDEX idx_notification_queue_type ON notification_queue(notification_type_code);
+
+COMMENT ON TABLE notification_queue IS 'Queue for processing notifications asynchronously';
+
+-- =====================================================
+-- CAFE ENHANCEMENT TABLES
+-- =====================================================
+
+-- Cafe Packages Table
+CREATE TABLE IF NOT EXISTS cafe_packages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    items JSONB NOT NULL, -- [{menu_item_id: uuid, quantity: 1}, ...]
+    original_price DECIMAL(10,2),
+    package_price DECIMAL(10,2) NOT NULL,
+    discount_percentage DECIMAL(5,2),
+    valid_from DATE,
+    valid_to DATE,
+    max_orders_per_day INTEGER,
+    location_id UUID REFERENCES locations(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_cafe_packages_location ON cafe_packages(location_id);
+CREATE INDEX idx_cafe_packages_active ON cafe_packages(is_active);
+CREATE INDEX idx_cafe_packages_valid ON cafe_packages(valid_from, valid_to);
+
+COMMENT ON TABLE cafe_packages IS 'Cafe meal packages and combo offers';
+
+-- =====================================================
+-- DASHBOARD ENHANCEMENT TABLES
+-- =====================================================
+
+-- Dashboard Filters/Preferences
+CREATE TABLE IF NOT EXISTS dashboard_preferences (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    dashboard_type VARCHAR(50) NOT NULL, -- 'front_desk', 'back_office', 'pt_manager', etc.
+    default_filters JSONB, -- {status: 'active', date_range: 'today', etc.}
+    visible_widgets VARCHAR(50)[], -- ['enquiries', 'payments', 'bookings', etc.]
+    widget_order JSONB, -- {enquiries: 1, payments: 2, etc.}
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(user_id, dashboard_type)
+);
+
+CREATE INDEX idx_dashboard_preferences_user ON dashboard_preferences(user_id);
+CREATE INDEX idx_dashboard_preferences_type ON dashboard_preferences(dashboard_type);
+
+COMMENT ON TABLE dashboard_preferences IS 'User preferences for dashboard customization';
+
+-- =====================================================
+-- ADDITIONAL HELPER TABLES
+-- =====================================================
+
+-- System Configuration Table
+CREATE TABLE IF NOT EXISTS system_configuration (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    config_key VARCHAR(100) NOT NULL UNIQUE,
+    config_value JSONB NOT NULL,
+    description TEXT,
+    category VARCHAR(50), -- 'notification', 'stock', 'employee', 'general'
+    is_encrypted BOOLEAN DEFAULT false,
+    updated_by UUID REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_system_configuration_key ON system_configuration(config_key);
+CREATE INDEX idx_system_configuration_category ON system_configuration(category);
+
+COMMENT ON TABLE system_configuration IS 'System-wide configuration settings';
+
+-- Insert default configurations
+INSERT INTO system_configuration (config_key, config_value, description, category) VALUES
+('notification.enabled', 'true', 'Enable/disable notification system', 'notification'),
+('notification.batch_size', '100', 'Number of notifications to process in batch', 'notification'),
+('notification.retry_delay_minutes', '5', 'Delay between notification retries', 'notification'),
+('stock.low_stock_threshold_percentage', '20', 'Percentage threshold for low stock alerts', 'stock'),
+('stock.auto_reorder_enabled', 'false', 'Enable automatic reorder for low stock', 'stock'),
+('employee.document_max_size_mb', '10', 'Maximum document upload size in MB', 'employee'),
+('employee.photo_max_size_mb', '5', 'Maximum photo upload size in MB', 'employee')
+ON CONFLICT (config_key) DO NOTHING;
+
+-- =====================================================
+-- TRIGGERS AND FUNCTIONS
+-- =====================================================
+
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Add triggers for updated_at
+DO $$ 
+BEGIN
+    -- Employee tables
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_employee_documents_updated_at') THEN
+        CREATE TRIGGER update_employee_documents_updated_at BEFORE UPDATE ON employee_documents
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_employee_appreciation_updated_at') THEN
+        CREATE TRIGGER update_employee_appreciation_updated_at BEFORE UPDATE ON employee_appreciation
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_employee_remarks_updated_at') THEN
+        CREATE TRIGGER update_employee_remarks_updated_at BEFORE UPDATE ON employee_remarks
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    -- Stock tables
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_stock_categories_updated_at') THEN
+        CREATE TRIGGER update_stock_categories_updated_at BEFORE UPDATE ON stock_categories
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_nutricare_stock_updated_at') THEN
+        CREATE TRIGGER update_nutricare_stock_updated_at BEFORE UPDATE ON nutricare_stock
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_housekeeping_stock_updated_at') THEN
+        CREATE TRIGGER update_housekeeping_stock_updated_at BEFORE UPDATE ON housekeeping_stock
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_machine_stock_updated_at') THEN
+        CREATE TRIGGER update_machine_stock_updated_at BEFORE UPDATE ON machine_stock
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_cafe_packages_updated_at') THEN
+        CREATE TRIGGER update_cafe_packages_updated_at BEFORE UPDATE ON cafe_packages
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_notification_preferences_updated_at') THEN
+        CREATE TRIGGER update_notification_preferences_updated_at BEFORE UPDATE ON notification_preferences
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_dashboard_preferences_updated_at') THEN
+        CREATE TRIGGER update_dashboard_preferences_updated_at BEFORE UPDATE ON dashboard_preferences
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_system_configuration_updated_at') THEN
+        CREATE TRIGGER update_system_configuration_updated_at BEFORE UPDATE ON system_configuration
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    END IF;
+END $$;
+
+-- Function to check low stock and create notifications
+CREATE OR REPLACE FUNCTION check_low_stock()
+RETURNS void AS $$
+DECLARE
+    low_stock_record RECORD;
+BEGIN
+    -- Check gym stock
+    FOR low_stock_record IN 
+        SELECT id, item_name, current_quantity, minimum_quantity, location_id
+        FROM gym_stock
+        WHERE current_quantity <= minimum_quantity AND is_active = true
+    LOOP
+        INSERT INTO notification_queue (
+            notification_type_code, title, message, priority, channels, metadata
+        ) VALUES (
+            'MEMBER_QUERY',
+            'Low Stock Alert: ' || low_stock_record.item_name,
+            'Stock is running low. Current: ' || low_stock_record.current_quantity || ', Minimum: ' || low_stock_record.minimum_quantity,
+            'high',
+            ARRAY['app', 'email'],
+            jsonb_build_object('stock_id', low_stock_record.id, 'location_id', low_stock_record.location_id)
+        );
+    END LOOP;
+    
+    -- Check nutricare stock
+    FOR low_stock_record IN 
+        SELECT id, item_name, current_quantity, minimum_quantity, location_id
+        FROM nutricare_stock
+        WHERE current_quantity <= minimum_quantity AND is_active = true
+    LOOP
+        INSERT INTO notification_queue (
+            notification_type_code, title, message, priority, channels, metadata
+        ) VALUES (
+            'MEMBER_QUERY',
+            'Low Nutricare Stock Alert: ' || low_stock_record.item_name,
+            'Nutricare stock is running low. Current: ' || low_stock_record.current_quantity || ', Minimum: ' || low_stock_record.minimum_quantity,
+            'high',
+            ARRAY['app', 'email'],
+            jsonb_build_object('stock_id', low_stock_record.id, 'location_id', low_stock_record.location_id)
+        );
+    END LOOP;
+    
+    -- Check housekeeping stock
+    FOR low_stock_record IN 
+        SELECT id, item_name, current_quantity, minimum_quantity, location_id
+        FROM housekeeping_stock
+        WHERE current_quantity <= minimum_quantity AND is_active = true
+    LOOP
+        INSERT INTO notification_queue (
+            notification_type_code, title, message, priority, channels, metadata
+        ) VALUES (
+            'MEMBER_QUERY',
+            'Low Housekeeping Stock Alert: ' || low_stock_record.item_name,
+            'Housekeeping stock is running low. Current: ' || low_stock_record.current_quantity || ', Minimum: ' || low_stock_record.minimum_quantity,
+            'high',
+            ARRAY['app', 'email'],
+            jsonb_build_object('stock_id', low_stock_record.id, 'location_id', low_stock_record.location_id)
+        );
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Function to check upcoming maintenance
+CREATE OR REPLACE FUNCTION check_upcoming_maintenance()
+RETURNS void AS $$
+DECLARE
+    maintenance_record RECORD;
+BEGIN
+    FOR maintenance_record IN 
+        SELECT id, equipment_name, next_maintenance_date, location_id
+        FROM machine_stock
+        WHERE next_maintenance_date <= CURRENT_DATE + INTERVAL '7 days'
+        AND next_maintenance_date >= CURRENT_DATE
+        AND is_active = true
+    LOOP
+        INSERT INTO notification_queue (
+            notification_type_code, title, message, priority, channels, metadata
+        ) VALUES (
+            'MEMBER_QUERY',
+            'Upcoming Maintenance: ' || maintenance_record.equipment_name,
+            'Maintenance due on ' || maintenance_record.next_maintenance_date,
+            'medium',
+            ARRAY['app', 'email'],
+            jsonb_build_object('machine_id', maintenance_record.id, 'location_id', maintenance_record.location_id)
+        );
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql;
+
+-- =====================================================
+-- VIEWS FOR REPORTING
+-- =====================================================
+
+-- View: All Stock Consolidated (for Accountant)
+CREATE OR REPLACE VIEW v_all_stock_consolidated AS
+SELECT 
+    'gym' as stock_type,
+    id,
+    name as item_name,
+    quantity as current_quantity,
+    0 as minimum_quantity, -- gym_stock doesn't have minimum_quantity
+    NULL::DECIMAL(10,2) as unit_price, -- gym_stock doesn't have unit_price
+    location_id,
+    true as is_active -- gym_stock doesn't have is_active, assume all active
+FROM gym_stock
+UNION ALL
+SELECT 
+    'nutricare' as stock_type,
+    id,
+    item_name,
+    current_quantity,
+    minimum_quantity,
+    unit_price,
+    location_id,
+    is_active
+FROM nutricare_stock
+UNION ALL
+SELECT 
+    'housekeeping' as stock_type,
+    id,
+    item_name,
+    current_quantity,
+    minimum_quantity,
+    unit_price,
+    location_id,
+    is_active
+FROM housekeeping_stock
+UNION ALL
+SELECT 
+    'cafe' as stock_type,
+    id,
+    item_name,
+    quantity as current_quantity,
+    min_quantity as minimum_quantity,
+    NULL::DECIMAL(10,2) as unit_price, -- cafe_stock doesn't have unit_price
+    location_id,
+    true as is_active -- cafe_stock doesn't have is_active, assume all active
+FROM cafe_stock;
+
+COMMENT ON VIEW v_all_stock_consolidated IS 'Consolidated view of all stock types for accountant';
+
+-- View: Low Stock Alert
+CREATE OR REPLACE VIEW v_low_stock_alert AS
+SELECT * FROM v_all_stock_consolidated
+WHERE current_quantity <= minimum_quantity
+AND is_active = true;
+
+COMMENT ON VIEW v_low_stock_alert IS 'All items with low stock across all categories';
+
+-- View: Employee Profile Summary
+CREATE OR REPLACE VIEW v_employee_profile_summary AS
+SELECT 
+    u.id,
+    u.name as full_name,
+    u.email,
+    u.phone,
+    u.role,
+    u.location_id,
+    COUNT(DISTINCT ed.id) as document_count,
+    COUNT(DISTINCT ea.id) as appreciation_count,
+    COUNT(DISTINCT er.id) as remark_count,
+    MAX(ea.given_at) as last_appreciation_date,
+    MAX(er.created_at) as last_remark_date
+FROM users u
+LEFT JOIN employee_documents ed ON u.id = ed.employee_id
+LEFT JOIN employee_appreciation ea ON u.id = ea.employee_id
+LEFT JOIN employee_remarks er ON u.id = er.employee_id
+WHERE u.role IN ('front_desk', 'trainer', 'nutritionist', 'pt_manager', 'accountant', 'back_office', 'cafe_staff', 'floor_supervisor', 'manager')
+GROUP BY u.id, u.name, u.email, u.phone, u.role, u.location_id;
+
+COMMENT ON VIEW v_employee_profile_summary IS 'Summary of employee profiles with document and appreciation counts';
+
+-- View: Unread Notifications Count
+CREATE OR REPLACE VIEW v_unread_notifications_count AS
+SELECT 
+    user_id,
+    COUNT(*) as unread_count,
+    COUNT(*) FILTER (WHERE priority = 'critical') as critical_count,
+    COUNT(*) FILTER (WHERE priority = 'high') as high_count
+FROM notifications
+WHERE read_at IS NULL
+AND dismissed_at IS NULL
+AND (expires_at IS NULL OR expires_at > NOW())
+GROUP BY user_id;
+
+COMMENT ON VIEW v_unread_notifications_count IS 'Count of unread notifications per user by priority';
+
+-- =====================================================
+-- GRANT PERMISSIONS
+-- =====================================================
+
+-- Grant permissions on new tables (adjust role names as needed)
+DO $$ 
+BEGIN
+    -- Employee tables
+    GRANT ALL ON employee_documents TO authenticated;
+    GRANT ALL ON employee_appreciation TO authenticated;
+    GRANT ALL ON employee_remarks TO authenticated;
+    
+    -- Stock tables
+    GRANT ALL ON stock_categories TO authenticated;
+    GRANT ALL ON nutricare_stock TO authenticated;
+    GRANT ALL ON housekeeping_stock TO authenticated;
+    GRANT ALL ON machine_stock TO authenticated;
+    GRANT ALL ON machine_maintenance_log TO authenticated;
+    
+    -- Notification tables
+    GRANT ALL ON notification_types TO authenticated;
+    GRANT ALL ON notification_preferences TO authenticated;
+    GRANT ALL ON notification_queue TO authenticated;
+    
+    -- Cafe tables
+    GRANT ALL ON cafe_packages TO authenticated;
+    
+    -- Other tables
+    GRANT ALL ON dashboard_preferences TO authenticated;
+    GRANT ALL ON system_configuration TO authenticated;
+    
+    -- Views
+    GRANT SELECT ON v_all_stock_consolidated TO authenticated;
+    GRANT SELECT ON v_low_stock_alert TO authenticated;
+    GRANT SELECT ON v_employee_profile_summary TO authenticated;
+    GRANT SELECT ON v_unread_notifications_count TO authenticated;
+EXCEPTION
+    WHEN undefined_object THEN
+        RAISE NOTICE 'Role "authenticated" does not exist. Skipping grants.';
+END $$;
+
+-- =====================================================
+-- USER ROLES SEED DATA
+-- =====================================================
+
+-- Create roles reference table if it doesn't exist
+CREATE TABLE IF NOT EXISTS user_roles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    role_code VARCHAR(50) NOT NULL UNIQUE,
+    role_name VARCHAR(100) NOT NULL,
+    description TEXT,
+    display_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
+    requires_location BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Insert all roles with proper ordering
+INSERT INTO user_roles (role_code, role_name, description, display_order, requires_location) VALUES
+-- Staff Roles (Location-based)
+('front_desk', 'Front Desk', 'Front desk staff for member registration and services', 1, true),
+('back_office', 'Back Office', 'Back office staff for follow-ups and member management', 2, true),
+('accountant', 'Accountant', 'Accountant for financial management and reports', 3, true),
+('pt_manager', 'PT Manager', 'Personal Trainer Manager for PT and massage management', 4, true),
+('trainer', 'Trainer', 'General trainer for member workouts', 5, true),
+('nutritionist', 'Nutritionist', 'Nutritionist for diet plans and BC appointments', 6, true),
+('cafe_staff', 'Cafe Staff', 'Cafe staff for nutrition cafe management', 7, true),
+('floor_supervisor', 'Floor Supervisor', 'Floor supervisor for gym operations', 8, true),
+('manager', 'Manager', 'Branch manager for overall branch management', 9, true),
+('studio_manager', 'Studio Manager', 'Studio manager for class management', 10, true),
+
+-- Admin Roles
+('admin', 'Administrator', 'Location administrator with full access', 11, true),
+('superadmin', 'Super Admin', 'Super administrator with system-wide access', 12, false),
+
+-- Member Role (for reference, not typically in staff dropdown)
+('member', 'Member', 'Gym member', 99, true)
+
+ON CONFLICT (role_code) DO UPDATE
+SET 
+    role_name = EXCLUDED.role_name,
+    description = EXCLUDED.description,
+    display_order = EXCLUDED.display_order,
+    requires_location = EXCLUDED.requires_location,
+    updated_at = NOW();
+
+-- Create index for faster lookups
+CREATE INDEX IF NOT EXISTS idx_user_roles_active ON user_roles(is_active, display_order);
+CREATE INDEX IF NOT EXISTS idx_user_roles_code ON user_roles(role_code);
+
+COMMENT ON TABLE user_roles IS 'Reference table for all available user roles in the system';
+
+-- Function to get active roles for dropdown
+CREATE OR REPLACE FUNCTION get_active_roles_for_dropdown()
+RETURNS TABLE (
+    role_code VARCHAR(50),
+    role_name VARCHAR(100),
+    description TEXT,
+    display_order INTEGER
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        ur.role_code,
+        ur.role_name,
+        ur.description,
+        ur.display_order
+    FROM user_roles ur
+    WHERE ur.is_active = true
+    AND ur.role_code != 'member'  -- Exclude member from staff dropdown
+    ORDER BY ur.display_order ASC, ur.role_name ASC;
+END;
+$$ LANGUAGE plpgsql;
+
+COMMENT ON FUNCTION get_active_roles_for_dropdown() IS 'Returns all active roles for dropdown selection, excluding member role';
+
+-- View for easy role access
+CREATE OR REPLACE VIEW v_active_roles AS
+SELECT 
+    role_code,
+    role_name,
+    description,
+    display_order,
+    requires_location
+FROM user_roles
+WHERE is_active = true
+AND role_code != 'member'
+ORDER BY display_order ASC, role_name ASC;
+
+COMMENT ON VIEW v_active_roles IS 'View of all active roles for staff registration dropdown';
+
+-- Grant permissions
+GRANT SELECT ON user_roles TO authenticated;
+GRANT SELECT ON v_active_roles TO authenticated;
+GRANT EXECUTE ON FUNCTION get_active_roles_for_dropdown() TO authenticated;
 
 -- =====================================================
 -- END OF SCHEMA

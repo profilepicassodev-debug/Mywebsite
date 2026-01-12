@@ -154,27 +154,27 @@ export default function RegistrationsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Registrations</h1>
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Registrations</h1>
             {(session?.user as any)?.location_name && (
-              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
                 {(session?.user as any)?.location_name}
               </span>
             )}
           </div>
           <button
             onClick={() => router.push('/admin/members/new?return=/front-desk/registrations')}
-            className="btn-glass-primary font-bold flex items-center"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <Plus size={20} className="mr-2" />
+            <Plus size={16} className="sm:w-5 sm:h-5 mr-2" />
             New Registration
           </button>
         </div>
-        <p className="text-base text-gray-600 font-semibold">View and manage member registrations</p>
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">View and manage member registrations</p>
       </div>
 
       {/* Registrations List */}

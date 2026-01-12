@@ -315,20 +315,20 @@ export default function BuddyReferralsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 shadow-lg">
-              <UserPlus size={28} className="text-white" />
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <div className="p-2 sm:p-3 rounded-lg sm:rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 shadow-lg flex-shrink-0 w-fit">
+              <UserPlus size={20} className="sm:w-7 sm:h-7 text-white" />
             </div>
-            <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Buddy Referrals</h1>
-              <p className="text-sm text-gray-600 font-semibold mt-1">Manage member referrals with 30-minute call requirement</p>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Buddy Referrals</h1>
+              <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1">Manage member referrals with 30-minute call requirement</p>
             </div>
             {(session?.user as any)?.location_name && (
-              <span className="px-3 py-1 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-sm font-bold text-blue-700">
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-xs sm:text-sm font-bold text-blue-700 w-fit">
                 {(session?.user as any)?.location_name}
               </span>
             )}
@@ -346,9 +346,9 @@ export default function BuddyReferralsPage() {
               })
               setShowForm(!showForm)
             }}
-            className="btn-glass-primary font-bold flex items-center gap-2 px-6 py-3 shadow-lg hover:shadow-xl transition-all"
+            className="btn-glass-primary font-bold flex items-center justify-center gap-2 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 shadow-lg hover:shadow-xl transition-all w-full sm:w-auto"
           >
-            <Plus size={20} />
+            <Plus size={16} className="sm:w-5 sm:h-5" />
             {editingReferral ? "Edit Referral" : "New Referral"}
           </button>
         </div>

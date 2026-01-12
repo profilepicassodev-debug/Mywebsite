@@ -452,32 +452,32 @@ export default function FrontDeskDashboard() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header with Premium Glass Effect */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-              <ClipboardList className="h-5 w-5 text-white" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+              <ClipboardList className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">
               Front Desk Dashboard
             </h1>
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold break-words">
             Welcome back, {session?.user?.name?.split(' ')[0] || 'User'}!
             {!isSuperAdmin && userLocationName && (
-              <span className="ml-2 text-sm text-[#87CEEB] font-bold">
+              <span className="ml-2 text-xs sm:text-sm text-[#87CEEB] font-bold">
                 • {userLocationName}
               </span>
             )}
             {isSuperAdmin && (
-              <span className="ml-2 text-sm text-gray-500 font-medium">
+              <span className="ml-2 text-xs sm:text-sm text-gray-500 font-medium">
                 Here's your organization overview.
               </span>
             )}
             {!isSuperAdmin && !userLocationName && (
-              <span className="ml-2 text-sm text-gray-500 font-medium">
+              <span className="ml-2 text-xs sm:text-sm text-gray-500 font-medium">
                 Here's what's happening at your location today.
               </span>
             )}

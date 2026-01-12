@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { membersApi, paymentsApi, enquiriesApi, registrationApi } from '@/lib/services/api.service';
 import { useLocation } from '@/contexts/LocationContext';
+import SignaturePad from '@/components/signature/SignaturePad';
 
 // Form schemas
 const personalInfoSchema = z.object({
@@ -69,6 +70,12 @@ export default function NewRegistrationPage() {
   const [aadharPreviewUrl, setAadharPreviewUrl] = useState<string | null>(null);
   const [enquiryData, setEnquiryData] = useState<any>(null);
   const [enquiryId, setEnquiryId] = useState<string | null>(null);
+  
+  // Signatures
+  const [memberSignature, setMemberSignature] = useState<string | null>(null);
+  const [parentGuardianSignature, setParentGuardianSignature] = useState<string | null>(null);
+  const [counselorSignature, setCounselorSignature] = useState<string | null>(null);
+  const [frontDeskSignature, setFrontDeskSignature] = useState<string | null>(null);
 
   // Get return URL from query params or default to registrations page
   const getReturnUrl = () => {
@@ -228,6 +235,17 @@ export default function NewRegistrationPage() {
   };
 
   const onSubmit = async (data: FormData) => {
+    // Validate required signatures
+    if (!memberSignature) {
+      toast.error('Member signature is required');
+      return;
+    }
+    
+    if (!frontDeskSignature) {
+      toast.error('Front desk officer signature is required');
+      return;
+    }
+    
     setIsSubmitting(true);
     try {
       // Map form data to API payload
@@ -265,6 +283,23 @@ export default function NewRegistrationPage() {
           injuries: data.injuries || '',
         };
       }
+      
+      // Add signatures
+      payload.additional_details = {
+        member_signature: memberSignature,
+        parent_guardian: {
+          name: null,
+          signature: parentGuardianSignature,
+        },
+        counselor: {
+          name: null,
+          signature: counselorSignature,
+        },
+        front_desk_officer: {
+          name: session?.user?.name || null,
+          signature: frontDeskSignature,
+        },
+      };
 
       // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
       const userLocationId = (session?.user as any)?.location_id || null;
@@ -925,6 +960,64 @@ export default function NewRegistrationPage() {
               </div>
             </>
           )}
+          
+          {/* Signature Section */}
+          <div className="mt-6 pt-6 border-t border-white/20">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">Signatures</h3>
+            <div className="space-y-6">
+              {/* Member Signature */}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Member Signature <span className="text-red-500">*</span>
+                </label>
+                <SignaturePad
+                  width={400}
+                  height={150}
+                  onSignatureChange={(dataUrl) => setMemberSignature(dataUrl)}
+                  initialSignature={memberSignature}
+                />
+              </div>
+              
+              {/* Parent/Guardian Signature */}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Parent/Guardian Signature (if applicable)
+                </label>
+                <SignaturePad
+                  width={400}
+                  height={150}
+                  onSignatureChange={(dataUrl) => setParentGuardianSignature(dataUrl)}
+                  initialSignature={parentGuardianSignature}
+                />
+              </div>
+              
+              {/* Counselor Signature */}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Counselor Signature (if applicable)
+                </label>
+                <SignaturePad
+                  width={400}
+                  height={150}
+                  onSignatureChange={(dataUrl) => setCounselorSignature(dataUrl)}
+                  initialSignature={counselorSignature}
+                />
+              </div>
+              
+              {/* Front Desk Officer Signature */}
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Front Desk Officer Signature <span className="text-red-500">*</span>
+                </label>
+                <SignaturePad
+                  width={400}
+                  height={150}
+                  onSignatureChange={(dataUrl) => setFrontDeskSignature(dataUrl)}
+                  initialSignature={frontDeskSignature}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       );
     }

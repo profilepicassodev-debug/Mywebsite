@@ -679,7 +679,11 @@ class _DashboardHomePageState extends State<DashboardHomePage> with SingleTicker
                 backgroundColor: NeonTheme.neonRed,
                 foregroundColor: Colors.white,
               ),
-              child: Text('Clear All'),
+              child: Text(
+                'Clear All',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

@@ -29,6 +29,15 @@ async def get_menu(visible_only: bool = False, user=Depends(get_current_user)):
             # Ensure visible field exists even if is_available doesn't
             if "visible" not in mapped_item:
                 mapped_item["visible"] = True
+            # Ensure images array is present (backward compatibility: use image_url if images doesn't exist)
+            if "images" not in mapped_item or not mapped_item.get("images"):
+                if "image_url" in mapped_item and mapped_item["image_url"]:
+                    mapped_item["images"] = [mapped_item["image_url"]]
+                else:
+                    mapped_item["images"] = []
+            # Ensure images is a list
+            if not isinstance(mapped_item.get("images"), list):
+                mapped_item["images"] = []
             mapped_items.append(mapped_item)
         return mapped_items
     except Exception as e:
@@ -39,10 +48,14 @@ async def get_menu(visible_only: bool = False, user=Depends(get_current_user)):
 @router.post("/menu")
 async def create_menu_item(payload: CafeMenu, user=Depends(get_current_user)):
     """Create new menu item"""
-    data = payload.model_dump()
+    data = payload.model_dump(exclude_none=True)
     # Map 'visible' from model to 'is_available' for database
     if "visible" in data:
         data["is_available"] = data.pop("visible")
+    # Ensure images is properly formatted (list of strings)
+    if "images" in data and data["images"] is not None:
+        if not isinstance(data["images"], list):
+            data["images"] = [data["images"]] if data["images"] else []
     # Set location_id from user context if not provided
     if not data.get("location_id"):
         location_id = get_location_filter(user)
@@ -58,7 +71,21 @@ async def create_menu_item(payload: CafeMenu, user=Depends(get_current_user)):
 @router.patch("/menu/{menu_id}")
 async def update_menu_item(menu_id: str, payload: dict, user=Depends(get_current_user)):
     """Update menu item visibility and details"""
-    update_doc("cafe_menu", menu_id, payload)
+    data = dict(payload)  # Create a copy to avoid mutation
+    # Map 'visible' from model to 'is_available' for database
+    if "visible" in data:
+        data["is_available"] = data.pop("visible")
+    # Ensure price is a float if provided
+    if "price" in data and data["price"]:
+        try:
+            data["price"] = float(data["price"])
+        except (ValueError, TypeError):
+            pass
+    # Ensure images is properly formatted (list of strings)
+    if "images" in data and data["images"] is not None:
+        if not isinstance(data["images"], list):
+            data["images"] = [data["images"]] if data["images"] else []
+    update_doc("cafe_menu", menu_id, data)
     return {"ok": True}
 
 
@@ -298,17 +325,24 @@ async def create_order(payload: CafeOrder, user=Depends(get_current_user)):
             elif user.get("role") != "superadmin":
                 raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
         
-        # Ensure member_name is set if not provided (fetch from member if needed)
-        if not data.get("member_name") and data.get("member_id"):
+        # Ensure member_name and member_mobile are set if not provided (fetch from member if needed)
+        if data.get("member_id"):
             try:
                 member = get_doc("members", data["member_id"])
                 if member:
-                    member_name = member.get("full_name") or member.get("name") or f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
-                    if member_name:
-                        data["member_name"] = member_name
+                    # Set member_name if not provided
+                    if not data.get("member_name"):
+                        member_name = member.get("full_name") or member.get("name") or f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+                        if member_name:
+                            data["member_name"] = member_name
+                    # Set member_mobile if not provided
+                    if not data.get("member_mobile"):
+                        member_mobile = member.get("phone") or member.get("mobile") or member.get("phone_number")
+                        if member_mobile:
+                            data["member_mobile"] = member_mobile
             except Exception as e:
-                logger.warning(f"Could not fetch member name for member_id {data.get('member_id')}: {str(e)}")
-                # Continue without member_name if fetch fails
+                logger.warning(f"Could not fetch member details for member_id {data.get('member_id')}: {str(e)}")
+                # Continue without member_name/member_mobile if fetch fails
         
         data.update({"created_at": datetime.utcnow().isoformat()})
         
@@ -560,3 +594,254 @@ async def create_stock_taking(payload: dict, user=Depends(get_current_user)):
     payload["taken_at"] = datetime.utcnow().isoformat()
     record_id = create_doc("cafe_stock_taking", payload)
     return {"id": record_id}
+
+
+# ============================================
+# MEMBER NUTRITION PLANS
+# ============================================
+
+@router.get("/member-nutrition-plans")
+async def get_member_nutrition_plans(user=Depends(get_current_user)):
+    """Get all member nutrition plans for cafe staff to view and manage"""
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    
+    # Get all nutrition plans
+    where = []
+    if location_filter:
+        # Filter by member location
+        supabase = get_client()
+        members_query = supabase.table("members").select("id").eq("location_id", location_filter).execute()
+        member_ids = [m["id"] for m in (members_query.data or [])]
+        if member_ids:
+            where.append(("member_id", "in", member_ids))
+        else:
+            return []
+    
+    plans = list_docs("nutrition_plans", limit=500, where=where if where else None)
+    
+    # Enrich with member data
+    supabase = get_client()
+    enriched_plans = []
+    for plan in plans:
+        member_id = plan.get("member_id")
+        if member_id:
+            try:
+                member_result = supabase.table("members").select("id, first_name, last_name, phone, email").eq("id", member_id).execute()
+                if member_result.data:
+                    member = member_result.data[0]
+                    plan["member_name"] = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+                    plan["member_phone"] = member.get("phone", "")
+                    plan["member_email"] = member.get("email", "")
+            except:
+                pass
+        plan["plan_name"] = plan.get("name") or plan.get("plan_name") or "Nutrition Plan"
+        enriched_plans.append(plan)
+    
+    return enriched_plans
+
+
+@router.post("/member-nutrition-plans/assign")
+async def assign_nutrition_plan(payload: dict, user=Depends(get_current_user)):
+    """Assign or update nutrition plan for a member (cafe staff can assign plans)"""
+    from app.services.supabase_client import get_client
+    from app.deps import get_location_filter
+    
+    member_id = payload.get("member_id")
+    plan_id = payload.get("plan_id")
+    
+    if not member_id or not plan_id:
+        raise HTTPException(status_code=400, detail="member_id and plan_id are required")
+    
+    # Get member's location
+    supabase = get_client()
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    if not member_result.data:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    location_id = member_result.data[0].get("location_id")
+    user_location = get_location_filter(user)
+    
+    # Verify location access
+    if user_location and location_id != user_location:
+        raise HTTPException(status_code=403, detail="Access denied to this member's location")
+    
+    # Get the plan
+    plan = get_doc("nutrition_plans", plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Nutrition plan not found")
+    
+    # Update or create plan assignment
+    plan_data = {
+        "member_id": member_id,
+        "assigned_by": user.get("uid") or user.get("userId") or user.get("id"),
+        "assigned_at": datetime.utcnow().isoformat(),
+        "assigned_via": "cafe"
+    }
+    
+    # Update the plan with member assignment
+    update_data = {
+        "member_id": member_id,
+        "status": "active",
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    update_doc("nutrition_plans", plan_id, update_data)
+    
+    return {"id": plan_id, "message": "Nutrition plan assigned successfully"}
+
+
+# ============================================
+# BIRTHDAY/ANNIVERSARY WISHES
+# ============================================
+
+@router.get("/birthday-anniversary-calls")
+async def get_birthday_anniversary_calls(days_ahead: int = 7, user=Depends(get_current_user)):
+    """Get members with upcoming birthdays/anniversaries for cafe staff to call"""
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    where = [("location_id", "==", location_filter)] if location_filter else None
+    
+    members = list_docs("members", limit=2000, where=where)
+    today = datetime.utcnow().date()
+    upcoming = []
+    
+    # Get existing wish calls to check if already called
+    supabase = get_client()
+    wish_calls_query = supabase.table("wish_calls").select("member_id, event_type, called_at").execute()
+    called_members = {}
+    if wish_calls_query.data:
+        for call in wish_calls_query.data:
+            member_id = call.get("member_id")
+            event_type = call.get("event_type")
+            if member_id and event_type:
+                key = f"{member_id}_{event_type}"
+                called_members[key] = True
+    
+    for member in members:
+        member_id = member.get("id")
+        if member.get("birthday"):
+            try:
+                bday = datetime.fromisoformat(str(member["birthday"]).replace("Z", "")).date()
+                bday_this_year = bday.replace(year=today.year)
+                days_until = (bday_this_year - today).days
+                if 0 <= days_until <= days_ahead:
+                    event_key = f"{member_id}_birthday" if member_id else None
+                    upcoming.append({
+                        **member,
+                        "event_type": "birthday",
+                        "days_until": days_until,
+                        "event_date": str(bday_this_year),
+                        "called": called_members.get(event_key, False) if event_key else False,
+                        "call_recorded": called_members.get(event_key, False) if event_key else False
+                    })
+            except:
+                pass
+        
+        if member.get("anniversary"):
+            try:
+                anniv = datetime.fromisoformat(str(member["anniversary"]).replace("Z", "")).date()
+                anniv_this_year = anniv.replace(year=today.year)
+                days_until = (anniv_this_year - today).days
+                if 0 <= days_until <= days_ahead:
+                    event_key = f"{member_id}_anniversary" if member_id else None
+                    upcoming.append({
+                        **member,
+                        "event_type": "anniversary",
+                        "days_until": days_until,
+                        "event_date": str(anniv_this_year),
+                        "called": called_members.get(event_key, False) if event_key else False,
+                        "call_recorded": called_members.get(event_key, False) if event_key else False
+                    })
+            except:
+                pass
+    
+    upcoming.sort(key=lambda x: x.get("days_until", 999))
+    return upcoming
+
+
+@router.post("/birthday-anniversary-calls")
+async def record_birthday_anniversary_call(payload: dict, user=Depends(get_current_user)):
+    """Record birthday/anniversary call made by cafe staff"""
+    payload["called_by"] = user.get("uid") or user.get("userId") or user.get("id")
+    payload["called_at"] = datetime.utcnow().isoformat()
+    payload["department"] = "cafe"
+    call_id = create_doc("wish_calls", payload)
+    return {"id": call_id}
+
+
+# ============================================
+# FOLLOW-UPS
+# ============================================
+
+@router.get("/followups")
+async def get_cafe_followups(user=Depends(get_current_user)):
+    """Get follow-ups for cafe staff (diet plan follow-ups, meal compliance, etc.)"""
+    from app.services.supabase_client import get_client
+    
+    location_filter = get_location_filter(user)
+    
+    # Get follow-ups related to cafe/diet
+    where = [("followup_type", "in", ["diet_plan", "meal_compliance", "cafe"])]
+    if location_filter:
+        where.append(("location_id", "==", location_filter))
+    
+    followups = list_docs("followups", limit=500, where=where)
+    
+    # Enrich with member data
+    supabase = get_client()
+    enriched_followups = []
+    for followup in followups:
+        member_id = followup.get("member_id")
+        if member_id:
+            try:
+                member_result = supabase.table("members").select("id, first_name, last_name, phone").eq("id", member_id).execute()
+                if member_result.data:
+                    member = member_result.data[0]
+                    followup["member_name"] = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip()
+                    followup["member_phone"] = member.get("phone", "")
+            except:
+                pass
+        enriched_followups.append(followup)
+    
+    return enriched_followups
+
+
+@router.post("/followups")
+async def create_cafe_followup(payload: dict, user=Depends(get_current_user)):
+    """Create a follow-up record for cafe staff"""
+    from app.services.supabase_client import get_client
+    from app.deps import get_location_filter
+    
+    member_id = payload.get("member_id")
+    if not member_id:
+        raise HTTPException(status_code=400, detail="member_id is required")
+    
+    # Get member's location
+    supabase = get_client()
+    member_result = supabase.table("members").select("location_id").eq("id", member_id).execute()
+    if not member_result.data:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    location_id = member_result.data[0].get("location_id")
+    user_location = get_location_filter(user)
+    
+    # Verify location access
+    if user_location and location_id != user_location:
+        raise HTTPException(status_code=403, detail="Access denied to this member's location")
+    
+    followup_data = {
+        "member_id": member_id,
+        "staff_id": user.get("uid") or user.get("userId") or user.get("id"),
+        "followup_type": payload.get("followup_type", "cafe"),
+        "notes": payload.get("notes", ""),
+        "status": payload.get("status", "pending"),
+        "next_followup_date": payload.get("next_followup_date"),
+        "location_id": location_id,
+        "created_by": user.get("uid") or user.get("userId") or user.get("id"),
+        "created_at": datetime.utcnow().isoformat()
+    }
+    
+    followup_id = create_doc("followups", followup_data)
+    return {"id": followup_id}

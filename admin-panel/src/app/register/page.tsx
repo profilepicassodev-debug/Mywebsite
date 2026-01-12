@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,12 +9,13 @@ import { signIn } from 'next-auth/react';
 import { toast } from 'sonner';
 import { Loader2, Mail, User, Lock, Eye, EyeOff, Briefcase } from 'lucide-react';
 import { Logo } from '@/components/logo';
+import { apiClient } from '@/lib/api-client';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['admin', 'accountant', 'front_desk', 'back_office']) // Operations manager removed
+  role: z.string().min(1, 'Role is required')
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -23,6 +24,57 @@ export default function RegisterPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [roles, setRoles] = useState<Array<{role_code: string, role_name: string, description?: string}>>([]);
+  const [rolesLoading, setRolesLoading] = useState(true);
+
+  // Fetch roles from API
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await apiClient.get('/roles/dropdown');
+        if (response.data) {
+          setRoles(response.data);
+        } else {
+          // Fallback roles if API fails
+          setRoles([
+            { role_code: 'front_desk', role_name: 'Front Desk' },
+            { role_code: 'back_office', role_name: 'Back Office' },
+            { role_code: 'accountant', role_name: 'Accountant' },
+            { role_code: 'pt_manager', role_name: 'PT Manager' },
+            { role_code: 'trainer', role_name: 'Trainer' },
+            { role_code: 'nutritionist', role_name: 'Nutritionist' },
+            { role_code: 'cafe_staff', role_name: 'Cafe Staff' },
+            { role_code: 'floor_supervisor', role_name: 'Floor Supervisor' },
+            { role_code: 'manager', role_name: 'Manager' },
+            { role_code: 'studio_manager', role_name: 'Studio Manager' },
+            { role_code: 'admin', role_name: 'Administrator' },
+            { role_code: 'superadmin', role_name: 'Super Admin' },
+          ]);
+        }
+      } catch (error) {
+        console.error('Error fetching roles:', error);
+        // Fallback roles
+        setRoles([
+          { role_code: 'front_desk', role_name: 'Front Desk' },
+          { role_code: 'back_office', role_name: 'Back Office' },
+          { role_code: 'accountant', role_name: 'Accountant' },
+          { role_code: 'pt_manager', role_name: 'PT Manager' },
+          { role_code: 'trainer', role_name: 'Trainer' },
+          { role_code: 'nutritionist', role_name: 'Nutritionist' },
+          { role_code: 'cafe_staff', role_name: 'Cafe Staff' },
+          { role_code: 'floor_supervisor', role_name: 'Floor Supervisor' },
+          { role_code: 'manager', role_name: 'Manager' },
+          { role_code: 'studio_manager', role_name: 'Studio Manager' },
+          { role_code: 'admin', role_name: 'Administrator' },
+          { role_code: 'superadmin', role_name: 'Super Admin' },
+        ]);
+      } finally {
+        setRolesLoading(false);
+      }
+    };
+    
+    fetchRoles();
+  }, []);
 
   const {
     register,
@@ -86,15 +138,15 @@ export default function RegisterPage() {
           <div className="flex justify-center mb-6">
             <Logo size="lg" variant="default" />
           </div>
-          <h2 className="mt-6 text-3xl font-black text-gray-900 tracking-tight">
+          <h2 className="mt-6 text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight">
             Create a new staff account
           </h2>
-          <p className="mt-2 text-base text-gray-600 font-semibold">
+          <p className="mt-2 text-sm sm:text-base text-gray-600 font-semibold">
             Fill in the details to create a new staff account
           </p>
         </div>
 
-        <div className="glass-card-premium p-8">
+        <div className="glass-card-premium p-4 sm:p-6 lg:p-8">
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4">
               {/* Name Field */}
@@ -196,11 +248,17 @@ export default function RegisterPage() {
                     id="role"
                     className="glass-input block w-full pl-12 pr-10 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87CEEB]/30 sm:text-sm font-medium"
                     {...register('role')}
+                    disabled={rolesLoading}
                   >
-                    <option value="admin">Administrator</option>
-                    <option value="accountant">Accountant</option>
-                    <option value="front_desk">Front Desk</option>
-                    <option value="back_office">Back Office</option>
+                    {rolesLoading ? (
+                      <option value="">Loading roles...</option>
+                    ) : (
+                      roles.map((role) => (
+                        <option key={role.role_code} value={role.role_code}>
+                          {role.role_name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>

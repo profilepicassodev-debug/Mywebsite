@@ -518,26 +518,26 @@ export default function FrontDeskClassesPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header with Premium Glass Effect */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-              <Dumbbell className="h-5 w-5 text-white" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+              <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
-            <div>
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">
                 Fitness Classes
               </h1>
               {userLocationName && (
-                <p className="text-sm text-gray-600 font-semibold mt-1">
+                <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
                   Location: {userLocationName}
                 </p>
               )}
             </div>
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage and schedule group fitness classes
           </p>
         </div>
@@ -549,9 +549,9 @@ export default function FrontDeskClassesPage() {
             setEquipmentInput('')
             setIsDialogOpen(true)
           }}
-          className="btn-glass-primary flex items-center px-6 py-3 h-12 rounded-xl font-bold"
+          className="btn-glass-primary flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl font-bold w-full sm:w-auto"
         >
-          <Plus className="h-5 w-5 mr-2" />
+          <Plus className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
           Schedule Class
         </button>
       </div>

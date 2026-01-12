@@ -6,6 +6,27 @@ from app.utils.location_filter import get_location_filter
 
 router = APIRouter(prefix="/pt_manager", tags=["pt_manager"])
 
+@router.get("/profile")
+async def get_pt_manager_profile(user=Depends(get_current_user)):
+    """Get PT Manager profile"""
+    user_id = user.get("userId") or user.get("id") or user.get("uid")
+    profile = get_doc("pt_manager_profiles", user_id)
+    if not profile:
+        return {"uid": user_id}
+    return profile
+
+@router.patch("/profile")
+async def update_pt_manager_profile(payload: dict, user=Depends(get_current_user)):
+    """Update PT Manager profile"""
+    user_id = user.get("userId") or user.get("id") or user.get("uid")
+    existing = get_doc("pt_manager_profiles", user_id)
+    if existing:
+        update_doc("pt_manager_profiles", user_id, payload)
+    else:
+        payload["uid"] = user_id
+        create_doc("pt_manager_profiles", payload, doc_id=user_id)
+    return {"ok": True}
+
 @router.get("/massage_therapists")
 async def get_massage_therapists(user=Depends(get_current_user)):
     return list_docs("massage_therapists", limit=500)

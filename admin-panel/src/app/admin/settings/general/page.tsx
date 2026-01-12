@@ -100,11 +100,11 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">General Settings</h1>
-        <p className="text-base text-gray-600 font-semibold">Manage general gym settings and preferences</p>
+      <div className="mb-4 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">General Settings</h1>
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">Manage general gym settings and preferences</p>
       </div>
 
       <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">

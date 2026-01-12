@@ -111,7 +111,7 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 30,
+                    radius: 30.r,
                     backgroundColor: NeonTheme.neonBlue,
                     child: Text(
                       user?.name.substring(0, 1).toUpperCase() ?? 'M',
@@ -297,7 +297,11 @@ class _NutritionalAssessmentPageState extends State<NutritionalAssessmentPage> {
                   child: ElevatedButton.icon(
                     onPressed: _updateAssessment,
                     icon: Icon(Icons.edit_rounded),
-                    label: Text('Update'),
+                    label: Text(
+                      'Update',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: NeonTheme.neonGreen,
                       foregroundColor: Colors.black,

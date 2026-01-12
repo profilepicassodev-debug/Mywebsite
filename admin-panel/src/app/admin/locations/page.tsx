@@ -161,14 +161,14 @@ export default function LocationsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 animate-fade-in-up min-h-screen">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen">
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="relative">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-30"></div>
+        <div className="relative flex-1 min-w-0">
+          <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 gradient-orb-blue opacity-30"></div>
           <div className="relative z-10">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight mb-2">Locations</h1>
-            <p className="text-base text-gray-600 font-semibold">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight mb-2 leading-tight truncate">Locations</h1>
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
               Manage gym locations across your organization
             </p>
           </div>
@@ -176,9 +176,9 @@ export default function LocationsPage() {
         {['admin', 'super_admin', 'superadmin'].includes(session?.user?.role || '') && (
           <button 
             onClick={handleCreate} 
-            className="btn-glass-primary flex items-center"
+            className="btn-glass-primary flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <Plus className="mr-2 h-5 w-5" />
+            <Plus className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
             Add Location
           </button>
         )}

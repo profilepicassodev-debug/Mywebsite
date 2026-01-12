@@ -581,36 +581,36 @@ export default function FrontDeskDashboard() {
   }
 
   return (
-      <div className="space-y-6">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Front Desk Dashboard</h1>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Front Desk Dashboard</h1>
             {(session?.user as any)?.location_name && (
-              <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
                 {(session?.user as any)?.location_name}
               </span>
             )}
           </div>
-          <p className="text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
         </div>
         
         {/* Action Buttons */}
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => router.push('/admin/enquiries/new?return=/front-desk/dashboard')}
-            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
+            className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
           >
-            <ClipboardList className="h-5 w-5" />
-            Create Enquiry
+            <ClipboardList className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>Create Enquiry</span>
           </button>
           <button
             onClick={() => router.push('/admin/members/new')}
-            className="btn-glass-primary inline-flex items-center gap-2 px-4 py-3 h-12 rounded-xl text-sm font-bold transition-all"
+            className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
           >
-            <UserPlus className="h-5 w-5" />
-            Register New Member
+            <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>Register New Member</span>
           </button>
         </div>
       </div>

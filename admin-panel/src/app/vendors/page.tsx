@@ -163,12 +163,12 @@ export default function VendorsPage() {
   const uniqueServiceTypes = serviceTypes.length
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Vendor Management</h1>
-          <p className="text-base text-gray-600 font-semibold">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Vendor Management</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage all vendor contacts and information
           </p>
         </div>
@@ -178,61 +178,61 @@ export default function VendorsPage() {
             setEditingId(null)
             setFormData({ name: "", contact_person: "", phone: "", email: "", address: "", service_type: "" })
           }}
-          className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
         >
-          <Plus size={20} className="mr-2" />
+          <Plus size={16} className="sm:w-5 sm:h-5 mr-2" />
           Add Vendor
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 auto-rows-fr">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8 auto-rows-fr">
         <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Vendors</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-                <Truck className="h-6 w-6 text-[#3B82F6]" />
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">Total Vendors</p>
+              <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-[#3B82F6]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{totalVendors}</div>
+            <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-1 break-words overflow-hidden text-ellipsis">{totalVendors}</div>
             <p className="text-xs text-gray-500 font-medium">Registered vendors</p>
           </div>
         </div>
         <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-purple opacity-50"></div>
+          <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-purple opacity-50"></div>
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Service Types</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
-                <Truck className="h-6 w-6 text-[#8B5CF6]" />
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">Service Types</p>
+              <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
+                <Truck className="h-5 w-5 sm:h-6 sm:w-6 text-[#8B5CF6]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{uniqueServiceTypes}</div>
+            <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-1 break-words overflow-hidden text-ellipsis">{uniqueServiceTypes}</div>
             <p className="text-xs text-gray-500 font-medium">Different categories</p>
           </div>
         </div>
       </div>
 
       {/* Search and Filter */}
-      <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60 mb-4 sm:mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
             <input
               type="text"
               placeholder="Search vendors..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl font-medium"
+              className="glass-input w-full pl-10 pr-4 py-2 sm:py-2.5 rounded-xl font-medium text-sm sm:text-base"
             />
           </div>
           <div>
             <select
               value={filterServiceType}
               onChange={(e) => setFilterServiceType(e.target.value)}
-              className="glass-input w-full px-4 py-2.5 rounded-xl font-medium appearance-none"
+              className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium appearance-none text-sm sm:text-base"
             >
               <option value="all">All Service Types</option>
               {serviceTypes.map((type) => (
@@ -247,9 +247,9 @@ export default function VendorsPage() {
 
       {/* Add/Edit Form */}
       {showForm && (
-        <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 mb-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-black text-gray-900">
+        <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60 mb-4 sm:mb-6">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <h2 className="text-lg sm:text-xl font-black text-gray-900">
               {editingId ? "Edit Vendor" : "Add Vendor"}
             </h2>
             <button
@@ -258,81 +258,81 @@ export default function VendorsPage() {
                 setEditingId(null)
                 setFormData({ name: "", contact_person: "", phone: "", email: "", address: "", service_type: "" })
               }}
-              className="text-gray-500 hover:text-gray-700"
+              className="text-gray-500 hover:text-gray-700 p-1"
             >
-              <X size={20} />
+              <X size={18} className="sm:w-5 sm:h-5" />
             </button>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Vendor Name *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Vendor Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="Enter vendor name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Contact Person *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Contact Person *</label>
                 <input
                   type="text"
                   required
                   value={formData.contact_person}
                   onChange={(e) => setFormData({...formData, contact_person: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="Enter contact person name"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Phone *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Phone *</label>
                 <input
                   type="tel"
                   required
                   value={formData.phone}
                   onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="Enter phone number"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Email</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Email</label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="Enter email address"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Service Type</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Service Type</label>
                 <input
                   type="text"
                   value={formData.service_type}
                   onChange={(e) => setFormData({...formData, service_type: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="e.g., Equipment, Supplies, Services"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Address</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Address</label>
                 <input
                   type="text"
                   value={formData.address}
                   onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-white/60 focus:border-[#87CEEB]/60 text-sm sm:text-base"
                   placeholder="Enter address"
                 />
               </div>
             </div>
-            <div className="flex gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
               <button
                 type="submit"
-                className="btn-glass-primary font-bold px-6"
+                className="btn-glass-primary font-bold px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm w-full sm:w-auto"
               >
                 {editingId ? "Update" : "Create"} Vendor
               </button>
@@ -343,7 +343,7 @@ export default function VendorsPage() {
                   setEditingId(null)
                   setFormData({ name: "", contact_person: "", phone: "", email: "", address: "", service_type: "" })
                 }}
-                className="btn-glass-premium text-gray-700 font-bold px-6"
+                className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm w-full sm:w-auto"
               >
                 Cancel
               </button>
@@ -383,21 +383,21 @@ export default function VendorsPage() {
       ) : (
         <div className="glass-card-premium overflow-hidden rounded-2xl border-2 border-white/60">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[800px]">
               <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Vendor Name</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Contact Person</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Phone</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Email</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Service Type</th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Vendor Name</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Contact Person</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Phone</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Email</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Service Type</th>
+                  <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-white/50">
                 {filteredVendors.map((vendor) => (
                   <tr key={vendor.id} className="hover:bg-white/20 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
                           <Truck className="h-5 w-5 text-[#3B82F6]" />
@@ -408,42 +408,42 @@ export default function VendorsPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="font-semibold text-gray-900">{vendor.contact_person}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <Phone className="h-4 w-4 text-gray-600" />
-                        <span className="font-semibold text-gray-900">{vendor.phone}</span>
+                        <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-600 flex-shrink-0" />
+                        <span className="text-xs sm:text-sm font-semibold text-gray-900">{vendor.phone}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       {vendor.email ? (
                         <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4 text-gray-600" />
-                          <span className="font-semibold text-gray-900">{vendor.email}</span>
+                          <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-600 flex-shrink-0" />
+                          <span className="text-xs sm:text-sm font-semibold text-gray-900 break-all">{vendor.email}</span>
                         </div>
                       ) : (
-                        <span className="text-gray-500 font-semibold">N/A</span>
+                        <span className="text-xs sm:text-sm text-gray-500 font-semibold">N/A</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 bg-white/30 text-gray-900 border-white/50">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-bold border-2 bg-white/30 text-gray-900 border-white/50">
                         {vendor.category || vendor.service_type || "N/A"}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex gap-2">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <div className="flex gap-1.5 sm:gap-2">
                         <button
                           onClick={() => handleEdit(vendor)}
-                          className="btn-glass-premium p-2 text-brand-light-blue hover:bg-brand-light-blue/20 transition-colors"
+                          className="btn-glass-premium p-1.5 sm:p-2 text-brand-light-blue hover:bg-brand-light-blue/20 transition-colors"
                           title="Edit vendor"
                         >
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(vendor.id)}
-                          className="btn-glass-premium p-2 text-red-600 hover:bg-red-50 transition-colors"
+                          className="btn-glass-premium p-1.5 sm:p-2 text-red-600 hover:bg-red-50 transition-colors"
                           title="Delete vendor"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </button>
                       </div>
                     </td>

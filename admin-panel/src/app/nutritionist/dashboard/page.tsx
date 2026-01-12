@@ -131,24 +131,24 @@ export default function NutritionistDashboard() {
   }, [status, session, router])
 
   return (
-      <div className="space-y-6">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Nutritionist Dashboard</h1>
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Nutritionist Dashboard</h1>
           {userLocationName && (
-            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+            <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
               {userLocationName}
             </span>
           )}
         </div>
-        <p className="text-base text-gray-600 font-semibold">
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">
           Members, appointments, and nutrition plans overview
         </p>
       </div>
       
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6 mb-4 sm:mb-8">
         <StatCard title="Pending Members" value={stats.pendingMembers} icon={Users} color="blue" />
         <StatCard title="Today's Appointments" value={stats.todayAppointments} icon={Calendar} color="green" />
         <StatCard title="Today's InBody BC" value={stats.todayInBodyMeasurements} icon={Activity} color="purple" />
@@ -157,7 +157,7 @@ export default function NutritionistDashboard() {
       </div>
 
       {/* Quick Actions & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <QuickActions />
         <RecentActivity />
       </div>
@@ -169,22 +169,23 @@ function StatCard({ title, value, icon: Icon, color }: any) {
   const colorMap: Record<string, { iconColor: string; orb: string }> = {
     blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
     green: { iconColor: '#10B981', orb: 'gradient-orb-green' },
+    purple: { iconColor: '#8B5CF6', orb: 'gradient-orb-purple' },
     orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
     red: { iconColor: '#EF4444', orb: 'gradient-orb-red' }
   }
   const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="stat-card-premium group">
-      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
-      <div className="relative z-10">
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
-          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
-            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+    <div className="stat-card-premium group min-h-[140px] sm:min-h-[160px]">
+      <div className={`absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10 h-full flex flex-col">
+        <div className="flex items-start justify-between mb-3 sm:mb-4">
+          <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider leading-tight flex-1 pr-2 break-words">{title}</p>
+          <div className="stat-icon flex-shrink-0" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-5 w-5 sm:h-6 sm:w-6`} style={{ color: colors.iconColor }} />
           </div>
         </div>
-        <div className="stat-number mb-3">{value}</div>
+        <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-2 sm:mb-3 break-words overflow-hidden text-ellipsis">{value}</div>
       </div>
     </div>
   )
@@ -201,19 +202,19 @@ function QuickActions() {
   ]
 
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-      <div className="space-y-3">
+    <div className="glass-card-premium p-4 sm:p-6 h-full">
+      <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Quick Actions</h2>
+      <div className="space-y-2 sm:space-y-3">
         {actions.map((action) => {
           const IconComponent = action.icon
           return (
             <Link
               key={action.href}
               href={action.href}
-              className="action-card-premium w-full text-left p-4 flex items-center gap-3 hover:scale-[1.02] transition-transform cursor-pointer block"
+              className="action-card-premium w-full text-left p-3 sm:p-4 flex items-center gap-2 sm:gap-3 hover:scale-[1.02] transition-transform cursor-pointer block"
             >
-              <IconComponent className="h-5 w-5 text-[#87CEEB] flex-shrink-0" />
-              <span className="font-bold text-sm text-gray-900">{action.label}</span>
+              <IconComponent className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB] flex-shrink-0" />
+              <span className="font-bold text-xs sm:text-sm text-gray-900 truncate">{action.label}</span>
             </Link>
           )
         })}
@@ -301,18 +302,19 @@ function RecentActivity() {
   }
 
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Recent Activity</h2>
+    <div className="glass-card-premium p-4 sm:p-6 h-full">
+      <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Recent Activity</h2>
       {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        <div className="flex justify-center items-center py-6 sm:py-8">
+          <div className="animate-spin rounded-full h-8 w-8 sm:h-10 sm:w-10 border-t-2 border-b-2 border-brand-light-blue"></div>
         </div>
       ) : activities.length === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-gray-600 font-semibold text-sm">No recent activity</p>
+        <div className="text-center py-6 sm:py-8">
+          <Activity className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400 mx-auto mb-3" />
+          <p className="text-xs sm:text-sm text-gray-600 font-semibold">No recent activity</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {activities.map((activity, index) => (
             <ActivityItem key={index} text={activity.text} time={activity.time} />
           ))}
@@ -324,11 +326,11 @@ function RecentActivity() {
 
 function ActivityItem({ text, time }: any) {
   return (
-    <div className="glass-card-premium p-4 flex items-start space-x-3">
-      <div className="w-3 h-3 bg-gradient-to-br from-[#10B981] to-[#059669] rounded-full mt-1 flex-shrink-0 shadow-lg"></div>
-      <div className="flex-1">
-        <p className="text-sm font-black text-gray-900">{text}</p>
-        <p className="text-xs text-gray-600 font-semibold mt-1">{time}</p>
+    <div className="glass-card-subtle p-3 sm:p-4 flex items-start gap-2 sm:gap-3 hover:scale-[1.02] transition-transform">
+      <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-gradient-to-br from-[#10B981] to-[#059669] rounded-full mt-1 flex-shrink-0 shadow-lg"></div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs sm:text-sm font-black text-gray-900 break-words">{text}</p>
+        <p className="text-[10px] sm:text-xs text-gray-600 font-semibold mt-1">{time}</p>
       </div>
     </div>
   )

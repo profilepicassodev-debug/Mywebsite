@@ -459,6 +459,14 @@ export const analyticsApi = {
 
 // PT Manager API
 export const ptManagerApi = {
+  getProfile: async (params?: { location_id?: string }) => {
+    const response = await api.get('/pt_manager/profile', { params });
+    return response;
+  },
+  updateProfile: async (data: any) => {
+    const response = await api.patch('/pt_manager/profile', data);
+    return response;
+  },
   getTargets: async (params?: { trainer_id?: string; month?: string; location_id?: string }) => {
     const response = await api.get('/pt_manager/pt_targets', { params });
     return response;
@@ -687,6 +695,10 @@ export const nutritionistApi = {
     const response = await api.post('/nutrition/bc_counselling', data);
     return response;
   },
+  updateBCCounselling: async (counsellingId: string, data: any) => {
+    const response = await api.patch(`/nutrition/bc_counselling/${counsellingId}`, data);
+    return response;
+  },
   getSupplementStock: async (params?: { location_id?: string }) => {
     const response = await api.get('/nutrition/supplements/stock', { params });
     return response;
@@ -735,12 +747,16 @@ export const nutritionistApi = {
     const response = await api.post('/nutrition/non_member_bc', data);
     return response;
   },
-  getBirthdayWishes: async (params?: { location_id?: string }) => {
+  getBirthdayWishes: async (params?: { location_id?: string; days_ahead?: number }) => {
     const response = await api.get('/nutrition/birthday_anniversary_calls', { params });
     return response;
   },
   sendBirthdayWish: async (data: any) => {
     const response = await api.post('/nutrition/birthday_anniversary_calls', data);
+    return response;
+  },
+  getNextBCAppointments: async (params?: { location_id?: string }) => {
+    const response = await api.get('/nutrition/bc_appointments/next', { params });
     return response;
   },
   getNutritionPlans: async (params?: { member_id?: string; status?: string; location_id?: string }) => {
@@ -854,6 +870,30 @@ export const cafeApi = {
     const response = await api.get('/cafe/stock/reports', { params });
     return response;
   },
+  getMemberNutritionPlans: async (params?: { location_id?: string }) => {
+    const response = await api.get('/cafe/member-nutrition-plans', { params });
+    return response;
+  },
+  assignNutritionPlan: async (data: { member_id: string; plan_id: string }) => {
+    const response = await api.post('/cafe/member-nutrition-plans/assign', data);
+    return response;
+  },
+  getBirthdayAnniversaryCalls: async (params?: { days_ahead?: number; location_id?: string }) => {
+    const response = await api.get('/cafe/birthday-anniversary-calls', { params });
+    return response;
+  },
+  recordBirthdayAnniversaryCall: async (data: any) => {
+    const response = await api.post('/cafe/birthday-anniversary-calls', data);
+    return response;
+  },
+  getFollowups: async (params?: { location_id?: string }) => {
+    const response = await api.get('/cafe/followups', { params });
+    return response;
+  },
+  createFollowup: async (data: any) => {
+    const response = await api.post('/cafe/followups', data);
+    return response;
+  },
 };
 
 
@@ -935,6 +975,18 @@ export const accountantApi = {
   },
   createGymExpense: async (data: any) => {
     const response = await api.post('/accountant/gym-expenses', data);
+    return response;
+  },
+  getSalarySheet: async (params?: { month?: number; year?: number; location_id?: string }) => {
+    const response = await api.get('/accountant/salary_sheet', { params });
+    return response;
+  },
+  getMonthlySalesSheet: async (params?: { month?: number; year?: number; location_id?: string }) => {
+    const response = await api.get('/accountant/monthly_sales_sheet', { params });
+    return response;
+  },
+  getAnnualSalesSheet: async (params?: { year?: number; location_id?: string }) => {
+    const response = await api.get('/accountant/annual_sales_sheet', { params });
     return response;
   },
 };
@@ -1222,6 +1274,14 @@ export const backOfficeApi = {
   },
   autoCreateFollowups: async () => {
     const response = await api.get('/back_office/followups/auto-create');
+    return response;
+  },
+  getAbsentFollowup: async (params?: { days?: number }) => {
+    const response = await api.get('/back_office/absent-followup', { params });
+    return response;
+  },
+  createAbsentFollowup: async (data: any) => {
+    const response = await api.post('/back_office/absent-followup', data);
     return response;
   },
 };

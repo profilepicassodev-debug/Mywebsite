@@ -560,35 +560,34 @@ export default function NutritionPlansPage(): JSX.Element {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Nutrition Plans</h1>
-            <p className="text-base text-gray-600 font-semibold">
-              Create and manage nutrition plans for your members
-              {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
-                <span className="ml-2 text-sm text-[#87CEEB] font-bold">
-                  • {(session?.user as any)?.location_name}
-                </span>
-              )}
-            </p>
-          </div>
-          <div className="mt-4 md:mt-0">
-            <button
-              onClick={() => {
-                reset()
-                setEditingPlan(null)
-                setIsDialogOpen(true)
-              }}
-              className="btn-glass-primary font-bold inline-flex items-center px-6 py-3"
-            >
-              <Plus className="mr-2 h-5 w-5" />
-              New Nutrition Plan
-            </button>
-          </div>
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Nutrition Plans</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
+            Create and manage nutrition plans for your members
+            {session?.user?.role === 'admin' && (session?.user as any)?.location_name && (
+              <span className="ml-2 text-xs sm:text-sm text-[#87CEEB] font-bold">
+                • {(session?.user as any)?.location_name}
+              </span>
+            )}
+          </p>
         </div>
+        <div className="w-full sm:w-auto">
+          <button
+            onClick={() => {
+              reset()
+              setEditingPlan(null)
+              setIsDialogOpen(true)
+            }}
+            className="btn-glass-primary font-bold inline-flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
+          >
+            <Plus className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+            New Nutrition Plan
+          </button>
+        </div>
+      </div>
 
         {/* Search and filter */}
         <div className="glass-card-premium p-6 mb-6 rounded-2xl">

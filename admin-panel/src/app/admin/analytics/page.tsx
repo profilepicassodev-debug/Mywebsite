@@ -195,15 +195,15 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Analytics Dashboard</h1>
-          <p className="text-base text-gray-600 font-semibold">View detailed analytics and insights</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Analytics Dashboard</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">View detailed analytics and insights</p>
         </div>
-        <button className="btn-glass-primary font-bold flex items-center gap-2 px-6 py-3 h-12">
-          <Download size={18} />
+        <button className="btn-glass-primary font-bold flex items-center justify-center gap-2 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 h-auto sm:h-12 w-full sm:w-auto">
+          <Download size={16} className="sm:w-4 sm:h-4" />
           Export
         </button>
       </div>

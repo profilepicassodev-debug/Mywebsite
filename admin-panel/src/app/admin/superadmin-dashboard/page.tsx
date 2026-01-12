@@ -782,41 +782,41 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header with Location Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-              <Shield className="h-5 w-5 text-white" />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+              <Shield className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">
               Super Admin Dashboard
             </h1>
           </div>
-          <p className="text-base text-gray-600 font-semibold">
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Welcome back, {session?.user?.name?.split(' ')[0] || 'Super Admin'}! Here's your organization overview.
           </p>
         </div>
         
         {/* Location Selector */}
-        <div className="relative">
+        <div className="relative w-full lg:w-auto">
           <button
             onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-            className="glass-card-premium flex items-center gap-3 px-5 py-3 rounded-2xl border-2 border-white/60 hover:border-[#87CEEB]/60 transition-all shadow-lg hover:shadow-xl min-w-[220px]"
+            className="glass-card-premium flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2 sm:py-3 rounded-lg sm:rounded-2xl border-2 border-white/60 hover:border-[#87CEEB]/60 transition-all shadow-lg hover:shadow-xl w-full lg:min-w-[220px]"
           >
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#87CEEB]/20 to-[#5FB8E8]/20 flex items-center justify-center">
+            <div className="h-6 w-6 sm:h-8 sm:w-8 rounded-lg bg-gradient-to-br from-[#87CEEB]/20 to-[#5FB8E8]/20 flex items-center justify-center flex-shrink-0">
               {selectedLocation === 'all' ? (
-                <Globe className="h-4 w-4 text-[#5FB8E8]" />
+                <Globe className="h-3 w-3 sm:h-4 sm:w-4 text-[#5FB8E8]" />
               ) : (
-                <MapPin className="h-4 w-4 text-[#5FB8E8]" />
+                <MapPin className="h-3 w-3 sm:h-4 sm:w-4 text-[#5FB8E8]" />
               )}
             </div>
-            <div className="flex-1 text-left">
+            <div className="flex-1 text-left min-w-0">
               <p className="text-xs text-gray-500 font-medium">Viewing</p>
-              <p className="text-sm font-bold text-gray-900 truncate">{currentLocationName}</p>
+              <p className="text-xs sm:text-sm font-bold text-gray-900 truncate">{currentLocationName}</p>
             </div>
-            <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${showLocationDropdown ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`h-3 w-3 sm:h-4 sm:w-4 text-gray-400 transition-transform flex-shrink-0 ${showLocationDropdown ? 'rotate-180' : ''}`} />
           </button>
           
           {showLocationDropdown && (

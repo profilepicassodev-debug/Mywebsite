@@ -278,10 +278,11 @@ class _RegistrationsPageState extends State<RegistrationsPage> {
         '${registration['first_name'] ?? ''} ${registration['last_name'] ?? ''}'.trim();
     final status = (registration['status'] ?? 'pending').toString().toLowerCase();
     final statusColor = _getStatusColor(status);
+    final subtitle = registration['email'] ?? registration['phone'] ?? '';
     
     return PremiumListCard(
       title: name.isNotEmpty ? name : 'Unknown',
-      subtitle: registration['email'] ?? registration['phone'] ?? '',
+      subtitle: subtitle,
       trailing: status.toUpperCase(),
       leadingIcon: Icons.person_rounded,
       accentColor: statusColor,

@@ -16,6 +16,7 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
   List<Map<String, dynamic>> _pendingMembers = [];
   List<Map<String, dynamic>> _filteredMembers = [];
   bool _loading = true;
+  String _membershipFilter = 'all'; // 'all', 'gold', 'silver'
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -82,11 +83,24 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
   }
 
   void _onSearchChanged(String query) {
+    _applyFilters(query, _membershipFilter);
+  }
+
+  void _applyFilters(String query, String membershipFilter) {
     setState(() {
-      if (query.isEmpty) {
-        _filteredMembers = _pendingMembers;
-      } else {
-        _filteredMembers = _pendingMembers.where((member) {
+      var filtered = _pendingMembers;
+      
+      // Apply membership filter
+      if (membershipFilter != 'all') {
+        filtered = filtered.where((member) {
+          final membershipType = (member['membership_type'] ?? '').toString().toLowerCase();
+          return membershipType == membershipFilter.toLowerCase();
+        }).toList();
+      }
+      
+      // Apply search filter
+      if (query.isNotEmpty) {
+        filtered = filtered.where((member) {
           final name = (member['name'] ?? '').toString().toLowerCase();
           final email = (member['email'] ?? '').toString().toLowerCase();
           final phone = (member['phone'] ?? '').toString().toLowerCase();
@@ -94,6 +108,8 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
           return name.contains(searchLower) || email.contains(searchLower) || phone.contains(searchLower);
         }).toList();
       }
+      
+      _filteredMembers = filtered;
     });
   }
 
@@ -232,6 +248,40 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
     );
   }
 
+  Widget _buildFilterChip(String label, String value, IconData icon) {
+    final isSelected = _membershipFilter == value;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _membershipFilter = value;
+        });
+        _applyFilters(_searchController.text, value);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: isSelected ? NeonTheme.neonYellow : Colors.transparent,
+          borderRadius: BorderRadius.circular(10.r),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16.sp, color: isSelected ? Colors.black : NeonTheme.textSecondary),
+            SizedBox(width: 6.w),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? Colors.black : NeonTheme.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMemberCard(Map<String, dynamic> member) {
     return PremiumCard(
       padding: EdgeInsets.all(20.w),
@@ -261,6 +311,8 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
                     fontSize: 16.sp,
                     color: Colors.white,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 4.h),
                 Text(
@@ -269,6 +321,8 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
                     fontSize: 13.sp,
                     color: NeonTheme.textSecondary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 2.h),
                 Text(
@@ -277,6 +331,8 @@ class _PendingMembersPageState extends State<PendingMembersPage> {
                     fontSize: 13.sp,
                     color: NeonTheme.textSecondary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

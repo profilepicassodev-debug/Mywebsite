@@ -181,12 +181,12 @@ export default function MerchandisePage() {
   }).length
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Merchandise Management</h1>
-          <p className="text-base text-gray-600 font-semibold">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Merchandise Management</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
             Manage products, sales, and inventory
           </p>
         </div>
@@ -197,92 +197,92 @@ export default function MerchandisePage() {
               setEditingId(null)
               setFormData({ name: "", category: "", price: "", stock_quantity: "", description: "" })
             }}
-            className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <Plus size={20} className="mr-2" />
+            <Plus size={16} className="sm:w-5 sm:h-5 mr-2" />
             Add Product
           </button>
         )}
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8 auto-rows-fr">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8 auto-rows-fr">
         <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
+          <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Products</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-                <Package className="h-6 w-6 text-[#3B82F6]" />
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">Total Products</p>
+              <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+                <Package className="h-5 w-5 sm:h-6 sm:w-6 text-[#3B82F6]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{totalProducts}</div>
+            <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-1 break-words overflow-hidden text-ellipsis">{totalProducts}</div>
             <p className="text-xs text-gray-500 font-medium">Active products</p>
           </div>
         </div>
         <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
+          <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-yellow opacity-50"></div>
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
-                <DollarSign className="h-6 w-6 text-[#F59E0B]" />
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">Total Revenue</p>
+              <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #F59E0B30 0%, #F59E0B20 100%)', border: '1px solid #F59E0B30' }}>
+                <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="stat-number mb-1 text-2xl">₹{totalRevenue.toLocaleString()}</div>
+            <div className="stat-number text-xl sm:text-2xl lg:text-3xl mb-1 break-words overflow-hidden text-ellipsis">₹{totalRevenue.toLocaleString()}</div>
             <p className="text-xs text-gray-500 font-medium">From all sales</p>
           </div>
         </div>
         <div className="stat-card-premium group h-full">
-          <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-red opacity-50"></div>
+          <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 gradient-orb-red opacity-50"></div>
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Low Stock</p>
-              <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
-                <TrendingUp className="h-6 w-6 text-[#EF4444]" />
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">Low Stock</p>
+              <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #EF444430 0%, #EF444420 100%)', border: '1px solid #EF444430' }}>
+                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-[#EF4444]" />
               </div>
             </div>
-            <div className="stat-number mb-1">{lowStockProducts}</div>
+            <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-1 break-words overflow-hidden text-ellipsis">{lowStockProducts}</div>
             <p className="text-xs text-gray-500 font-medium">Items need restocking</p>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="glass-card-premium mb-6 rounded-2xl border-2 border-white/60 overflow-hidden">
+      <div className="glass-card-premium mb-4 sm:mb-6 rounded-2xl border-2 border-white/60 overflow-hidden">
         <div className="border-b-2 border-white/50">
-          <nav className="flex space-x-8 px-6">
+          <nav className="flex flex-wrap space-x-4 sm:space-x-8 px-4 sm:px-6">
             <button
               onClick={() => setActiveTab('products')}
-              className={`py-4 px-1 border-b-2 font-bold text-sm transition-colors ${
+              className={`py-2.5 sm:py-4 px-1 border-b-2 font-bold text-xs sm:text-sm transition-colors ${
                 activeTab === 'products'
                   ? 'border-[#87CEEB] text-[#87CEEB]'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
               }`}
             >
-              <Package className="h-4 w-4 inline mr-2" />
+              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1.5 sm:mr-2" />
               Products
             </button>
             <button
               onClick={() => setActiveTab('sales')}
-              className={`py-4 px-1 border-b-2 font-bold text-sm transition-colors ${
+              className={`py-2.5 sm:py-4 px-1 border-b-2 font-bold text-xs sm:text-sm transition-colors ${
                 activeTab === 'sales'
                   ? 'border-[#87CEEB] text-[#87CEEB]'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
               }`}
             >
-              <TrendingUp className="h-4 w-4 inline mr-2" />
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1.5 sm:mr-2" />
               Sales
             </button>
             <button
               onClick={() => setActiveTab('inventory')}
-              className={`py-4 px-1 border-b-2 font-bold text-sm transition-colors ${
+              className={`py-2.5 sm:py-4 px-1 border-b-2 font-bold text-xs sm:text-sm transition-colors ${
                 activeTab === 'inventory'
                   ? 'border-[#87CEEB] text-[#87CEEB]'
                   : 'border-transparent text-gray-600 hover:text-gray-900'
               }`}
             >
-              <ShoppingBag className="h-4 w-4 inline mr-2" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4 inline mr-1.5 sm:mr-2" />
               Inventory
             </button>
           </nav>
@@ -291,22 +291,22 @@ export default function MerchandisePage() {
 
       {/* Search and Filter */}
       {(activeTab === 'products' || activeTab === 'inventory') && (
-        <div className="glass-card-premium p-4 mb-6 rounded-2xl border-2 border-white/60 flex flex-col sm:flex-row items-center gap-4">
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6 rounded-2xl border-2 border-white/60 flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
           <div className="relative w-full sm:w-1/2">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
             <input
               type="text"
               placeholder="Search products..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="glass-input pl-10 pr-4 py-2.5 rounded-xl font-medium w-full"
+              className="glass-input pl-10 pr-4 py-2 sm:py-2.5 rounded-xl font-medium w-full text-sm sm:text-base"
             />
           </div>
           <div className="relative w-full sm:w-1/2">
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="glass-input pl-4 pr-4 py-2.5 rounded-xl font-medium w-full appearance-none"
+              className="glass-input pl-4 pr-4 py-2 sm:py-2.5 rounded-xl font-medium w-full appearance-none text-sm sm:text-base"
             >
               <option value="all">All Categories</option>
               {categories.map(cat => (
@@ -319,29 +319,29 @@ export default function MerchandisePage() {
 
       {/* Add/Edit Product Form */}
       {showForm && activeTab === 'products' && (
-        <div className="glass-card-premium p-6 mb-6 rounded-2xl border-2 border-white/60">
-          <h2 className="text-xl font-black text-gray-900 mb-4">
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6 rounded-2xl border-2 border-white/60">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-3 sm:mb-4">
             {editingId ? "Edit Product" : "Add Product"}
           </h2>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Product Name *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Product Name *</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Category *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Category *</label>
                 <select
                   required
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium text-sm sm:text-base"
                 >
                   <option value="">Select Category</option>
                   <option value="bags">Bags</option>
@@ -352,7 +352,7 @@ export default function MerchandisePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹) *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Price (₹) *</label>
                 <input
                   type="number"
                   required
@@ -360,34 +360,34 @@ export default function MerchandisePage() {
                   step="0.01"
                   value={formData.price}
                   onChange={(e) => setFormData({...formData, price: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Stock Quantity *</label>
+                <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Stock Quantity *</label>
                 <input
                   type="number"
                   required
                   min="0"
                   value={formData.stock_quantity}
                   onChange={(e) => setFormData({...formData, stock_quantity: e.target.value})}
-                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium text-sm sm:text-base"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">Description</label>
+              <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">Description</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
-                className="glass-input w-full px-4 py-2.5 rounded-xl font-medium border-2 border-black"
+                className="glass-input w-full px-4 py-2 sm:py-2.5 rounded-xl font-medium border-2 border-black text-sm sm:text-base"
                 rows={3}
               />
             </div>
-            <div className="flex gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
               <button
                 type="submit"
-                className="btn-glass-primary font-bold"
+                className="btn-glass-primary font-bold px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm w-full sm:w-auto"
               >
                 {editingId ? "Update" : "Create"} Product
               </button>
@@ -397,7 +397,7 @@ export default function MerchandisePage() {
                   setShowForm(false)
                   setEditingId(null)
                 }}
-                className="btn-glass-premium text-gray-700 font-bold px-6"
+                className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm w-full sm:w-auto"
               >
                 Cancel
               </button>
@@ -425,23 +425,23 @@ export default function MerchandisePage() {
               <table className="min-w-full divide-y-2 divide-white/50">
                 <thead className="bg-white/30">
                   <tr>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Product Name
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Category
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Price
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Stock
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Status
                     </th>
                     {activeTab === 'products' && (
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                      <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                         Actions
                       </th>
                     )}
@@ -453,20 +453,20 @@ export default function MerchandisePage() {
                     const isLowStock = qty <= 5
                     return (
                       <tr key={product.id} className={`hover:bg-white/20 transition-colors ${isLowStock ? "bg-yellow-50/30" : ""}`}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">
+                        <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900">
                           {product.name}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                           {product.category || "N/A"}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                           ₹{parseFloat(product.price || 0).toLocaleString()}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                           {qty}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
+                        <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <span className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-bold border-2 ${
                             isLowStock 
                               ? "bg-red-100/50 text-red-800 border-red-300/50" 
                               : "bg-green-100/50 text-green-800 border-green-300/50"
@@ -475,19 +475,19 @@ export default function MerchandisePage() {
                           </span>
                         </td>
                         {activeTab === 'products' && (
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                            <div className="flex space-x-2">
+                          <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
+                            <div className="flex space-x-1.5 sm:space-x-2">
                               <button
                                 onClick={() => handleEdit(product)}
-                                className="btn-glass-premium p-2 text-brand-light-blue"
+                                className="btn-glass-premium p-1.5 sm:p-2 text-brand-light-blue"
                               >
-                                <Edit size={16} />
+                                <Edit size={14} className="sm:w-4 sm:h-4" />
                               </button>
                               <button
                                 onClick={() => handleDelete(product.id)}
-                                className="btn-glass-premium p-2 text-red-600"
+                                className="btn-glass-premium p-1.5 sm:p-2 text-red-600"
                               >
-                                <Trash2 size={16} />
+                                <Trash2 size={14} className="sm:w-4 sm:h-4" />
                               </button>
                             </div>
                           </td>
@@ -515,19 +515,19 @@ export default function MerchandisePage() {
               <table className="min-w-full divide-y-2 divide-white/50">
                 <thead className="bg-white/30">
                   <tr>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Date
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Member ID
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Product
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Quantity
                     </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
+                    <th scope="col" className="px-4 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">
                       Amount
                     </th>
                   </tr>
@@ -535,21 +535,21 @@ export default function MerchandisePage() {
                 <tbody className="divide-y-2 divide-white/50">
                   {sales.map((sale) => (
                     <tr key={sale.id} className="hover:bg-white/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         {sale.sold_at || sale.created_at 
                           ? format(new Date(sale.sold_at || sale.created_at), "MMM dd, yyyy")
                           : "N/A"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         {sale.member_id || "N/A"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         {sale.merchandise_id || sale.product_id || "N/A"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         {sale.quantity || 0}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                         ₹{parseFloat(sale.amount || 0).toLocaleString()}
                       </td>
                     </tr>

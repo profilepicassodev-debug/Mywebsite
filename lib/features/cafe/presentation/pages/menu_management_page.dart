@@ -405,7 +405,7 @@ class _MenuManagementPageState extends State<MenuManagementPage> {
         onPressed: showAddItemDialog,
         backgroundColor: NeonTheme.neonGreen,
         foregroundColor: Colors.black,
-        icon: Icon(Icons.add_rounded),
+        icon: Icon(Icons.add_rounded, size: 20.sp),
         label: Text('Add Item', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );

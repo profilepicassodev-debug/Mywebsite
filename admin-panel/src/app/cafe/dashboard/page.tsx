@@ -126,35 +126,35 @@ export default function CafeDashboard() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-      <div className="space-y-6">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-            <Coffee className="h-5 w-5 text-white" />
+      <div className="mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-3">
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+            <Coffee className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
           </div>
-          <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Cafe Dashboard</h1>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Cafe Dashboard</h1>
             {userLocationName && (
-              <p className="text-sm text-gray-600 font-semibold mt-1">
+              <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
                 Location: {userLocationName}
               </p>
             )}
           </div>
         </div>
-        <p className="text-base text-gray-600 font-semibold">Orders, stock, and revenue overview</p>
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">Orders, stock, and revenue overview</p>
       </div>
       
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <StatCard title="Today's Orders" value={stats.todayOrders} icon={ShoppingCart} color="blue" />
         <StatCard title="Pending Orders" value={stats.pendingOrders} icon={Package} color="orange" />
         <StatCard title="Low Stock Items" value={stats.lowStock} icon={Package} color="red" />
-        <StatCard title="Today's Revenue" value={`₹${stats.todayRevenue}`} icon={DollarSign} color="green" />
+        <StatCard title="Today's Revenue" value={`₹${stats.todayRevenue.toLocaleString()}`} icon={DollarSign} color="green" />
       </div>
 
       {/* Quick Actions & Recent Orders */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <QuickActions router={router} />
         <RecentOrders orders={recentOrders} loading={loading} />
       </div>
@@ -172,16 +172,16 @@ function StatCard({ title, value, icon: Icon, color }: any) {
   const colors = colorMap[color] || colorMap.blue
 
   return (
-    <div className="stat-card-premium group">
-      <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
-      <div className="relative z-10">
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">{title}</p>
-          <div className="stat-icon" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
-            <Icon className={`h-6 w-6`} style={{ color: colors.iconColor }} />
+    <div className="stat-card-premium group min-h-[140px] sm:min-h-[160px]">
+      <div className={`absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 ${colors.orb} opacity-50`}></div>
+      <div className="relative z-10 h-full flex flex-col">
+        <div className="flex items-start justify-between mb-3 sm:mb-4">
+          <p className="text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider leading-tight flex-1 pr-2 break-words">{title}</p>
+          <div className="stat-icon flex-shrink-0" style={{ background: `linear-gradient(135deg, ${colors.iconColor}30 0%, ${colors.iconColor}20 100%)`, border: `1px solid ${colors.iconColor}30` }}>
+            <Icon className={`h-5 w-5 sm:h-6 sm:w-6`} style={{ color: colors.iconColor }} />
           </div>
         </div>
-        <div className="stat-number mb-3">{value}</div>
+        <div className="stat-number text-2xl sm:text-3xl lg:text-4xl mb-2 sm:mb-3 break-words overflow-hidden text-ellipsis">{value}</div>
       </div>
     </div>
   )
@@ -189,20 +189,20 @@ function StatCard({ title, value, icon: Icon, color }: any) {
 
 function QuickActions({ router }: any) {
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Quick Actions</h2>
-      <div className="space-y-3">
-        <button onClick={() => router.push("/cafe/orders")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Manage Orders</span>
+    <div className="glass-card-premium p-4 sm:p-6 h-full">
+      <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Quick Actions</h2>
+      <div className="space-y-2 sm:space-y-3">
+        <button onClick={() => router.push("/cafe/orders")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-sm sm:text-base text-gray-900 block truncate">Manage Orders</span>
         </button>
-        <button onClick={() => router.push("/cafe/menu")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Menu Management</span>
+        <button onClick={() => router.push("/cafe/menu")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-sm sm:text-base text-gray-900 block truncate">Menu Management</span>
         </button>
-        <button onClick={() => router.push("/cafe/stock")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Stock Management</span>
+        <button onClick={() => router.push("/cafe/stock")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-sm sm:text-base text-gray-900 block truncate">Stock Management</span>
         </button>
-        <button onClick={() => router.push("/cafe/monthly-audit")} className="action-card-premium w-full text-left">
-          <span className="font-bold text-sm text-gray-900">Monthly Audit</span>
+        <button onClick={() => router.push("/cafe/monthly-audit")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-sm sm:text-base text-gray-900 block truncate">Monthly Audit</span>
         </button>
       </div>
     </div>
@@ -211,18 +211,20 @@ function QuickActions({ router }: any) {
 
 function RecentOrders({ orders, loading }: { orders: any[], loading: boolean }) {
   return (
-    <div className="glass-card-premium p-6">
-      <h2 className="text-xl font-black text-gray-900 mb-6">Recent Orders</h2>
+    <div className="glass-card-premium p-4 sm:p-6 h-full">
+      <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Recent Orders</h2>
       {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-light-blue"></div>
+        <div className="flex justify-center items-center py-8 sm:py-12">
+          <div className="animate-spin rounded-full h-8 w-8 sm:h-10 sm:w-10 border-t-2 border-b-2 border-brand-light-blue"></div>
         </div>
       ) : orders.length === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-gray-600 font-semibold">No recent orders</p>
+        <div className="text-center py-8 sm:py-12">
+          <Package className="h-12 w-12 sm:h-16 sm:w-16 text-gray-400 mx-auto mb-3" />
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">No recent orders</p>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">Orders will appear here once placed</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {orders.map((order, index) => (
             <OrderItem key={index} order={order.order} amount={order.amount} status={order.status} />
           ))}
@@ -241,12 +243,12 @@ function OrderItem({ order, amount, status }: any) {
   const colors = statusColors[status as keyof typeof statusColors] || statusColors.Pending
 
   return (
-    <div className="glass-card-premium p-4 flex items-center justify-between">
-      <div>
-        <p className="text-sm font-black text-gray-900">{order}</p>
-        <p className="text-xs text-gray-600 font-semibold mt-1">{amount}</p>
+    <div className="glass-card-subtle p-3 sm:p-4 flex items-center justify-between gap-3 hover:scale-[1.02] transition-transform">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm sm:text-base font-black text-gray-900 truncate">{order || 'Order'}</p>
+        <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1">{amount}</p>
       </div>
-      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${colors.bg} ${colors.text} ${colors.border}`}>
+      <span className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold border-2 whitespace-nowrap flex-shrink-0 ${colors.bg} ${colors.text} ${colors.border}`}>
         {status}
       </span>
     </div>

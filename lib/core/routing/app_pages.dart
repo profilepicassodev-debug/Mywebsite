@@ -15,6 +15,7 @@ import 'package:thexl_gym/features/dashboard/presentation/pages/member_dashboard
 import 'package:thexl_gym/features/dashboard/presentation/pages/trainer_dashboard_page.dart';
 import 'package:thexl_gym/features/dashboard/presentation/pages/nutritionist_dashboard_page.dart';
 import 'package:thexl_gym/features/dashboard/presentation/pages/pt_manager_dashboard_page.dart';
+import 'package:thexl_gym/features/dashboard/presentation/pages/floor_supervisor_dashboard_page.dart';
 import 'package:thexl_gym/features/dashboard/presentation/pages/back_office_dashboard_page.dart';
 import 'package:thexl_gym/features/dashboard/presentation/pages/accountant_dashboard_page.dart';
 import 'package:thexl_gym/features/dashboard/presentation/pages/front_desk_dashboard_page.dart';
@@ -64,6 +65,9 @@ import 'package:thexl_gym/features/accountant/presentation/pages/department_sale
 import 'package:thexl_gym/features/accountant/presentation/pages/gym_expenses_page.dart';
 import 'package:thexl_gym/features/accountant/presentation/pages/pt_slot_sheet_page.dart';
 import 'package:thexl_gym/features/accountant/presentation/pages/merchandising_page.dart';
+import 'package:thexl_gym/features/accountant/presentation/pages/salary_sheet_page.dart';
+import 'package:thexl_gym/features/accountant/presentation/pages/monthly_sales_sheet_page.dart';
+import 'package:thexl_gym/features/accountant/presentation/pages/annual_sales_page.dart';
 
 // Front Desk Pages
 import 'package:thexl_gym/features/front_desk/presentation/pages/enquiries_page.dart';
@@ -96,9 +100,13 @@ import 'package:thexl_gym/features/back_office/presentation/pages/reports_page.d
 import 'package:thexl_gym/features/back_office/presentation/pages/absent_followup_page.dart';
 import 'package:thexl_gym/features/back_office/presentation/pages/birthday_wishes_page.dart';
 
-// Floor Supervisor Pages - REMOVED (not in web)
+// Floor Supervisor Pages (Mobile-only)
+import 'package:thexl_gym/features/floor_supervisor/presentation/pages/trainers_duty_assign_page.dart';
+import 'package:thexl_gym/features/floor_supervisor/presentation/pages/targets_page.dart';
+import 'package:thexl_gym/features/floor_supervisor/presentation/pages/card_plans_page.dart';
 
 // PT Manager Pages
+import 'package:thexl_gym/features/pt_manager/presentation/pages/profile_page.dart';
 import 'package:thexl_gym/features/pt_manager/presentation/pages/sessions_page.dart' as PTManagerSessions;
 import 'package:thexl_gym/features/pt_manager/presentation/pages/targets_page.dart' as PTManagerTargets;
 import 'package:thexl_gym/features/pt_manager/presentation/pages/sessions_page.dart';
@@ -130,6 +138,7 @@ import 'package:thexl_gym/features/nutritionist/presentation/pages/member_assign
 import 'package:thexl_gym/features/nutritionist/presentation/pages/follow_up_tracking_page.dart';
 import 'package:thexl_gym/features/nutritionist/presentation/pages/reports_page.dart';
 import 'package:thexl_gym/features/nutritionist/presentation/pages/bc_reports_page.dart';
+import 'package:thexl_gym/features/nutritionist/presentation/pages/bc_checklist_page.dart';
 import 'package:thexl_gym/features/nutritionist/presentation/pages/birthday_wishes_page.dart';
 import 'package:thexl_gym/features/nutritionist/presentation/pages/follow_up_calls_page.dart';
 import 'package:thexl_gym/features/nutritionist/presentation/pages/manager_approval_page.dart';
@@ -144,9 +153,11 @@ import 'package:thexl_gym/features/cafe/presentation/pages/menu_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/orders_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/staff_attendance_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/stock_page.dart';
+import 'package:thexl_gym/features/cafe/presentation/pages/cafe_settings_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/asset_checklist_page.dart';
-import 'package:thexl_gym/features/cafe/presentation/pages/monthly_audit_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/member_nutrition_plans_page.dart';
+import 'package:thexl_gym/features/cafe/presentation/pages/birthday_wishes_page.dart';
+import 'package:thexl_gym/features/cafe/presentation/pages/follow_ups_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/cafe_reports_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/cafe_diet_queue_page.dart';
 import 'package:thexl_gym/features/cafe/presentation/pages/cafe_meal_served_page.dart';
@@ -332,6 +343,11 @@ class AppPages {
       name: AppRoutes.ptManagerDashboard,
       page: () => const PTManagerDashboardPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.ptManager)],
+    ),
+    GetPage(
+      name: AppRoutes.floorSupervisorDashboard,
+      page: () => const FloorSupervisorDashboardPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.floorSupervisor)],
     ),
     GetPage(
       name: AppRoutes.backOfficeDashboard,
@@ -567,6 +583,21 @@ class AppPages {
       page: () => const MerchandisingPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.accountant)],
     ),
+    GetPage(
+      name: AppRoutes.accountantSalarySheet,
+      page: () => const SalarySheetPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.accountant)],
+    ),
+    GetPage(
+      name: AppRoutes.accountantMonthlySalesSheet,
+      page: () => const MonthlySalesSheetPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.accountant)],
+    ),
+    GetPage(
+      name: AppRoutes.accountantAnnualSales,
+      page: () => const AnnualSalesPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.accountant)],
+    ),
     
     // Front Desk Routes
     GetPage(
@@ -707,9 +738,34 @@ class AppPages {
       middlewares: [AuthMiddleware(allowedRole: UserRole.backOffice)],
     ),
     
-    // Floor Supervisor Routes - REMOVED (not in web)
+    // Floor Supervisor Routes (Mobile-only)
+    GetPage(
+      name: AppRoutes.floorSupervisorDashboard,
+      page: () => const FloorSupervisorDashboardPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.floorSupervisor)],
+    ),
+    GetPage(
+      name: AppRoutes.floorSupervisorTrainersDuty,
+      page: () => const TrainersDutyAssignPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.floorSupervisor)],
+    ),
+    GetPage(
+      name: AppRoutes.floorSupervisorTargets,
+      page: () => const FloorSupervisorTargetsPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.floorSupervisor)],
+    ),
+    GetPage(
+      name: AppRoutes.floorSupervisorCardPlans,
+      page: () => const CardPlansPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.floorSupervisor)],
+    ),
     
     // PT Manager Routes
+    GetPage(
+      name: AppRoutes.ptManagerProfile,
+      page: () => const PTManagerProfilePage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.ptManager)],
+    ),
     GetPage(
       name: AppRoutes.ptManagerSessions,
       page: () => const PTManagerSessions.PTManagerSessionsPage(),
@@ -840,6 +896,11 @@ class AppPages {
       middlewares: [AuthMiddleware(allowedRole: UserRole.nutritionist)],
     ),
     GetPage(
+      name: AppRoutes.nutritionistBCChecklist,
+      page: () => const BCChecklistPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.nutritionist)],
+    ),
+    GetPage(
       name: AppRoutes.nutritionistBirthdayWishes,
       page: () => const BirthdayWishesPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.nutritionist)],
@@ -902,18 +963,28 @@ class AppPages {
       middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
     ),
     GetPage(
+      name: AppRoutes.cafeSettings,
+      page: () => const CafeSettingsPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
+    ),
+    GetPage(
       name: AppRoutes.cafeAssetChecklist,
       page: () => const AssetChecklistPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
     ),
     GetPage(
-      name: AppRoutes.cafeMonthlyAudit,
-      page: () => const MonthlyAuditPage(),
+      name: AppRoutes.cafeMemberNutritionPlans,
+      page: () => const MemberNutritionPlansPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
     ),
     GetPage(
-      name: AppRoutes.cafeMemberNutritionPlans,
-      page: () => const MemberNutritionPlansPage(),
+      name: AppRoutes.cafeBirthdayWishes,
+      page: () => const CafeBirthdayWishesPage(),
+      middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
+    ),
+    GetPage(
+      name: AppRoutes.cafeFollowUps,
+      page: () => const CafeFollowUpsPage(),
       middlewares: [AuthMiddleware(allowedRole: UserRole.caffe)],
     ),
     GetPage(

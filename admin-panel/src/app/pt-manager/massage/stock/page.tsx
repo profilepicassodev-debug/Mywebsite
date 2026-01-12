@@ -163,27 +163,27 @@ export default function MassageStockPage() {
   const availableStock = stock.filter((item: any) => (item.quantity || 0) > 0)
 
   return (
-    <div className="glass-container-premium p-8">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-white">Massage Stock Management</h1>
-          <p className="text-base text-white/70 mt-2">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight truncate">Massage Stock Management</h1>
+          <p className="text-sm sm:text-base text-white/70 mt-2">
             Manage massage stocks, material requisitions, and available stock
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => setShowRequisitionForm(!showRequisitionForm)}
-            className="btn-glass-secondary font-bold flex items-center"
+            className="btn-glass-secondary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <FileText size={18} className="mr-2" />
+            <FileText size={16} className="sm:w-4 sm:h-4 mr-2" />
             Request Stock
           </button>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="btn-glass-primary font-bold flex items-center"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <Plus size={18} className="mr-2" />
+            <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
             Add Stock
           </button>
         </div>

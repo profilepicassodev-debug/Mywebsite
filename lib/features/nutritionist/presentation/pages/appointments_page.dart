@@ -171,7 +171,7 @@ class _NutritionistAppointmentsPageState extends State<NutritionistAppointmentsP
                       decoration: InputDecoration(
                         labelText: 'Date',
                         labelStyle: TextStyle(color: NeonTheme.textSecondary),
-                        prefixIcon: Icon(Icons.calendar_today_rounded, color: Colors.black54),
+                        prefixIcon: Icon(Icons.calendar_today_rounded, color: Colors.black54, size: 20.sp),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide.none,
@@ -206,7 +206,7 @@ class _NutritionistAppointmentsPageState extends State<NutritionistAppointmentsP
                       decoration: InputDecoration(
                         labelText: 'Time',
                         labelStyle: TextStyle(color: NeonTheme.textSecondary),
-                        prefixIcon: Icon(Icons.access_time_rounded, color: Colors.black54),
+                        prefixIcon: Icon(Icons.access_time_rounded, color: Colors.black54, size: 20.sp),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide.none,

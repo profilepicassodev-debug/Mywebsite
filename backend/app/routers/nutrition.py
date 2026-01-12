@@ -219,6 +219,13 @@ async def create_bc_counselling(payload: BCCounselling, user=Depends(get_current
     return {"id": counselling_id}
 
 
+@router.patch("/bc_counselling/{counselling_id}")
+async def update_bc_counselling(counselling_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update BC counselling session (including checklist)"""
+    update_doc("bc_counselling", counselling_id, payload)
+    return {"ok": True}
+
+
 @router.get("/appointments")
 async def get_appointments(status: str = None, user=Depends(get_current_user)):
     """Get nutrition appointments"""

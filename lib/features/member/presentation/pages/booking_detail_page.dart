@@ -54,7 +54,12 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
       AlertDialog(
         backgroundColor: NeonTheme.bgCard,
         title: Text('Cancel Booking', style: NeonTheme.titleLarge.copyWith(fontWeight: FontWeight.w800)),
-        content: Text('Are you sure you want to cancel this booking?', style: NeonTheme.bodyMedium),
+        content: Text(
+          'Are you sure you want to cancel this booking?',
+          style: NeonTheme.bodyMedium,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),

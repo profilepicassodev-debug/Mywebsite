@@ -198,7 +198,7 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Member ID *',
                                       hintText: 'Enter member ID',
-                                      prefixIcon: Icon(Icons.person_rounded),
+                                      prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -236,7 +236,7 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
                                       decoration: InputDecoration(
                                         labelText: 'Call Date *',
                                         hintText: 'Select date',
-                                        prefixIcon: Icon(Icons.calendar_today_rounded),
+                                        prefixIcon: Icon(Icons.calendar_today_rounded, size: 20.sp),
                                         filled: true,
                                         fillColor: Colors.white,
                                         border: OutlineInputBorder(
@@ -252,7 +252,7 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Call Time',
                                       hintText: 'e.g., 10:00 AM',
-                                      prefixIcon: Icon(Icons.access_time_rounded),
+                                      prefixIcon: Icon(Icons.access_time_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -269,7 +269,7 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Notes',
                                       hintText: 'Additional notes',
-                                      prefixIcon: Icon(Icons.note_rounded),
+                                      prefixIcon: Icon(Icons.note_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

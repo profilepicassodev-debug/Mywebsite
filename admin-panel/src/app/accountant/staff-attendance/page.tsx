@@ -52,18 +52,18 @@ export default function StaffAttendancePage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Staff Attendance</h1>
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Staff Attendance</h1>
           {(session?.user as any)?.location_name && (
-            <span className="px-3 py-1 rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-sm font-bold text-[#87CEEB]">
+            <span className="px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
               {(session?.user as any)?.location_name}
             </span>
           )}
         </div>
-        <p className="text-base text-gray-600 font-semibold">
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">
           View and manage staff attendance records
         </p>
       </div>

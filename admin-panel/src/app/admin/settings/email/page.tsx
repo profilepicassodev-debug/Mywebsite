@@ -90,16 +90,16 @@ export default function EmailTemplatesPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Email Templates</h1>
-          <p className="text-base text-gray-600 font-semibold">Manage email templates for automated communications</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Email Templates</h1>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">Manage email templates for automated communications</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 h-auto sm:h-12 w-full sm:w-auto"
         >
           <Plus className="h-4 w-4 mr-2" />
           <span>New Template</span>

@@ -524,47 +524,116 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
   }
 
   Widget _buildMemberCard(Map<String, dynamic> member) {
-    return Container(
+    final birthday = member['birthday'] != null ? DateTime.tryParse(member['birthday'].toString()) : null;
+    final anniversary = member['anniversary'] != null ? DateTime.tryParse(member['anniversary'].toString()) : null;
+    final membershipStart = member['membership_start_date'] != null ? DateTime.tryParse(member['membership_start_date'].toString()) : null;
+    final membershipEnd = member['membership_end_date'] != null ? DateTime.tryParse(member['membership_end_date'].toString()) : null;
+    final membershipExpiry = member['membership_expiry'] != null ? DateTime.tryParse(member['membership_expiry'].toString()) : null;
+
+    return PremiumCard(
       padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonOrange),
-      child: Row(
+      borderRadius: 16.0,
+      accentColor: NeonTheme.neonOrange,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 48.w,
-            height: 48.w,
-            decoration: NeonTheme.iconContainer(NeonTheme.neonOrange),
-            child: Icon(Icons.person_off_rounded, color: NeonTheme.neonOrange, size: 24.sp),
+          Row(
+            children: [
+              Container(
+                width: 48.w,
+                height: 48.w,
+                decoration: NeonTheme.iconContainer(NeonTheme.neonOrange),
+                child: Icon(Icons.person_off_rounded, color: NeonTheme.neonOrange, size: 24.sp),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      member['name'] ?? 'Unknown',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16.sp,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    if (member['contact'] != null && member['contact'].toString().isNotEmpty)
+                      Row(
+                        children: [
+                          Icon(Icons.phone_rounded, size: 12.sp, color: NeonTheme.textSecondary),
+                          SizedBox(width: 4.w),
+                          Text(
+                            member['contact'].toString(),
+                            style: TextStyle(
+                              color: NeonTheme.textSecondary,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              Chip(
+                label: Text('${member['days_absent'] ?? 0} days', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: NeonTheme.neonOrange.withOpacity(0.2),
+                labelStyle: TextStyle(color: NeonTheme.neonOrange),
+                side: BorderSide(color: NeonTheme.neonOrange.withOpacity(0.5)),
+              ),
+            ],
           ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member['name'] ?? 'Unknown',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.sp,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  'ID: ${member['member_id'] ?? member['id'] ?? 'N/A'} - ${member['days_absent'] ?? 0} days absent',
-                  style: TextStyle(
-                    color: NeonTheme.textSecondary,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ],
+          SizedBox(height: 12.h),
+          Divider(color: NeonTheme.bgCardLight),
+          SizedBox(height: 12.h),
+          Wrap(
+            spacing: 12.w,
+            runSpacing: 8.h,
+            children: [
+              if (birthday != null)
+                _buildInfoChip(Icons.cake_rounded, 'B\'day: ${DateFormat('dd MMM yyyy').format(birthday)}', NeonTheme.neonPink),
+              if (anniversary != null)
+                _buildInfoChip(Icons.favorite_rounded, 'Anniv: ${DateFormat('dd MMM yyyy').format(anniversary)}', NeonTheme.neonPink),
+              if (membershipStart != null)
+                _buildInfoChip(Icons.calendar_today_rounded, 'Start: ${DateFormat('dd MMM yyyy').format(membershipStart)}', NeonTheme.neonBlue),
+              if (membershipEnd != null)
+                _buildInfoChip(Icons.event_rounded, 'End: ${DateFormat('dd MMM yyyy').format(membershipEnd)}', NeonTheme.neonBlue),
+              if (membershipExpiry != null)
+                _buildInfoChip(Icons.schedule_rounded, 'Expiry: ${DateFormat('dd MMM yyyy').format(membershipExpiry)}', NeonTheme.neonOrange),
+              if (member['membership_type'] != null)
+                _buildInfoChip(Icons.card_membership_rounded, member['membership_type'].toString(), NeonTheme.neonPurple),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.sp, color: color),
+          SizedBox(width: 4.w),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.sp,
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          Chip(
-            label: Text('${member['days_absent'] ?? 0} days', style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold)),
-            backgroundColor: NeonTheme.neonOrange.withOpacity(0.2),
-            labelStyle: TextStyle(color: NeonTheme.neonOrange),
-            side: BorderSide(color: NeonTheme.neonOrange.withOpacity(0.5)),
           ),
         ],
       ),
@@ -572,21 +641,24 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
   }
 
   Widget _buildFollowUpCard(Map<String, dynamic> followUp) {
-    final callDate = followUp['call_date'] != null
-        ? DateTime.tryParse(followUp['call_date'].toString())
+    final callDate = followUp['call_date'] != null || followUp['created_at'] != null
+        ? DateTime.tryParse((followUp['call_date'] ?? followUp['created_at']).toString())
         : null;
-    final outcome = followUp['outcome'] ?? 'contacted';
-    Color badgeColor = NeonTheme.neonBlue;
-    if (outcome == 'interested') {
-      badgeColor = NeonTheme.neonGreen;
-    } else if (outcome == 'not_interested') {
-      badgeColor = NeonTheme.neonRed;
+    final nextFollowupDate = followUp['next_followup_date'] != null
+        ? DateTime.tryParse(followUp['next_followup_date'].toString())
+        : null;
+    final status = followUp['status'] ?? 'pending';
+    Color statusColor = NeonTheme.neonBlue;
+    if (status == 'completed') {
+      statusColor = NeonTheme.neonGreen;
+    } else if (status == 'overdue') {
+      statusColor = NeonTheme.neonRed;
     }
 
-    return Container(
+    return PremiumCard(
       padding: EdgeInsets.all(16.w),
-      margin: EdgeInsets.only(bottom: 12.h),
-      decoration: NeonTheme.modernCard(accentColor: NeonTheme.neonBlue),
+      borderRadius: 16.0,
+      accentColor: NeonTheme.neonBlue,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -612,48 +684,72 @@ class _AbsentFollowUpPageState extends State<AbsentFollowUpPage> {
                       ),
                     ),
                     SizedBox(height: 4.h),
-                    Text(
-                      'ID: ${followUp['member_id'] ?? 'N/A'}',
-                      style: TextStyle(
-                        color: NeonTheme.textSecondary,
-                        fontSize: 12.sp,
+                    if (followUp['call_done_by_name'] != null && followUp['call_done_by_name'].toString().isNotEmpty)
+                      Row(
+                        children: [
+                          Icon(Icons.person_rounded, size: 12.sp, color: NeonTheme.textSecondary),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'By: ${followUp['call_done_by_name']}',
+                            style: TextStyle(
+                              color: NeonTheme.textSecondary,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
                   ],
                 ),
               ),
               Chip(
-                label: Text(outcome.toUpperCase().replaceAll('_', ' '), style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold)),
-                backgroundColor: badgeColor.withOpacity(0.2),
-                labelStyle: TextStyle(color: badgeColor),
-                side: BorderSide(color: badgeColor.withOpacity(0.5)),
+                label: Text(status.toUpperCase(), style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.bold)),
+                backgroundColor: statusColor.withOpacity(0.2),
+                labelStyle: TextStyle(color: statusColor),
+                side: BorderSide(color: statusColor.withOpacity(0.5)),
               ),
             ],
           ),
           SizedBox(height: 12.h),
           Divider(color: NeonTheme.bgCardLight),
           SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12.w,
+            runSpacing: 8.h,
             children: [
-              Expanded(
-                child: _buildInfoItem('Date', callDate != null
-                    ? DateFormat('dd MMM yyyy').format(callDate)
-                    : 'N/A'),
-              ),
-              Expanded(
-                child: _buildInfoItem('Time', followUp['call_time'] ?? 'N/A'),
-              ),
+              if (callDate != null)
+                _buildInfoChip(Icons.calendar_today_rounded, 'Date: ${DateFormat('dd MMM yyyy').format(callDate)}', NeonTheme.neonBlue),
+              if (nextFollowupDate != null)
+                _buildInfoChip(Icons.schedule_rounded, 'Next: ${DateFormat('dd MMM yyyy').format(nextFollowupDate)}', NeonTheme.neonOrange),
             ],
           ),
-          SizedBox(height: 12.h),
-          Text(
-            'Remarks: ${followUp['remarks'] ?? 'N/A'}',
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: Colors.white,
+          if (followUp['remarks'] != null && followUp['remarks'].toString().isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: NeonTheme.bgCardLight.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(color: NeonTheme.bgCardLight),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.note_rounded, size: 16.sp, color: NeonTheme.neonBlue),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      followUp['remarks'].toString(),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: Colors.white,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

@@ -164,15 +164,15 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Announcements</h1>
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Announcements</h1>
             {(session?.user as any)?.location_name && (
-              <span className="glass-badge flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
-                <span className="text-gray-900">{(session?.user as any)?.location_name}</span>
+              <span className="glass-badge flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-lg sm:rounded-full text-xs sm:text-sm font-bold w-fit">
+                <span className="text-gray-900 truncate">{(session?.user as any)?.location_name}</span>
               </span>
             )}
           </div>
@@ -190,13 +190,13 @@ export default function AnnouncementsPage() {
                 status: "draft"
               })
             }}
-            className="btn-glass-primary font-bold flex items-center px-6 py-3"
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
           >
-            <Plus size={20} className="mr-2" />
+            <Plus size={16} className="sm:w-5 sm:h-5 mr-2" />
             New Announcement
           </button>
         </div>
-        <p className="text-base text-gray-600 font-semibold">
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">
           Create and send in-app notifications to members and staff (for Android/iOS apps)
         </p>
       </div>

@@ -303,7 +303,7 @@ class _SupplementsPageState extends State<SupplementsPage> {
                     decoration: InputDecoration(
                       labelText: 'Supplement Name *',
                       labelStyle: TextStyle(color: Colors.black54),
-                      prefixIcon: Icon(Icons.medication_rounded, color: Colors.black54),
+                      prefixIcon: Icon(Icons.medication_rounded, color: Colors.black54, size: 20.sp),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16.r),
                         borderSide: BorderSide.none,
@@ -328,7 +328,7 @@ class _SupplementsPageState extends State<SupplementsPage> {
                     decoration: InputDecoration(
                       labelText: 'Quantity/Stock *',
                       labelStyle: TextStyle(color: Colors.black54),
-                      prefixIcon: Icon(Icons.inventory_2_rounded, color: Colors.black54),
+                      prefixIcon: Icon(Icons.inventory_2_rounded, color: Colors.black54, size: 20.sp),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16.r),
                         borderSide: BorderSide.none,

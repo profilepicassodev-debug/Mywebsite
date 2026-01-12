@@ -249,7 +249,7 @@ class _MenuPageState extends State<MenuPage> {
                         ),
                       ),
                     ),
-                    // Menu Items List
+                    // Menu Items Grid
                     _filteredItems.isEmpty
                         ? SliverFillRemaining(
                             child: Center(
@@ -278,15 +278,21 @@ class _MenuPageState extends State<MenuPage> {
                               ),
                             ),
                           )
-                        : SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                return Padding(
-                                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
-                                  child: _buildMenuItemCard(_filteredItems[index]),
-                                );
-                              },
-                              childCount: _filteredItems.length,
+                        : SliverPadding(
+                            padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+                            sliver: SliverGrid(
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.7,
+                                crossAxisSpacing: 12.w,
+                                mainAxisSpacing: 12.h,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return _buildMenuItemCard(_filteredItems[index]);
+                                },
+                                childCount: _filteredItems.length,
+                              ),
                             ),
                           ),
                     // Bottom padding for FAB
@@ -306,73 +312,211 @@ class _MenuPageState extends State<MenuPage> {
     final isAvailable = item['is_available'] ?? item['available'] ?? true;
     final accentColor = isAvailable ? NeonTheme.neonGreen : NeonTheme.textSecondary;
     final description = item['description']?.toString() ?? '';
-    final stock = item['stock']?.toString();
+    
+    // Handle images array (fallback to image_url)
+    final List<dynamic> images = (item['images'] is List && (item['images'] as List).isNotEmpty)
+        ? item['images'] as List
+        : (item['image_url'] != null ? [item['image_url']] : []);
+    final bool hasImages = images.isNotEmpty;
+    final String? displayImageUrl = hasImages ? images[0].toString() : null;
 
-    String subtitle = '';
-    if (category.isNotEmpty) {
-      subtitle = category.toUpperCase();
-    }
-    if (description.isNotEmpty) {
-      subtitle = subtitle.isEmpty ? description : '$subtitle • $description';
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: NeonTheme.spacingMD),
-      child: PremiumListCard(
-        title: name,
-        subtitle: subtitle,
-        leadingIcon: Icons.restaurant_rounded,
-        accentColor: accentColor,
-        onTap: () => _showMenuItemDialog(menuItem: item),
-        padding: EdgeInsets.all(NeonTheme.spacingLG),
-        customTrailing: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '₹${priceValue.toStringAsFixed(0)}',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 18.sp,
-                color: accentColor,
+    return PremiumCard(
+      padding: EdgeInsets.zero,
+      borderRadius: 20.0,
+      accentColor: accentColor,
+      enableGlow: true,
+      onTap: () => _showMenuItemDialog(menuItem: item),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Image Section
+          Container(
+            height: 150.h,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: accentColor.withOpacity(0.1),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+            ),
+            child: displayImageUrl != null
+                ? Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+                        child: Image.network(
+                          displayImageUrl,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            color: accentColor.withOpacity(0.1),
+                            child: Center(
+                              child: Icon(
+                                Icons.restaurant_menu_rounded,
+                                size: 60.sp,
+                                color: accentColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (images.length > 1)
+                        Positioned(
+                          top: 8.h,
+                          right: 8.w,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.6),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Text(
+                              '+${images.length - 1} more',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : Center(
+                    child: Icon(
+                      Icons.restaurant_menu_rounded,
+                      size: 60.sp,
+                      color: accentColor,
+                    ),
+                  ),
+          ),
+          // Content Section
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(12.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15.sp,
+                                color: Colors.white,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              category.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: NeonTheme.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: isAvailable
+                              ? NeonTheme.neonGreen.withOpacity(0.2)
+                              : NeonTheme.neonRed.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8.r),
+                          border: Border.all(
+                            color: isAvailable
+                                ? NeonTheme.neonGreen.withOpacity(0.4)
+                                : NeonTheme.neonRed.withOpacity(0.4),
+                          ),
+                        ),
+                        child: Text(
+                          isAvailable ? 'Available' : 'Unavailable',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            color: isAvailable ? NeonTheme.neonGreen : NeonTheme.neonRed,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (description.isNotEmpty) ...[
+                    SizedBox(height: 8.h),
+                    Expanded(
+                      child: Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: NeonTheme.textSecondary,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ] else
+                    Spacer(),
+                  SizedBox(height: 8.h),
+                  // Price and Actions
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '₹${priceValue.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w900,
+                          color: NeonTheme.neonGreen,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            onTap: () => _showMenuItemDialog(menuItem: item),
+                            child: Container(
+                              padding: EdgeInsets.all(6.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonBlue.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: Icon(Icons.edit_rounded, size: 16.sp, color: NeonTheme.neonBlue),
+                            ),
+                          ),
+                          SizedBox(width: 6.w),
+                          GestureDetector(
+                            onTap: () => _deleteMenuItem(item),
+                            child: Container(
+                              padding: EdgeInsets.all(6.w),
+                              decoration: BoxDecoration(
+                                color: NeonTheme.neonRed.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: Icon(Icons.delete_rounded, size: 16.sp, color: NeonTheme.neonRed),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            if (stock != null) ...[
-              SizedBox(height: NeonTheme.spacingXS),
-              Text(
-                'Stock: $stock',
-                style: TextStyle(
-                  color: NeonTheme.textSecondary,
-                  fontSize: 10.sp,
-                ),
-              ),
-            ],
-            if (!isAvailable) ...[
-              SizedBox(height: NeonTheme.spacingXS),
-              Text(
-                'UNAVAILABLE',
-                style: TextStyle(
-                  fontSize: 9.sp,
-                  fontWeight: FontWeight.bold,
-                  color: NeonTheme.neonRed,
-                ),
-              ),
-            ],
-            SizedBox(width: NeonTheme.spacingSM),
-            GestureDetector(
-              onTap: () => _deleteMenuItem(item),
-              child: Container(
-                padding: EdgeInsets.all(NeonTheme.spacingSM),
-                margin: EdgeInsets.only(left: NeonTheme.spacingSM),
-                decoration: BoxDecoration(
-                  color: NeonTheme.neonRed.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Icon(Icons.delete_rounded, color: NeonTheme.neonRed, size: 18.sp),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -388,6 +532,8 @@ class _MenuPageState extends State<MenuPage> {
         content: Text(
           'Are you sure you want to delete ${item['name'] ?? 'this menu item'}? This action cannot be undone.',
           style: TextStyle(color: NeonTheme.textSecondary),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           TextButton(

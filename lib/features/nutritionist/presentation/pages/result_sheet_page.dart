@@ -211,7 +211,7 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Member ID *',
                                       hintText: 'Enter member ID',
-                                      prefixIcon: Icon(Icons.person_rounded),
+                                      prefixIcon: Icon(Icons.person_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -231,7 +231,7 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
                                     style: TextStyle(color: Colors.black, fontSize: 15.sp),
                                     decoration: InputDecoration(
                                       labelText: 'Result Type',
-                                      prefixIcon: Icon(Icons.category_rounded, color: Colors.black),
+                                      prefixIcon: Icon(Icons.category_rounded, color: Colors.black, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -253,7 +253,7 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Title *',
                                       hintText: 'Enter title',
-                                      prefixIcon: Icon(Icons.title_rounded),
+                                      prefixIcon: Icon(Icons.title_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(
@@ -275,7 +275,7 @@ class _ResultSheetPageState extends State<ResultSheetPage> {
                                     decoration: InputDecoration(
                                       labelText: 'Description',
                                       hintText: 'Enter description',
-                                      prefixIcon: Icon(Icons.description_rounded),
+                                      prefixIcon: Icon(Icons.description_rounded, size: 20.sp),
                                       filled: true,
                                       fillColor: Colors.white,
                                       border: OutlineInputBorder(

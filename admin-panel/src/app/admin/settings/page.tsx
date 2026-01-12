@@ -101,11 +101,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="glass-container-premium p-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">System Settings</h1>
-        <p className="text-base text-gray-600 font-semibold">Configure your gym management system</p>
+      <div className="mb-4 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">System Settings</h1>
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">Configure your gym management system</p>
       </div>
 
       <div className="space-y-6">

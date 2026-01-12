@@ -195,16 +195,16 @@ export default function MembershipFreezePage() {
   };
 
   return (
-    <div className="space-y-6 p-6 gradient-mesh min-h-screen">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 gradient-mesh min-h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between glass-card-strong p-6 rounded-2xl">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
-            <span className="text-white text-2xl">🧊</span>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-card-strong p-4 sm:p-6 rounded-lg sm:rounded-2xl">
+        <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+          <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg flex-shrink-0">
+            <span className="text-white text-xl sm:text-2xl">🧊</span>
           </div>
-          <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Membership Freezing</h1>
-            <p className="text-sm text-gray-600 font-medium mt-1">Manage membership freeze requests</p>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Membership Freezing</h1>
+            <p className="text-xs sm:text-sm text-gray-600 font-medium mt-1">Manage membership freeze requests</p>
           </div>
         </div>
         <button
@@ -212,9 +212,9 @@ export default function MembershipFreezePage() {
             setEditingFreeze(null);
             setShowModal(true);
           }}
-          className="btn-glass-primary flex items-center gap-2"
+          className="btn-glass-primary flex items-center justify-center gap-2 text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
           Add New
         </button>
       </div>

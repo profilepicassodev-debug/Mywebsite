@@ -57,11 +57,11 @@ export default function MembershipReportsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight">Membership Reports</h1>
-        <p className="text-base text-gray-600 font-semibold">
+      <div className="mb-4 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 mb-2 tracking-tight leading-tight truncate">Membership Reports</h1>
+        <p className="text-sm sm:text-base text-gray-600 font-semibold">
           View membership reports and analytics
         </p>
       </div>
