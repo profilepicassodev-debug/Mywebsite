@@ -7,6 +7,11 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://profilepicasso.com'),
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
   title: {
     default: 'Profile Picasso - We Turn Leaders Into Digital Brands | Personal Branding Agency',
     template: '%s | Profile Picasso'
