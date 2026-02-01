@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Search, Plus, Edit, Trash2, Download, X, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
   TableBody,
@@ -147,38 +148,17 @@ export default function MembershipFreezePage() {
   });
 
   const getStatusBadge = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case 'approved':
-        return (
-          <span className="badge-success">
-            Approved
-          </span>
-        );
-      case 'pending':
-        return (
-          <span className="badge-warning">
-            Pending
-          </span>
-        );
-      case 'rejected':
-        return (
-          <span className="badge-error">
-            Rejected
-          </span>
-        );
-      case 'active':
-        return (
-          <span className="badge-info">
-            Active
-          </span>
-        );
-      default:
-        return (
-          <span className="badge-glass text-gray-700">
-            {status || 'Unknown'}
-          </span>
-        );
-    }
+    return (
+      <StatusBadge
+        value={status || "unknown"}
+        map={{
+          approved: "green",
+          pending: "yellow",
+          rejected: "red",
+          active: "blue",
+        }}
+      />
+    )
   };
 
   const formatDate = (dateStr: string) => {
@@ -195,7 +175,7 @@ export default function MembershipFreezePage() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 gradient-mesh min-h-screen">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 gradient-mesh min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-card-strong p-4 sm:p-6 rounded-lg sm:rounded-2xl">
         <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">

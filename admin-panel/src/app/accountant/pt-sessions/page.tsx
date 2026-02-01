@@ -80,7 +80,7 @@ export default function PTSessionsPage() {
   const totalRevenue = sessions.reduce((sum: number, s: any) => sum + (parseFloat(s.amount) || 0), 0)
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">

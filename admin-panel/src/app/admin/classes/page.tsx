@@ -12,6 +12,7 @@ import { classesApi, staffApi, membersApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Plus, Edit, Trash2, Search, Clock, Users, Calendar, Clock4, User, X, Check, XCircle, CheckCircle, Dumbbell } from "lucide-react"
 import { api } from "@/lib/api"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 type ClassStatus = "upcoming" | "ongoing" | "completed" | "cancelled"
 type ClassType = "yoga" | "hiit" | "pilates" | "spinning" | "zumba" | "crossfit" | "boxing" | "dance" | "other"
@@ -456,38 +457,23 @@ export default function ClassesPage() {
 
   // Get status badge
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'upcoming':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
-            <Clock className="h-3.5 w-3.5 mr-1" />
-            Upcoming
-          </span>
-        )
-      case 'ongoing':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-            <Clock className="h-3.5 w-3.5 mr-1 animate-pulse" />
-            In Progress
-          </span>
-        )
-      case 'completed':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-            <CheckCircle className="h-3.5 w-3.5 mr-1" />
-            Completed
-          </span>
-        )
-      case 'cancelled':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-            <XCircle className="h-3.5 w-3.5 mr-1" />
-            Cancelled
-          </span>
-        )
-      default:
-        return null
-    }
+    return (
+      <div className="inline-flex items-center gap-2">
+        {status === "upcoming" && <Clock className="h-3.5 w-3.5 text-brand-light-blue" />}
+        {status === "ongoing" && <Clock className="h-3.5 w-3.5 text-yellow-700 animate-pulse" />}
+        {status === "completed" && <CheckCircle className="h-3.5 w-3.5 text-green-700" />}
+        {status === "cancelled" && <XCircle className="h-3.5 w-3.5 text-red-700" />}
+        <StatusBadge
+          value={status}
+          map={{
+            upcoming: "blue",
+            ongoing: "yellow",
+            completed: "green",
+            cancelled: "red",
+          }}
+        />
+      </div>
+    )
   }
 
   // Get class type color
@@ -518,7 +504,7 @@ export default function ClassesPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header with Premium Glass Effect */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">

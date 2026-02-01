@@ -7,8 +7,9 @@ import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, paymentsApi, notificationsApi, dashboardApi } from "@/lib/services/api.service"
-import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart } from "lucide-react"
+import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart, FileText, Activity } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, LabelList } from "recharts"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -36,6 +37,8 @@ export default function FrontDeskDashboard() {
   const [recentActivity, setRecentActivity] = useState<Array<{ text: string; time: string; type?: string; read?: boolean; id?: string }>>([])
   const hasCheckedRef = useRef(false)
   const hasFetchedRef = useRef(false)
+  const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     if (status === "loading") {
@@ -61,13 +64,27 @@ export default function FrontDeskDashboard() {
       hasCheckedRef.current = true
       hasFetchedRef.current = true
       fetchStats()
+      
+      // Set up automatic refresh every 2 seconds (silent refresh)
+      refreshIntervalRef.current = setInterval(() => {
+        fetchStats(false, true) // Silent refresh - no loading spinner
+      }, 2000) // Refresh every 2 seconds
+    }
+    
+    // Cleanup interval on unmount
+    return () => {
+      if (refreshIntervalRef.current) {
+        clearInterval(refreshIntervalRef.current)
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]) // Only depend on status
 
-  const fetchStats = async () => {
+  const fetchStats = async (showLoading = true, silent = false) => {
     try {
+      if (showLoading && !silent) {
       setLoading(true)
+      }
       // Get user's location_id for filtering (front desk users are assigned to a location)
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
@@ -162,7 +179,9 @@ export default function FrontDeskDashboard() {
         // Process performance, events, classes, notifications, and recent activity
         await processAdditionalData(performanceResponseData, eventsResponse, classesResponse, notificationsResponse, enquiries, membersData, attendanceStatsData)
         
+        if (showLoading && !silent) {
         setLoading(false)
+        }
         return
       }
       
@@ -170,7 +189,9 @@ export default function FrontDeskDashboard() {
       await fetchWithFallback(locationParams, userLocationId)
     } catch (error: any) {
       console.error("Error:", error)
+      if (!silent) {
       toast.error(error?.response?.data?.message || "Failed to fetch dashboard stats")
+      }
       setStats({
         todayEnquiries: 0,
         pendingFollowups: 0,
@@ -178,7 +199,9 @@ export default function FrontDeskDashboard() {
         todayAttendance: 0
       })
     } finally {
+      if (showLoading && !silent) {
       setLoading(false)
+      }
     }
   }
 
@@ -540,8 +563,8 @@ export default function FrontDeskDashboard() {
       await notificationsApi.markAsRead(notificationId)
       // Update notification in state
       setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, read: true, read_at: new Date().toISOString() } : n))
-      // Refresh recent activities
-      fetchStats()
+      // Refresh recent activities (silent refresh)
+      fetchStats(false, true)
     } catch (error: any) {
       console.error('Failed to mark notification as read:', error)
       toast.error('Failed to mark notification as read')
@@ -554,8 +577,8 @@ export default function FrontDeskDashboard() {
       await notificationsApi.markAllAsRead()
       // Update all notifications in state to read
       setNotifications(prev => prev.map(n => ({ ...n, read: true, read_at: new Date().toISOString() })))
-      // Refresh recent activities
-      fetchStats()
+      // Refresh recent activities (silent refresh)
+      fetchStats(false, true)
       toast.success('All notifications marked as read')
     } catch (error: any) {
       console.error('Failed to mark all notifications as read:', error)
@@ -571,8 +594,8 @@ export default function FrontDeskDashboard() {
     try {
       await notificationsApi.clearAll()
       setNotifications([])
-      // Refresh recent activities
-      fetchStats()
+      // Refresh recent activities (silent refresh)
+      fetchStats(false, true)
       toast.success('All notifications cleared')
     } catch (error: any) {
       console.error('Failed to clear all notifications:', error)
@@ -581,8 +604,8 @@ export default function FrontDeskDashboard() {
   }
 
   return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-      {/* Header with Action Buttons */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      {/* Header with Action Buttons and Pie Chart */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
@@ -596,22 +619,136 @@ export default function FrontDeskDashboard() {
           <p className="text-sm sm:text-base text-gray-600 font-semibold">Enquiries, registrations, and attendance overview</p>
         </div>
         
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-          <button
-            onClick={() => router.push('/admin/enquiries/new?return=/front-desk/dashboard')}
-            className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
-          >
-            <ClipboardList className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span>Create Enquiry</span>
-          </button>
-          <button
-            onClick={() => router.push('/admin/members/new')}
-            className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
-          >
-            <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span>Register New Member</span>
-          </button>
+        {/* Pie Chart and Action Buttons */}
+        <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+          {/* Targets Pie Chart */}
+          {(() => {
+            const enquiriesCurrent = salesStats?.enquiries_created || performance?.stats?.enquiries_created || performance?.enquiries_created || 0
+            const enquiriesTarget = performance?.targets?.target_enquiries || performance?.target_enquiries || 0
+            const membersCurrent = salesStats?.members_registered || performance?.stats?.members_registered || performance?.members_registered || 0
+            const membersTarget = performance?.targets?.target_registrations || performance?.target_registrations || 0
+            const conversionsCurrent = salesStats?.enquiries_converted || performance?.stats?.enquiries_converted || performance?.enquiries_converted || 0
+            const conversionsTarget = performance?.targets?.target_conversions || performance?.target_conversions || 0
+            const revenueCurrent = salesStats?.total_revenue || performance?.stats?.total_revenue || performance?.total_revenue || 0
+            const revenueTarget = performance?.targets?.target_revenue || performance?.target_revenue || 0
+            
+            // Calculate expiring and expired memberships for pie chart
+            const today = new Date()
+            const next7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+            
+            const expiringSoon = members.filter((m: any) => {
+              const expiryDate = m.membership_expiry || m.membership_expiry_date || m.end_date || m.membershipExpiry
+              if (!expiryDate) return false
+              const expiry = new Date(expiryDate)
+              const todayDate = new Date(today.toDateString())
+              const next7DaysDate = new Date(next7Days.toDateString())
+              return expiry >= todayDate && expiry <= next7DaysDate
+            }).length
+            
+            const expired = members.filter((m: any) => {
+              const expiryDate = m.membership_expiry || m.membership_expiry_date || m.end_date || m.membershipExpiry
+              if (!expiryDate) return false
+              const expiry = new Date(expiryDate)
+              const todayDate = new Date(today.toDateString())
+              return expiry < todayDate
+            }).length
+            
+            const enquiriesPercentage = enquiriesTarget > 0 ? Math.min((enquiriesCurrent / enquiriesTarget) * 100, 100) : 0
+            const membersPercentage = membersTarget > 0 ? Math.min((membersCurrent / membersTarget) * 100, 100) : 0
+            
+            // For expiring/expired, show counts instead of percentages (use a max value for normalization)
+            const maxExpiry = Math.max(expiringSoon, expired, 1)
+            const expiringPercentage = expiringSoon > 0 ? Math.min((expiringSoon / maxExpiry) * 100, 100) : 0
+            const expiredPercentage = expired > 0 ? Math.min((expired / maxExpiry) * 100, 100) : 0
+            
+            const chartData = [
+              { name: 'Enquiries', value: enquiriesPercentage, color: '#2563EB', current: enquiriesCurrent, target: enquiriesTarget }, // Bright Blue
+              { name: 'Members', value: membersPercentage, color: '#059669', current: membersCurrent, target: membersTarget }, // Bright Green
+              { name: 'About to Expire', value: expiringPercentage, color: '#F59E0B', current: expiringSoon, target: 0 }, // Bright Orange/Yellow
+              { name: 'Expired Memberships', value: expiredPercentage, color: '#EF4444', current: expired, target: 0 } // Bright Red
+            ]
+            
+            // Calculate average percentage (only for enquiries and members as they have targets)
+            // For expiring/expired, we show counts in the tooltip but don't include in the center percentage
+            const totalPercentage = (enquiriesPercentage + membersPercentage) / 2
+            
+            return (
+              <div className="glass-card-premium rounded-full p-3 sm:p-4 border-4 border-white/90 shadow-2xl w-32 h-32 sm:w-40 sm:h-40 flex flex-col items-center justify-center relative bg-gradient-to-br from-white/60 via-white/40 to-white/20 backdrop-blur-xl overflow-visible">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={30}
+                      outerRadius={55}
+                      paddingAngle={4}
+                      dataKey="value"
+                      startAngle={90}
+                      endAngle={450}
+                      label={({ value, name }) => `${value.toFixed(0)}%`}
+                      labelLine={false}
+                    >
+                      {chartData.map((entry, index) => (
+                        <Cell 
+                          key={`cell-${index}`} 
+                          fill={entry.color}
+                          stroke="#ffffff"
+                          strokeWidth={3}
+                          style={{ 
+                            filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.3))',
+                            opacity: 1
+                          }}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      formatter={(value: number, name: string, props: any) => {
+                        if (name === 'About to Expire' || name === 'Expired Memberships') {
+                          return [`${props.payload.current} members`, name]
+                        }
+                        return [`${value.toFixed(1)}% (${props.payload.current}/${props.payload.target})`, name]
+                      }}
+                      contentStyle={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.98)',
+                        border: '3px solid rgba(135, 206, 235, 0.9)',
+                        borderRadius: '12px',
+                        padding: '12px',
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                        fontSize: '13px',
+                        fontWeight: 'bold'
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                {/* Center Label */}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl font-black text-gray-900 drop-shadow-lg">{totalPercentage.toFixed(0)}%</div>
+                    <div className="text-[10px] sm:text-xs font-bold text-gray-700 mt-0.5">Targets</div>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+          
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+            <button
+              onClick={() => router.push('/admin/enquiries/new?return=/front-desk/dashboard')}
+              className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
+            >
+              <ClipboardList className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span>Create Enquiry</span>
+            </button>
+            <button
+              onClick={() => router.push('/admin/members/new')}
+              className="btn-glass-primary inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-3 h-auto sm:h-12 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all w-full sm:w-auto"
+            >
+              <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span>Register New Member</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -620,112 +757,70 @@ export default function FrontDeskDashboard() {
         <h2 className="text-2xl font-black text-gray-900 mb-6">My Sales Targets & Performance</h2>
           
         {/* Individual Performance Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <PerformanceCard
-            title="Enquiries Created"
-            current={salesStats?.enquiries_created || performance?.stats?.enquiries_created || performance?.enquiries_created || 0}
-            target={performance?.targets?.target_enquiries || performance?.target_enquiries || 0}
-            icon={Phone}
-            color="blue"
-          />
-          <PerformanceCard
-            title="Members Registered"
-            current={salesStats?.members_registered || performance?.stats?.members_registered || performance?.members_registered || 0}
-            target={performance?.targets?.target_registrations || performance?.target_registrations || 0}
-            icon={UserPlus}
-            color="green"
-          />
-          <PerformanceCard
-            title="Conversions"
-            current={salesStats?.enquiries_converted || performance?.stats?.enquiries_converted || performance?.enquiries_converted || 0}
-            target={performance?.targets?.target_conversions || performance?.target_conversions || 0}
-            icon={Target}
-            color="purple"
-          />
-          <PerformanceCard
-            title="Revenue"
-            current={salesStats?.total_revenue || performance?.stats?.total_revenue || performance?.total_revenue || 0}
-            target={performance?.targets?.target_revenue || performance?.target_revenue || 0}
-            icon={DollarSign}
-            color="orange"
-            isCurrency
-          />
-        </div>
+        {(() => {
+          // Calculate expiring and expired memberships
+          const today = new Date()
+          const next7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+          
+          const expiringSoon = members.filter((m: any) => {
+            const expiryDate = m.membership_expiry || m.membership_expiry_date || m.end_date || m.membershipExpiry
+            if (!expiryDate) return false
+            const expiry = new Date(expiryDate)
+            const todayDate = new Date(today.toDateString())
+            const next7DaysDate = new Date(next7Days.toDateString())
+            return expiry >= todayDate && expiry <= next7DaysDate
+          }).length
+          
+          const expired = members.filter((m: any) => {
+            const expiryDate = m.membership_expiry || m.membership_expiry_date || m.end_date || m.membershipExpiry
+            if (!expiryDate) return false
+            const expiry = new Date(expiryDate)
+            const todayDate = new Date(today.toDateString())
+            return expiry < todayDate
+          }).length
+          
+          const enquiriesCurrent = salesStats?.enquiries_created || performance?.stats?.enquiries_created || performance?.enquiries_created || 0
+          const membersCurrent = salesStats?.members_registered || performance?.stats?.members_registered || performance?.members_registered || 0
+          
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <PerformanceCard
+                title="Enquiries Created"
+                current={enquiriesCurrent}
+                target={performance?.targets?.target_enquiries || performance?.target_enquiries || 0}
+                icon={Phone}
+                color="blue"
+                onClick={() => router.push('/front-desk/enquiries')}
+              />
+              <PerformanceCard
+                title="Members Registered"
+                current={membersCurrent}
+                target={performance?.targets?.target_registrations || performance?.target_registrations || 0}
+                icon={UserPlus}
+                color="green"
+                onClick={() => router.push('/front-desk/registrations')}
+              />
+              <PerformanceCard
+                title="About to Expire"
+                current={expiringSoon}
+                target={0}
+                icon={AlertTriangle}
+                color="purple"
+                onClick={() => router.push('/front-desk/membership-expiry?tab=expiring')}
+              />
+              <PerformanceCard
+                title="Expired Memberships"
+                current={expired}
+                target={0}
+                icon={X}
+                color="orange"
+                onClick={() => router.push('/front-desk/membership-expiry?tab=expired')}
+              />
+            </div>
+          )
+        })()}
         
-        {(salesStats?.conversion_rate !== undefined || performance?.stats?.conversion_rate || performance?.conversion_rate) && (
-          <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-            <p className="text-sm font-bold text-gray-600">
-              My Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats?.conversion_rate || performance?.stats?.conversion_rate || performance?.conversion_rate || 0}%</span>
-            </p>
-          </div>
-        )}
       </div>
-
-      {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members - CLICKABLE */}
-      {(() => {
-        const today = new Date()
-        const currentMonth = today.getMonth()
-        const currentYear = today.getFullYear()
-        const monthStart = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0]
-        
-        // Total Active Members - use count from API for accuracy
-        const totalActiveMembers = membersCount || members.length
-        
-        // Total New Members In Month - calculate from all members for accuracy
-        // Note: This requires fetching all members or using backend aggregation
-        // For now using members state (which should have all members from fetchAllMembersForStats)
-        const newMembersThisMonth = members.filter((m: any) => {
-          const createdDate = m.created_at || m.createdAt
-          return createdDate && createdDate.startsWith(monthStart.substring(0, 7))
-        }).length
-        
-        // Total Open Enquiries
-        const openEnquiries = enquiries.filter((e: any) => {
-          const status = e.status || ''
-          return status !== 'converted' && status !== 'closed' && status !== 'completed'
-        }).length
-        
-        // Total Renew Members In Month - calculate from all members for accuracy
-        const renewMembersThisMonth = members.filter((m: any) => {
-          const updatedDate = m.updated_at || m.updatedAt
-          const expiryDate = m.membership_expiry || m.membershipExpiry
-          return updatedDate && updatedDate.startsWith(monthStart.substring(0, 7)) && 
-                 expiryDate && new Date(expiryDate) > today
-        }).length
-        
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <ClickableStatCard 
-              title="Total Active Members" 
-              value={totalActiveMembers} 
-              icon={Users} 
-              color="purple" 
-              onClick={() => router.push('/admin/members')}
-            />
-            <ClickableStatCard 
-              title="Total New Members In Month" 
-              value={newMembersThisMonth} 
-              icon={UserPlus} 
-              color="blue" 
-              onClick={() => router.push('/front-desk/registrations/new')}
-            />
-            <ClickableStatCard 
-              title="Total Open Enquiries" 
-              value={openEnquiries} 
-              icon={ClipboardList} 
-              color="orange" 
-              onClick={() => router.push('/front-desk/enquiries')}
-            />
-            <ClickableStatCard 
-              title="Total Renew Members In Month" 
-              value={renewMembersThisMonth} 
-              icon={UserPlus} 
-              color="green" 
-              onClick={() => router.push('/front-desk/membership-expiry')}
-            />
-          </div>
-        )
-      })()}
 
       {/* Main Content Grid - Three Columns: Attendance, Payments, Birthdays & Anniversaries */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -912,67 +1007,122 @@ export default function FrontDeskDashboard() {
                 <thead className="bg-white/30 backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                      #
+                      Enquiry
                     </th>
                     <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
-                      Phone Number
+                      First Contact
                     </th>
                     <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
                       Status
                     </th>
-                    <th scope="col" className="relative px-6 py-4">
-                      <span className="sr-only">Action</span>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Priority
+                    </th>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Date
+                    </th>
+                    <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white/20 divide-y divide-white/20">
-                  {enquiries.slice(0, 8).map((enquiry: any, index: number) => (
-                    <tr 
-                      key={enquiry.id || index} 
-                      className="hover:bg-white/30 transition-colors cursor-pointer" 
-                      onClick={() => router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)}
+                  {enquiries
+                    .sort((a: any, b: any) => {
+                      const dateA = new Date(a.created_at || a.createdAt || 0).getTime()
+                      const dateB = new Date(b.created_at || b.createdAt || 0).getTime()
+                      return dateB - dateA // Most recent first
+                    })
+                    .slice(0, 8)
+                    .map((enquiry: any, index: number) => {
+                      const enquiryName = enquiry.name || `${enquiry.first_name || ''} ${enquiry.surname || ''}`.trim() || 'N/A'
+                      const enquiryType = enquiry.enquiry_type || 'walkin'
+                      const membershipType = enquiry.membership_type_interested
+                      const firstContactTime = enquiry.first_contact_made_at 
+                        ? format(parseISO(enquiry.first_contact_made_at), 'HH:mm:ss')
+                        : null
+                      const createdDate = enquiry.created_at || enquiry.createdAt
+                      const dateFormatted = createdDate ? format(parseISO(createdDate), 'MMM dd, yyyy') : 'N/A'
+                      const timeAgo = createdDate ? formatDistanceToNow(parseISO(createdDate), { addSuffix: true }) : ''
+                      const priority = enquiry.priority || 'medium'
+                      
+                      return (
+                        <tr 
+                          key={enquiry.id || enquiry._id || index} 
+                          className="hover:bg-white/30 transition-colors"
                     >
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
-                        {index + 1}
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <MessageSquare className="h-5 w-5 text-[#87CEEB] flex-shrink-0" />
+                              <div>
+                                <div className="text-sm font-bold text-gray-900">{enquiryName}</div>
+                                <div className="text-xs text-gray-600 font-medium">{enquiryType}</div>
+                                {membershipType && (
+                                  <div className="text-xs text-gray-700 font-semibold mt-1">
+                                    {membershipType === 'gold' && 'Gold - Basic/Standard'}
+                                    {membershipType === 'platinum' && 'Platinum - Premium'}
+                                    {membershipType === 'diamond' && 'Diamond - Five Year Fitness Journey (FYFJ)'}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-bold text-gray-900">
-                          {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
+                            {firstContactTime ? (
+                              <div className="flex items-center gap-2">
+                                <Clock3 className="h-4 w-4 text-[#87CEEB]" />
+                                <span className="inline-flex px-3 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-800">
+                                  {firstContactTime}
+                                </span>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                        {enquiry.phone || enquiry.phone_number || 'N/A'}
+                            ) : (
+                              <span className="text-xs text-gray-500">Not contacted</span>
+                            )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-3 py-1 text-xs font-bold rounded-full ${
                           enquiry.status === 'converted' ? 'bg-green-100 text-green-800' :
                           enquiry.status === 'followup' || enquiry.status === 'follow_up' ? 'bg-yellow-100 text-yellow-800' :
                           enquiry.status === 'new' ? 'bg-blue-100 text-blue-800' :
+                              enquiry.status === 'in_progress' ? 'bg-purple-100 text-purple-800' :
                           'bg-gray-100 text-gray-800'
                         }`}>
-                          {enquiry.status || 'N/A'}
+                              {enquiry.status || 'New'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-3 py-1 text-xs font-bold rounded-full ${
+                              priority === 'high' ? 'bg-red-100 text-red-800' :
+                              priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="text-sm font-semibold text-gray-900">{dateFormatted}</div>
+                            <div className="text-xs text-gray-600">{timeAgo}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
                         <button
                           onClick={(e) => {
                             e.stopPropagation()
-                            router.push(`/front-desk/enquiries/${enquiry.id || enquiry._id}`)
+                                const enquiryId = enquiry.id || enquiry._id
+                                if (enquiryId) {
+                                  router.push(`/front-desk/enquiries?enquiry=${enquiryId}`)
+                                }
                           }}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-[#87CEEB] to-[#5BA8D3] text-white hover:scale-110 transition-transform shadow-md"
-                          title="View/Edit Enquiry"
+                              className="px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
                         >
-                          <ArrowRight className="h-4 w-4" />
+                              View
                         </button>
                       </td>
                     </tr>
-                  ))}
+                      )
+                    })}
                   {enquiries.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
+                      <td colSpan={6} className="px-6 py-8 text-center text-sm text-gray-600 font-medium">
                         No enquiries found
                       </td>
                     </tr>
@@ -985,54 +1135,6 @@ export default function FrontDeskDashboard() {
       </div>
 
 
-      {/* Upcoming Classes */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-black text-gray-900 mb-4">Upcoming Classes</h2>
-        <div className="glass-card-premium rounded-2xl overflow-hidden">
-          <div className="px-6 py-5 border-b border-white/20">
-            <h3 className="text-xl font-black text-gray-900">Today's Classes</h3>
-          </div>
-          <div className="px-6 py-6">
-            {classes.length > 0 ? (
-              <div className="space-y-4">
-                {classes.filter((c: any) => isAfter(parseISO(c.time), new Date())).slice(0, 20).map((gymClass: any) => ( // Increased from 5 to show more
-                  <div key={gymClass.id} className="glass-card-premium p-4 rounded-xl flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF630 0%, #8B5CF620 100%)', border: '1px solid #8B5CF630' }}>
-                        <Dumbbell className="h-6 w-6 text-[#8B5CF6]" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-gray-900">{gymClass.name}</h4>
-                        <p className="text-sm text-gray-600 font-medium">{gymClass.instructor}</p>
-                        <p className="text-xs text-gray-500 font-semibold">{format(parseISO(gymClass.time), 'MMM d, h:mm a')}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-gray-900">{gymClass.booked} / {gymClass.capacity}</p>
-                      <p className="text-xs text-gray-600 font-medium">spots filled</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <Dumbbell className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                <p className="text-sm text-gray-600 font-medium">No upcoming classes today</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <QuickActions router={router} />
-        <RecentActivity 
-          activities={recentActivity} 
-          onMarkAllAsRead={handleMarkAllAsRead}
-          onNotificationClick={handleNotificationClick}
-        />
-      </div>
 
       </div>
   )
@@ -1099,11 +1201,17 @@ function QuickActions({ router }: any) {
     { label: "Attendance (eSSL)", href: "/front-desk/attendance", icon: CheckCircle },
     { label: "Manage Enquiries", href: "/front-desk/enquiries", icon: ClipboardList },
     { label: "Slot Bookings", href: "/front-desk/bookings", icon: Calendar },
+    { label: "PT Booking", href: "/front-desk/bookings?service=pt", icon: Dumbbell },
+    { label: "Massage Booking", href: "/front-desk/bookings?service=massage", icon: Waves },
     { label: "View All Members", href: "/admin/members", icon: Users },
     { label: "Membership Expiry", href: "/front-desk/membership-expiry", icon: Calendar },
     { label: "Buddy Referrals", href: "/front-desk/buddy-referrals", icon: UserPlus },
-    { label: "Birthday Wishes", href: "/front-desk/birthday-wishes", icon: Calendar },
-    { label: "BC & Nutrition Appt", href: "/front-desk/bc-nutrition-appointment", icon: Calendar },
+    { label: "Birthday / Anniversary", href: "/front-desk/birthday-wishes", icon: Gift },
+    { label: "Call Assignment", href: "/front-desk/call-assignment", icon: Phone },
+    { label: "Monthly Service Call", href: "/front-desk/monthly-service-call", icon: MessageSquare },
+    { label: "Receipts", href: "/front-desk/receipts", icon: FileText },
+    { label: "Workout Card", href: "/front-desk/workout-card", icon: Dumbbell },
+    { label: "PT Record Card", href: "/front-desk/pt-record-card", icon: FileText },
   ]
 
   return (
@@ -1223,7 +1331,7 @@ function ActivityItem({ text, time, type, read, id, onNotificationClick }: { tex
   )
 }
 
-function PerformanceCard({ title, current, target, icon: Icon, color, isCurrency = false }: any) {
+function PerformanceCard({ title, current, target, icon: Icon, color, isCurrency = false, onClick }: any) {
   const colorMap: Record<string, { iconColor: string; orb: string }> = {
     blue: { iconColor: '#3B82F6', orb: 'gradient-orb-blue' },
     orange: { iconColor: '#F59E0B', orb: 'gradient-orb-yellow' },
@@ -1236,7 +1344,10 @@ function PerformanceCard({ title, current, target, icon: Icon, color, isCurrency
   const displayTarget = isCurrency ? `₹${target.toLocaleString()}` : target
 
   return (
-    <div className="stat-card-premium group">
+    <div 
+      className={`stat-card-premium group ${onClick ? 'cursor-pointer hover:scale-[1.02] transition-transform' : ''}`}
+      onClick={onClick}
+    >
       <div className={`absolute top-0 right-0 w-32 h-32 ${colors.orb} opacity-50`}></div>
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-4">
@@ -1246,17 +1357,6 @@ function PerformanceCard({ title, current, target, icon: Icon, color, isCurrency
           </div>
         </div>
         <div className="stat-number mb-2">{displayValue}</div>
-        <div className="text-xs text-gray-600 font-semibold mb-2">Target: {displayTarget}</div>
-        <div className="w-full bg-gray-200 rounded-full h-2">
-          <div
-            className={`h-2 rounded-full transition-all`}
-            style={{
-              width: `${percentage}%`,
-              background: `linear-gradient(90deg, ${colors.iconColor} 0%, ${colors.iconColor}80 100%)`
-            }}
-          ></div>
-        </div>
-        <div className="text-xs text-gray-600 font-bold mt-1">{percentage.toFixed(1)}% of target</div>
       </div>
     </div>
   )

@@ -17,6 +17,13 @@ export default function UnauthorizedPage() {
       return
     }
     
+    // If user has no role or 'member' role (new users), redirect to profile page immediately
+    const userRole = session?.user?.role?.toLowerCase() || ''
+    if (!session?.user?.role || userRole === 'member') {
+      router.push('/profile')
+      return
+    }
+    
     // Redirect to appropriate dashboard immediately for other roles
     if (session?.user?.role) {
       const roleDashboards: Record<string, string> = {
@@ -28,10 +35,11 @@ export default function UnauthorizedPage() {
         back_office: '/back-office',
         nutritionist: '/nutritionist/dashboard',
         cafe: '/cafe',
+        member: '/profile', // Members should go to profile
       }
-      router.push(roleDashboards[session.user.role] || '/login')
+      router.push(roleDashboards[session.user.role] || '/profile')
     } else {
-      router.push('/login')
+      router.push('/profile')
     }
   }, [session, router])
   
@@ -64,6 +72,8 @@ export default function UnauthorizedPage() {
           <p className="text-sm sm:text-base text-gray-600 font-semibold mb-6 sm:mb-8">
             {isMobileOnlyRole 
               ? `As a ${session?.user?.role === 'trainer' ? 'Trainer' : 'PT Manager'}, please use the mobile app to access your dashboard and features. The web dashboard is not available for your role.`
+              : !session?.user?.role
+              ? "Your account doesn't have a role assigned yet. Please contact an administrator to assign you a role. You'll be redirected to your profile page."
               : "You don't have permission to access this page. You'll be redirected to your dashboard shortly."}
           </p>
 

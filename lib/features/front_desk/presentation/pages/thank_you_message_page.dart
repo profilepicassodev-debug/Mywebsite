@@ -37,25 +37,11 @@ class _ThankYouMessagePageState extends State<ThankYouMessagePage> {
   Future<void> _fetchMessages() async {
     setState(() => _loading = true);
     try {
-      print('📡 Fetching thank you messages...');
-      final response = await api.ApiService().get('/front-desk/thank-you-messages');
-      final data = api.ApiService().handleResponse(response);
-      print('✅ Thank you messages response: ${data.runtimeType}');
-      
-      List<Map<String, dynamic>> messagesList = [];
-      if (data is List) {
-        messagesList = (data as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
-      } else if (data is Map) {
-        final dataMap = data as Map<String, dynamic>;
-        final listData = dataMap['data'];
-        if (listData is List) {
-          messagesList = (listData as List).map<Map<String, dynamic>>((e) => e as Map<String, dynamic>).toList();
-        }
-      }
-      
-      print('✅ Parsed ${messagesList.length} messages');
+      // Backend note: thank_you_messages functionality was removed.
+      // Keep UI usable without 404s.
+      print('ℹ️ Thank you messages are not supported by backend currently.');
       setState(() {
-        _messages = messagesList;
+        _messages = <Map<String, dynamic>>[];
       });
     } catch (e) {
       print('❌ Error fetching messages: $e');
@@ -69,15 +55,7 @@ class _ThankYouMessagePageState extends State<ThankYouMessagePage> {
     if (!_formKey.currentState!.validate()) return;
 
     try {
-      await api.ApiService().post(
-        '/front-desk/thank-you-messages',
-        body: {
-          'member_id': _memberIdController.text,
-          'message': _messageController.text,
-          'message_type': _messageType,
-        },
-      );
-      Get.snackbar('Success', 'Thank you message sent!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
+      Get.snackbar('Info', 'Thank you messages are not available on backend yet');
       setState(() {
         _showForm = false;
         _memberIdController.clear();

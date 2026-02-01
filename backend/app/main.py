@@ -50,6 +50,7 @@ routers_to_load = [
     ('employees', 'employees'),  # Employee profile management
     ('stock', 'stock'),  # Stock management (all categories)
     ('roles', 'roles'),  # Roles management for dropdowns
+    ('inbody', 'inbody'),  # InBody WebAPI integration
 ]
 
 loaded_routers = []
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
         {"name": "registrations", "description": "Member registration and onboarding"},
         {"name": "locations", "description": "Gym location management"},
         {"name": "announcements", "description": "Announcements and in-app notifications"},
+        {"name": "inbody", "description": "InBody device integration and measurements"},
     ]
     app = FastAPI(title="Warp Vision Gym API", version="1.0.0", openapi_tags=tags_metadata)
     
@@ -142,7 +144,7 @@ def create_app() -> FastAPI:
         allow_origins=final_origins,  # Use explicit origins, never "*" with credentials
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-        allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+        allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With", "X-Webhook-Secret", "INBODY_WEBHOOK_SECRET"],
         expose_headers=["Content-Type", "Authorization", "X-Total-Count"],
         max_age=3600,
     )
@@ -200,11 +202,13 @@ def create_app() -> FastAPI:
         try:
             # Check if critical env vars are set (but don't connect to DB)
             has_supabase = bool(settings.supabase_url and settings.supabase_anon_key)
+            router_names = [name for name, _ in loaded_routers]
             return {
                 "status": "ok",
                 "supabase_configured": has_supabase,
                 "environment": settings.environment,
-                "loaded_routers": len(loaded_routers)
+                "loaded_routers": len(loaded_routers),
+                "router_names": router_names
             }
         except Exception as e:
             return {

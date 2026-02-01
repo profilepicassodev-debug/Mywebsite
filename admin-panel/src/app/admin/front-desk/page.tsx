@@ -193,7 +193,7 @@ export default function FrontDeskDashboard() {
         })
       })
       
-      mappedPayments.slice(0, 2).forEach(payment => {
+      mappedPayments.slice(0, 2).forEach((payment: any) => {
         activities.push({
           id: `payment-${payment.id}`,
           type: 'payment',
@@ -204,7 +204,7 @@ export default function FrontDeskDashboard() {
       })
       
       mappedClasses
-        .filter(c => isAfter(parseISO(c.time), new Date()))
+        .filter((c: any) => isAfter(parseISO(c.time), new Date()))
         .slice(0, 2)
         .forEach((gymClass: any) => {
           activities.push({
@@ -452,7 +452,7 @@ export default function FrontDeskDashboard() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header with Premium Glass Effect */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">

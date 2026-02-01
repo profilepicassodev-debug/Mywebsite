@@ -12,6 +12,7 @@ import {
   Scale, Target, Megaphone, Pill, FileText, 
   Save, X, Printer, ChevronDown, ChevronUp
 } from 'lucide-react';
+import SignaturePad from '@/components/signature/SignaturePad';
 
 interface EnquiryFormData {
   // Personal Information
@@ -72,6 +73,9 @@ interface EnquiryFormData {
   // Services Interested
   servicesInterested: string[];
   
+  // Membership Type Interested
+  membershipTypeInterested: 'gold' | 'platinum' | 'diamond' | '';
+  
   // Consent
   consentGiven: boolean;
   
@@ -124,8 +128,10 @@ const initialFormData: EnquiryFormData = {
   medications: '',
   ailments: '',
   servicesInterested: [],
+  membershipTypeInterested: '',
   consentGiven: false,
   attendantName: '',
+  memberSignature: '',
 };
 
 export default function NewEnquiryPage() {
@@ -210,8 +216,10 @@ export default function NewEnquiryPage() {
             medications: enquiry.medications || '',
             ailments: enquiry.ailments || '',
             servicesInterested: Array.isArray(enquiry.services_interested) ? enquiry.services_interested : [],
+            membershipTypeInterested: (enquiry.membership_type_interested && enquiry.membership_type_interested !== null && enquiry.membership_type_interested !== undefined) ? enquiry.membership_type_interested : '',
             consentGiven: enquiry.consent_given || false,
             attendantName: enquiry.attendant_name || '',
+            memberSignature: enquiry.member_signature || '',
           });
           
           toast.success('Enquiry data loaded successfully');
@@ -312,8 +320,10 @@ export default function NewEnquiryPage() {
         services_interested: Array.isArray(formData.servicesInterested) && formData.servicesInterested.length > 0 
           ? formData.servicesInterested 
           : undefined,
+        membership_type_interested: formData.membershipTypeInterested && ['gold', 'platinum', 'diamond'].includes(formData.membershipTypeInterested) ? formData.membershipTypeInterested as 'gold' | 'platinum' | 'diamond' : undefined,
         consent_given: formData.consentGiven,
         attendant_name: formData.attendantName || session?.user?.name || undefined,
+        member_signature: formData.memberSignature || undefined,
         type: 'walkin',
         enquiry_type: 'walkin',
         status: 'new',
@@ -824,6 +834,53 @@ export default function NewEnquiryPage() {
               </div>
             </div>
 
+            {/* Membership Type Interested Section */}
+            <div className="p-6 space-y-4">
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
+                <Activity className="w-4 h-4 text-green-600" />
+                Type of Membership Interested
+              </h3>
+
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-gray-700">• Which membership type are you interested in?</p>
+                <div className="ml-6 space-y-2">
+                  <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="membershipTypeInterested"
+                      value="gold"
+                      checked={formData.membershipTypeInterested === 'gold'}
+                      onChange={handleChange}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <span className="text-sm font-medium">Gold - Basic/Standard</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="membershipTypeInterested"
+                      value="platinum"
+                      checked={formData.membershipTypeInterested === 'platinum'}
+                      onChange={handleChange}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <span className="text-sm font-medium">Platinum - Premium</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="membershipTypeInterested"
+                      value="diamond"
+                      checked={formData.membershipTypeInterested === 'diamond'}
+                      onChange={handleChange}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <span className="text-sm font-medium">Diamond - Five Year Fitness Journey (FYFJ)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
             {/* Source Section */}
             <div className="p-6 bg-gray-50 space-y-4">
               <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
@@ -995,25 +1052,37 @@ export default function NewEnquiryPage() {
               </div>
 
               {/* Signatures */}
-              <div className="flex justify-between items-end pt-4 border-t border-gray-200">
-                <div>
-                  <span className="text-sm text-gray-600">Attendant's Name:</span>
-                  <input
-                    type="text"
-                    name="attendantName"
-                    value={formData.attendantName}
-                    onChange={handleChange}
-                    className="ml-2 px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
-                    placeholder={session?.user?.name || 'Staff name'}
-                  />
+              <div className="space-y-4 pt-4 border-t border-gray-200">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                  <p className="text-xs text-blue-800 font-semibold">
+                    💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop. 
+                    Works great on mobile devices and tablets!
+                  </p>
                 </div>
-                <div className="text-center">
-                  <div className="w-48 h-12 border-b-2 border-gray-400 mb-1"></div>
-                  <span className="text-sm text-gray-600">Signature</span>
-                </div>
-                <div className="text-center">
-                  <div className="w-48 h-12 border-b-2 border-gray-400 mb-1"></div>
-                  <span className="text-sm text-gray-600">Name</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-900 mb-2">
+                      Attendant's Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="attendantName"
+                      value={formData.attendantName}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                      placeholder={session?.user?.name || 'Staff name'}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <SignaturePad
+                      label="Member's Signature"
+                      required={true}
+                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
+                      initialSignature={formData.memberSignature || null}
+                      height={120}
+                    />
+                  </div>
                 </div>
               </div>
             </div>

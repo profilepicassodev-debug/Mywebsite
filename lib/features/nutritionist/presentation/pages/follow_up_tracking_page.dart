@@ -29,7 +29,8 @@ class _FollowUpTrackingPageState extends State<FollowUpTrackingPage> {
   Future<void> _fetchFollowUps() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/follow_up_tracking');
+      // Backend: GET /nutrition/followup_tracking
+      final response = await _apiService.get('/nutrition/followup_tracking');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final followUpsList = List<Map<String, dynamic>>.from(data is List ? data : (data['data'] ?? []));

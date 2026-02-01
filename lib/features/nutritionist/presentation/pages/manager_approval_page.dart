@@ -28,7 +28,8 @@ class _ManagerApprovalPageState extends State<ManagerApprovalPage> {
   Future<void> _fetchPlans() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/plan-approvals');
+      // Backend: GET /nutrition/plans/pending-approval
+      final response = await _apiService.get('/nutrition/plans/pending-approval');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -45,7 +46,8 @@ class _ManagerApprovalPageState extends State<ManagerApprovalPage> {
   Future<void> _handleApproval(String planId, String action) async {
     try {
       final response = await _apiService.post(
-        '/nutritionist/plan-approvals/$planId',
+        // Backend: POST /nutrition/plan/{plan_id}/approve
+        '/nutrition/plan/$planId/approve',
         body: {'action': action},
       );
 

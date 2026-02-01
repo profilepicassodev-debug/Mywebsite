@@ -10,7 +10,7 @@ import { FileText, Download, Calendar } from "lucide-react"
 export default function OperationsReportsPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
-  const [reports, setReports] = useState<any[]>([])
+  const [reports, setReports] = useState<any[]>([] as any[])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -31,14 +31,14 @@ export default function OperationsReportsPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       const response = await reportsApi.getOperations(locationParams)
-      let reportsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let reportsData: any[] = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
       // Filter by location on client side as fallback
       if (userLocationId) {
-        reportsData = reportsData.filter((r: any) => r.location_id === userLocationId)
+        reportsData = reportsData.filter((r: any) => r.location_id === userLocationId) as any[]
       }
       
-      setReports(reportsData)
+      setReports(reportsData as any[])
     } catch (error: any) {
       console.error("Error fetching reports:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch reports")
@@ -51,7 +51,7 @@ export default function OperationsReportsPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Operations Reports</h1>

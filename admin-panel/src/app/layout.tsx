@@ -7,8 +7,8 @@ import { Toaster } from "sonner"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "TheXL Gym - Admin Panel",
-  description: "Comprehensive gym management system",
+  title: "The XL Gym - Fitness is Life by the Gym",
+  description: "Transform your body, transform your life. Premium gym facilities, expert trainers, and comprehensive fitness programs. Join The XL Gym today.",
   icons: {
     icon: '/TheXlGymlogo.png',
     shortcut: '/TheXlGymlogo.png',

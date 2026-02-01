@@ -13,6 +13,7 @@ import { useRealtimeQuery } from '@/hooks/useRealtimeQuery';
 import { Button } from '@/components/ui/button';
 import { Search, UserPlus, Filter, MoreHorizontal, User, Mail, Phone, Eye, Download, FileDown, Edit, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from "@/components/ui/status-badge"
 import {
   Table,
   TableBody,
@@ -414,56 +415,41 @@ export default function MembersPage() {
   const filteredMembers = members;
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-100/80 border-2 border-green-300/50 text-green-700 font-black text-xs">
-            <div className="h-2 w-2 rounded-full bg-green-600"></div>
-            Active
-          </span>
-        );
-      case 'inactive':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs">
-            <div className="h-2 w-2 rounded-full bg-gray-500"></div>
-            Inactive
-          </span>
-        );
-      case 'frozen':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-blue-700 font-black text-xs">
-            <div className="h-2 w-2 rounded-full bg-blue-600"></div>
-            Frozen
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs">
-            {status}
-          </span>
-        );
-    }
+    return (
+      <StatusBadge
+        value={status}
+        map={{
+          active: "green",
+          inactive: "gray",
+          frozen: "yellow",
+          expired: "red",
+        }}
+      />
+    )
   };
 
   const getMembershipBadge = (type: string) => {
     const typeLower = (type || '').toLowerCase();
     switch (typeLower) {
       case 'premium':
+      case 'platinum':
         return (
           <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-purple-100/80 border-2 border-purple-300/50 text-purple-700 font-black text-xs">
-            Premium
+            Platinum
           </span>
         );
       case 'standard':
+      case 'gold':
         return (
           <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-blue-700 font-black text-xs">
-            Standard
+            Gold
           </span>
         );
       case 'basic':
+      case 'silver':
         return (
           <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs">
-            Basic
+            Silver
           </span>
         );
       case 'vip':
@@ -531,7 +517,7 @@ export default function MembersPage() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen">
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="relative flex-1 min-w-0">

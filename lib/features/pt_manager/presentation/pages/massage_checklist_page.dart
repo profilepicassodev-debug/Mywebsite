@@ -36,10 +36,13 @@ class _MassageChecklistPageState extends State<MassageChecklistPage> {
   Future<void> _fetchAppointments() async {
     setState(() => _loading = true);
     try {
+      // NOTE: Backend does not implement /pt-manager/massage/appointments.
+      // Use appointment slots as the closest available list.
       final response = await _apiService.get(
-        '/pt-manager/massage/appointments',
+        '/pt_manager/appointment_slots',
         queryParams: {
-          'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
+          // Backend expects date_filter, but mobile historically used date.
+          'date_filter': DateFormat('yyyy-MM-dd').format(DateTime.now()),
         },
       );
       if (response.statusCode == 200) {
@@ -59,18 +62,9 @@ class _MassageChecklistPageState extends State<MassageChecklistPage> {
     if (_selectedAppointmentId == null) return;
 
     try {
-      final response = await _apiService.post(
-        '/pt-manager/massage/checklist',
-        body: {
-          'appointment_id': _selectedAppointmentId,
-          'checklist': _checklistItems,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Checklist updated');
-        _fetchAppointments();
-      }
+      // NOTE: Backend does not currently implement a checklist submit endpoint.
+      // Keep the UI functional without crashing.
+      Get.snackbar('Info', 'Checklist save is not available yet on backend');
     } catch (e) {
       Get.snackbar('Error', 'Failed to update checklist');
     }

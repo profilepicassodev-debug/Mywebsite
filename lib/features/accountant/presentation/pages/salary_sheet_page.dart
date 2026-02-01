@@ -157,7 +157,7 @@ class _SalarySheetPageState extends State<SalarySheetPage> {
                                 accentColor: NeonTheme.neonBlue,
                               ),
                             ),
-                            SizedBox(width: 12.w),
+                  SizedBox(width: 12.w),
                             Expanded(
                               child: PremiumStatCard(
                                 title: 'Total Payroll',
@@ -170,7 +170,7 @@ class _SalarySheetPageState extends State<SalarySheetPage> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 16.h),
+                SizedBox(height: 16.h),
                     // Month/Year Selector
                     SliverToBoxAdapter(
                       child: Padding(

@@ -7,6 +7,26 @@ import logging
 router = APIRouter(prefix="/payments", tags=["payments"])
 
 
+@router.get("/types")
+async def get_payment_types(user=Depends(get_current_user)):
+    """Get all active payment types"""
+    try:
+        from app.services.supabase_client import get_client
+        supabase = get_client()
+        
+        result = supabase.table("payment_types")\
+            .select("*")\
+            .eq("is_active", True)\
+            .order("display_order", desc=False)\
+            .execute()
+        
+        return result.data if result.data else []
+    except Exception as e:
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error fetching payment types: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch payment types: {str(e)}")
+
+
 @router.get("")
 async def list_payments(
     status: str = None,
@@ -177,7 +197,7 @@ async def create_payment(payload: dict, user=Depends(get_current_user)):
     # List of valid database columns to prevent sending invalid fields
     valid_columns = {
         "id", "member_id", "amount", "payment_method", "payment_plan", "payment_type",
-        "payment_date", "due_date", "status", "invoice_number", "transaction_id",
+        "payment_type_id", "payment_date", "due_date", "status", "invoice_number", "transaction_id",
         "receipt_number", "description", "notes", "location_id", "created_by",
         "updated_by", "refunded_at", "refunded_by", "refund_reason", "refund_amount",
         "created_at", "updated_at"
@@ -241,9 +261,19 @@ async def create_payment(payload: dict, user=Depends(get_current_user)):
     cleaned_payload["created_at"] = datetime.utcnow().isoformat() + "+00:00"
     cleaned_payload["status"] = cleaned_payload.get("status", "completed")
     
-    # Generate invoice number if not provided
-    if not cleaned_payload.get("invoice_number"):
-        cleaned_payload["invoice_number"] = f"INV-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+    # Auto-generate invoice number (always generate, don't use provided)
+    # Format: INV-YYYYMMDD-HHMMSS-XXXX (last 4 digits from timestamp milliseconds)
+    timestamp_ms = int(datetime.utcnow().timestamp() * 1000)
+    invoice_suffix = str(timestamp_ms)[-4:]
+    cleaned_payload["invoice_number"] = f"INV-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}-{invoice_suffix}"
+    
+    # Auto-generate transaction ID (always generate, don't use provided)
+    # Format: TXN-YYYYMMDD-HHMMSS-XXXX
+    cleaned_payload["transaction_id"] = f"TXN-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}-{invoice_suffix}"
+    
+    # Auto-generate receipt number if not provided
+    if not cleaned_payload.get("receipt_number"):
+        cleaned_payload["receipt_number"] = f"RCP-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
     
     # Set default payment_date if not provided
     if not cleaned_payload.get("payment_date"):
@@ -342,16 +372,56 @@ async def create_payment(payload: dict, user=Depends(get_current_user)):
                 member_email = member.get('email')
                 amount = cleaned_payload.get("amount", 0)
                 
-                # Create notifications for location admins
+                # Create notifications for location admins and front desk users
                 payment_location_id = cleaned_payload.get("location_id") or member.get("location_id")
+                user_id = user.get("userId") or user.get("id")
+                user_role = (user.get("role") or "").lower()
+                
                 if payment_location_id:
-                    from app.services.notification_helper import create_notifications_for_location_admins
+                    from app.services.notification_helper import (
+                        create_notifications_for_location_admins, 
+                        create_broadcast_notification,
+                        create_notification_for_user
+                    )
+                    
+                    # Notify admins
                     create_notifications_for_location_admins(
                         title="Payment Received",
                         body=f"Payment of ₹{amount} received from {member_name}",
                         location_id=payment_location_id,
                         notification_type="success",
-                        member_id=cleaned_payload.get("member_id")
+                        member_id=cleaned_payload.get("member_id"),
+                        action_url="/admin/payments",
+                        related_entity_type="payment",
+                        related_entity_id=payment_id
+                    )
+                    
+                    # Notify front desk users at the same location (excluding creator to avoid duplicate)
+                    create_broadcast_notification(
+                        title="Payment Received",
+                        body=f"Payment of ₹{amount} received from {member_name}",
+                        notification_type="success",
+                        location_id=payment_location_id,
+                        roles=["front_desk", "frontdesk"],
+                        member_id=cleaned_payload.get("member_id"),
+                        action_url="/front-desk/payments",
+                        related_entity_type="payment",
+                        related_entity_id=payment_id
+                    )
+                    
+                    # Notify the creator individually with a personalized message
+                    if user_id:
+                        creator_action_url = "/front-desk/payments" if user_role == "front_desk" else "/admin/payments"
+                        create_notification_for_user(
+                            user_id=user_id,
+                            title="Payment Recorded Successfully",
+                            body=f"You successfully recorded a payment of ₹{amount} from {member_name}",
+                            notification_type="success",
+                            member_id=cleaned_payload.get("member_id"),
+                            location_id=payment_location_id,
+                            action_url=creator_action_url,
+                            related_entity_type="payment",
+                            related_entity_id=payment_id
                     )
                 else:
                     # Fallback: create a general notification
@@ -360,42 +430,118 @@ async def create_payment(payload: dict, user=Depends(get_current_user)):
                         title="Payment Received",
                         body=f"Payment of ₹{amount} received from {member_name}",
                         notification_type="success",
-                        member_id=cleaned_payload.get("member_id")
+                        member_id=cleaned_payload.get("member_id"),
+                        action_url="/admin/payments" if user_role in ["admin", "superadmin", "super_admin"] else "/front-desk/payments",
+                        related_entity_type="payment",
+                        related_entity_id=payment_id
                     )
                 logger.info(f"Notifications created for payment: {payment_id}")
                 
                 # Send email receipt to member if email is available
                 if member_email:
                     try:
-                        email_subject = f"Payment Receipt - Invoice {cleaned_payload.get('invoice_number', 'N/A')}"
+                        # Get payment type name if available
+                        payment_type_name = "Payment"
+                        payment_type_id = cleaned_payload.get('payment_type_id')
+                        if payment_type_id:
+                            try:
+                                from app.services.supabase_client import get_client
+                                supabase = get_client()
+                                payment_type_result = supabase.table("payment_types").select("*").eq("id", payment_type_id).execute()
+                                if payment_type_result.data:
+                                    payment_type = payment_type_result.data[0]
+                                    payment_type_name = payment_type.get('name', 'Payment')
+                                    if payment_type.get('description'):
+                                        payment_type_name = f"{payment_type_name} ({payment_type.get('description')})"
+                            except Exception as e:
+                                logger.warning(f"Failed to get payment type: {str(e)}")
+                                pass
+                        
+                        # Generate PDF receipt first
+                        attachments = []
+                        try:
+                            from app.services.receipt_generator import generate_receipt_pdf
+                            pdf_content = generate_receipt_pdf(
+                                payment_id=payment_id,
+                                receipt_number=cleaned_payload.get('receipt_number') or cleaned_payload.get('invoice_number', ''),
+                                member_name=member_name,
+                                member_id=member.get('member_id') or member.get('membership_id', ''),
+                                amount=amount,
+                                payment_method=cleaned_payload.get('payment_method', 'cash'),
+                                payment_type=payment_type_name,
+                                payment_date=cleaned_payload.get('payment_date', datetime.utcnow().isoformat()),
+                                invoice_number=cleaned_payload.get('invoice_number', ''),
+                                transaction_id=cleaned_payload.get('transaction_id', '')
+                            )
+                            if pdf_content and isinstance(pdf_content, bytes) and len(pdf_content) > 0:
+                                attachments.append({
+                                    'filename': f'Receipt_{cleaned_payload.get("invoice_number", payment_id)}.pdf',
+                                    'content': pdf_content
+                                })
+                                logger.info(f"PDF receipt generated for payment {payment_id}, size: {len(pdf_content)} bytes")
+                            else:
+                                logger.warning(f"PDF receipt generation failed or returned invalid content for payment {payment_id}: type={type(pdf_content)}, length={len(pdf_content) if pdf_content else 0}")
+                        except Exception as pdf_error:
+                            logger.error(f"Failed to generate PDF receipt for payment {payment_id}: {str(pdf_error)}", exc_info=True)
+                            # Continue without PDF attachment
+                        
+                        # Get professional HTML email template
+                        from app.services.email_templates import get_payment_receipt_email_template
+                        email_subject, email_html = get_payment_receipt_email_template(
+                            member_name=member_name,
+                            amount=amount,
+                            invoice_number=cleaned_payload.get('invoice_number', 'N/A'),
+                            transaction_id=cleaned_payload.get('transaction_id', 'N/A'),
+                            payment_date=cleaned_payload.get('payment_date', datetime.utcnow().isoformat()),
+                            payment_method=cleaned_payload.get('payment_method', 'cash'),
+                            payment_type=payment_type_name
+                        )
+                        
+                        # Plain text fallback
                         email_body = f"""
 Dear {member_name},
 
-Thank you for your payment of ₹{amount}.
+Thank you for your payment of ₹{amount:,.2f}.
 
 Invoice Number: {cleaned_payload.get('invoice_number', 'N/A')}
+Transaction ID: {cleaned_payload.get('transaction_id', 'N/A')}
 Payment Date: {cleaned_payload.get('payment_date', datetime.utcnow().isoformat())}
 Payment Method: {cleaned_payload.get('payment_method', 'N/A')}
+Payment Type: {payment_type_name}
 
-Description: {cleaned_payload.get('description', 'Membership Payment')}
-
-This email serves as your payment receipt.
+Please find your payment receipt attached to this email as a PDF document.
 
 Best regards,
 TheXL Gym Team
                         """
                         
-                        # Send email (currently stub - will be implemented with actual email service)
-                        await send_email(
+                        # Send email with PDF attachment and HTML template
+                        # Only pass attachments if we have valid attachments
+                        email_attachments = attachments if attachments and len(attachments) > 0 else None
+                        
+                        if email_attachments:
+                            attachment_info = f"with PDF attachment ({len(email_attachments[0].get('content', b''))} bytes, filename: {email_attachments[0].get('filename', 'unknown')})"
+                            logger.info(f"Sending email receipt to {member_email} for payment {payment_id} {attachment_info}")
+                        else:
+                            logger.warning(f"Sending email receipt to {member_email} for payment {payment_id} WITHOUT PDF attachment - check logs above for PDF generation errors")
+                        
+                        email_result = await send_email(
                             to=member_email,
                             subject=email_subject,
-                            body=email_body.strip()
+                            body=email_body.strip(),
+                            html=email_html,
+                            attachments=email_attachments
                         )
-                        logger.info(f"Email receipt sent to {member_email} for payment {payment_id}")
                         
-                        # TODO: Attach receipt PDF and rules PDF to email
-                        # This requires PDF generation library (like reportlab or weasyprint)
-                        # and file attachment support in email service
+                        if email_result.get("ok"):
+                            if email_attachments:
+                                logger.info(f"✅ Email receipt sent successfully to {member_email} for payment {payment_id} {attachment_info}")
+                            else:
+                                logger.warning(f"⚠️ Email receipt sent to {member_email} for payment {payment_id} but WITHOUT PDF attachment")
+                        else:
+                            logger.error(f"❌ Failed to send email receipt to {member_email} for payment {payment_id}: {email_result.get('error', 'Unknown error')}")
+                        
+                        logger.debug(f"Email send result: {email_result}")
                     except Exception as email_error:
                         logger.warning(f"Failed to send email receipt for payment {payment_id}: {str(email_error)}")
         except Exception as notif_error:
@@ -607,6 +753,49 @@ async def delete_payment(payment_id: str, user=Depends(get_current_user)):
     
     delete_doc("payments", payment_id)
     return {"ok": True}
+
+
+@router.get("/test-pdf-generation")
+async def test_pdf_generation(user=Depends(get_current_user)):
+    """Test endpoint to verify PDF generation is working"""
+    try:
+        from app.services.receipt_generator import generate_receipt_pdf
+        
+        # Test PDF generation with sample data
+        pdf_content = generate_receipt_pdf(
+            payment_id="test-123",
+            receipt_number="TEST-001",
+            member_name="Test Member",
+            member_id="MEMBER-001",
+            amount=1000.00,
+            payment_method="cash",
+            payment_type="Gold Membership",
+            payment_date=datetime.utcnow().isoformat(),
+            invoice_number="INV-TEST-001",
+            transaction_id="TXN-TEST-001"
+        )
+        
+        if pdf_content and isinstance(pdf_content, bytes) and len(pdf_content) > 0:
+            return {
+                "success": True,
+                "message": "PDF generation is working",
+                "pdf_size_bytes": len(pdf_content),
+                "pdf_type": str(type(pdf_content))
+            }
+        else:
+            return {
+                "success": False,
+                "message": "PDF generation returned invalid result",
+                "pdf_content": None if pdf_content is None else f"Type: {type(pdf_content)}, Length: {len(pdf_content) if pdf_content else 0}"
+            }
+    except Exception as e:
+        logger = logging.getLogger(__name__)
+        logger.error(f"PDF generation test failed: {str(e)}", exc_info=True)
+        return {
+            "success": False,
+            "message": f"PDF generation test failed: {str(e)}",
+            "error_type": str(type(e).__name__)
+        }
 
 
 @router.post("/{payment_id}/refund")

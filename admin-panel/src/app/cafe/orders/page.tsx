@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi, membersApi } from "@/lib/services/api.service"
 import { ShoppingCart, Clock, Check, X, Plus, Search, Filter, MoreHorizontal, User, Coffee, CheckCircle, DollarSign, BarChart2, Package } from "lucide-react"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 
@@ -613,7 +614,7 @@ export default function OrdersPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-6">
         <div className="flex-1 min-w-0">
@@ -1125,16 +1126,18 @@ export default function OrdersPage() {
                         <span className="hidden sm:inline">{order.orderType === 'take_away' ? 'Take Away' : 'Dine In'}</span>
                         <span className="sm:hidden">{order.orderType === 'take_away' ? 'Take' : 'Dine'}</span>
                       </span>
-                      <span className={`inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-bold border-2 whitespace-nowrap flex-shrink-0 ${
-                        order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                        order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                        order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
-                        order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                        'bg-red-100 text-red-800 border-red-200'
-                      }`}>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0">
                         {getStatusIcon(order.status)}
-                        <span className="hidden sm:inline">{order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span>
-                        <span className="sm:hidden">{order.status.charAt(0).toUpperCase() + order.status.slice(1).substring(0, 3)}</span>
+                        <StatusBadge
+                          value={order.status}
+                          map={{
+                            pending: "yellow",
+                            preparing: "blue",
+                            ready: "green",
+                            completed: "gray",
+                            cancelled: "red",
+                          }}
+                        />
                       </span>
                     </div>
                     <div className="text-xs sm:text-sm font-semibold text-gray-600 whitespace-nowrap">
@@ -1363,16 +1366,16 @@ export default function OrdersPage() {
                         ₹{order.total.toFixed(2)}
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
-                        <span className={`px-2 sm:px-3 py-1 sm:py-1.5 inline-flex text-[10px] sm:text-xs font-bold rounded-lg sm:rounded-xl border-2 ${
-                          order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                          order.status === 'preparing' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                          order.status === 'ready' ? 'bg-green-100 text-green-800 border-green-200' :
-                          order.status === 'completed' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                          'bg-red-100 text-red-800 border-red-200'
-                        }`}>
-                          <span className="hidden sm:inline">{order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span>
-                          <span className="sm:hidden">{order.status.charAt(0).toUpperCase() + order.status.slice(1).substring(0, 3)}</span>
-                        </span>
+                        <StatusBadge
+                          value={order.status}
+                          map={{
+                            pending: "yellow",
+                            preparing: "blue",
+                            ready: "green",
+                            completed: "gray",
+                            cancelled: "red",
+                          }}
+                        />
                       </td>
                       <td className="hidden lg:table-cell px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                         {formatTimeAgo(order.orderTime)}

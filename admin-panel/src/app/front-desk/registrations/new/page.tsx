@@ -42,6 +42,9 @@ const membershipSchema = z.object({
   termsAccepted: z.boolean().refine(val => val === true, {
     message: 'You must accept the terms and conditions',
   }),
+  fitnessJourney5Year: z.boolean().optional().default(false),
+  fitnessJourneyIncludes: z.array(z.string()).optional().default([]),
+  fitnessJourneyExcludes: z.array(z.string()).optional().default([]),
 });
 
 const healthInfoSchema = z.object({
@@ -176,9 +179,9 @@ export default function NewRegistrationPage() {
         console.error('Error fetching membership plans:', error);
         // Fallback to default plans
         setMembershipPlans([
-          { id: 'basic', name: 'Basic', price: 1999, features: ['Gym Access', 'Locker Access', 'Basic Classes'] },
-          { id: 'standard', name: 'Standard', price: 2999, features: ['Gym Access', 'Locker', 'All Classes', '1 PT Session'] },
-          { id: 'premium', name: 'Premium', price: 4999, features: ['24/7 Access', 'All Classes', '5 PT Sessions', 'Nutrition Plan'] },
+          { id: 'silver', name: 'Silver', price: 1999, features: ['Gym Access', 'Locker Access', 'Group Classes'] },
+          { id: 'gold', name: 'Gold', price: 2999, features: ['Gym Access', 'Locker', 'All Classes', '1 PT Session'] },
+          { id: 'platinum', name: 'Platinum', price: 4999, features: ['24/7 Access', 'All Classes', '5 PT Sessions', 'Nutrition Plan'] },
         ]);
       } finally {
         setPlansLoading(false);
@@ -268,6 +271,10 @@ export default function NewRegistrationPage() {
         membership_start: data.startDate,
         payment_plan: data.paymentPlan,
         payment_method: data.paymentMethod,
+        // 5-year fitness journey (stored in members table columns + documents fallback)
+        fitness_journey_5_year: data.fitnessJourney5Year || false,
+        fitness_journey_includes: data.fitnessJourneyIncludes || [],
+        fitness_journey_excludes: data.fitnessJourneyExcludes || [],
         fitness_goals: data.fitnessGoals,
         workout_frequency: data.workoutFrequency,
         workout_experience: data.workoutExperience,
@@ -760,6 +767,109 @@ export default function NewRegistrationPage() {
               <p className="mt-1 text-sm text-red-600">{errors.membershipType.message}</p>
             )}
           </div>
+
+          {/* 5-Year Fitness Journey Plan Option for Platinum */}
+          {membershipType && (membershipType.includes('platinum') || membershipType.includes('premium')) && (
+            <div className="glass-card-premium p-4 rounded-xl border-2 border-white/60">
+              <Controller
+                name="fitnessJourney5Year"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={field.value || false}
+                      onChange={field.onChange}
+                      className="mt-1 w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
+                    />
+                    <div className="flex-1">
+                      <label className="text-sm font-black text-gray-900 cursor-pointer">
+                        5 Year's Fitness Journey Plan
+                      </label>
+                      <p className="text-xs text-gray-600 font-semibold mt-1">
+                        Exclusive founder member plan with lifetime benefits. After 5 years, become a Platinum Member with ₹15,000/- per year for lifetime.
+                      </p>
+                      {field.value && (
+                        <div className="mt-3">
+                          <p className="text-xs text-[#87CEEB] font-black mb-3">Benefits: ₹1,000/- discount on every year renewal</p>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="bg-white/60 border border-white/40 rounded-xl p-3">
+                              <p className="text-xs font-black text-gray-900 mb-2">Package Includes</p>
+                              {[
+                                "CrossFit",
+                                "Spinning",
+                                "Gym floor",
+                                "Cardio",
+                                "Zumba",
+                                "Aerobics, Yoga",
+                              ].map((item) => {
+                                const selected = (watch('fitnessJourneyIncludes') || []) as string[]
+                                const checked = selected.includes(item)
+                                return (
+                                  <label key={item} className="flex items-center gap-2 text-xs font-semibold text-gray-800 mb-1">
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={(e) => {
+                                        const next = e.target.checked
+                                          ? [...selected, item]
+                                          : selected.filter((x) => x !== item)
+                                        ;(control as any)._formValues.fitnessJourneyIncludes = next
+                                        trigger('fitnessJourneyIncludes')
+                                      }}
+                                      className="w-4 h-4"
+                                    />
+                                    <span>{item}</span>
+                                  </label>
+                                )
+                              })}
+                            </div>
+                            <div className="bg-white/60 border border-white/40 rounded-xl p-3">
+                              <p className="text-xs font-black text-gray-900 mb-2">Package Excludes</p>
+                              {[
+                                "Swimming",
+                                "NutriCafe",
+                                "Massage",
+                                "Personal Training",
+                                "Aerial Yoga",
+                                "Bungee Jumping",
+                                "Trampoline Training",
+                              ].map((item) => {
+                                const selected = (watch('fitnessJourneyExcludes') || []) as string[]
+                                const checked = selected.includes(item)
+                                return (
+                                  <label key={item} className="flex items-center gap-2 text-xs font-semibold text-gray-800 mb-1">
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={(e) => {
+                                        const next = e.target.checked
+                                          ? [...selected, item]
+                                          : selected.filter((x) => x !== item)
+                                        ;(control as any)._formValues.fitnessJourneyExcludes = next
+                                        trigger('fitnessJourneyExcludes')
+                                      }}
+                                      className="w-4 h-4"
+                                    />
+                                    <span>{item}</span>
+                                  </label>
+                                )
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 text-[11px] text-gray-700 font-semibold">
+                            <p>Note: This form is to be filled before taking membership and once in a lifetime.</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>

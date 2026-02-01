@@ -35,7 +35,8 @@ class _FrontDeskClassesPageState extends State<FrontDeskClassesPage> {
     setState(() => _loading = true);
     try {
       print('📡 Fetching classes...');
-      final response = await api.ApiService().get('/classes');
+      // Backend: GET /crossfit_studio/classes
+      final response = await api.ApiService().get('/crossfit_studio/classes');
       final data = api.ApiService().handleResponse(response);
       print('✅ Classes response: ${data.runtimeType}');
       

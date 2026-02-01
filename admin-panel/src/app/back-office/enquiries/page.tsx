@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 type EnquiryStatus = 'new' | 'in_progress' | 'resolved' | 'archived'
 type EnquiryType = 'general' | 'membership' | 'classes' | 'personal_training' | 'feedback' | 'other'
@@ -664,30 +665,17 @@ export default function EnquiriesPage() {
 
   // Get status badge
   const getStatusBadge = (status: EnquiryStatus) => {
-    switch (status) {
-      case 'new':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-cyan-500/20 text-cyan-700 border-2 border-cyan-500/30">
-          <div className="h-2 w-2 rounded-full bg-cyan-600"></div>
-          New
-        </span>
-      case 'in_progress':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-yellow-500/20 text-yellow-700 border-2 border-yellow-500/30">
-          <div className="h-2 w-2 rounded-full bg-yellow-600"></div>
-          In Progress
-        </span>
-      case 'resolved':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-green-500/20 text-green-700 border-2 border-green-500/30">
-          <div className="h-2 w-2 rounded-full bg-green-600"></div>
-          Resolved
-        </span>
-      case 'archived':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">
-          <div className="h-2 w-2 rounded-full bg-gray-600"></div>
-          Archived
-        </span>
-      default:
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">Unknown</span>
-    }
+    return (
+      <StatusBadge
+        value={status}
+        map={{
+          new: "blue",
+          in_progress: "yellow",
+          resolved: "green",
+          archived: "gray",
+        }}
+      />
+    )
   }
 
   // Get priority badge
@@ -765,7 +753,7 @@ export default function EnquiriesPage() {
   const resolvedEnquiries = enquiries.filter(e => e.status === 'resolved').length
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">

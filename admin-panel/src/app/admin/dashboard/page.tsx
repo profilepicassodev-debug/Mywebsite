@@ -200,7 +200,7 @@ export default function AdminDashboard() {
       const convertedEnquiries = filteredEnquiries.filter((e: any) => 
         e.status === 'converted' || e.status === 'member'
       )
-        .sort((a, b) => {
+        .sort((a: any, b: any) => {
           const dateA = new Date(a.updated_at || a.updatedAt || a.created_at || a.createdAt || 0).getTime()
           const dateB = new Date(b.updated_at || b.updatedAt || b.created_at || b.createdAt || 0).getTime()
           return dateB - dateA
@@ -507,7 +507,7 @@ export default function AdminDashboard() {
   ]
 
   return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
@@ -629,10 +629,10 @@ export default function AdminDashboard() {
               ₹{stats.monthlyRevenue.toLocaleString()}
               <ArrowRight className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity text-[#F59E0B]" />
             </div>
-            <div className="flex items-center text-xs gap-2">
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              <span className="text-green-600 font-bold">+8.2%</span>
-              <span className="text-gray-500 font-medium">from last month</span>
+            <div className="flex items-center text-xs">
+              <span className="text-gray-600 font-semibold">
+                Current month total
+              </span>
             </div>
             </div>
           </div>

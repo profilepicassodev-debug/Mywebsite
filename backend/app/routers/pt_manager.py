@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
-from app.services.supabase import create_doc, get_doc, list_docs, update_doc
+from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user
 from app.utils.location_filter import get_location_filter
 
@@ -28,11 +28,31 @@ async def update_pt_manager_profile(payload: dict, user=Depends(get_current_user
     return {"ok": True}
 
 @router.get("/massage_therapists")
-async def get_massage_therapists(user=Depends(get_current_user)):
-    return list_docs("massage_therapists", limit=500)
+async def get_massage_therapists(
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get massage therapists with optional location filter"""
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    final_location = location_id or location_filter
+    
+    where = []
+    if final_location:
+        where.append(("location_id", "==", final_location))
+    where.append(("is_active", "==", True))
+    
+    where = where if where else [("is_active", "==", True)]
+    return list_docs("massage_therapists", limit=500, where=where)
 
 @router.post("/massage_therapists")
 async def create_massage_therapist(payload: dict, user=Depends(get_current_user)):
+    """Create a massage therapist. Sets location_id from user context if not provided."""
+    from app.deps import get_location_filter
+    location_filter = get_location_filter(user)
+    if not payload.get("location_id") and location_filter:
+        payload["location_id"] = location_filter
+    
     payload["created_at"] = datetime.utcnow().isoformat()
     therapist_id = create_doc("massage_therapists", payload)
     return {"id": therapist_id}
@@ -292,3 +312,172 @@ async def manager_reject_leave(leave_id: str, payload: dict, user=Depends(get_cu
     }
     update_doc("trainer_leave", leave_id, update_data)
     return {"ok": True, "message": "Leave rejected by Manager"}
+
+
+# ============================================
+# MASSAGE PACKAGES
+# ============================================
+
+@router.get("/massage_packages")
+async def get_massage_packages(
+    location_id: str = None,
+    active_only: bool = True,
+    user=Depends(get_current_user)
+):
+    """Get massage packages with optional filters"""
+    location_filter = get_location_filter(user)
+    final_location = location_id or location_filter
+    
+    where = []
+    if active_only:
+        where.append(("is_active", "==", True))
+    if final_location:
+        where.append(("location_id", "==", final_location))
+    
+    packages = list_docs("massage_packages", limit=500, where=where or None)
+    return packages
+
+
+@router.get("/massage_packages/{package_id}")
+async def get_massage_package(package_id: str, user=Depends(get_current_user)):
+    """Get a single massage package by ID"""
+    package = get_doc("massage_packages", package_id)
+    if not package:
+        raise HTTPException(status_code=404, detail="Package not found")
+    return package
+
+
+@router.post("/massage_packages")
+async def create_massage_package(payload: dict, user=Depends(get_current_user)):
+    """Create a new massage package"""
+    location_filter = get_location_filter(user)
+    
+    package_data = {
+        "name": payload.get("name"),
+        "description": payload.get("description", ""),
+        "session_count": payload.get("session_count", 1),
+        "duration_minutes": payload.get("duration_minutes"),
+        "original_price": payload.get("original_price"),
+        "package_price": payload.get("package_price"),
+        "discount_percentage": payload.get("discount_percentage"),
+        "valid_from": payload.get("valid_from"),
+        "valid_to": payload.get("valid_to"),
+        "location_id": payload.get("location_id") or location_filter,
+        "is_active": payload.get("is_active", True),
+        "created_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    package_id = create_doc("massage_packages", package_data)
+    return {"id": package_id, "message": "Massage package created successfully"}
+
+
+@router.patch("/massage_packages/{package_id}")
+async def update_massage_package(package_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update a massage package"""
+    existing = get_doc("massage_packages", package_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Package not found")
+    
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    update_doc("massage_packages", package_id, payload)
+    return {"ok": True, "message": "Package updated successfully"}
+
+
+@router.delete("/massage_packages/{package_id}")
+async def delete_massage_package(package_id: str, user=Depends(get_current_user)):
+    """Delete a massage package (soft delete by setting is_active=false)"""
+    existing = get_doc("massage_packages", package_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Package not found")
+    
+    update_doc("massage_packages", package_id, {
+        "is_active": False,
+        "updated_at": datetime.utcnow().isoformat()
+    })
+    return {"ok": True, "message": "Package deleted successfully"}
+
+
+# ============================================
+# MASSAGE TARGETS
+# ============================================
+
+@router.get("/massage_targets")
+async def get_massage_targets(
+    therapist_id: str = None,
+    month: int = None,
+    year: int = None,
+    location_id: str = None,
+    user=Depends(get_current_user)
+):
+    """Get massage targets with optional filters"""
+    location_filter = get_location_filter(user)
+    final_location = location_id or location_filter
+    
+    where = []
+    if therapist_id:
+        where.append(("therapist_id", "==", therapist_id))
+    if month:
+        where.append(("target_month", "==", month))
+    if year:
+        where.append(("target_year", "==", year))
+    if final_location:
+        where.append(("location_id", "==", final_location))
+    
+    targets = list_docs("massage_targets", limit=500, where=where or None)
+    return targets
+
+
+@router.get("/massage_targets/{target_id}")
+async def get_massage_target(target_id: str, user=Depends(get_current_user)):
+    """Get a single massage target by ID"""
+    target = get_doc("massage_targets", target_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="Target not found")
+    return target
+
+
+@router.post("/massage_targets")
+async def create_massage_target(payload: dict, user=Depends(get_current_user)):
+    """Create a new massage target"""
+    location_filter = get_location_filter(user)
+    
+    target_data = {
+        "therapist_id": payload.get("therapist_id"),
+        "target_month": payload.get("target_month"),
+        "target_year": payload.get("target_year"),
+        "target_sessions": payload.get("target_sessions", 0),
+        "target_revenue": payload.get("target_revenue"),
+        "actual_sessions": payload.get("actual_sessions", 0),
+        "actual_revenue": payload.get("actual_revenue", 0),
+        "location_id": payload.get("location_id") or location_filter,
+        "created_by": user.get("userId") or user.get("id") or user.get("uid"),
+        "created_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    target_id = create_doc("massage_targets", target_data)
+    return {"id": target_id, "message": "Massage target created successfully"}
+
+
+@router.patch("/massage_targets/{target_id}")
+async def update_massage_target(target_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update a massage target"""
+    existing = get_doc("massage_targets", target_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Target not found")
+    
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    update_doc("massage_targets", target_id, payload)
+    return {"ok": True, "message": "Target updated successfully"}
+
+
+@router.delete("/massage_targets/{target_id}")
+async def delete_massage_target(target_id: str, user=Depends(get_current_user)):
+    """Delete a massage target"""
+    existing = get_doc("massage_targets", target_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Target not found")
+    
+    delete_doc("massage_targets", target_id)
+    return {"ok": True, "message": "Target deleted successfully"}

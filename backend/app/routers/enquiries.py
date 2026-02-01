@@ -50,6 +50,9 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
         if user_id:
             data["created_by"] = user_id
         data["status"] = "new"
+        # Set first contact deadline (24 hours from now)
+        from datetime import datetime, timedelta
+        data["first_contact_deadline"] = (datetime.utcnow() + timedelta(hours=24)).isoformat()
         # Don't set created_at - let database default handle it
         
         # Final pass to ensure all dates are serialized before sending to Supabase
@@ -74,8 +77,31 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
         
         logger.info(f"Creating enquiry with data keys: {list(data.keys())}")
         logger.info(f"Creating enquiry with location_id: {data.get('location_id')}, status: {data.get('status')}, name: {data.get('name')}")
-        eid = create_doc("enquiries", data)
-        logger.info(f"Enquiry created successfully with ID: {eid}")
+        
+        # Try to create enquiry, with fallback if first_contact_deadline column doesn't exist
+        try:
+            eid = create_doc("enquiries", data)
+            logger.info(f"Enquiry created successfully with ID: {eid}")
+        except Exception as create_error:
+            error_msg = str(create_error)
+            # Check if it's a PostgREST schema cache error for first_contact_deadline
+            if "PGRST204" in error_msg and "first_contact_deadline" in error_msg:
+                logger.warning(f"first_contact_deadline column not found in schema cache. Attempting without it: {error_msg}")
+                # Remove first_contact_deadline and try again
+                data_without_deadline = {k: v for k, v in data.items() if k != "first_contact_deadline"}
+                try:
+                    eid = create_doc("enquiries", data_without_deadline)
+                    logger.info(f"Enquiry created successfully without first_contact_deadline with ID: {eid}")
+                    logger.warning("Please run the database migration to add the first_contact_deadline column. See backend/supabase_schema.sql")
+                except Exception as retry_error:
+                    logger.error(f"Failed to create enquiry even without first_contact_deadline: {str(retry_error)}")
+                    raise HTTPException(
+                        status_code=500, 
+                        detail=f"Failed to create enquiry. Database schema may be missing columns. Please run migrations: {str(retry_error)}"
+                    )
+            else:
+                # Re-raise if it's a different error
+                raise
         
         # Auto-create follow-up with 24-hour deadline
         try:
@@ -143,8 +169,13 @@ async def create_enquiry(payload: EnquiryCreate, user=Depends(get_current_user))
                 
                 enquiry_name = data.get('name') or f"{data.get('first_name', '')} {data.get('surname', '')}".strip() or 'Valued Visitor'
                 
-                # Get professional HTML email template
-                email_subject, email_html = get_enquiry_thank_you_email_template(enquiry_name)
+                # Get professional HTML email template with enhanced details
+                email_subject, email_html = get_enquiry_thank_you_email_template(
+                    enquiry_name=enquiry_name,
+                    enquiry_type=data.get('enquiry_type'),
+                    membership_type_interested=data.get('membership_type_interested'),
+                    contact_phone=data.get('phone') or data.get('mobile')
+                )
                 
                 # Plain text fallback
                 email_body = f"""
@@ -370,7 +401,7 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
             "other_source_details", "medications", "ailments", "par_q_responses",
             "exercised_before", "purpose_of_joining", "health_history", "vaccination_first",
             "vaccination_second", "vaccination_booster", "habits", "other_medical_conditions",
-            "services_interested", "consent_given", "attendant_name"
+            "services_interested", "consent_given", "attendant_name", "membership_type_interested"
         }
         
         # Clean payload - remove None, empty string, or undefined values
@@ -670,4 +701,118 @@ async def export_enquiries_csv(status: str | None = None, user=Depends(get_curre
     buffer.seek(0)
     return StreamingResponse(buffer, media_type="text/csv", headers={"Content-Disposition": "attachment; filename=enquiries.csv"})
 
+
+@router.post("/auto-reassign-overdue")
+async def auto_reassign_overdue_enquiries(user=Depends(get_current_user)):
+    """
+    Auto-reassign enquiries that haven't had first contact within 24 hours
+    to another front office staff member in the same location
+    """
+    import logging
+    from datetime import datetime, timedelta
+    from app.services.supabase_client import get_client
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        supabase = get_client()
+        now = datetime.utcnow()
+        cutoff_time = (now - timedelta(hours=24)).isoformat()
+        
+        # Get all enquiries without first contact that are past deadline
+        try:
+            enquiries_response = supabase.table("enquiries")\
+                .select("id, location_id, assigned_to, first_contact_deadline, first_contact_made_at, status")\
+                .is_("first_contact_made_at", "null")\
+                .lte("first_contact_deadline", now.isoformat())\
+                .eq("status", "new")\
+                .execute()
+        except Exception as query_error:
+            logger.error(f"Error querying enquiries: {str(query_error)}")
+            # If column doesn't exist, return success with 0 count
+            return {"reassigned_count": 0, "message": "Feature not available - schema update required"}
+        
+        if not enquiries_response.data:
+            return {"reassigned_count": 0, "message": "No overdue enquiries to reassign"}
+        
+        enquiries = enquiries_response.data
+        reassigned_count = 0
+        
+        for enquiry in enquiries:
+            try:
+                location_id = enquiry.get("location_id")
+                current_assigned_to = enquiry.get("assigned_to")
+                
+                if not location_id:
+                    logger.warning(f"Enquiry {enquiry['id']} has no location_id, skipping")
+                    continue
+                
+                # Get all front desk staff in the same location (only front_desk, not back_office)
+                staff_response = supabase.table("users")\
+                    .select("id, name, email")\
+                    .eq("location_id", location_id)\
+                    .eq("role", "front_desk")\
+                    .eq("is_active", True)\
+                    .execute()
+                
+                if not staff_response.data:
+                    logger.warning(f"No front desk staff found for location {location_id}")
+                    continue
+                
+                # Filter out current assignee if exists
+                available_staff = [
+                    s for s in staff_response.data 
+                    if s.get("id") != current_assigned_to
+                ]
+                
+                if not available_staff:
+                    # If no other staff, cycle back to first available
+                    available_staff = staff_response.data
+                
+                # Assign to first available staff (or round-robin based on current assignment)
+                import random
+                new_assigned_to = random.choice(available_staff)["id"]
+                
+                # Update enquiry - use assigned_to field (which is mapped from assigned_counselor_id in frontend)
+                update_response = supabase.table("enquiries")\
+                    .update({
+                        "assigned_to": new_assigned_to,
+                        "updated_at": now.isoformat(),
+                        "updated_by": user.get("userId") or user.get("id")
+                    })\
+                    .eq("id", enquiry["id"])\
+                    .execute()
+                
+                # Also create a notification for the newly assigned staff member
+                try:
+                    from app.services.notification_helper import create_notification_for_user
+                    create_notification_for_user(
+                        user_id=new_assigned_to,
+                        title="New Enquiry Assigned",
+                        body=f"An enquiry has been automatically assigned to you (transferred after 24 hours without contact).",
+                        notification_type="info",
+                        action_url=f"/front-desk/enquiries?enquiry={enquiry['id']}",
+                        related_entity_type="enquiry",
+                        related_entity_id=enquiry["id"],
+                        location_id=location_id
+                    )
+                    logger.info(f"Notification sent to {new_assigned_to} for reassigned enquiry {enquiry['id']}")
+                except Exception as notif_error:
+                    logger.warning(f"Failed to send notification for reassigned enquiry: {str(notif_error)}")
+                
+                if update_response.data:
+                    reassigned_count += 1
+                    logger.info(f"Reassigned enquiry {enquiry['id']} to {new_assigned_to}")
+            except Exception as enquiry_error:
+                logger.error(f"Error processing enquiry {enquiry.get('id', 'unknown')}: {str(enquiry_error)}")
+                continue
+        
+        return {
+            "reassigned_count": reassigned_count,
+            "message": f"Successfully reassigned {reassigned_count} overdue enquiry(ies)"
+        }
+    
+    except Exception as e:
+        logger.error(f"Error auto-reassigning overdue enquiries: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to auto-reassign: {str(e)}")
 

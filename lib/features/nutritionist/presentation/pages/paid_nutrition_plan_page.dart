@@ -34,7 +34,9 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
   Future<void> _fetchPlans() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/paid-nutrition-plans');
+      // NOTE: Backend does not have a dedicated paid-nutrition-plans API.
+      // Show all nutrition plans as a fallback.
+      final response = await _apiService.get('/nutrition/plans');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -52,28 +54,8 @@ class _PaidNutritionPlanPageState extends State<PaidNutritionPlanPage> {
     if (!_formKey.currentState!.validate()) return;
 
     try {
-      final response = await _apiService.post(
-        '/nutritionist/paid-nutrition-plans',
-        body: {
-          'member_id': _memberIdController.text,
-          'amount': _amountController.text,
-          'payment_status': _paymentStatus,
-          'notes': _notesController.text,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Plan created');
-        setState(() {
-          _showForm = false;
-          _memberIdController.clear();
-          _amountController.clear();
-          _notesController.clear();
-        });
-        _fetchPlans();
-      } else {
-        Get.snackbar('Error', 'Failed to create plan');
-      }
+      // Backend does not support paid nutrition plan creation separately yet.
+      Get.snackbar('Info', 'Paid nutrition plan creation is not available on backend yet');
     } catch (e) {
       Get.snackbar('Error', 'Failed to create plan');
     }

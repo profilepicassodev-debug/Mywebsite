@@ -72,7 +72,7 @@ export default function MonthlySalesPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">

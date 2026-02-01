@@ -8,6 +8,7 @@ import { nutritionistApi, membersApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Bell, Send, CheckCircle, Clock, FileText } from "lucide-react"
 import { format } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function PlanNotificationsPage() {
   const router = useRouter()
@@ -152,7 +153,7 @@ export default function PlanNotificationsPage() {
   )
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Nutrition Plan Notifications</h1>
@@ -253,9 +254,14 @@ export default function PlanNotificationsPage() {
                           <Bell size={14} />
                           {format(new Date(notification.sent_at || notification.created_at), 'MMM dd, yyyy HH:mm')}
                         </span>
-                        <span className="glass-badge bg-blue-500/20 text-blue-400 border-blue-500/30">
-                          {notification.sent_via || 'whatsapp'}
-                        </span>
+                        <StatusBadge
+                          value={notification.sent_via || "whatsapp"}
+                          map={{
+                            whatsapp: "green",
+                            email: "blue",
+                            sms: "yellow",
+                          }}
+                        />
                       </div>
                       {notification.message && (
                         <div className="mt-3 p-3 glass-list-item rounded-xl">

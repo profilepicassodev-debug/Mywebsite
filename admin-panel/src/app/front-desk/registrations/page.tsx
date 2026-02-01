@@ -5,8 +5,18 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { membersApi } from "@/lib/services/api.service"
-import { UserPlus, Phone, Mail, Calendar, Plus, User, CreditCard, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react"
+import { UserPlus, Phone, Mail, Calendar, Plus, User, CreditCard, CheckCircle, ChevronLeft, ChevronRight, BarChart3, Search, Filter, Download, Eye, Edit, Trash2 } from "lucide-react"
 import { format } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
+import Link from "next/link"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export default function RegistrationsPage() {
   const router = useRouter()
@@ -16,6 +26,8 @@ export default function RegistrationsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [filterStatus, setFilterStatus] = useState("all")
   const pageSize = 50
 
   const fetchRegistrations = async () => {
@@ -26,6 +38,12 @@ export default function RegistrationsPage() {
       const locationParams: any = userLocationId ? { location_id: userLocationId } : {}
       locationParams.page = currentPage
       locationParams.limit = pageSize
+      if (searchTerm) {
+        locationParams.search = searchTerm
+      }
+      if (filterStatus !== 'all') {
+        locationParams.status = filterStatus
+      }
       
       const response = await membersApi.getAll(locationParams)
       
@@ -114,7 +132,7 @@ export default function RegistrationsPage() {
 
     fetchRegistrations()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, status, router, currentPage])
+  }, [session, status, router, currentPage, searchTerm, filterStatus])
 
   // Reset to page 1 when location changes
   useEffect(() => {
@@ -124,192 +142,323 @@ export default function RegistrationsPage() {
   }, [session?.user?.location_id])
 
   const getStatusBadge = (status: string) => {
-    const statusMap: Record<string, { bg: string; text: string }> = {
-      active: { bg: 'bg-green-100', text: 'text-green-800' },
-      inactive: { bg: 'bg-gray-100', text: 'text-gray-800' },
-      frozen: { bg: 'bg-yellow-100', text: 'text-yellow-800' },
-      expired: { bg: 'bg-red-100', text: 'text-red-800' },
-    }
-    const colors = statusMap[status?.toLowerCase()] || statusMap.inactive
     return (
-      <span className={`px-2 py-1 rounded text-xs font-bold ${colors.bg} ${colors.text}`}>
-        {status?.toUpperCase() || 'ACTIVE'}
-      </span>
+      <StatusBadge
+        value={status || "active"}
+        map={{
+          active: "green",
+          inactive: "gray",
+          frozen: "yellow",
+          expired: "red",
+        }}
+      />
     )
   }
 
   const getMembershipBadge = (type: string) => {
-    const typeMap: Record<string, { bg: string; text: string }> = {
-      monthly: { bg: 'bg-blue-100', text: 'text-blue-800' },
-      quarterly: { bg: 'bg-purple-100', text: 'text-purple-800' },
-      'half-yearly': { bg: 'bg-indigo-100', text: 'text-indigo-800' },
-      yearly: { bg: 'bg-green-100', text: 'text-green-800' },
-    }
-    const colors = typeMap[type?.toLowerCase()] || { bg: 'bg-gray-100', text: 'text-gray-800' }
+    const typeLower = (type || '').toLowerCase();
+    switch (typeLower) {
+      case 'premium':
+      case 'platinum':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-purple-100/80 border-2 border-purple-300/50 text-purple-700 font-black text-xs">
+            Platinum
+          </span>
+        );
+      case 'standard':
+      case 'gold':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-100/80 border-2 border-blue-300/50 text-blue-700 font-black text-xs">
+            Gold
+          </span>
+        );
+      case 'basic':
+      case 'silver':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs">
+            Silver
+          </span>
+        );
+      case 'vip':
+        return (
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-yellow-100/80 border-2 border-yellow-300/50 text-yellow-700 font-black text-xs">
+            VIP
+          </span>
+        );
+      default:
     return (
-      <span className={`px-2 py-1 rounded text-xs font-bold ${colors.bg} ${colors.text}`}>
-        {type?.toUpperCase() || 'N/A'}
-      </span>
-    )
+          <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-gray-100/80 border-2 border-gray-300/50 text-gray-700 font-black text-xs capitalize">
+            {type || 'N/A'}
+          </span>
+        );
+    }
   }
 
+  // Map registrations to display format (matching admin members page format)
+  const filteredRegistrations = registrations.map((registration: any) => ({
+    id: registration.id || registration._id,
+    firstName: registration.first_name || registration.firstName || '',
+    lastName: registration.last_name || registration.lastName || '',
+    email: registration.email || '',
+    phone: registration.phone || registration.phone_number || '',
+    membershipType: registration.membership_plan || registration.membership_type || registration.membershipType || '',
+    joinDate: registration.join_date || registration.joinDate || registration.created_at || registration.createdAt,
+    status: registration.status || 'active',
+    membershipId: registration.membership_id || '',
+    srNo: registration.sr_no || '',
+  }))
+
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
-      {/* Header */}
-      <div className="mb-4 sm:mb-8">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen">
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="relative flex-1 min-w-0">
+          <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 gradient-orb-blue opacity-30"></div>
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+                <User className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Registrations</h1>
             {(session?.user as any)?.location_name && (
-              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
-                {(session?.user as any)?.location_name}
-              </span>
-            )}
+                  <p className="text-xs sm:text-sm text-gray-600 font-semibold mt-1 truncate">
+                    Location: {(session?.user as any)?.location_name}
+                  </p>
+                )}
+              </div>
+            </div>
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
+              Manage your gym members and their memberships
+            </p>
           </div>
+        </div>
+      </div>
+
+      {/* Main Content Card */}
+      <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 relative overflow-hidden">
+        {/* Gradient orb background */}
+        <div className="absolute top-0 right-0 w-40 h-40 gradient-orb-purple opacity-20"></div>
+
+        {/* Search and Filters Section */}
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+          {/* Search Input */}
+          <div className="relative w-full lg:w-80 group">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
+              <Search className="h-5 w-5 text-gray-400 group-focus-within:text-[#87CEEB] transition-colors" />
+            </div>
+            <input
+              type="search"
+              id="registration-search"
+              name="registration-search"
+              placeholder="Search registrations..."
+              className="w-full pl-12 pr-4 h-12 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          {/* Filters and Actions */}
+          <div className="flex items-center gap-3 w-full lg:w-auto flex-wrap">
+            <select
+              className="h-12 px-4 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-bold text-gray-900 transition-all"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="frozen">Frozen</option>
+            </select>
+            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
+              <Filter className="h-4 w-4 mr-2" />
+              More Filters
+            </button>
+            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </button>
           <button
             onClick={() => router.push('/admin/members/new?return=/front-desk/registrations')}
-            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
+              className="btn-glass-primary font-bold flex items-center justify-center text-sm px-4 py-3"
           >
-            <Plus size={16} className="sm:w-5 sm:h-5 mr-2" />
+              <UserPlus className="h-4 w-4 mr-2" />
             New Registration
           </button>
         </div>
-        <p className="text-sm sm:text-base text-gray-600 font-semibold">View and manage member registrations</p>
       </div>
 
-      {/* Registrations List */}
-      <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
-        <h2 className="text-xl font-black text-gray-900 mb-6">Recent Registrations</h2>
+        {/* Table Section */}
+        <div className="relative z-10 rounded-2xl border-2 border-white/40 overflow-hidden glass-card-subtle">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gradient-to-r from-gray-50/80 to-gray-100/80 border-b-2 border-gray-200/50">
+                <TableHead className="font-black text-gray-900 py-4">Name</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Email</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Phone</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Membership</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Status</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Join Date</TableHead>
+                <TableHead className="font-black text-gray-900 py-4">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
         {loading ? (
-          <div className="text-center py-12">
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-16">
+                    <div className="flex flex-col items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB] mx-auto mb-3"></div>
             <p className="text-gray-600 font-semibold">Loading registrations...</p>
           </div>
-        ) : registrations.length === 0 ? (
-          <p className="text-center py-12 text-gray-600 font-semibold">No registrations found</p>
-        ) : (
-          <div className="space-y-4">
-            {registrations.map((registration: any) => {
-              const memberName = `${registration.first_name || registration.firstName || ''} ${registration.last_name || registration.lastName || ''}`.trim() || 'N/A'
-              const createdDate = registration.created_at || registration.createdAt || registration.join_date || registration.joinDate
-              
-              return (
-                <div key={registration.id || registration._id} className="glass-card-premium p-4 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="font-black text-lg text-gray-900">{memberName}</h3>
-                        {getStatusBadge(registration.status)}
-                        {registration.membership_type && getMembershipBadge(registration.membership_type)}
+                  </TableCell>
+                </TableRow>
+              ) : filteredRegistrations.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-16">
+                    <div className="flex flex-col items-center justify-center">
+                      <div className="h-20 w-20 rounded-2xl glass-card-subtle flex items-center justify-center mb-6 border-2 border-gray-200/50">
+                        <User className="h-10 w-10 text-gray-400" />
                       </div>
-                      <div className="flex flex-wrap gap-4 mt-2 text-sm">
-                        {registration.phone && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <Phone size={14} />
-                            {registration.phone}
-                          </span>
-                        )}
-                        {registration.email && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <Mail size={14} />
-                            {registration.email}
-                          </span>
-                        )}
-                        {createdDate && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <Calendar size={14} />
-                            {format(new Date(createdDate), 'MMM d, yyyy')}
-                          </span>
-                        )}
-                        {registration.membership_id && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <CreditCard size={14} />
-                            ID: {registration.membership_id}
-                          </span>
-                        )}
-                        {registration.sr_no && (
-                          <span className="flex items-center gap-1 text-gray-600 font-semibold">
-                            <User size={14} />
-                            Sr. No: {registration.sr_no}
-                          </span>
-                        )}
-                      </div>
-                      {registration.membership_start && (
-                        <p className="mt-2 text-sm text-gray-600 font-semibold">
-                          Membership Start: {format(new Date(registration.membership_start), 'MMM d, yyyy')}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2 ml-4">
+                      <p className="text-gray-600 font-black text-lg mb-2">No registrations found</p>
+                      <p className="text-sm text-gray-500 font-medium mb-4">Try adjusting your search or filters</p>
                       <button
-                        onClick={() => router.push(`/admin/members/${registration.id || registration._id}`)}
-                        className="btn-glass-premium text-blue-700 font-bold text-xs"
+                        onClick={() => router.push('/admin/members/new?return=/front-desk/registrations')}
+                        className="btn-glass-primary flex items-center"
                       >
-                        View
-                      </button>
-                      <button
-                        onClick={() => router.push(`/admin/members/${registration.id || registration._id}?edit=true`)}
-                        className="btn-glass-primary font-bold text-xs"
-                      >
-                        Edit
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Add First Registration
                       </button>
                     </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredRegistrations.map((registration) => (
+                  <TableRow 
+                    key={registration.id} 
+                    className="hover:bg-white/40 transition-all duration-200 border-b border-gray-100/50 group"
+                  >
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center text-white font-black text-sm shadow-lg group-hover:scale-110 transition-transform">
+                          {registration.firstName?.[0]}{registration.lastName?.[0]}
+                        </div>
+                        <div>
+                          <p className="font-black text-gray-900">{registration.firstName} {registration.lastName}</p>
+                          {registration.email && (
+                            <p className="text-xs text-gray-500 font-medium mt-0.5">{registration.email}</p>
+                          )}
                   </div>
                 </div>
-              )
-            })}
+                    </TableCell>
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-700 font-semibold">{registration.email || 'N/A'}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-700 font-semibold">{registration.phone}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-4">{getMembershipBadge(registration.membershipType)}</TableCell>
+                    <TableCell className="py-4">{getStatusBadge(registration.status)}</TableCell>
+                    <TableCell className="py-4">
+                      <span className="text-gray-700 font-semibold">
+                        {registration.joinDate ? format(new Date(registration.joinDate), 'MMM dd, yyyy') : 'N/A'}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/admin/members/${registration.id}`}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-[#87CEEB]/50 hover:bg-[#87CEEB]/10 transition-all inline-flex items-center group/btn"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4 text-gray-600 group-hover/btn:text-[#87CEEB] transition-colors" />
+                        </Link>
+                        <button
+                          onClick={() => router.push(`/admin/members/new?id=${registration.id}&edit=true&return=/front-desk/registrations`)}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-blue-500/50 hover:bg-blue-50/50 transition-all inline-flex items-center group/btn"
+                          title="Edit Registration"
+                        >
+                          <Edit className="h-4 w-4 text-gray-600 group-hover/btn:text-blue-600 transition-colors" />
+                        </button>
+                        <Link
+                          href={`/admin/members/${registration.id}?view=journey`}
+                          className="glass-card-subtle p-2 rounded-xl border border-gray-200/50 hover:border-purple-500/50 hover:bg-purple-50/50 transition-all inline-flex items-center group/btn"
+                          title="View Journey"
+                        >
+                          <BarChart3 className="h-4 w-4 text-gray-600 group-hover/btn:text-purple-600 transition-colors" />
+                        </Link>
           </div>
-        )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-        {/* Pagination */}
-        {!loading && registrations.length > 0 && totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between border-t border-white/20 pt-6">
+        {/* Pagination - Always show if we have registrations */}
+        {filteredRegistrations.length > 0 && (
+          <div className="relative z-10 flex items-center justify-between mt-6 pt-4 border-t border-white/20">
             <div className="text-sm text-gray-600 font-semibold">
-              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} registrations
+              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalCount || filteredRegistrations.length)} of {totalCount || filteredRegistrations.length} registrations
+              {totalPages > 1 && ` (Page ${currentPage} of ${totalPages})`}
             </div>
+            {(totalPages > 1 || filteredRegistrations.length >= pageSize || totalCount > pageSize) && (
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-                className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+                  disabled={currentPage === 1 || loading}
+                  className="glass-card-subtle p-2 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  title="Previous page"
               >
-                <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-5 w-5 text-gray-600" />
               </button>
+                
               <div className="flex items-center gap-1">
                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum: number
+                    let pageNum;
                   if (totalPages <= 5) {
-                    pageNum = i + 1
+                      pageNum = i + 1;
                   } else if (currentPage <= 3) {
-                    pageNum = i + 1
+                      pageNum = i + 1;
                   } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i
+                      pageNum = totalPages - 4 + i;
                   } else {
-                    pageNum = currentPage - 2 + i
+                      pageNum = currentPage - 2 + i;
                   }
+                    
                   return (
                     <button
                       key={pageNum}
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`px-4 py-2 rounded-xl font-bold transition-all ${
+                        disabled={loading}
+                        className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
                         currentPage === pageNum
-                          ? 'bg-[#87CEEB] text-white shadow-lg'
-                          : 'glass-card-subtle hover:bg-white/30 border border-white/50'
-                      }`}
+                            ? 'bg-[#87CEEB] text-white border-2 border-[#87CEEB]'
+                            : 'glass-card-subtle border-2 border-white/60 hover:border-[#87CEEB]/60 text-gray-700'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
                       {pageNum}
                     </button>
-                  )
+                    );
                 })}
               </div>
+
               <button
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed glass-card-subtle hover:bg-white/30 border border-white/50"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages || 1, prev + 1))}
+                  disabled={(totalPages > 0 && currentPage === totalPages) || loading}
+                  className="glass-card-subtle p-2 rounded-xl border-2 border-white/60 hover:border-[#87CEEB]/60 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  title="Next page"
               >
-                <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-5 w-5 text-gray-600" />
               </button>
             </div>
+            )}
           </div>
         )}
       </div>

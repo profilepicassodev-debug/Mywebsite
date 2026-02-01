@@ -1,5 +1,5 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 import bcrypt
@@ -33,6 +33,7 @@ class UserRoleUpdate(BaseModel):
 @router.post("")
 async def create_user(
     user_data: UserCreate,
+    background_tasks: BackgroundTasks,
     user: dict = Depends(require_roles("admin", "superadmin"))
 ):
     """Create a new system user."""
@@ -105,6 +106,30 @@ async def create_user(
         created_user = get_doc("users", new_user_id)
         if not created_user:
             raise HTTPException(status_code=500, detail="User created but could not be retrieved")
+        
+        # Send welcome email with credentials (in background)
+        try:
+            from app.services.email_service import send_email
+            from app.services.email_templates import get_user_credentials_email_template
+            
+            subject, html_content = get_user_credentials_email_template(
+                user_name=user_data.name,
+                email=user_data.email,
+                password=user_data.password,  # Send plain password for first login
+                role=user_data.role
+            )
+            
+            # Add email sending to background tasks
+            background_tasks.add_task(
+                send_email,
+                to=user_data.email,
+                subject=subject,
+                html=html_content
+            )
+            logger.info(f"Welcome email queued for {user_data.email}")
+        except Exception as email_error:
+            # Don't fail user creation if email fails
+            logger.warning(f"Failed to queue welcome email to {user_data.email}: {str(email_error)}")
         
         # Return created user (without password)
         return {

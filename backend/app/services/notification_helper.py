@@ -177,7 +177,10 @@ def create_notification_for_user(
     body: str,
     notification_type: str = "info",
     member_id: Optional[str] = None,
-    location_id: Optional[str] = None
+    location_id: Optional[str] = None,
+    action_url: Optional[str] = None,
+    related_entity_type: Optional[str] = None,
+    related_entity_id: Optional[str] = None
 ) -> Optional[str]:
     """
     Create a notification for a specific user.
@@ -189,6 +192,9 @@ def create_notification_for_user(
         notification_type: Type of notification
         member_id: Optional member ID if notification is member-related
         location_id: Optional location ID
+        action_url: Optional action URL for the notification
+        related_entity_type: Optional related entity type
+        related_entity_id: Optional related entity ID
         
     Returns:
         The created notification ID, or None if creation failed
@@ -199,7 +205,10 @@ def create_notification_for_user(
         notification_type=notification_type,
         user_id=user_id,
         member_id=member_id,
-        location_id=location_id
+        location_id=location_id,
+        action_url=action_url,
+        related_entity_type=related_entity_type,
+        related_entity_id=related_entity_id
     )
 
 

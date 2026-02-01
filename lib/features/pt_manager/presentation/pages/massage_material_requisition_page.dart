@@ -37,7 +37,8 @@ class _MassageMaterialRequisitionPageState extends State<MassageMaterialRequisit
   Future<void> _fetchRequisitions() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/pt-manager/massage/material-requisitions');
+      // Backend: GET /pt_manager/stock_requisition
+      final response = await _apiService.get('/pt_manager/stock_requisition');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -62,7 +63,8 @@ class _MassageMaterialRequisitionPageState extends State<MassageMaterialRequisit
 
     try {
       final response = await _apiService.post(
-        '/pt-manager/massage/material-requisitions',
+        // Backend: POST /pt_manager/stock_requisition
+        '/pt_manager/stock_requisition',
         body: {
           'item_name': _itemNameController.text,
           'quantity': int.tryParse(_quantityController.text) ?? 0,
@@ -74,7 +76,7 @@ class _MassageMaterialRequisitionPageState extends State<MassageMaterialRequisit
         },
       );
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         Get.snackbar('Success', 'Requisition created');
         setState(() {
           _showForm = false;

@@ -51,7 +51,8 @@ class _TherapistProfilesPageState extends State<TherapistProfilesPage> {
     setState(() => _loading = true);
     try {
       print('📡 Fetching therapists...');
-      final response = await api.ApiService().get('/pt-manager/massage/therapists');
+      // Backend: GET /pt_manager/massage_therapists
+      final response = await api.ApiService().get('/pt_manager/massage_therapists');
       final data = api.ApiService().handleResponse(response);
       print('✅ Therapists response: ${data.runtimeType}');
       
@@ -83,7 +84,8 @@ class _TherapistProfilesPageState extends State<TherapistProfilesPage> {
 
     try {
       await api.ApiService().post(
-        '/pt-manager/massage/therapists',
+        // Backend: POST /pt_manager/massage_therapists
+        '/pt_manager/massage_therapists',
         body: {
           'name': _nameController.text,
           'phone': _phoneController.text,

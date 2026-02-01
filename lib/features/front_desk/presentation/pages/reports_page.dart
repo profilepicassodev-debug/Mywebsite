@@ -26,7 +26,8 @@ class _FrontDeskReportsPageState extends State<FrontDeskReportsPage> {
     setState(() => _isLoading = true);
     try {
       print('📡 Fetching front desk reports...');
-      final response = await api.ApiService().get('/front-desk/reports');
+      // Backend: GET /front_desk/performance/dashboard
+      final response = await api.ApiService().get('/front_desk/performance/dashboard');
       final data = api.ApiService().handleResponse(response);
       print('✅ Front desk reports response: ${data.runtimeType}');
       

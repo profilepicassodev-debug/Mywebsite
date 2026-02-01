@@ -845,3 +845,91 @@ async def create_cafe_followup(payload: dict, user=Depends(get_current_user)):
     
     followup_id = create_doc("followups", followup_data)
     return {"id": followup_id}
+
+
+# =====================================================
+# CAFE PACKAGES
+# =====================================================
+
+@router.get("/packages")
+async def get_cafe_packages(
+    location_id: str = None,
+    active_only: bool = True,
+    user=Depends(get_current_user)
+):
+    """Get cafe packages with optional filters"""
+    from app.deps import get_location_filter
+    
+    location_filter = get_location_filter(user)
+    final_location = location_id or location_filter
+    
+    where = []
+    if active_only:
+        where.append(("is_active", "==", True))
+    if final_location:
+        where.append(("location_id", "==", final_location))
+    
+    packages = list_docs("cafe_packages", limit=500, where=where or None)
+    return packages
+
+
+@router.get("/packages/{package_id}")
+async def get_cafe_package(package_id: str, user=Depends(get_current_user)):
+    """Get a single cafe package by ID"""
+    package = get_doc("cafe_packages", package_id)
+    if not package:
+        raise HTTPException(status_code=404, detail="Package not found")
+    return package
+
+
+@router.post("/packages")
+async def create_cafe_package(payload: dict, user=Depends(get_current_user)):
+    """Create a new cafe package"""
+    from app.deps import get_location_filter
+    
+    location_filter = get_location_filter(user)
+    
+    package_data = {
+        "name": payload.get("name"),
+        "description": payload.get("description", ""),
+        "items": payload.get("items", []),
+        "original_price": payload.get("original_price"),
+        "package_price": payload.get("package_price"),
+        "discount_percentage": payload.get("discount_percentage"),
+        "valid_from": payload.get("valid_from"),
+        "valid_to": payload.get("valid_to"),
+        "max_orders_per_day": payload.get("max_orders_per_day"),
+        "location_id": payload.get("location_id") or location_filter,
+        "is_active": payload.get("is_active", True),
+        "created_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    package_id = create_doc("cafe_packages", package_data)
+    return {"id": package_id, "message": "Cafe package created successfully"}
+
+
+@router.patch("/packages/{package_id}")
+async def update_cafe_package(package_id: str, payload: dict, user=Depends(get_current_user)):
+    """Update a cafe package"""
+    existing = get_doc("cafe_packages", package_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Package not found")
+    
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    update_doc("cafe_packages", package_id, payload)
+    return {"ok": True, "message": "Package updated successfully"}
+
+
+@router.delete("/packages/{package_id}")
+async def delete_cafe_package(package_id: str, user=Depends(get_current_user)):
+    """Delete a cafe package (soft delete by setting is_active=false)"""
+    existing = get_doc("cafe_packages", package_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Package not found")
+    
+    update_doc("cafe_packages", package_id, {
+        "is_active": False,
+        "updated_at": datetime.utcnow().isoformat()
+    })
+    return {"ok": True, "message": "Package deleted successfully"}

@@ -62,16 +62,47 @@ async def send_email_smtp(
             msg.attach(MIMEText(body, 'plain'))
         
         # Add attachments if any
-        if attachments:
+        if attachments and len(attachments) > 0:
             for attachment in attachments:
-                part = MIMEBase('application', 'octet-stream')
-                part.set_payload(attachment.get('content', b''))
+                content = attachment.get('content', b'')
+                filename = attachment.get('filename', 'attachment.pdf')
+                
+                # Validate attachment has content
+                if not content:
+                    logger.warning(f"Skipping attachment {filename} - no content provided")
+                    continue
+                
+                # Ensure content is bytes
+                if not isinstance(content, bytes):
+                    if isinstance(content, str):
+                        # If it's a base64 string, decode it
+                        import base64
+                        try:
+                            content = base64.b64decode(content)
+                        except:
+                            logger.warning(f"Failed to decode base64 content for {filename}, encoding as UTF-8")
+                            content = str(content).encode('utf-8')
+                    else:
+                        content = bytes(content)
+                
+                # Validate content is not empty after conversion
+                if not content or len(content) == 0:
+                    logger.warning(f"Skipping attachment {filename} - content is empty after conversion")
+                    continue
+                
+                part = MIMEBase('application', 'pdf')
+                part.set_payload(content)
                 encoders.encode_base64(part)
                 part.add_header(
                     'Content-Disposition',
-                    f'attachment; filename= {attachment.get("filename", "attachment")}'
+                    f'attachment; filename="{filename}"'
+                )
+                part.add_header(
+                    'Content-Type',
+                    'application/pdf'
                 )
                 msg.attach(part)
+                logger.info(f"Attached PDF to email: {filename} ({len(content)} bytes)")
         
         # Send email
         with smtplib.SMTP(smtp_host, smtp_port) as server:
@@ -117,8 +148,39 @@ async def send_email_resend(
             if html:
                 email_data["html"] = html
             
-            if attachments:
-                email_data["attachments"] = attachments
+            if attachments and len(attachments) > 0:
+                # Resend API expects attachments in a specific format
+                # Format: [{"filename": "file.pdf", "content": base64_encoded_content}]
+                resend_attachments = []
+                import base64
+                for attachment in attachments:
+                    content = attachment.get('content', b'')
+                    filename = attachment.get('filename', 'attachment.pdf')
+                    
+                    # Validate attachment has content
+                    if not content:
+                        logger.warning(f"Skipping attachment {filename} for Resend - no content provided")
+                        continue
+                    
+                    if isinstance(content, bytes):
+                        # Encode to base64 for Resend API
+                        content_b64 = base64.b64encode(content).decode('utf-8')
+                    else:
+                        content_b64 = base64.b64encode(str(content).encode()).decode('utf-8')
+                    
+                    # Validate base64 content is not empty
+                    if not content_b64:
+                        logger.warning(f"Skipping attachment {filename} for Resend - base64 encoding failed")
+                        continue
+                    
+                    resend_attachments.append({
+                        "filename": filename,
+                        "content": content_b64
+                    })
+                    logger.info(f"Prepared attachment for Resend: {filename} ({len(content)} bytes)")
+                
+                if resend_attachments:
+                    email_data["attachments"] = resend_attachments
             
             response = await client.post(
                 "https://api.resend.com/emails",

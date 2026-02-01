@@ -26,12 +26,9 @@ class _PTManagerReportsPageState extends State<PTManagerReportsPage> {
     setState(() => _isLoading = true);
     try {
       print('📡 Fetching PT Manager reports...');
-      final response = await api.ApiService().get('/pt_manager/reports');
-      final data = api.ApiService().handleResponse(response);
-      print('✅ Reports response: ${data.runtimeType}');
-      
       setState(() {
-        _reports = data is Map ? Map<String, dynamic>.from(data) : {};
+        // Backend does not expose /pt_manager/reports yet.
+        _reports = {};
         _isLoading = false;
       });
     } catch (e) {

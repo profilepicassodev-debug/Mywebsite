@@ -32,11 +32,11 @@ export default function CafeStaffShiftTimingsPage() {
       
       // Fetch staff shift timings - backend should filter by location
       const response = await cafeApi.getStaffShiftTimings(locationParams)
-      let shiftsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
+      let shiftsData: any[] = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
       // Filter by location on client side as fallback
       if (userLocationId) {
-        shiftsData = shiftsData.filter((s: any) => s.location_id === userLocationId)
+        shiftsData = shiftsData.filter((s: any) => s.location_id === userLocationId) as any[]
       }
       
       setStaffShifts(shiftsData.filter((item: any) => item.shift_type || item.shift_timing))
@@ -138,7 +138,7 @@ export default function CafeStaffShiftTimingsPage() {
   const userLocationName = (session?.user as any)?.location_name
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">

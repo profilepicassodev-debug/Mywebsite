@@ -10,7 +10,9 @@ export default async function AccountantLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'accountant') {
+  const allowedRoles = ['accountant', 'manager', 'admin', 'super_admin', 'superadmin', 'super-admin'];
+  const userRole = session?.user?.role || '';
+  if (!session || !allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

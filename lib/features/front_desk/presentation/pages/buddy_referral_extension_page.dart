@@ -86,8 +86,12 @@ class _BuddyReferralExtensionPageState extends State<BuddyReferralExtensionPage>
 
     try {
       await api.ApiService().post(
-        '/front-desk/buddy-referrals/$_selectedReferralId/extension',
+        // Backend: POST /front_desk/buddy_referral_extension
+        '/front_desk/buddy_referral_extension',
         body: {
+          // Best-effort mapping from referral record
+          'referral_id': _selectedReferralId,
+          'member_id': _referrals.firstWhere((r) => (r['id'] ?? '').toString() == _selectedReferralId, orElse: () => {})['member_id'],
           'extension_date': _extensionDate!.toIso8601String().split('T')[0],
           'notes': _notesController.text,
         },

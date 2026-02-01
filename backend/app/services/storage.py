@@ -147,3 +147,48 @@ class StorageService:
 
 # Create a singleton instance
 storage_service = StorageService()
+
+
+# Standalone convenience functions for backward compatibility
+async def upload_file(
+    file: UploadFile,
+    destination_path: str,
+    content_type: Optional[str] = None,
+    public: bool = True
+) -> str:
+    """
+    Upload a file to Supabase Storage and return the public URL.
+    
+    Args:
+        file: The file to upload
+        destination_path: The path where the file should be stored
+        content_type: The MIME type of the file
+        public: Whether the file should be publicly accessible
+        
+    Returns:
+        str: The public URL of the uploaded file
+    """
+    result = await storage_service.upload_file(file, destination_path, content_type, public)
+    # Return public_url if available, otherwise generate it from storage_path
+    if result.get("public_url"):
+        return result["public_url"]
+    elif result.get("storage_path"):
+        return storage_service.get_public_url(result["storage_path"])
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to get file URL after upload"
+        )
+
+
+def delete_file(file_path: str) -> bool:
+    """
+    Delete a file from Supabase Storage.
+    
+    Args:
+        file_path: Path to the file in the bucket
+        
+    Returns:
+        bool: True if the file was deleted, False if it didn't exist
+    """
+    return storage_service.delete_file(file_path)

@@ -113,8 +113,10 @@ export default function AnnouncementsPage() {
     if (!confirm("Send this announcement as in-app notification to all target users?")) return
     
     try {
-      const result = await announcementsApi.send(id)
-      toast.success(result.message || `Announcement sent to ${result.notification_count || 0} users`)
+      const result: any = await announcementsApi.send(id)
+      // Handle both AxiosResponse and direct response formats
+      const responseData = (result?.data !== undefined) ? result.data : result
+      toast.success(responseData?.message || `Announcement sent to ${responseData?.notification_count || 0} users`)
       await fetchAnnouncements()
     } catch (error: any) {
       console.error("Error:", error)
@@ -164,7 +166,7 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">

@@ -264,9 +264,11 @@ export function CircularDrawer({ isOpen, onClose }: CircularDrawerProps) {
         }}
       >
         {/* Center Circle - Logo/User */}
-        <div 
+        <Link
+          href="/profile"
+          onClick={onClose}
           className={cn(
-            'absolute w-20 h-20 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-2xl border-4 border-white z-10',
+            'absolute w-20 h-20 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-2xl border-4 border-white z-10 hover:scale-110 transition-transform cursor-pointer',
             isOpen ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2' : 'top-0 left-0'
           )}
         >
@@ -277,13 +279,17 @@ export function CircularDrawer({ isOpen, onClose }: CircularDrawerProps) {
           {/* Close button */}
           {isOpen && (
             <button
-              onClick={onClose}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClose();
+              }}
               className="absolute top-0 right-0 w-9 h-9 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-xl transition-all hover:scale-110 z-20 border-2 border-white -translate-y-1/2 translate-x-1/2"
             >
               <X className="h-5 w-5" />
             </button>
           )}
-        </div>
+        </Link>
 
         {/* Navigation Items - Pie Layout */}
         {navItems.map((item, index) => {

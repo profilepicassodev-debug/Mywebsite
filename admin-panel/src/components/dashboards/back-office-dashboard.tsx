@@ -123,6 +123,7 @@ export function BackOfficeDashboard() {
   const quickActions = [
     { title: 'Birthday Wishes', icon: Gift, href: '/back-office/birthday-wishes', color: 'orange' },
     { title: 'Enquiries', icon: ClipboardList, href: '/back-office/enquiries', color: 'purple' },
+    { title: 'Absent Follow-up', icon: Phone, href: '/back-office/absent-followup', color: 'blue' },
   ]
 
   const stats = dashboardData?.stats || {

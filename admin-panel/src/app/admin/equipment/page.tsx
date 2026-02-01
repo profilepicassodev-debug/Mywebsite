@@ -9,6 +9,7 @@ import * as z from "zod"
 import { toast } from "sonner"
 import { equipmentApi } from "@/lib/services/api.service"
 import { Plus, Edit, Trash2, Search, AlertCircle, CheckCircle2, Clock, XCircle } from "lucide-react"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 // Define the equipment schema
 const equipmentSchema = z.object({
@@ -162,7 +163,7 @@ export default function EquipmentPage() {
         })
         const newEquipment = {
           ...data,
-          id: response.id || response.data?.id || Date.now().toString(),
+          id: (response as any).id || (response as any).data?.id || Date.now().toString(),
           createdAt: new Date(),
           updatedAt: new Date(),
           qrCode: `EQ-${Math.floor(10000 + Math.random() * 90000)}`,
@@ -304,36 +305,23 @@ export default function EquipmentPage() {
 
   // Get status badge
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'operational':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-            Operational
-          </span>
-        )
-      case 'maintenance':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-            <Clock className="h-3.5 w-3.5 mr-1" />
-            Maintenance
-          </span>
-        )
-      case 'out_of_service':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-            <XCircle className="h-3.5 w-3.5 mr-1" />
-            Out of Service
-          </span>
-        )
-      default:
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-            <AlertCircle className="h-3.5 w-3.5 mr-1" />
-            Unknown
-          </span>
-        )
-    }
+    return (
+      <div className="inline-flex items-center gap-2">
+        {status === "operational" && <CheckCircle2 className="h-3.5 w-3.5 text-green-700" />}
+        {status === "maintenance" && <Clock className="h-3.5 w-3.5 text-yellow-700" />}
+        {status === "out_of_service" && <XCircle className="h-3.5 w-3.5 text-red-700" />}
+        {(!status || status === "unknown") && <AlertCircle className="h-3.5 w-3.5 text-gray-600" />}
+        <StatusBadge
+          value={status || "unknown"}
+          map={{
+            operational: "green",
+            maintenance: "yellow",
+            out_of_service: "red",
+            unknown: "gray",
+          }}
+        />
+      </div>
+    )
   }
 
   // Format date
@@ -370,7 +358,7 @@ export default function EquipmentPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0">

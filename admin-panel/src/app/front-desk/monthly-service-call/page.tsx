@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { frontDeskApi, membersApi, staffApi } from "@/lib/services/api.service"
 import { Phone, Calendar, CheckCircle, User } from "lucide-react"
 import { format } from 'date-fns'
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function MonthlyServiceCallPage() {
   const router = useRouter()
@@ -131,7 +132,7 @@ export default function MonthlyServiceCallPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
@@ -298,13 +299,7 @@ export default function MonthlyServiceCallPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{call.call_time || "N/A"}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                          call.status === "completed" ? "bg-green-100 text-green-800 border-green-200" :
-                          call.status === "missed" ? "bg-red-100 text-red-800 border-red-200" :
-                          "bg-yellow-100 text-yellow-800 border-yellow-200"
-                        }`}>
-                          {call.status}
-                        </span>
+                        <StatusBadge value={call.status} />
                       </td>
                       <td className="px-6 py-4 text-sm font-semibold text-gray-900">{call.notes || "N/A"}</td>
                     </tr>

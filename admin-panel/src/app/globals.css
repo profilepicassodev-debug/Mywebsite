@@ -270,3 +270,12 @@
   color: inherit !important;
   fill: none !important;
 }
+
+/* Notification badge - force white text on red backgrounds */
+/* This CSS class can be applied to any notification count badge globally */
+.notification-badge,
+.notification-badge *,
+.notification-badge span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}

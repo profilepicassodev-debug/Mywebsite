@@ -28,8 +28,10 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
     setState(() => _loading = true);
     try {
       print('📡 Fetching birthday wishes (filter: $_filter)...');
-      final response = await api.ApiService().get('/front-desk/birthday-wishes', queryParams: {
-        'filter': _filter,
+      // Backend: GET /back_office/birthdays_anniversaries?days_ahead=
+      final daysAhead = _filter == 'today' ? '0' : (_filter == 'this_month' ? '30' : '7');
+      final response = await api.ApiService().get('/back_office/birthdays_anniversaries', queryParams: {
+        'days_ahead': daysAhead,
       });
       final data = api.ApiService().handleResponse(response);
       print('✅ Birthday wishes response: ${data.runtimeType}');
@@ -45,9 +47,25 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
         }
       }
       
-      print('✅ Parsed ${wishesList.length} wishes');
+      // Normalize backend members to the UI structure this page expects.
+      // backend item includes: id, first_name/last_name, birthday/anniversary, event_type, days_until, ...
+      final normalized = wishesList.map((m) {
+        final eventType = (m['event_type'] ?? 'birthday').toString();
+        final dateValue = eventType == 'anniversary' ? m['anniversary'] : m['birthday'];
+        return <String, dynamic>{
+          ...m,
+          'member_id': m['id'],
+          'wish_type': eventType,
+          'date': dateValue,
+          'name': (m['name'] ??
+                  ('${m['first_name'] ?? ''} ${m['last_name'] ?? ''}'.trim()))
+              .toString(),
+        };
+      }).toList();
+
+      print('✅ Parsed ${normalized.length} wishes');
       setState(() {
-        _wishes = wishesList;
+        _wishes = normalized;
       });
     } catch (e) {
       print('❌ Error fetching wishes: $e');
@@ -59,14 +77,17 @@ class _BirthdayWishesPageState extends State<BirthdayWishesPage> {
 
   Future<void> _sendWish(String memberId, String wishType) async {
     try {
+      // Backend currently supports birthday wishes via WhatsApp only.
+      if (wishType.toLowerCase() != 'birthday') {
+        Get.snackbar('Info', 'Only birthday wishes are supported right now');
+        return;
+      }
+
       await api.ApiService().post(
-        '/front-desk/birthday-wishes',
-        body: {
-          'member_id': memberId,
-          'wish_type': wishType, // birthday, anniversary
-        },
+        '/front_desk/whatsapp/birthday',
+        queryParams: {'member_id': memberId},
       );
-      Get.snackbar('Success', 'Wish sent successfully!');
+      Get.snackbar('Success', 'Birthday wish sent successfully!');
       _fetchWishes();
     } catch (e) {
       Get.snackbar('Error', 'Failed to send wish: ${e.toString()}');

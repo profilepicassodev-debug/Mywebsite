@@ -34,7 +34,8 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
   Future<void> _fetchFollowUps() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/nutritionist/follow-up-calls');
+      // Backend: GET /nutrition/followups
+      final response = await _apiService.get('/nutrition/followups');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -56,13 +57,13 @@ class _FollowUpCallsPageState extends State<FollowUpCallsPage> {
     }
 
     try {
+      // Backend: POST /nutrition/followups expects query params (member_id, notes)
+      final note = 'Call ${_callDate!.toIso8601String().split('T')[0]} ${_callTime.isEmpty ? '' : _callTime} - ${_notesController.text}'.trim();
       final response = await _apiService.post(
-        '/nutritionist/follow-up-calls',
-        body: {
+        '/nutrition/followups',
+        queryParams: {
           'member_id': _memberIdController.text,
-          'call_date': _callDate!.toIso8601String().split('T')[0],
-          'call_time': _callTime,
-          'notes': _notesController.text,
+          'notes': note,
         },
       );
 

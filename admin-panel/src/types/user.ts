@@ -2,6 +2,7 @@ export type UserRole =
   | 'super_admin'    // Full access
   | 'superadmin'     // Full access (alias)
   | 'admin'          // Admin access (includes operations manager functionality)
+  | 'manager'        // Branch manager (same profile as accountant + more visibility)
   | 'accountant'     // Accountant
   | 'front_desk'     // Front Office
   | 'back_office'    // Back Office
@@ -9,6 +10,7 @@ export type UserRole =
   | 'trainer'         // Trainer
   | 'nutritionist'    // Nutritionist
   | 'cafe'           // Cafe Staff
+  | 'floor_supervisor' // Floor Supervisor
   | 'studio_manager'; // CrossFit/Spinning Studio Manager
 
 export interface User {
@@ -80,6 +82,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'sale:manage', // Can manage sales, merchandising, and sales reports (from operations)
     'class:read' // Can view classes
   ],
+  manager: [
+    // Branch managers generally need visibility across finance + staff + reports
+    'member:read', 'member:update',
+    'staff:read', 'staff:update',
+    'payment:read',
+    'report:view',
+    'targets:read'
+  ],
   accountant: [
     'payment:create', 'payment:read', 'payment:update',
     'report:view'
@@ -107,6 +117,12 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ],
   cafe: [
     'member:read',
+    'report:view'
+  ],
+  floor_supervisor: [
+    'member:read',
+    'staff:read',
+    'targets:read',
     'report:view'
   ],
   studio_manager: [
@@ -203,6 +219,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Sales Tracking', href: '/accountant/sales-tracking', icon: 'TrendingUp', permissions: ['payment:read'] },
     { title: 'Gym Expenses', href: '/accountant/gym-expenses', icon: 'DollarSign', permissions: ['payment:read'] },
     { title: 'Cash Handover', href: '/accountant/cash-handover', icon: 'DollarSign', permissions: ['payment:read'] },
+    { title: 'Pending Amount', href: '/accountant/pending-amount', icon: 'FileText', permissions: ['payment:read'] },
     
     // Sales Reports
     { title: 'Monthly Sales Sheet', href: '/accountant/monthly-sales-sheet', icon: 'FileText', permissions: ['payment:read'] },
@@ -212,8 +229,35 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     // HR & Operations
     { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['payment:read'] },
     { title: 'Salary Sheet', href: '/accountant/salary-sheet', icon: 'Users', permissions: ['payment:read'] },
+    { title: 'Staff Attendance', href: '/accountant/staff-attendance', icon: 'Users', permissions: ['payment:read'] },
+    { title: 'PT Slot Sheet', href: '/accountant/pt-slot-sheet', icon: 'Calendar', permissions: ['payment:read'] },
+    { title: 'PT Sessions', href: '/accountant/pt-sessions', icon: 'Calendar', permissions: ['payment:read'] },
+    { title: 'Gym Stock', href: '/accountant/gym-stock', icon: 'Package', permissions: ['payment:read'] },
+    { title: 'All Stocks', href: '/accountant/stock-overview', icon: 'Package', permissions: ['payment:read'] },
+    { title: 'Staff Documents', href: '/accountant/staff-documents', icon: 'FileText', permissions: ['staff:read'] },
     
     // Reports
+    { title: 'Reports', href: '/accountant/reports', icon: 'FileText', permissions: ['report:view'] },
+  ],
+
+  manager: [
+    { title: 'Dashboard', href: '/manager/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    // Manager uses the same working screens as accountant (per your flow notes)
+    { title: 'Payments', href: '/front-desk/payments', icon: 'CreditCard', permissions: ['payment:read'] },
+    { title: 'Sales Tracking', href: '/accountant/sales-tracking', icon: 'TrendingUp', permissions: ['payment:read'] },
+    { title: 'Gym Expenses', href: '/accountant/gym-expenses', icon: 'DollarSign', permissions: ['payment:read'] },
+    { title: 'Cash Handover', href: '/accountant/cash-handover', icon: 'DollarSign', permissions: ['payment:read'] },
+    { title: 'Pending Amount', href: '/accountant/pending-amount', icon: 'FileText', permissions: ['payment:read'] },
+    { title: 'Monthly Sales Sheet', href: '/accountant/monthly-sales-sheet', icon: 'FileText', permissions: ['payment:read'] },
+    { title: 'Annual Sales', href: '/accountant/annual-sales', icon: 'BarChart3', permissions: ['payment:read'] },
+    { title: 'Department Sales', href: '/accountant/department-sales-report', icon: 'TrendingUp', permissions: ['payment:read'] },
+    { title: 'Leaves', href: '/accountant/leaves', icon: 'Calendar', permissions: ['staff:read'] },
+    { title: 'Salary Sheet', href: '/accountant/salary-sheet', icon: 'Users', permissions: ['staff:read'] },
+    { title: 'Staff Attendance', href: '/accountant/staff-attendance', icon: 'Users', permissions: ['staff:read'] },
+    { title: 'PT Slot Sheet', href: '/accountant/pt-slot-sheet', icon: 'Calendar', permissions: ['report:view'] },
+    { title: 'PT Sessions', href: '/accountant/pt-sessions', icon: 'Calendar', permissions: ['report:view'] },
+    { title: 'All Stocks', href: '/accountant/stock-overview', icon: 'Package', permissions: ['report:view'] },
+    { title: 'Staff Documents', href: '/accountant/staff-documents', icon: 'FileText', permissions: ['staff:read'] },
     { title: 'Reports', href: '/accountant/reports', icon: 'FileText', permissions: ['report:view'] },
   ],
   front_desk: [
@@ -233,12 +277,14 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Membership Expiry', href: '/front-desk/membership-expiry', icon: 'AlertTriangle', permissions: ['member:read'] },
     { title: 'Birthday Wishes', href: '/back-office/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
     { title: 'Enquiries', href: '/back-office/enquiries', icon: 'ClipboardList', permissions: ['member:read'] },
+    { title: 'Absent Follow-up', href: '/back-office/absent-followup', icon: 'Phone', permissions: ['member:read'] },
   ],
   pt_manager: [
     // Dashboard removed - PT Managers use mobile app only
     { title: 'Profile', href: '/pt-manager/profile', icon: 'User', permissions: [] },
     { title: 'Classes', href: '/admin/classes', icon: 'Calendar', permissions: ['class:read'] },
     { title: 'PT Sessions', href: '/pt-manager/sessions', icon: 'Calendar', permissions: ['member:read'] },
+    { title: 'Fitness Scheduler', href: '/pt-manager/fitness-scheduler', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['report:view'] },
     { title: 'PT Trial', href: '/pt-manager/pt-trial', icon: 'PlayCircle', permissions: ['member:read'] },
     { title: 'Massage', href: '/pt-manager/massage', icon: 'Spa', permissions: ['member:read'] },
@@ -250,6 +296,7 @@ export const NAV_ITEMS: Record<UserRole, Array<{
   trainer: [
     // Dashboard removed - Trainers use mobile app only
     { title: 'PT Sessions', href: '/trainer/pt-sessions', icon: 'Calendar', permissions: ['member:read'] },
+    { title: 'Fitness Scheduler', href: '/pt-manager/fitness-scheduler', icon: 'Calendar', permissions: ['member:read'] },
     { title: 'Profile', href: '/trainer/profile', icon: 'User', permissions: [] },
   ],
   nutritionist: [
@@ -267,6 +314,14 @@ export const NAV_ITEMS: Record<UserRole, Array<{
     { title: 'Member Nutrition Plans', href: '/cafe/member-nutrition-plans', icon: 'UtensilsCrossed', permissions: ['member:read'] },
     { title: 'Birthday Wishes', href: '/cafe/birthday-wishes', icon: 'Gift', permissions: ['member:read'] },
     { title: 'Follow-ups', href: '/cafe/follow-ups', icon: 'MessageSquare', permissions: ['member:read'] },
+  ],
+  floor_supervisor: [
+    { title: 'Dashboard', href: '/floor-supervisor/dashboard', icon: 'LayoutDashboard', permissions: [] },
+    { title: 'Trainer Leaves', href: '/floor-supervisor/trainer-leaves', icon: 'Calendar', permissions: ['staff:read'] },
+    { title: 'Front Office Targets', href: '/operations/front-office-targets', icon: 'Target', permissions: ['targets:read'] },
+    { title: 'Back Office Targets', href: '/operations/back-office-targets', icon: 'Target', permissions: ['targets:read'] },
+    { title: 'PT Targets', href: '/pt-manager/targets', icon: 'Target', permissions: ['targets:read'] },
+    { title: 'Card Plan', href: '/front-desk/workout-card', icon: 'ClipboardCheck', permissions: ['member:read'] },
   ],
   // Superadmin (lowercase alias) - same as super_admin
   superadmin: [

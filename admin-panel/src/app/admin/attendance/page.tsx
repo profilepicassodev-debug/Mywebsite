@@ -9,6 +9,7 @@ import * as z from "zod"
 import { toast } from "sonner"
 import { attendanceApi, membersApi } from "@/lib/services/api.service"
 import { Search, Filter, User, Clock, Check, X, Calendar as CalendarIcon, Clock4, Users, CheckCircle, XCircle, MoreVertical, Loader2, Edit } from "lucide-react"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused"
 
@@ -308,38 +309,23 @@ export default function AttendancePage() {
 
   // Get status badge
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'present':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-            <CheckCircle className="h-3.5 w-3.5 mr-1" />
-            Present
-          </span>
-        )
-      case 'absent':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-            <XCircle className="h-3.5 w-3.5 mr-1" />
-            Absent
-          </span>
-        )
-      case 'late':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-            <Clock className="h-3.5 w-3.5 mr-1" />
-            Late
-          </span>
-        )
-      case 'excused':
-        return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-light-blue/20 text-brand-light-blue">
-            <User className="h-3.5 w-3.5 mr-1" />
-            Excused
-          </span>
-        )
-      default:
-        return null
-    }
+    return (
+      <div className="inline-flex items-center gap-2">
+        {status === "present" && <CheckCircle className="h-3.5 w-3.5 text-green-700" />}
+        {status === "absent" && <XCircle className="h-3.5 w-3.5 text-red-700" />}
+        {status === "late" && <Clock className="h-3.5 w-3.5 text-yellow-700" />}
+        {status === "excused" && <User className="h-3.5 w-3.5 text-brand-light-blue" />}
+        <StatusBadge
+          value={status}
+          map={{
+            present: "green",
+            absent: "red",
+            late: "yellow",
+            excused: "blue",
+          }}
+        />
+      </div>
+    )
   }
 
   if (status === "loading") {
@@ -352,7 +338,7 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0">

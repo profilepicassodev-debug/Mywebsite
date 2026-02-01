@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { membersApi, backOfficeApi } from "@/lib/services/api.service"
 import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Edit, Save, X, Plus, Loader2 } from "lucide-react"
 import { format, addDays, subMonths, addMonths, startOfMonth, endOfMonth, differenceInDays, isBefore, addMonths as addMonthsDate } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function MembershipExpiryPage() {
   const router = useRouter()
@@ -285,7 +286,7 @@ export default function MembershipExpiryPage() {
   const totalCount = paginationInfo?.total || expiringMembers.length
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
@@ -403,9 +404,7 @@ export default function MembershipExpiryPage() {
                                   {member.first_name || member.firstName} {member.last_name || member.lastName}
                                 </span>
                                 {hasFollowup && (
-                                  <span className="px-2 py-0.5 bg-blue-500/20 text-blue-600 text-xs font-bold rounded border border-blue-500/30">
-                                    FOLLOW-UP
-                                  </span>
+                                  <StatusBadge value="follow_up" map={{ follow_up: "blue" }} />
                                 )}
                               </div>
                               <p className="text-xs text-gray-600 font-semibold mt-0.5">
@@ -428,18 +427,23 @@ export default function MembershipExpiryPage() {
                           </div>
                         </td>
                         <td className="py-4 px-4">
-                          <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
-                            isExpired 
-                              ? 'bg-red-100 text-red-700' 
-                              : isUrgent 
-                                ? 'bg-yellow-100 text-yellow-700' 
-                                : 'bg-blue-100 text-blue-700'
-                          }`}>
-                            <Clock size={12} />
-                            {isExpired 
-                              ? `Expired ${Math.abs(daysUntil)}d ago` 
-                              : `${daysUntil} days left`}
-                          </span>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2">
+                              <Clock size={12} className="text-gray-600" />
+                              <StatusBadge
+                                value={isExpired ? "expired" : isUrgent ? "expiring_soon" : (member.membership_status || "active")}
+                                map={{
+                                  expired: "red",
+                                  expiring_soon: "yellow",
+                                  active: "blue",
+                                }}
+                              />
+                              {hasFollowup ? <StatusBadge value="follow_up" map={{ follow_up: "blue" }} /> : null}
+                            </div>
+                            <p className="text-xs text-gray-600 font-semibold">
+                              {isExpired ? `Expired ${Math.abs(daysUntil)}d ago` : `${daysUntil} days left`}
+                            </p>
+                          </div>
                         </td>
                         <td className="py-4 px-4">
                           {member.phone ? (

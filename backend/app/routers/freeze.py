@@ -39,6 +39,43 @@ async def create_freeze(payload: FreezeCreate, user=Depends(get_current_user)):
             "updated_at": datetime.now().isoformat()
         })
         fid = create_doc("freezes", data)
+        
+        # Create notifications for location admins about new freeze request
+        try:
+            from app.services.notification_helper import create_notifications_for_location_admins
+            member = get_doc("members", payload.member_id) if hasattr(payload, 'member_id') else None
+            if member:
+                member_name = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip() or member.get('name', 'Member')
+                freeze_location_id = data.get("location_id") or member.get("location_id")
+                
+                if freeze_location_id:
+                    create_notifications_for_location_admins(
+                        title="New Freeze Request",
+                        body=f"{member_name} has requested a membership freeze",
+                        location_id=freeze_location_id,
+                        notification_type="info",
+                        member_id=payload.member_id,
+                        action_url="/admin/freezes",
+                        related_entity_type="freeze",
+                        related_entity_id=fid
+                    )
+                else:
+                    # Fallback: create a general notification
+                    from app.services.notification_helper import create_notification
+                    create_notification(
+                        title="New Freeze Request",
+                        body=f"{member_name} has requested a membership freeze",
+                        notification_type="info",
+                        member_id=payload.member_id,
+                        action_url="/admin/freezes",
+                        related_entity_type="freeze",
+                        related_entity_id=fid
+                    )
+        except Exception as notif_error:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Failed to create notification for freeze {fid}: {str(notif_error)}")
+        
         return {"id": fid}
     except Exception as e:
         import logging
@@ -142,11 +179,40 @@ async def delete_freeze(freeze_id: str, user=Depends(require_roles("admin", "sup
 async def approve_freeze(freeze_id: str, user=Depends(require_roles("admin", "front_desk", "superadmin"))):
     try:
         user_id = user.get("userId") or user.get("id")
+        freeze = get_doc("freezes", freeze_id)
+        if not freeze:
+            raise HTTPException(status_code=404, detail="Freeze not found")
+        
         update_doc("freezes", freeze_id, {
             "status": "approved",
             "approved_by": user_id,
             "updated_at": datetime.now().isoformat()
         })
+        
+        # Notify member about freeze approval
+        try:
+            from app.services.notification_helper import create_notification
+            member = get_doc("members", freeze.get("member_id")) if freeze.get("member_id") else None
+            if member:
+                member_name = f"{member.get('first_name', '')} {member.get('last_name', '')}".strip() or member.get('name', 'Member')
+                start_date = freeze.get("start_date", "")
+                end_date = freeze.get("end_date", "")
+                
+                create_notification(
+                    title="✅ Freeze Request Approved",
+                    body=f"Your membership freeze from {start_date} to {end_date} has been approved.",
+                    notification_type="success",
+                    member_id=freeze.get("member_id"),
+                    user_id=freeze.get("member_id"),  # For member notifications
+                    action_url="/member/freezes",
+                    related_entity_type="freeze",
+                    related_entity_id=freeze_id
+                )
+        except Exception as notif_error:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Failed to create approval notification for freeze {freeze_id}: {str(notif_error)}")
+        
         return {"ok": True}
     except Exception as e:
         import logging
@@ -159,6 +225,10 @@ async def approve_freeze(freeze_id: str, user=Depends(require_roles("admin", "fr
 async def reject_freeze(freeze_id: str, reason: str | None = None, user=Depends(require_roles("admin", "front_desk", "superadmin"))):
     try:
         user_id = user.get("userId") or user.get("id")
+        freeze = get_doc("freezes", freeze_id)
+        if not freeze:
+            raise HTTPException(status_code=404, detail="Freeze not found")
+        
         update_data = {
             "status": "rejected",
             "approved_by": user_id,
@@ -167,6 +237,29 @@ async def reject_freeze(freeze_id: str, reason: str | None = None, user=Depends(
         if reason:
             update_data["reason"] = reason
         update_doc("freezes", freeze_id, update_data)
+        
+        # Notify member about freeze rejection
+        try:
+            from app.services.notification_helper import create_notification
+            member = get_doc("members", freeze.get("member_id")) if freeze.get("member_id") else None
+            if member:
+                rejection_reason = reason or "No reason provided"
+                
+                create_notification(
+                    title="❌ Freeze Request Rejected",
+                    body=f"Your membership freeze request has been rejected. Reason: {rejection_reason}",
+                    notification_type="error",
+                    member_id=freeze.get("member_id"),
+                    user_id=freeze.get("member_id"),  # For member notifications
+                    action_url="/member/freezes",
+                    related_entity_type="freeze",
+                    related_entity_id=freeze_id
+                )
+        except Exception as notif_error:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Failed to create rejection notification for freeze {freeze_id}: {str(notif_error)}")
+        
         return {"ok": True}
     except Exception as e:
         import logging

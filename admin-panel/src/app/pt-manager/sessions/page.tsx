@@ -8,6 +8,7 @@ import { ptSessionsApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Calendar, Plus, Users, MapPin } from "lucide-react"
 import { format } from 'date-fns'
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function PTSessionsPage() {
   const router = useRouter()
@@ -51,7 +52,7 @@ export default function PTSessionsPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">PT Sessions</h1>
@@ -96,13 +97,16 @@ export default function PTSessionsPage() {
                       {session.end_time && format(new Date(session.end_time), "MMM dd, yyyy HH:mm")}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`glass-badge ${
-                        session.status === "confirmed" ? "bg-green-500/20 text-green-600 border-green-500/30" :
-                        session.status === "pending" ? "bg-yellow-500/20 text-yellow-600 border-yellow-500/30" :
-                        "bg-red-500/20 text-red-600 border-red-500/30"
-                      }`}>
-                        {session.status}
-                      </span>
+                      <StatusBadge
+                        value={session.status}
+                        map={{
+                          confirmed: "green",
+                          completed: "green",
+                          pending: "yellow",
+                          cancelled: "red",
+                          rejected: "red",
+                        }}
+                      />
                     </td>
                   </tr>
                 ))}

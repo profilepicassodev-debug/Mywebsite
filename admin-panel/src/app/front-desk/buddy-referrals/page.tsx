@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { frontDeskApi, membersApi } from "@/lib/services/api.service"
 import { UserPlus, Phone, Clock, Gift, Calendar, Plus, AlertCircle, Loader2, CheckCircle, Edit, Trash2, X, Save } from "lucide-react"
 import { format, differenceInMinutes } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function BuddyReferralsPage() {
   const router = useRouter()
@@ -297,25 +298,33 @@ export default function BuddyReferralsPage() {
     const isOverdue = minutesRemaining !== null && minutesRemaining === 0 && !referral.called
 
     if (referral.status === 'converted') {
-      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300">Converted</span>
+      return <StatusBadge value="converted" map={{ converted: "green" }} />
     }
     if (referral.status === 'transferred') {
-      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">Transferred</span>
+      return <StatusBadge value="transferred" map={{ transferred: "blue" }} />
     }
     if (referral.called) {
-      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Called</span>
+      return <StatusBadge value="called" map={{ called: "green" }} />
     }
     if (isOverdue) {
-      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 animate-pulse">Overdue</span>
+      return <StatusBadge value="overdue" map={{ overdue: "red" }} className="animate-pulse" />
     }
     if (isUrgent) {
-      return <span className="px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800 border border-yellow-300"><AlertCircle size={12} className="inline mr-1" />{minutesRemaining}m left</span>
+      return (
+        <span className="inline-flex items-center gap-2">
+          <StatusBadge value="urgent" map={{ urgent: "yellow" }} />
+          <span className="text-xs font-black text-yellow-700">
+            <AlertCircle size={12} className="inline mr-1" />
+            {minutesRemaining}m left
+          </span>
+        </span>
+      )
     }
-    return <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-800 border border-gray-300">Pending</span>
+    return <StatusBadge value={referral.status || "pending"} map={{ pending: "gray" }} />
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
       {/* Header */}
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">

@@ -8,6 +8,7 @@ import { ptManagerApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Package, Plus, FileText, AlertTriangle, CheckCircle } from "lucide-react"
 import { format } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function MassageStockPage() {
   const router = useRouter()
@@ -163,7 +164,7 @@ export default function MassageStockPage() {
   const availableStock = stock.filter((item: any) => (item.quantity || 0) > 0)
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight truncate">Massage Stock Management</h1>
@@ -437,12 +438,7 @@ export default function MassageStockPage() {
                                   }`}>
                                     {req.priority}
                                   </span>
-                                  <span className={`glass-badge ${
-                                    req.status === 'approved' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                                    'bg-gray-500/20 text-gray-400 border-gray-500/30'
-                                  }`}>
-                                    {req.status || 'pending'}
-                                  </span>
+                                  <StatusBadge value={req.status || "pending"} map={{ approved: "green", pending: "gray", rejected: "red" }} />
                                 </div>
                               </div>
                             </div>

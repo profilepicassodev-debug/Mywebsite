@@ -386,14 +386,24 @@ async def create_absent_followup(payload: dict, user=Depends(get_current_user)):
     
     # Handle outcome
     if payload.get("outcome"):
-        if payload["outcome"] in ["not_contacted", "not_interested"]:
+        if payload["outcome"] == "contacted":
+            # If call is done by front desk and member is contacted, remove from absent list
+            # This is done by marking the followup as completed
+            followup_data["status"] = "completed"
+        elif payload["outcome"] in ["not_contacted", "not_interested"]:
             followup_data["status"] = "completed"
     
     if member_location:
         followup_data["location_id"] = member_location
     
     followup_id = create_doc("followups", followup_data)
-    return {"id": followup_id, "success": True}
+    
+    # If call was done by front desk with outcome "contacted", 
+    # the absent member will no longer appear in the list because:
+    # 1. The followup is marked as completed
+    # 2. The get_absent_followup endpoint filters out members with completed followups
+    # 3. This effectively removes them from the absent list
+    return {"id": followup_id, "success": True, "message": "Follow-up recorded. Member will be removed from absent list if contacted."}
 
 
 @router.patch("/followups/{followup_id}")

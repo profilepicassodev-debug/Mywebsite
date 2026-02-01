@@ -27,6 +27,7 @@ export default function PhoneEnquiryProcessPage() {
     shift: "morning",
     enquiry_date: format(new Date(), 'yyyy-MM-dd'),
     preferred_call_time: "",
+    membership_type_interested: "",
     notes: ""
   })
 
@@ -85,6 +86,7 @@ export default function PhoneEnquiryProcessPage() {
         shift: "morning",
         enquiry_date: format(new Date(), 'yyyy-MM-dd'),
         preferred_call_time: "",
+        membership_type_interested: "",
         notes: ""
       })
       fetchEnquiries()
@@ -255,6 +257,19 @@ export default function PhoneEnquiryProcessPage() {
                   onChange={(e) => setFormData({...formData, preferred_call_time: e.target.value})}
                   className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Type of Membership Interested</label>
+                <select
+                  value={formData.membership_type_interested}
+                  onChange={(e) => setFormData({...formData, membership_type_interested: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                >
+                  <option value="">Select membership type</option>
+                  <option value="gold">Gold - Basic/Standard</option>
+                  <option value="platinum">Platinum - Premium</option>
+                  <option value="diamond">Diamond - Five Year Fitness Journey (FYFJ)</option>
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Notes</label>

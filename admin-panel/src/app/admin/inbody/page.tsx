@@ -1,0 +1,398 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { toast } from "sonner"
+import { inbodyApi } from "@/lib/services/api.service"
+import { useLocation } from "@/contexts/LocationContext"
+import { Activity, Plus, Settings, Users, Search, Edit, Trash2, CheckCircle, XCircle, Info } from "lucide-react"
+import { format } from 'date-fns'
+import Link from "next/link"
+
+export default function InBodyDevicesPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
+  const { userLocationName } = useLocation()
+  const [devices, setDevices] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [editingDevice, setEditingDevice] = useState<any>(null)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [formData, setFormData] = useState({
+    device_name: "",
+    device_model: "",
+    device_serial: "",
+    location_id: session?.user?.location_id || "",
+    api_endpoint: "",
+    account_name: "",
+    api_key: "",
+    webhook_secret: "",
+    is_active: true
+  })
+
+  useEffect(() => {
+    if (status === "loading") return
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (status === "unauthenticated" || !allowedRoles.includes(session?.user?.role || '')) {
+      router.push("/login")
+      return
+    }
+    fetchDevices()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
+  const fetchDevices = async () => {
+    try {
+      setLoading(true)
+      const userLocationId = session?.user?.location_id
+      const response = await inbodyApi.getDevices(userLocationId ? { location_id: userLocationId } : {})
+      let devicesData: any[] = []
+      if (response?.data) {
+        if (Array.isArray(response.data)) {
+          devicesData = response.data
+        } else if (response.data?.data && Array.isArray(response.data.data)) {
+          devicesData = response.data.data
+        }
+      } else if (Array.isArray(response)) {
+        devicesData = response
+      }
+      setDevices(devicesData)
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to fetch devices")
+      setDevices([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      if (editingDevice) {
+        // Update existing device
+        await inbodyApi.createDevice({ ...formData, id: editingDevice.id })
+        toast.success("Device updated successfully")
+      } else {
+        // Create new device
+        await inbodyApi.createDevice(formData)
+        toast.success("Device created successfully")
+      }
+      setShowForm(false)
+      setEditingDevice(null)
+      setFormData({
+        device_name: "",
+        device_model: "",
+        device_serial: "",
+        location_id: session?.user?.location_id || "",
+        api_endpoint: "",
+        account_name: "",
+        api_key: "",
+        webhook_secret: "",
+        is_active: true
+      })
+      fetchDevices()
+    } catch (error: any) {
+      console.error("Error:", error)
+      toast.error(error?.response?.data?.message || "Failed to save device")
+    }
+  }
+
+  const handleEdit = (device: any) => {
+    setEditingDevice(device)
+    setFormData({
+      device_name: device.device_name || "",
+      device_model: device.device_model || "",
+      device_serial: device.device_serial || "",
+      location_id: device.location_id || session?.user?.location_id || "",
+      api_endpoint: device.api_endpoint || "",
+      account_name: device.account_name || "",
+      api_key: device.api_key || "",
+      webhook_secret: device.webhook_secret || "",
+      is_active: device.is_active !== false
+    })
+    setShowForm(true)
+  }
+
+  const filteredDevices = devices.filter(device =>
+    device.device_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    device.device_model?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    device.device_serial?.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  return (
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">
+              InBody Devices
+            </h1>
+            {userLocationName && (
+              <span className="inline-block px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl bg-[#87CEEB]/20 border-2 border-[#87CEEB]/50 text-xs sm:text-sm font-bold text-[#87CEEB] w-fit">
+                {userLocationName}
+              </span>
+            )}
+          </div>
+          <p className="text-sm sm:text-base text-gray-600 font-semibold">
+            Manage InBody devices and API configurations
+          </p>
+        </div>
+        <button
+          onClick={() => {
+            setShowForm(true)
+            setEditingDevice(null)
+            setFormData({
+              device_name: "",
+              device_model: "",
+              device_serial: "",
+              location_id: session?.user?.location_id || "",
+              api_endpoint: "",
+              account_name: "",
+              api_key: "",
+              webhook_secret: "",
+              is_active: true
+            })
+          }}
+          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
+        >
+          <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
+          Add Device
+        </button>
+      </div>
+
+      {/* Info Banner */}
+      <div className="glass-card-premium p-4 bg-blue-50 border-2 border-blue-200">
+        <div className="flex items-start gap-3">
+          <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <h3 className="font-black text-blue-900 mb-1">How Device Identification Works</h3>
+            <p className="text-sm text-blue-800 font-semibold mb-2">
+              The system identifies devices by their <strong>Serial Number</strong> (not model number). 
+              Each InBody device must be registered with its unique serial number.
+            </p>
+            <ul className="text-xs text-blue-700 font-medium space-y-1 list-disc list-inside">
+              <li>When a test is completed, InBody sends a webhook with the device serial number</li>
+              <li>The system matches the serial number to find the registered device</li>
+              <li>Device model (e.g., InBody770, InBody270) is automatically updated from webhook data</li>
+              <li>You can register multiple devices - each with its own serial number</li>
+              <li>Make sure the serial number matches exactly what InBody sends in webhooks</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Form Modal */}
+      {showForm && (
+        <div className="glass-card-premium p-6 mb-6">
+          <h2 className="text-xl font-black text-gray-900 mb-4">
+            {editingDevice ? "Edit Device" : "Add New Device"}
+          </h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Device Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.device_name}
+                  onChange={(e) => setFormData({...formData, device_name: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="e.g., InBody 770 - Main Gym"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Device Model *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.device_model}
+                  onChange={(e) => setFormData({...formData, device_model: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="e.g., InBody770, InBody270"
+                />
+                <p className="text-xs text-gray-500 mt-1">Will be auto-updated from webhook if different</p>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-bold text-gray-900 mb-2">Device Serial Number *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.device_serial}
+                  onChange={(e) => setFormData({...formData, device_serial: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="e.g., CC71700163"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  <strong>Important:</strong> This must match exactly the serial number sent by InBody webhooks. 
+                  Check your InBody dashboard or device label for the correct serial number.
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">API Endpoint *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.api_endpoint}
+                  onChange={(e) => setFormData({...formData, api_endpoint: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="e.g., https://apiind.lookinbody.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Account Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.account_name}
+                  onChange={(e) => setFormData({...formData, account_name: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="e.g., thexlgym2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">API Key *</label>
+                <input
+                  type="password"
+                  required
+                  value={formData.api_key}
+                  onChange={(e) => setFormData({...formData, api_key: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter API key"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-900 mb-2">Webhook Secret</label>
+                <input
+                  type="password"
+                  value={formData.webhook_secret}
+                  onChange={(e) => setFormData({...formData, webhook_secret: e.target.value})}
+                  className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
+                  placeholder="Enter webhook secret"
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={formData.is_active}
+                  onChange={(e) => setFormData({...formData, is_active: e.target.checked})}
+                  className="w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
+                />
+                <label className="text-sm font-semibold text-gray-900">Active</label>
+              </div>
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button type="submit" className="btn-glass-primary font-bold">
+                {editingDevice ? "Update Device" : "Create Device"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false)
+                  setEditingDevice(null)
+                }}
+                className="btn-glass-secondary font-bold"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className="glass-card-premium p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search devices..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-white/60 bg-white/50 focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB] font-medium text-gray-900"
+          />
+        </div>
+      </div>
+
+      {/* Devices List */}
+      <div className="glass-card-premium overflow-hidden">
+        <div className="p-6">
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
+            </div>
+          ) : filteredDevices.length === 0 ? (
+            <div className="text-center py-12">
+              <Activity className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-black text-gray-900 mb-2">No devices found</h3>
+              <p className="text-sm text-gray-600 font-semibold">
+                {searchTerm ? "Try a different search term" : "Add your first InBody device to get started"}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredDevices.map((device: any) => (
+                <div key={device.id} className="glass-card-subtle p-4 hover:shadow-lg transition-shadow border border-gray-200/50">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+                        <Activity className="h-6 w-6 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-black text-gray-900 truncate">{device.device_name || 'Unnamed Device'}</h3>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-gray-600 font-semibold">
+                          <span>Model: <strong>{device.device_model || 'N/A'}</strong></span>
+                          <span>Serial: <strong className="font-black">{device.device_serial || 'N/A'}</strong></span>
+                          {device.account_name && <span>Account: {device.account_name}</span>}
+                        </div>
+                        {device.last_sync && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Last sync: {format(new Date(device.last_sync), "MMM dd, yyyy HH:mm")}
+                          </p>
+                        )}
+                        {device.created_at && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Added {format(new Date(device.created_at), "MMM dd, yyyy")}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {device.is_active ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold">
+                            <CheckCircle className="h-3 w-3" />
+                            Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-bold">
+                            <XCircle className="h-3 w-3" />
+                            Inactive
+                          </span>
+                        )}
+                        <Link
+                          href={`/admin/inbody/user-mapping?device_id=${device.id}`}
+                          className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                          title="Manage User Mappings"
+                        >
+                          <Users className="h-4 w-4 text-gray-700" />
+                        </Link>
+                        <button
+                          onClick={() => handleEdit(device)}
+                          className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                          title="Edit Device"
+                        >
+                          <Edit className="h-4 w-4 text-gray-700" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { nutritionistApi, membersApi } from "@/lib/services/api.service"
+import { nutritionistApi, membersApi, inbodyApi } from "@/lib/services/api.service"
 import { Activity, Download, Search, Calendar, User, FileText, Filter, X } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
@@ -47,9 +47,57 @@ export default function BCReportsPage() {
         membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
       ])
       
-      const measurementsResponse = { data: [] } // InBody integration removed
+      // Fetch all InBody measurements with pagination to get historical data
+      let allMeasurements: any[] = []
+      let currentPage = 1
+      let hasMore = true
+      const pageSize = 1000
       
-      let measurementsData = Array.isArray(measurementsResponse?.data) ? measurementsResponse.data : []
+      while (hasMore) {
+        try {
+          const measurementsResponse = await inbodyApi.getMeasurements({ 
+            ...locationParams, 
+            limit: pageSize, 
+            page: currentPage 
+          })
+          
+          let pageData: any[] = []
+          if (measurementsResponse?.data) {
+            if (Array.isArray(measurementsResponse.data)) {
+              pageData = measurementsResponse.data
+            } else if (measurementsResponse.data?.data && Array.isArray(measurementsResponse.data.data)) {
+              pageData = measurementsResponse.data.data
+            }
+          } else if (Array.isArray(measurementsResponse)) {
+            pageData = measurementsResponse
+          }
+          
+          if (pageData.length === 0) {
+            hasMore = false
+            break
+          }
+          
+          allMeasurements = [...allMeasurements, ...pageData]
+          
+          // Check if there are more pages
+          const pagination = measurementsResponse?.pagination
+          if (pagination) {
+            hasMore = currentPage < pagination.total_pages && pageData.length === pageSize
+            currentPage++
+          } else {
+            // If no pagination info, stop if we got less than pageSize
+            hasMore = pageData.length === pageSize
+            currentPage++
+          }
+        } catch (error) {
+          console.error(`Error fetching measurements page ${currentPage}:`, error)
+          hasMore = false
+        }
+      }
+      
+      console.log(`Fetched ${allMeasurements.length} total measurements across ${currentPage - 1} page(s)`)
+      
+      let measurementsData = allMeasurements
       let resultSheetsData = Array.isArray(resultSheetsResponse?.data) ? resultSheetsResponse.data : (Array.isArray(resultSheetsResponse) ? resultSheetsResponse : [])
       
       // Handle members response - both paginated and array formats
@@ -95,9 +143,10 @@ export default function BCReportsPage() {
     // Filter by member name (search term)
     if (searchTerm) {
       filtered = filtered.filter((m: any) => {
-        const memberName = `${m.members?.first_name || ""} ${m.members?.last_name || ""}`.toLowerCase()
+        const member = m.members || m.member || {}
+        const memberName = `${member.first_name || ""} ${member.last_name || ""}`.toLowerCase()
         return memberName.includes(searchTerm.toLowerCase()) ||
-               m.members?.phone?.includes(searchTerm) ||
+               member.phone?.includes(searchTerm) ||
                m.members?.email?.toLowerCase().includes(searchTerm.toLowerCase())
       })
     }
@@ -207,7 +256,7 @@ export default function BCReportsPage() {
   const hasActiveFilters = searchTerm || selectedMember || dateFrom || dateTo
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
@@ -359,40 +408,64 @@ export default function BCReportsPage() {
           ) : (
             <div className="space-y-3">
               {filteredMeasurements.map((measurement: any) => {
-                const member = measurement.members
+                const member = measurement.members || measurement.member || {}
+                const memberName = `${member?.first_name || member?.firstName || 'Unknown'} ${member?.last_name || member?.lastName || ''}`.trim()
                 return (
-                  <div key={measurement.id} className="glass-card-subtle p-4 hover:shadow-lg transition-shadow">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
+                  <div key={measurement.id} className="glass-card-subtle p-4 hover:shadow-lg transition-shadow border border-gray-200/50">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
                           <Activity className="h-6 w-6 text-white" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-black text-gray-900 truncate">
-                            {member?.first_name} {member?.last_name}
-                          </h3>
-                          <div className="flex items-center gap-4 mt-1 text-sm text-gray-600 font-semibold">
-                            <span>{format(new Date(measurement.measurement_date), "MMM dd, yyyy HH:mm")}</span>
-                            {measurement.weight && <span>Weight: {measurement.weight} kg</span>}
-                            {measurement.bmi && <span>BMI: {measurement.bmi}</span>}
-                            {measurement.body_fat_percentage && <span>Body Fat: {measurement.body_fat_percentage}%</span>}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-black text-gray-900 truncate">
+                              {memberName}
+                            </h3>
+                            {measurement.needs_review && (
+                              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs font-bold rounded whitespace-nowrap">Needs Review</span>
+                            )}
+                            {measurement.is_temp_data && (
+                              <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-xs font-bold rounded whitespace-nowrap">Temp Data</span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2 text-sm text-gray-600 font-semibold">
+                            <span className="flex items-center gap-1 whitespace-nowrap">
+                              <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
+                              {format(new Date(measurement.measurement_date), "MMM dd, yyyy HH:mm")}
+                            </span>
+                            {measurement.weight && (
+                              <span className="whitespace-nowrap">Weight: {parseFloat(String(measurement.weight)).toFixed(1)} kg</span>
+                            )}
+                            {measurement.bmi && (
+                              <span className="whitespace-nowrap">BMI: {parseFloat(String(measurement.bmi)).toFixed(1)}</span>
+                            )}
+                            {measurement.body_fat_percentage && (
+                              <span className="whitespace-nowrap">Body Fat: {parseFloat(String(measurement.body_fat_percentage)).toFixed(1)}%</span>
+                            )}
+                            {measurement.muscle_mass && (
+                              <span className="whitespace-nowrap">Muscle: {parseFloat(String(measurement.muscle_mass)).toFixed(1)} kg</span>
+                            )}
                             {measurement.inbody_devices && (
-                              <span>Device: {measurement.inbody_devices.device_name}</span>
+                              <span className="flex items-center gap-1 whitespace-nowrap">
+                                <Activity className="h-3.5 w-3.5 flex-shrink-0" />
+                                {measurement.inbody_devices.device_name || measurement.inbody_devices.device_model || 'Unknown Device'}
+                              </span>
                             )}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-end sm:justify-start">
                         <Link
-                          href={`/admin/inbody/${measurement.id}`}
-                          className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm transition-colors"
+                          href={`/nutritionist/bc-reports/${measurement.id}`}
+                          className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-sm transition-colors whitespace-nowrap"
                         >
                           View Details
                         </Link>
                         {measurement.inbody_reports && measurement.inbody_reports.length > 0 && (
                           <button
                             onClick={() => handleDownloadReport(measurement.id)}
-                            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2"
+                            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2 whitespace-nowrap"
                           >
                             <Download className="h-4 w-4" />
                             Download PDF

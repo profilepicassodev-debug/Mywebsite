@@ -47,8 +47,9 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
     setState(() => _loading = true);
     try {
       print('📡 Fetching phone enquiries (filter: $_filter)...');
-      final response = await api.ApiService().get('/front-desk/phone-enquiries', queryParams: {
-        'filter': _filter,
+      // Backend: phone enquiries are stored in /enquiries with enquiry_type=phone
+      final response = await api.ApiService().get('/enquiries', queryParams: {
+        'type': 'phone',
       });
       final data = api.ApiService().handleResponse(response);
       print('✅ Phone enquiries response: ${data.runtimeType}');
@@ -66,7 +67,18 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
       
       print('✅ Parsed ${enquiriesList.length} enquiries');
       setState(() {
-        _enquiries = enquiriesList;
+        // Try to recover "shift" from enquiry_source if present
+        _enquiries = enquiriesList.map((e) {
+          final source = e['enquiry_source'];
+          String shift = 'unknown';
+          if (e['shift'] != null) shift = e['shift'].toString();
+          if (source is Map && source['shift'] != null) shift = source['shift'].toString();
+          return <String, dynamic>{
+            ...e,
+            'shift': shift,
+            'transferred': e['transferred'] == true,
+          };
+        }).toList();
       });
     } catch (e) {
       print('❌ Error fetching enquiries: $e');
@@ -85,17 +97,22 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
 
     try {
       await api.ApiService().post(
-        '/front-desk/phone-enquiries',
+        // Backend: POST /enquiries with enquiry_type=phone
+        '/enquiries',
         body: {
           'name': _nameController.text,
           'phone': _phoneController.text,
           'email': _emailController.text,
           'enquiry_type': _enquiryType,
-          'shift': _shift,
-          'enquiry_date': _enquiryDate!.toIso8601String().split('T')[0],
-          'preferred_call_time': _preferredCallTime != null
-              ? '${_preferredCallTime!.hour.toString().padLeft(2, '0')}:${_preferredCallTime!.minute.toString().padLeft(2, '0')}'
-              : null,
+          'source': 'phone',
+          // Store extra metadata inside enquiry_source for now (schema supports dict)
+          'enquiry_source': {
+            'shift': _shift,
+            'enquiry_date': _enquiryDate!.toIso8601String().split('T')[0],
+            'preferred_call_time': _preferredCallTime != null
+                ? '${_preferredCallTime!.hour.toString().padLeft(2, '0')}:${_preferredCallTime!.minute.toString().padLeft(2, '0')}'
+                : null,
+          },
           'notes': _notesController.text,
         },
       );
@@ -118,8 +135,12 @@ class _PhoneEnquiryProcessPageState extends State<PhoneEnquiryProcessPage> {
   Future<void> _transferEnquiry(String enquiryId, String toShift) async {
     try {
       await api.ApiService().post(
-        '/front-desk/phone-enquiries/$enquiryId/transfer',
-        body: {'to_shift': toShift},
+        // Backend: POST /front_desk/automation/transfer_phone_enquiry?enquiry_id=
+        '/front_desk/automation/transfer_phone_enquiry',
+        queryParams: {
+          'enquiry_id': enquiryId,
+          'visited_at': DateTime.now().toIso8601String(),
+        },
       );
       Get.snackbar('Success', 'Enquiry transferred!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
       _fetchEnquiries();

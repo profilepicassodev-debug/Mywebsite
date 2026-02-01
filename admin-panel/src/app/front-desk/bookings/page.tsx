@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -13,6 +14,7 @@ import {
   Edit, Trash2, CalendarDays, Timer, UserCircle
 } from "lucide-react"
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO, addWeeks, subWeeks } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 interface Booking {
   id: string
@@ -78,6 +80,7 @@ const STATUS_COLORS = {
 
 export default function BookingsPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { data: session, status } = useSession()
   const { selectedLocation, isSuperAdmin } = useLocation()
   const queryClient = useQueryClient()
@@ -119,6 +122,16 @@ export default function BookingsPage() {
       router.push("/login")
     }
   }, [status, session, router])
+
+  // Preselect service from query param (used by dashboard shortcuts)
+  useEffect(() => {
+    const service = (searchParams?.get('service') || searchParams?.get('service_type') || '').toLowerCase()
+    if (!service) return
+    const allowed = new Set(SERVICE_TYPES.map(s => s.value))
+    if (allowed.has(service)) {
+      setSelectedService(service)
+    }
+  }, [searchParams])
 
   // Fetch bookings
   const { data: bookingsData = [], isLoading: bookingsLoading, refetch: refetchBookings } = useQuery({
@@ -356,7 +369,7 @@ export default function BookingsPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
@@ -664,11 +677,21 @@ export default function BookingsPage() {
                         {booking.therapist_name || 'Not assigned'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${STATUS_COLORS[booking.status as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}`}>
-                          {booking.status === 'confirmed' && <Check className="h-3 w-3 mr-1" />}
-                          {booking.status === 'cancelled' && <XCircle className="h-3 w-3 mr-1" />}
-                          {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-                        </span>
+                        <div className="inline-flex items-center gap-2">
+                          {booking.status === 'confirmed' && <Check className="h-3 w-3 text-green-700" />}
+                          {booking.status === 'cancelled' && <XCircle className="h-3 w-3 text-red-700" />}
+                          <StatusBadge
+                            value={booking.status}
+                            map={{
+                              confirmed: "green",
+                              completed: "green",
+                              cancelled: "red",
+                              no_show: "red",
+                              rescheduled: "yellow",
+                              pending: "yellow",
+                            }}
+                          />
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         {booking.booking_source === 'mobile_app' ? '📱 Mobile App' : '🖥️ Front Desk'}

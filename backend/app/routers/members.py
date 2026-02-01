@@ -1,8 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from datetime import datetime
+from collections import defaultdict
+import logging
 from app.models.schemas import MemberCreate, Member
 from app.services.supabase import create_doc, get_doc, list_docs, update_doc, delete_doc
 from app.deps import get_current_user, get_location_filter
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(prefix="/members", tags=["members"])
@@ -22,7 +26,9 @@ def map_payload_to_schema(payload: dict) -> dict:
         'start_date', 'end_date', 'payment_plan', 'amount', 'location_id',
         'trainer_id', 'created_by', 'registered_by', 'registration_source',
         'enquiry_id', 'profile_picture', 'id_proof', 'tags', 'notes',
-        'status', 'sr_no', 'membership_id', 'emergency_contact', 'emergency_phone'
+        'status', 'sr_no', 'membership_id', 'emergency_contact', 'emergency_phone',
+        # 5-year fitness journey (paper form)
+        'fitness_journey_5_year', 'fitness_journey_includes', 'fitness_journey_excludes'
     ]
     
     for field in direct_fields:
@@ -35,6 +41,9 @@ def map_payload_to_schema(payload: dict) -> dict:
         'membership_start': 'start_date',
         'emergency_contact_name': 'emergency_contact',
         'emergency_contact_phone': 'emergency_phone',
+        # 5-year fitness journey (frontend -> db)
+        'fitnessJourney5Year': 'fitness_journey_5_year',
+        'fitness_journey_5_year': 'fitness_journey_5_year',
     }
     
     for frontend_field, db_field in field_mappings.items():
@@ -50,7 +59,9 @@ def map_payload_to_schema(payload: dict) -> dict:
         'fitness_goals', 'workout_frequency', 'workout_experience',
         'emergency_contact_relation', 'emergencyContactRelation',
         'has_medical_condition', 'medical_conditions', 'medications', 'injuries',
-        'fitnessGoals', 'workoutFrequency', 'workoutExperience'
+        'fitnessGoals', 'workoutFrequency', 'workoutExperience',
+        # 5-year fitness journey (keep in documents too for backward compatibility)
+        'fitness_journey_includes', 'fitness_journey_excludes', 'fitnessJourneyIncludes', 'fitnessJourneyExcludes'
     ]
     
     documents_data = {}
@@ -92,8 +103,173 @@ def map_payload_to_schema(payload: dict) -> dict:
     return mapped
 
 
+@router.get("/{member_id}/activity_summary")
+async def get_member_activity_summary(member_id: str, user=Depends(get_current_user)):
+    """
+    Consolidated member journey summary for dashboards/registration view.
+
+    Includes:
+    - Basic member info + membership dates/status
+    - Renewal count & payments summary
+    - Membership expiry status
+    - PT sessions booked
+    - Swimming sessions booked (via bookings.service_type = 'swimming')
+    - BC reports (bookings/counselling) and last BC date
+    - Membership freezes
+    - Attendance totals and month-wise stats
+    """
+    from app.services.supabase_client import get_client
+
+    supabase = get_client()
+
+    # 1) Load member and validate
+    member = supabase.table("members").select("*").eq("id", member_id).limit(1).execute()
+    if not member.data:
+        raise HTTPException(status_code=404, detail="Member not found")
+    member_data = member.data[0]
+
+    location_filter = get_location_filter(user)
+    if location_filter and member_data.get("location_id") not in (None, location_filter):
+        # Optional: enforce same-location access
+        raise HTTPException(status_code=403, detail="Not allowed to view this member")
+
+    # 2) Payments & renewals
+    payments_query = supabase.table("payments").select("id, amount, payment_type, payment_date, status").eq("member_id", member_id)
+    if location_filter:
+        payments_query = payments_query.eq("location_id", location_filter)
+    payments_result = payments_query.execute()
+    payments = payments_result.data or []
+
+    renewals_count = len([p for p in payments if (p.get("payment_type") or "").lower() == "renewal"])
+    total_payments_count = len(payments)
+    total_amount_paid = float(sum(float(p.get("amount") or 0) for p in payments))
+
+    # 3) Membership expiry status
+    membership_end = member_data.get("end_date") or member_data.get("membership_end")
+    membership_status = member_data.get("membership_status") or member_data.get("status") or "active"
+
+    # 4) PT sessions booked
+    pt_sessions = list_docs("pt_sessions", limit=5000, where=[("member_id", "==", member_id)])
+    pt_sessions_count = len(pt_sessions or [])
+
+    # 5) Swimming sessions via bookings (service_type = 'swimming')
+    swim_query = supabase.table("bookings").select("id, booking_date, service_type").eq("member_id", member_id)
+    if location_filter:
+        swim_query = swim_query.eq("location_id", location_filter)
+    swim_result = swim_query.execute()
+    swim_bookings = [b for b in (swim_result.data or []) if (b.get("service_type") or "").lower() == "swimming"]
+    swimming_sessions_count = len(swim_bookings)
+
+    # 6) BC reports: include both bc_counselling and InBody measurements
+    bc_query = supabase.table("bc_counselling").select("id, counselling_date, created_at, status").eq("member_id", member_id)
+    if location_filter:
+        bc_query = bc_query.eq("location_id", location_filter)
+    bc_result = bc_query.execute()
+    bc_records = bc_result.data or []
+    
+    # Also get InBody measurements for this member
+    # First get member's location_id to filter measurements
+    member_location_id = member_data.get("location_id")
+    inbody_query = supabase.table("inbody_measurements").select("id, measurement_date, created_at, member_id").eq("member_id", member_id)
+    
+    # Filter by location if needed (member's location must match user's location filter)
+    if location_filter and member_location_id != location_filter:
+        # Member is not in user's location, so no InBody measurements should be returned
+        inbody_measurements = []
+    else:
+        try:
+            inbody_result = inbody_query.execute()
+            inbody_measurements = inbody_result.data or []
+        except Exception as e:
+            logger.warning(f"Error fetching InBody measurements: {str(e)}")
+            inbody_measurements = []
+    
+    # Combine BC counselling and InBody measurements
+    all_bc_records = bc_records.copy()
+    for im in inbody_measurements:
+        all_bc_records.append({
+            "id": im.get("id"),
+            "counselling_date": im.get("measurement_date"),
+            "created_at": im.get("created_at") or im.get("measurement_date"),
+            "status": "completed"
+        })
+    
+    last_bc_date = None
+    if all_bc_records:
+        # Prefer counselling_date/measurement_date, fall back to created_at
+        def bc_key(r):
+            return r.get("counselling_date") or r.get("created_at") or ""
+        last_bc = max(all_bc_records, key=bc_key)
+        last_bc_date = last_bc.get("counselling_date") or last_bc.get("created_at")
+
+    # 7) Membership freezes
+    freeze_query = supabase.table("freezes").select("id, start_date, end_date, status").eq("member_id", member_id)
+    if location_filter:
+        freeze_query = freeze_query.eq("location_id", location_filter)
+    freeze_result = freeze_query.execute()
+    freezes = freeze_result.data or []
+    active_freezes = [f for f in freezes if (f.get("status") or "").lower() in ("approved", "active")]
+
+    # 8) Attendance totals + month-wise stats
+    attendance_query = supabase.table("attendance").select("id, check_in, status").eq("member_id", member_id)
+    if location_filter:
+        attendance_query = attendance_query.eq("location_id", location_filter)
+    attendance_result = attendance_query.execute()
+    attendance_rows = attendance_result.data or []
+
+    total_attendance = len(attendance_rows)
+    # Month-wise counts keyed by "YYYY-MM"
+    monthly_attendance: dict[str, int] = defaultdict(int)
+    for row in attendance_rows:
+        check_in = row.get("check_in")
+        if not check_in:
+            continue
+        try:
+            # check_in is ISO timestamp string
+            month_key = check_in[:7]  # 'YYYY-MM'
+            monthly_attendance[month_key] += 1
+        except Exception:
+            continue
+
+    # Build response
+    return {
+        "member": {
+            "id": member_data.get("id"),
+            "name": f"{member_data.get('first_name', '')} {member_data.get('last_name', '')}".strip() or member_data.get("full_name"),
+            "membership_plan": member_data.get("membership_plan"),
+            "membership_status": membership_status,
+            "membership_start": member_data.get("start_date") or member_data.get("membership_start"),
+            "membership_end": membership_end,
+        },
+        "payments": {
+            "total_count": total_payments_count,
+            "total_amount": total_amount_paid,
+            "renewals_count": renewals_count,
+        },
+        "pt_sessions": {
+            "count": pt_sessions_count,
+        },
+        "swimming_sessions": {
+            "count": swimming_sessions_count,
+        },
+        "bc_reports": {
+            "count": len(all_bc_records),  # Includes both BC counselling and InBody measurements
+            "last_bc_date": last_bc_date,
+            "bc_counselling_count": len(bc_records),
+            "inbody_measurements_count": len(inbody_measurements),
+        },
+        "freezes": {
+            "total": len(freezes),
+            "active": len(active_freezes),
+        },
+        "attendance": {
+            "total": total_attendance,
+            "monthly": monthly_attendance,
+        },
+    }
+
 @router.post("", response_model=dict)
-async def create_member(payload: dict, user=Depends(get_current_user)):
+async def create_member(payload: dict, background_tasks: BackgroundTasks, user=Depends(get_current_user)):
     """
     Create a new member with comprehensive form data.
     Accepts full member registration payload including all form fields.
@@ -176,7 +352,7 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
         if member_email:
             try:
                 import bcrypt
-                from app.services.supabase import list_docs, create_doc
+                # create_doc and list_docs are already imported at the top
                 
                 # Check if user already exists
                 existing_users = list_docs("users", limit=1, where=[("email", "ilike", member_email)])
@@ -198,12 +374,37 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
                         "permissions": [],
                         "location_id": mapped_payload.get('location_id'),
                         "member_id": new_id,  # Link user to member
+                        "use_default_password": True,  # Flag to track if using default password
                         "created_at": datetime.utcnow().isoformat(),
                         "updated_at": datetime.utcnow().isoformat()
                     }
                     
                     user_id = create_doc("users", user_data)
                     logger.info(f"Auto-created user account for member {new_id}: {member_email} (User ID: {user_id})")
+                    
+                    # Send welcome email with credentials (in background)
+                    try:
+                        from app.services.email_service import send_email
+                        from app.services.email_templates import get_user_credentials_email_template
+                        
+                        subject, html_content = get_user_credentials_email_template(
+                            user_name=member_name,
+                            email=member_email,
+                            password=default_password,  # Send default password
+                            role="member"
+                        )
+                        
+                        # Add email sending to background tasks
+                        background_tasks.add_task(
+                            send_email,
+                            to=member_email,
+                            subject=subject,
+                            html=html_content
+                        )
+                        logger.info(f"Welcome email with credentials queued for {member_email}")
+                    except Exception as email_error:
+                        # Don't fail user creation if email fails
+                        logger.warning(f"Failed to queue welcome email to {member_email}: {str(email_error)}")
                 else:
                     logger.info(f"User account already exists for email: {member_email}")
             except Exception as user_error:
@@ -227,7 +428,10 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
                     body=f"{member_name} has been registered successfully",
                     location_id=member_location_id,
                     notification_type="success",
-                    member_id=new_id
+                    member_id=new_id,
+                    action_url="/admin/members",
+                    related_entity_type="member",
+                    related_entity_id=new_id
                 )
             else:
                 # Fallback: create a general notification if no location
@@ -236,7 +440,10 @@ async def create_member(payload: dict, user=Depends(get_current_user)):
                     title="New Member Registered",
                     body=f"{member_name} has been registered successfully",
                     notification_type="success",
-                    member_id=new_id
+                    member_id=new_id,
+                    action_url="/admin/members",
+                    related_entity_type="member",
+                    related_entity_id=new_id
                 )
             logger.info(f"Notifications created for new member registration: {new_id}")
             
@@ -283,6 +490,173 @@ TheXL Gym Team
         except Exception as notif_error:
             # Don't fail member creation if notification/email fails
             logger.warning(f"Failed to create notification/email for member {new_id}: {str(notif_error)}")
+        
+        # Create payment record and send payment receipt email if fees are paid
+        try:
+            registration_data = payload.get('registration_form_data') or payload.get('additional_details') or {}
+            fees_data = registration_data.get('fees') if isinstance(registration_data, dict) else {}
+            if not fees_data:
+                # Try to get from additional_details
+                additional_details = payload.get('additional_details', {})
+                fees_data = additional_details.get('fees', {})
+            
+            fees_amount = fees_data.get('amount') if isinstance(fees_data, dict) else None
+            fees_paid_date = fees_data.get('paid_date') if isinstance(fees_data, dict) else None
+            receipt_number = registration_data.get('receiptNumber') if isinstance(registration_data, dict) else None
+            if not receipt_number:
+                # Try from additional_details
+                course_data = additional_details.get('course', {}) if isinstance(additional_details, dict) else {}
+                receipt_number = course_data.get('receipt_number')
+            
+            # Check if fees amount is valid and greater than 0
+            if fees_amount:
+                try:
+                    fees_amount_float = float(str(fees_amount).replace(',', '').strip())
+                    if fees_amount_float > 0:
+                        logger.info(f"Creating payment record for member {new_id} with amount: {fees_amount_float}")
+                        
+                        # Determine payment type based on membership type
+                        membership_type = mapped_payload.get('membership_plan') or mapped_payload.get('membership_type', '').lower()
+                        payment_type_code = 'OTHER'
+                        if membership_type in ['gold', 'platinum', 'diamond']:
+                            payment_type_code = f'MEMBERSHIP_{membership_type.upper()}'
+                        
+                        # Get payment type ID
+                        from app.services.supabase_client import get_client
+                        supabase = get_client()
+                        payment_type_result = supabase.table("payment_types")\
+                            .select("id")\
+                            .eq("code", payment_type_code)\
+                            .eq("is_active", True)\
+                            .limit(1)\
+                            .execute()
+                        
+                        payment_type_id = None
+                        if payment_type_result.data and len(payment_type_result.data) > 0:
+                            payment_type_id = payment_type_result.data[0].get('id')
+                        else:
+                            # Fallback to MEMBERSHIP_GOLD or OTHER
+                            fallback_code = 'MEMBERSHIP_GOLD' if membership_type == 'gold' else 'OTHER'
+                            fallback_result = supabase.table("payment_types")\
+                                .select("id")\
+                                .eq("code", fallback_code)\
+                                .eq("is_active", True)\
+                                .limit(1)\
+                                .execute()
+                            if fallback_result.data and len(fallback_result.data) > 0:
+                                payment_type_id = fallback_result.data[0].get('id')
+                        
+                        # Create payment payload
+                        payment_payload = {
+                            "member_id": new_id,
+                            "amount": fees_amount_float,
+                            "payment_method": "cash",  # Default, can be updated
+                            "payment_type_id": payment_type_id,
+                            "payment_date": fees_paid_date or datetime.utcnow().isoformat() + "+00:00",
+                            "status": "completed",
+                            "location_id": mapped_payload.get('location_id'),
+                            "created_by": user.get("userId") or user.get("id"),
+                            "receipt_number": receipt_number or f"RCP-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}",
+                            "notes": f"Payment received during member registration. Membership Type: {membership_type or 'Standard'}"
+                        }
+                        
+                        # Create payment record
+                        payment_id = create_doc("payments", payment_payload)
+                        logger.info(f"Payment record created for member {new_id}: payment_id={payment_id}")
+                        
+                        # Send payment receipt email with PDF
+                        if member_email:
+                            try:
+                                from app.services.receipt_generator import generate_receipt_pdf
+                                from app.services.email_templates import get_payment_receipt_email_template
+                                
+                                # Get payment details for email
+                                payment_doc = get_doc("payments", payment_id)
+                                invoice_number = payment_doc.get('invoice_number', payment_payload.get('invoice_number', ''))
+                                transaction_id = payment_doc.get('transaction_id', payment_payload.get('transaction_id', ''))
+                                
+                                # Get payment type name
+                                payment_type_name = "Membership"
+                                if payment_type_id:
+                                    try:
+                                        payment_type_result = supabase.table("payment_types").select("*").eq("id", payment_type_id).execute()
+                                        if payment_type_result.data:
+                                            payment_type = payment_type_result.data[0]
+                                            payment_type_name = payment_type.get('name', 'Membership')
+                                            if payment_type.get('description'):
+                                                payment_type_name = f"{payment_type_name} ({payment_type.get('description')})"
+                                    except Exception as e:
+                                        logger.warning(f"Failed to get payment type: {str(e)}")
+                                
+                                # Generate PDF receipt
+                                attachments = []
+                                try:
+                                    pdf_content = generate_receipt_pdf(
+                                        payment_id=payment_id,
+                                        receipt_number=payment_payload.get('receipt_number', ''),
+                                        member_name=member_name,
+                                        member_id=mapped_payload.get('membership_id', ''),
+                                        amount=fees_amount_float,
+                                        payment_method=payment_payload.get('payment_method', 'cash'),
+                                        payment_type=payment_type_name,
+                                        payment_date=payment_payload.get('payment_date', datetime.utcnow().isoformat()),
+                                        invoice_number=invoice_number,
+                                        transaction_id=transaction_id
+                                    )
+                                    if pdf_content and isinstance(pdf_content, bytes) and len(pdf_content) > 0:
+                                        attachments.append({
+                                            'filename': f'Receipt_{invoice_number or payment_id}.pdf',
+                                            'content': pdf_content
+                                        })
+                                        logger.info(f"PDF receipt generated for payment {payment_id}, size: {len(pdf_content)} bytes")
+                                except Exception as pdf_error:
+                                    logger.error(f"Failed to generate PDF receipt for payment {payment_id}: {str(pdf_error)}", exc_info=True)
+                                
+                                # Get email template
+                                email_subject, email_html = get_payment_receipt_email_template(
+                                    member_name=member_name,
+                                    amount=fees_amount_float,
+                                    invoice_number=invoice_number,
+                                    transaction_id=transaction_id,
+                                    payment_date=payment_payload.get('payment_date', datetime.utcnow().isoformat()),
+                                    payment_method=payment_payload.get('payment_method', 'cash'),
+                                    payment_type=payment_type_name
+                                )
+                                
+                                # Plain text fallback
+                                email_body = f"""
+Dear {member_name},
+
+Thank you for your payment of ₹{fees_amount_float:,.2f}.
+
+Invoice Number: {invoice_number}
+Transaction ID: {transaction_id}
+Payment Date: {payment_payload.get('payment_date', datetime.utcnow().isoformat())}
+Payment Method: {payment_payload.get('payment_method', 'cash')}
+Payment Type: {payment_type_name}
+
+Best regards,
+TheXL Gym Team
+                                """
+                                
+                                # Send email with PDF attachment
+                                from app.services.notifications import send_email
+                                email_attachments = attachments if attachments and len(attachments) > 0 else None
+                                email_result = await send_email(
+                                    to=member_email,
+                                    subject=email_subject,
+                                    body=email_body.strip(),
+                                    html=email_html,
+                                    attachments=email_attachments
+                                )
+                                logger.info(f"Payment receipt email sent to {member_email} for payment {payment_id} with {'PDF attachment' if email_attachments else 'no attachment'}. Result: {email_result.get('info', email_result.get('error'))}")
+                            except Exception as payment_email_error:
+                                logger.warning(f"Failed to send payment receipt email for member {new_id}: {str(payment_email_error)}", exc_info=True)
+                except (ValueError, TypeError) as amount_error:
+                    logger.warning(f"Invalid fees amount format: {fees_amount}, error: {str(amount_error)}")
+        except Exception as payment_error:
+            # Don't fail member creation if payment creation fails
+            logger.warning(f"Failed to create payment record/email for member {new_id}: {str(payment_error)}", exc_info=True)
         
         return {"id": new_id}
     except HTTPException:
@@ -444,6 +818,7 @@ async def get_members_count(
     """Get total count of members for generating sequential IDs"""
     import logging
     from app.services.supabase_client import get_client
+    from fastapi import HTTPException
     
     logger = logging.getLogger(__name__)
     
@@ -460,12 +835,22 @@ async def get_members_count(
             query = query.eq("location_id", final_location)
         
         result = query.execute()
-        count = result.count if hasattr(result, 'count') else len(result.data or [])
+        
+        # Handle count extraction safely
+        if hasattr(result, 'count') and result.count is not None:
+            count = result.count
+        elif hasattr(result, 'data') and result.data:
+            count = len(result.data)
+        else:
+            count = 0
         
         return {"count": count}
+    except HTTPException as http_exc:
+        # Re-raise HTTP exceptions (like 401) so frontend can handle them
+        raise
     except Exception as e:
         logger.error(f"Error getting members count: {str(e)}", exc_info=True)
-        # Return 0 instead of crashing
+        # Return 0 instead of crashing - but don't raise HTTPException
         return {"count": 0}
 
 

@@ -36,9 +36,8 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     setState(() => _loading = true);
     try {
       print('📡 Fetching manager leave approvals...');
-      final response = await api.ApiService().get('/pt-manager/leave-applications', queryParams: {
-        'status': 'floor_supervisor_approved',
-      });
+      // Backend: GET /pt_manager/leave_applications/pending
+      final response = await api.ApiService().get('/pt_manager/leave_applications/pending');
       final data = api.ApiService().handleResponse(response);
       print('✅ Manager leave approvals response: ${data.runtimeType}');
       
@@ -161,11 +160,12 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     if (result == true) {
       try {
         final leaveId = (leave['id'] ?? leave['_id'] ?? '').toString();
-        await api.ApiService().post(
-          '/pt-manager/leave-applications/$leaveId/final-approve',
+        await api.ApiService().patch(
+          // Backend: PATCH /pt_manager/leave_applications/{leave_id}/approve
+          '/pt_manager/leave_applications/$leaveId/approve',
           body: {
-            'approval_level': 'manager',
-            'approval_reason': reasonController.text,
+            'approved': true,
+            'remarks': reasonController.text,
           },
         );
         Get.snackbar('Success', 'Leave finally approved by Manager!', backgroundColor: NeonTheme.neonGreen, colorText: Colors.white);
@@ -262,11 +262,11 @@ class _ManagerLeaveApprovalPageState extends State<ManagerLeaveApprovalPage> {
     if (result == true) {
       try {
         final leaveId = (leave['id'] ?? leave['_id'] ?? '').toString();
-        await api.ApiService().post(
-          '/pt-manager/leave-applications/$leaveId/reject',
+        await api.ApiService().patch(
+          // Backend: PATCH /pt_manager/leave_applications/{leave_id}/reject
+          '/pt_manager/leave_applications/$leaveId/reject',
           body: {
-            'rejection_reason': reasonController.text,
-            'rejected_by': 'manager',
+            'reason': reasonController.text,
           },
         );
         Get.snackbar('Success', 'Leave rejected by Manager!', backgroundColor: NeonTheme.neonRed, colorText: Colors.white);

@@ -109,6 +109,12 @@ BEGIN
                    WHERE table_name = 'users' AND column_name = 'password_reset_expires') THEN
         ALTER TABLE users ADD COLUMN password_reset_expires TIMESTAMP WITH TIME ZONE;
     END IF;
+    
+    -- Add profile_picture column if not exists (for user profile photos)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'profile_picture') THEN
+        ALTER TABLE users ADD COLUMN profile_picture TEXT;
+    END IF;
 END $$;
 
 -- Index for user lookups
@@ -126,10 +132,16 @@ BEGIN
                    WHERE table_name = 'users' AND column_name = 'phone') THEN
         ALTER TABLE users ADD COLUMN phone VARCHAR(50);
     END IF;
+    
+    -- Ensure profile_picture column exists (explicit ALTER for PostgREST schema cache)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'users' AND column_name = 'profile_picture') THEN
+        ALTER TABLE users ADD COLUMN profile_picture TEXT;
+    END IF;
 END $$;
 
 -- Refresh PostgREST schema cache to recognize all columns
--- This ensures PostgREST sees all columns including phone
+-- This ensures PostgREST sees all columns including phone and profile_picture
 NOTIFY pgrst, 'reload schema';
 
 -- Members
@@ -1065,6 +1077,47 @@ CREATE TABLE IF NOT EXISTS nutrition_member_assignments (
     assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Personal Trainer Member Assignments
+CREATE TABLE IF NOT EXISTS personal_trainer_member_assignments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE,
+    personal_trainer_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    assigned_by UUID REFERENCES users(id),
+    assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    is_active BOOLEAN DEFAULT true,
+    unassigned_at TIMESTAMP WITH TIME ZONE,
+    unassigned_by UUID REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_personal_trainer_assignments_member ON personal_trainer_member_assignments(member_id);
+CREATE INDEX IF NOT EXISTS idx_personal_trainer_assignments_trainer ON personal_trainer_member_assignments(personal_trainer_id);
+CREATE INDEX IF NOT EXISTS idx_personal_trainer_assignments_location ON personal_trainer_member_assignments(location_id);
+CREATE INDEX IF NOT EXISTS idx_personal_trainer_assignments_active ON personal_trainer_member_assignments(is_active);
+
+-- Personal Training Record Cards
+CREATE TABLE IF NOT EXISTS personal_training_record_cards (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE NOT NULL,
+    personal_trainer_id UUID REFERENCES users(id) ON DELETE SET NULL NOT NULL,
+    member_name VARCHAR(255),
+    member_no VARCHAR(100),
+    trainer_name VARCHAR(255),
+    program VARCHAR(255),
+    start_date DATE,
+    expiry_date DATE,
+    sessions JSONB DEFAULT '[]', -- Array of session objects: {session_no, date, time_in, time_out, workout_done, trainer_sign, member_sign, remarks}
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_personal_training_record_cards_member ON personal_training_record_cards(member_id);
+CREATE INDEX IF NOT EXISTS idx_personal_training_record_cards_trainer ON personal_training_record_cards(personal_trainer_id);
+CREATE INDEX IF NOT EXISTS idx_personal_training_record_cards_location ON personal_training_record_cards(location_id);
+
 -- =====================================================
 -- MASSAGE & WELLNESS
 -- =====================================================
@@ -1075,9 +1128,22 @@ CREATE TABLE IF NOT EXISTS massage_therapists (
     name VARCHAR(255) NOT NULL,
     specialization VARCHAR(255),
     phone VARCHAR(50),
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add location_id column if not exists (for existing databases)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'massage_therapists' AND column_name = 'location_id') THEN
+        ALTER TABLE massage_therapists ADD COLUMN location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_massage_therapists_location ON massage_therapists(location_id);
+CREATE INDEX IF NOT EXISTS idx_massage_therapists_active ON massage_therapists(is_active);
 
 -- Appointment Slots
 CREATE TABLE IF NOT EXISTS appointment_slots (
@@ -1128,6 +1194,53 @@ CREATE TABLE IF NOT EXISTS massage_stock_requisition (
     status VARCHAR(50) DEFAULT 'pending',
     requested_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Massage Packages
+CREATE TABLE IF NOT EXISTS massage_packages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    session_count INTEGER NOT NULL,
+    duration_minutes INTEGER,
+    original_price DECIMAL(10,2),
+    package_price DECIMAL(10,2) NOT NULL,
+    discount_percentage DECIMAL(5,2),
+    valid_from DATE,
+    valid_to DATE,
+    location_id UUID REFERENCES locations(id),
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_massage_packages_location ON massage_packages(location_id);
+CREATE INDEX IF NOT EXISTS idx_massage_packages_active ON massage_packages(is_active);
+CREATE INDEX IF NOT EXISTS idx_massage_packages_valid ON massage_packages(valid_from, valid_to);
+
+COMMENT ON TABLE massage_packages IS 'Massage therapy packages with validity periods';
+
+-- Massage Targets
+CREATE TABLE IF NOT EXISTS massage_targets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    therapist_id UUID REFERENCES massage_therapists(id),
+    target_month INTEGER NOT NULL,
+    target_year INTEGER NOT NULL,
+    target_sessions INTEGER NOT NULL,
+    target_revenue DECIMAL(10,2),
+    actual_sessions INTEGER DEFAULT 0,
+    actual_revenue DECIMAL(10,2) DEFAULT 0,
+    location_id UUID REFERENCES locations(id),
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(therapist_id, target_month, target_year, location_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_massage_targets_therapist ON massage_targets(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_massage_targets_location ON massage_targets(location_id);
+CREATE INDEX IF NOT EXISTS idx_massage_targets_month_year ON massage_targets(target_month, target_year);
+
+COMMENT ON TABLE massage_targets IS 'Monthly targets for massage therapists';
 
 -- =====================================================
 -- HR & STAFF MANAGEMENT
@@ -1277,6 +1390,8 @@ CREATE TABLE IF NOT EXISTS enquiries (
     enquiry_type VARCHAR(50) DEFAULT 'walkin', -- walkin, phone, online
     preferred_call_time VARCHAR(50), -- Preferred time for follow-up calls
     assigned_counsellor VARCHAR(255), -- Email or name of assigned counsellor
+    first_contact_deadline TIMESTAMP WITH TIME ZONE, -- 24 hours from creation for first contact
+    first_contact_made_at TIMESTAMP WITH TIME ZONE, -- When first contact follow-up was created
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -2178,10 +2293,49 @@ BEGIN
         ALTER TABLE members ADD COLUMN join_date DATE;
     END IF;
     
-    -- Add membership_type if it doesn't exist (basic/premium)
+    -- Add membership_type if it doesn't exist (new system: gold/platinum/diamond only)
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'members' AND column_name = 'membership_type') THEN
-        ALTER TABLE members ADD COLUMN membership_type VARCHAR(20) CHECK (membership_type IN ('basic', 'premium'));
+        ALTER TABLE members ADD COLUMN membership_type VARCHAR(20) CHECK (
+            membership_type IS NULL OR membership_type IN ('gold', 'platinum', 'diamond')
+        );
+    END IF;
+    
+    -- Add vip_locker JSONB column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'members' AND column_name = 'vip_locker') THEN
+        ALTER TABLE members ADD COLUMN vip_locker JSONB DEFAULT '{}';
+    END IF;
+END $$;
+
+-- Update membership_type constraint to include all allowed values (if column already exists)
+-- This fixes the case where the column exists but has an old constraint
+DO $$
+DECLARE
+    constraint_name TEXT;
+BEGIN
+    -- Find and drop any existing CHECK constraint on membership_type column
+    SELECT conname INTO constraint_name
+    FROM pg_constraint
+    WHERE conrelid = 'members'::regclass
+    AND contype = 'c'
+    AND conname LIKE '%membership_type%';
+    
+    IF constraint_name IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE members DROP CONSTRAINT IF EXISTS %I', constraint_name);
+    END IF;
+    
+    -- Also try dropping with the standard name
+    ALTER TABLE members DROP CONSTRAINT IF EXISTS members_membership_type_check;
+    
+    -- Recreate constraint with new allowed values (gold, platinum, diamond only)
+    -- Remove old values: basic, premium, standard, silver
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'members' AND column_name = 'membership_type'
+    ) THEN
+        ALTER TABLE members ADD CONSTRAINT members_membership_type_check 
+        CHECK (membership_type IS NULL OR membership_type IN ('gold', 'platinum', 'diamond'));
     END IF;
 END $$;
 
@@ -2192,10 +2346,10 @@ DECLARE
     premium_count INTEGER;
     default_count INTEGER;
 BEGIN
-    -- Update members with 'premium' in their membership_plan (case-insensitive)
-    -- Check for premium first to avoid conflicts
+    -- Map legacy membership_plan strings to new tier names
+    -- premium -> platinum
     UPDATE members 
-    SET membership_type = 'premium'
+    SET membership_type = 'platinum'
     WHERE membership_type IS NULL 
     AND membership_plan IS NOT NULL
     AND TRIM(membership_plan) != ''
@@ -2203,29 +2357,139 @@ BEGIN
     
     GET DIAGNOSTICS premium_count = ROW_COUNT;
     
-    -- Update members with 'basic' in their membership_plan (case-insensitive)
+    -- standard -> gold
     UPDATE members 
-    SET membership_type = 'basic'
+    SET membership_type = 'gold'
     WHERE membership_type IS NULL 
     AND membership_plan IS NOT NULL
     AND TRIM(membership_plan) != ''
-    AND LOWER(TRIM(membership_plan)) LIKE '%basic%';
+    AND (LOWER(TRIM(membership_plan)) LIKE '%standard%' OR LOWER(TRIM(membership_plan)) LIKE '%gold%');
     
     GET DIAGNOSTICS basic_count = ROW_COUNT;
     
-    -- For any remaining members without a type but with a plan, default to 'basic'
-    -- This handles cases like "Standard", "Regular", etc.
+    -- basic/regular/others -> gold (basic tier becomes gold in new system)
     UPDATE members 
-    SET membership_type = 'basic'
+    SET membership_type = 'gold'
     WHERE membership_type IS NULL 
     AND membership_plan IS NOT NULL
     AND TRIM(membership_plan) != '';
     
     GET DIAGNOSTICS default_count = ROW_COUNT;
     
-    RAISE NOTICE 'Mapped existing members to membership_type: % premium, % basic, % defaulted to basic', 
+    RAISE NOTICE 'Mapped existing members to membership_type: % platinum, % gold, % gold/defaulted', 
         premium_count, basic_count, default_count;
 END $$;
+
+-- Migrate existing members from old system (silver/gold/platinum) to new system (gold/platinum/diamond)
+-- This updates all 1800+ existing member records to match the new membership type system
+-- Mapping: Silver -> Gold, Gold -> Platinum, Platinum -> Diamond
+DO $$
+DECLARE
+    silver_to_gold_count INTEGER;
+    old_gold_to_platinum_count INTEGER;
+    platinum_to_diamond_count INTEGER;
+    basic_to_gold_count INTEGER;
+    premium_to_platinum_count INTEGER;
+    standard_to_gold_count INTEGER;
+    total_updated INTEGER;
+BEGIN
+    -- IMPORTANT: Update in reverse order to avoid double conversion
+    -- Step 1: Old Platinum -> New Diamond (premium tier becomes diamond)
+    -- Do this FIRST so we don't convert gold->platinum->diamond
+    UPDATE members 
+    SET membership_type = 'diamond',
+        updated_at = NOW()
+    WHERE membership_type = 'platinum';
+    
+    GET DIAGNOSTICS platinum_to_diamond_count = ROW_COUNT;
+    
+    -- Step 2: Old Gold -> New Platinum (standard tier becomes platinum)
+    -- Only update gold that hasn't been converted yet
+    UPDATE members 
+    SET membership_type = 'platinum',
+        updated_at = NOW()
+    WHERE membership_type = 'gold';
+    
+    GET DIAGNOSTICS old_gold_to_platinum_count = ROW_COUNT;
+    
+    -- Step 3: Old Silver -> New Gold (basic tier becomes gold)
+    UPDATE members 
+    SET membership_type = 'gold',
+        updated_at = NOW()
+    WHERE membership_type = 'silver';
+    
+    GET DIAGNOSTICS silver_to_gold_count = ROW_COUNT;
+    
+    -- Step 4: Also handle legacy basic/premium/standard values if they exist
+    -- premium -> platinum (but check if it's already diamond from step 1)
+    UPDATE members 
+    SET membership_type = 'platinum',
+        updated_at = NOW()
+    WHERE membership_type = 'premium';
+    
+    GET DIAGNOSTICS premium_to_platinum_count = ROW_COUNT;
+    
+    -- basic -> gold
+    UPDATE members 
+    SET membership_type = 'gold',
+        updated_at = NOW()
+    WHERE membership_type = 'basic';
+    
+    GET DIAGNOSTICS basic_to_gold_count = ROW_COUNT;
+    
+    -- standard -> gold
+    UPDATE members 
+    SET membership_type = 'gold',
+        updated_at = NOW()
+    WHERE membership_type = 'standard';
+    
+    GET DIAGNOSTICS standard_to_gold_count = ROW_COUNT;
+    
+    total_updated := silver_to_gold_count + old_gold_to_platinum_count + platinum_to_diamond_count + 
+                     basic_to_gold_count + premium_to_platinum_count + standard_to_gold_count;
+    
+    RAISE NOTICE '========================================';
+    RAISE NOTICE 'Membership Type Migration Complete';
+    RAISE NOTICE '========================================';
+    RAISE NOTICE 'Old Silver -> New Gold: % members', silver_to_gold_count;
+    RAISE NOTICE 'Old Gold -> New Platinum: % members', old_gold_to_platinum_count;
+    RAISE NOTICE 'Old Platinum -> New Diamond: % members', platinum_to_diamond_count;
+    RAISE NOTICE 'Legacy Basic -> Gold: % members', basic_to_gold_count;
+    RAISE NOTICE 'Legacy Premium -> Platinum: % members', premium_to_platinum_count;
+    RAISE NOTICE 'Legacy Standard -> Gold: % members', standard_to_gold_count;
+    RAISE NOTICE 'Total Members Updated: %', total_updated;
+    RAISE NOTICE '========================================';
+END $$;
+
+-- Payment Types Table
+CREATE TABLE IF NOT EXISTS payment_types (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    code VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    category VARCHAR(50), -- 'membership', 'service', 'product', 'other'
+    is_active BOOLEAN DEFAULT true,
+    display_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_types_code ON payment_types(code);
+CREATE INDEX IF NOT EXISTS idx_payment_types_category ON payment_types(category);
+CREATE INDEX IF NOT EXISTS idx_payment_types_active ON payment_types(is_active);
+
+-- Insert default payment types
+INSERT INTO payment_types (code, name, description, category, display_order) VALUES
+('MEMBERSHIP_GOLD', 'Membership - Gold', 'Gold membership payment', 'membership', 1),
+('MEMBERSHIP_PLATINUM', 'Membership - Platinum', 'Platinum membership payment', 'membership', 2),
+('MEMBERSHIP_DIAMOND', 'Membership - Diamond', 'Diamond membership payment (FYFJ)', 'membership', 3),
+('PERSONAL_TRAINING', 'Personal Training', 'Personal training session payment', 'service', 4),
+('MASSAGE', 'Massage', 'Massage service payment', 'service', 5),
+('SPIVY', 'Spivy', 'Spivy service payment', 'service', 6),
+('SUPPLEMENTS', 'Supplements', 'Supplement purchase payment', 'product', 7),
+('MEALS', 'Meals', 'Meal plan payment', 'product', 8),
+('OTHER', 'Other', 'Other payment type', 'other', 99)
+ON CONFLICT (code) DO NOTHING;
 
 -- Add payment columns to payments table if they don't exist
 DO $$
@@ -2233,6 +2497,12 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'payments' AND column_name = 'payment_type') THEN
         ALTER TABLE payments ADD COLUMN payment_type VARCHAR(50);
+    END IF;
+    
+    -- Add payment_type_id column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'payments' AND column_name = 'payment_type_id') THEN
+        ALTER TABLE payments ADD COLUMN payment_type_id UUID REFERENCES payment_types(id);
     END IF;
     
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
@@ -2624,6 +2894,14 @@ BEGIN
         ALTER TABLE enquiries ADD COLUMN attendant_name VARCHAR(200);
     END IF;
     
+    -- Membership Type Interested
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'membership_type_interested') THEN
+        ALTER TABLE enquiries ADD COLUMN membership_type_interested VARCHAR(50) CHECK (
+            membership_type_interested IS NULL OR membership_type_interested IN ('gold', 'platinum', 'diamond')
+        );
+    END IF;
+    
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'enquiries' AND column_name = 'enquiry_type') THEN
         ALTER TABLE enquiries ADD COLUMN enquiry_type VARCHAR(50);
@@ -2712,6 +2990,18 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'enquiries' AND column_name = 'converted_at') THEN
         ALTER TABLE enquiries ADD COLUMN converted_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+    
+    -- Add first_contact_deadline if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'first_contact_deadline') THEN
+        ALTER TABLE enquiries ADD COLUMN first_contact_deadline TIMESTAMP WITH TIME ZONE;
+    END IF;
+    
+    -- Add first_contact_made_at if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'first_contact_made_at') THEN
+        ALTER TABLE enquiries ADD COLUMN first_contact_made_at TIMESTAMP WITH TIME ZONE;
     END IF;
     
     -- Add updated_by if it doesn't exist
@@ -2948,6 +3238,9 @@ CREATE INDEX IF NOT EXISTS idx_enquiries_location_created ON enquiries(location_
 CREATE INDEX IF NOT EXISTS idx_enquiries_location_status_created ON enquiries(location_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_enquiries_assigned_to ON enquiries(assigned_to);
 CREATE INDEX IF NOT EXISTS idx_enquiries_created_by ON enquiries(created_by);
+-- Index for auto-reassign query: enquiries that need reassignment (status='new', no first contact, deadline passed)
+CREATE INDEX IF NOT EXISTS idx_enquiries_auto_reassign ON enquiries(status, first_contact_deadline) 
+    WHERE first_contact_made_at IS NULL AND status = 'new';
 
 -- Notification indexes
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
@@ -3114,6 +3407,7 @@ CREATE TABLE IF NOT EXISTS inbody_devices (
     api_endpoint VARCHAR(500),
     account_name VARCHAR(255),
     api_key VARCHAR(500),
+    webhook_secret VARCHAR(500), -- Optional webhook secret for verification
     is_active BOOLEAN DEFAULT true,
     installation_date DATE,
     last_sync TIMESTAMP WITH TIME ZONE,
@@ -3121,6 +3415,55 @@ CREATE TABLE IF NOT EXISTS inbody_devices (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Add missing columns if they don't exist (for existing databases)
+DO $$
+BEGIN
+    -- Add api_key column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_devices' AND column_name = 'api_key'
+    ) THEN
+        ALTER TABLE inbody_devices ADD COLUMN api_key VARCHAR(500);
+    END IF;
+    
+    -- Add webhook_secret column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_devices' AND column_name = 'webhook_secret'
+    ) THEN
+        ALTER TABLE inbody_devices ADD COLUMN webhook_secret VARCHAR(500);
+    END IF;
+    
+    -- Add TempData columns to inbody_measurements if they don't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_measurements' AND column_name = 'is_temp_data'
+    ) THEN
+        ALTER TABLE inbody_measurements ADD COLUMN is_temp_data BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_measurements' AND column_name = 'needs_review'
+    ) THEN
+        ALTER TABLE inbody_measurements ADD COLUMN needs_review BOOLEAN DEFAULT false;
+    END IF;
+    
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_measurements' AND column_name = 'reviewed_at'
+    ) THEN
+        ALTER TABLE inbody_measurements ADD COLUMN reviewed_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+    
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'inbody_measurements' AND column_name = 'reviewed_by'
+    ) THEN
+        ALTER TABLE inbody_measurements ADD COLUMN reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- InBody User Mapping (maps InBody UserID/UserToken to members)
 CREATE TABLE IF NOT EXISTS inbody_user_mapping (
@@ -3168,6 +3511,11 @@ CREATE TABLE IF NOT EXISTS inbody_measurements (
     report_generated BOOLEAN DEFAULT false,
     report_url TEXT,
     shared_with_member BOOLEAN DEFAULT false,
+    -- TempData handling (needs review if profile doesn't match)
+    is_temp_data BOOLEAN DEFAULT false,
+    needs_review BOOLEAN DEFAULT false,
+    reviewed_at TIMESTAMP WITH TIME ZONE,
+    reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
     shared_at TIMESTAMP WITH TIME ZONE,
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -4674,48 +5022,6 @@ VALUES
         NOW()
 )
 ;
-
--- Sample Enquiry
-INSERT INTO enquiries (
-    id, name, email, phone, source, interest, status, assigned_to, created_by, location_id, notes, follow_up_date, created_at
-)
-VALUES (
-    '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member)
-    'Priya Anil Sharma',
-    'priya.sharma@example.com',
-    '+91-9876543220',
-    'referral',
-    'Weight loss and fitness',
-    'new',
-    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Assigned to Front Desk (frontdesk.sangli@thexlgym.com)
-    'f6a7b8c9-d0e1-2345-fabc-456789012345', -- Created by Front Desk
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-    'Interested in weight loss program. Referred by member. Height: 165cm, Weight: 65kg, BMI: 23.9. Works out 1-3 days per week.',
-    '2025-12-10',
-    NOW()
-)
-ON CONFLICT (id) DO NOTHING;
-
--- Sample Payment
-INSERT INTO payments (
-    id, member_id, amount, payment_type, payment_method, payment_date,
-    receipt_number, description, location_id, created_by, status
-)
-VALUES (
-    'c1b2c3d4-e5f6-7890-abcd-ef1234567893',
-    '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-    25000.00,
-    'new_membership',
-    'cash',
-    '2025-01-01 10:00:00+00',
-    'REC-2025-001',
-    '12 Month Premium Membership',
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
-    'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Front desk user (Sangli - frontdesk.sangli@thexlgym.com)
-    'completed'
-)
-ON CONFLICT (id) DO NOTHING;
-
 -- Sample PT Session
 INSERT INTO pt_sessions (
     id, member_id, trainer_id, location_id, session_date, session_time, duration_minutes, status,
@@ -4766,53 +5072,6 @@ VALUES (
     NOW()
 )
 ON CONFLICT (id) DO NOTHING;
-
--- Sample Payment for Kolhapur Member
-INSERT INTO payments (
-    id, member_id, amount, payment_type, payment_method, payment_date,
-    receipt_number, description, location_id, created_by, status
-)
-VALUES (
-    'c2b2c3d4-e5f6-7890-abcd-ef1234567894',
-    '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Kolhapur member
-    25000.00,
-    'new_membership',
-    'card',
-    '2025-01-15 11:00:00+00',
-    'REC-2025-002',
-    '12 Month Premium Membership',
-    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
-    'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Front desk user (Kolhapur)
-    'completed'
-)
-ON CONFLICT (id) DO NOTHING;
-
--- Sample Attendance
-INSERT INTO attendance (
-    id, member_id, location_id, check_in, check_out, status, created_at, updated_at
-)
-VALUES (
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member) (Sangli)
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli location
-    NOW() - INTERVAL '2 hours',
-    NOW() - INTERVAL '1 hour',
-    'present',
-    NOW() - INTERVAL '2 hours',
-    NOW() - INTERVAL '2 hours'
-),
-(
-    'a2b2c3d4-e5f6-7890-abcd-ef1234567891',
-    '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Kolhapur member
-    'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur location
-    NOW() - INTERVAL '3 hours',
-    NOW() - INTERVAL '2 hours',
-    'present',
-    NOW() - INTERVAL '3 hours',
-    NOW() - INTERVAL '3 hours'
-)
-ON CONFLICT (id) DO NOTHING;
-
 -- Sample Membership Rate
 INSERT INTO membership_rates (
     id, name, plan_type, duration_months, price, features, is_active, location_id, updated_at
@@ -5171,41 +5430,6 @@ ON CONFLICT (id) DO NOTHING;
 -- COMPREHENSIVE SAMPLE DATA FOR TESTING
 -- =====================================================
 
--- Attendance Records
-INSERT INTO attendance (id, member_id, location_id, check_in, check_out, status, created_at, updated_at)
-VALUES 
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef123456789a',
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        '2025-12-05 07:00:00+00',
-        '2025-12-05 08:30:00+00',
-        'present',
-        NOW(),
-        NOW()
-    ),
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef123456789b',
-        '2f30ea6e-7a44-48a0-8e76-cec3d41d73e0', -- Rajlakshmi Suresh Birnale (third member) -- Amit Patel
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        '2025-12-05 18:00:00+00',
-        '2025-12-05 19:30:00+00',
-        'present',
-        NOW(),
-        NOW()
-    ),
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef123456789c',
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Priya Sharma
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
-        '2025-12-05 09:00:00+00',
-        '2025-12-05 10:30:00+00',
-        'present',
-        NOW(),
-        NOW()
-    )
-ON CONFLICT (id) DO NOTHING;
-
 -- Staff Attendance
 INSERT INTO staff_attendance (id, staff_id, location_id, date, check_in, check_out, status)
 VALUES 
@@ -5454,13 +5678,15 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Massage Therapists
-INSERT INTO massage_therapists (id, name, specialization, phone, is_active, created_at)
+-- Note: location_id should be set based on actual location IDs in your database
+INSERT INTO massage_therapists (id, name, specialization, phone, location_id, is_active, created_at)
 VALUES 
     (
         'a1b2c3d4-e5f6-7890-abcd-ef12345678b3',
         'Sunita Desai',
         'Deep Tissue, Swedish',
         '+91-9876543240',
+        (SELECT id FROM locations LIMIT 1), -- Use first available location
         true,
         NOW()
     ),
@@ -5469,6 +5695,7 @@ VALUES
         'Ravi Kulkarni',
         'Sports Massage, Thai',
         '+91-9876543250',
+        (SELECT id FROM locations LIMIT 1), -- Use first available location
         true,
         NOW()
     )
@@ -5681,38 +5908,6 @@ VALUES
         NOW()
     )
 ON CONFLICT (id) DO NOTHING;
-
--- Additional Payments
-INSERT INTO payments (id, member_id, amount, payment_type, payment_method, payment_date, receipt_number, description, location_id, created_by, status)
-VALUES 
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef12345678c2',
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Priya Sharma
-        25000.00,
-        'new_membership',
-        'card',
-        '2025-01-15 11:00:00+00',
-        'REC-2025-002',
-        '12 Month Premium Membership',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
-        'a7b8c9d0-e1f2-3456-abcd-567890123456', -- Kolhapur Front Desk
-        'completed'
-    ),
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef12345678c3',
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        5000.00,
-        'pt',
-        'cash',
-        '2025-12-01 10:00:00+00',
-        'REC-2025-003',
-        'PT Package - 10 Sessions',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
-        'completed'
-    )
-ON CONFLICT (id) DO NOTHING;
-
 -- Expenses
 INSERT INTO expenses (id, category, description, amount, location_id, date, status, created_at)
 VALUES 
@@ -6217,20 +6412,7 @@ VALUES
     )
 ON CONFLICT (id) DO NOTHING;
 
--- Enquiry Calls
-INSERT INTO enquiry_calls (id, enquiry_id, staff_id, call_type, outcome, notes, duration_minutes, created_at)
-VALUES 
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef12345678e9',
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Enquiry ID
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk
-        'follow_up', -- call_type
-        'interested', -- outcome
-        'Called to follow up on enquiry, member interested in visiting',
-        10, -- duration_minutes
-        NOW()
-    )
-ON CONFLICT (id) DO NOTHING;
+-- Enquiry Calls (sample data removed - no sample enquiries exist)
 
 -- New Member Checklist
 INSERT INTO new_member_checklist (id, member_id, item_name, is_completed, completed_by, completed_at, notes, created_at)
@@ -6276,20 +6458,7 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Call Assignments
-INSERT INTO call_assignments (id, staff_id, member_id, enquiry_id, assignment_type, status, due_date, notes, created_at)
-VALUES 
-    (
-        'a1b2c3d4-e5f6-7890-abcd-ef12345678ed',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from frontdesk@thexlgym.com to frontdesk.sangli@thexlgym.com -- Front Desk (staff_id)
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member) -- Enquiry (enquiry_id)
-        'follow_up', -- assignment_type
-        'pending', -- status
-        '2025-12-10', -- due_date
-        'Follow up call assignment for enquiry',
-        NOW()
-    )
-ON CONFLICT (id) DO NOTHING;
+-- Call Assignments (sample data with enquiry_id removed - no sample enquiries exist)
 
 -- Audit Logs
 INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent, created_at)
@@ -6748,36 +6917,36 @@ ON CONFLICT (essl_user_id, device_serial_number) DO NOTHING;
 -- INBODY DEVICE SAMPLE DATA
 -- =====================================================
 
--- Sample InBody Devices
-INSERT INTO inbody_devices (id, device_name, device_model, device_serial, location_id, api_endpoint, account_name, is_active, installation_date, created_at, updated_at)
+-- InBody Devices
+-- Register all InBody devices with production API credentials
+-- Update existing device or insert new one based on device_serial
+INSERT INTO inbody_devices (device_name, device_model, device_serial, location_id, api_endpoint, account_name, api_key, webhook_secret, is_active, installation_date, created_at, updated_at)
 VALUES 
     (
-        'b1c2d3e4-f5a6-8901-cdef-123456789012',
-        'InBody 570',
-        'InBody 570',
-        'INB570-001',
+        'InBody 270 - Main Location',
+        'InBody270',
+        'F922004236',  -- Actual serial number from InBody dashboard
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890', -- Sangli
-        'https://apiusa.lookinbody.com',
-        'thexlgym',
+        'https://apiind.lookinbody.com',
+        'thexlgym2',
+        'BJEXWrT7s6D7Uy/HFRUp29/LSnROGC3u5td49DSaJqk=',
+        'xlgym-inbody-secret-2025',
         true,
-        '2025-01-01',
-        NOW(),
-        NOW()
-    ),
-    (
-        'b1c2d3e4-f5a6-8901-cdef-123456789013',
-        'InBody 570',
-        'InBody 570',
-        'INB570-002',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901', -- Kolhapur
-        'https://apiusa.lookinbody.com',
-        'thexlgym',
-        true,
-        '2025-01-01',
+        '2026-01-29',  -- First connection date from dashboard
         NOW(),
         NOW()
     )
-ON CONFLICT (device_serial) DO NOTHING;
+ON CONFLICT (device_serial) 
+DO UPDATE SET
+    api_key = EXCLUDED.api_key,
+    account_name = EXCLUDED.account_name,
+    api_endpoint = EXCLUDED.api_endpoint,
+    webhook_secret = EXCLUDED.webhook_secret,
+    device_name = EXCLUDED.device_name,
+    device_model = EXCLUDED.device_model,
+    is_active = EXCLUDED.is_active,
+    installation_date = EXCLUDED.installation_date,
+    updated_at = NOW();
 
 -- Sample InBody User Mappings
 INSERT INTO inbody_user_mapping (id, inbody_user_id, inbody_user_token, member_id, device_id, is_active, enrolled_at, created_at, updated_at)
@@ -6959,6 +7128,43 @@ CREATE INDEX IF NOT EXISTS idx_workout_cards_member ON workout_cards(member_id);
 CREATE INDEX IF NOT EXISTS idx_workout_cards_trainer ON workout_cards(trainer_id);
 CREATE INDEX IF NOT EXISTS idx_workout_cards_status ON workout_cards(status);
 CREATE INDEX IF NOT EXISTS idx_workout_cards_location ON workout_cards(location_id);
+
+-- =====================================================
+-- FITNESS SCHEDULES (Workout Routines)
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS fitness_schedules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE NOT NULL,
+    trainer_id UUID REFERENCES users(id) ON DELETE SET NULL NOT NULL,
+    membership_no VARCHAR(100),
+    member_name VARCHAR(255),
+    age VARCHAR(50),
+    weight VARCHAR(50),
+    height VARCHAR(50),
+    facility VARCHAR(100),
+    start_date DATE,
+    end_date DATE,
+    warmup TEXT,
+    section1 JSONB DEFAULT '[]', -- Array of exercises: {name, weight, reps, sets}
+    section2 JSONB DEFAULT '[]',
+    section3 JSONB DEFAULT '[]',
+    section4 JSONB DEFAULT '[]',
+    cardio JSONB DEFAULT '{}', -- {prog_mnl, level_gd, rpm_step, min_km, kcal, thr}
+    special_instructions JSONB DEFAULT '{}', -- {abs_priority: [{name, weight, reps, sets}]}
+    cool_down TEXT,
+    status VARCHAR(50) DEFAULT 'active', -- active, completed, archived
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_fitness_schedules_member ON fitness_schedules(member_id);
+CREATE INDEX IF NOT EXISTS idx_fitness_schedules_trainer ON fitness_schedules(trainer_id);
+CREATE INDEX IF NOT EXISTS idx_fitness_schedules_status ON fitness_schedules(status);
+CREATE INDEX IF NOT EXISTS idx_fitness_schedules_location ON fitness_schedules(location_id);
 
 -- =====================================================
 -- FESTIVAL & NATIONAL DAYS
@@ -7226,378 +7432,6 @@ ON CONFLICT (email) DO UPDATE SET
     is_active = EXCLUDED.is_active,
     updated_at = NOW();
 
--- Sample Enquiries for Current Month (December 2025) - Created by different front desk users
-INSERT INTO enquiries (
-    id, name, email, phone, source, interest, status, assigned_to, created_by, location_id, notes, follow_up_date, created_at
-)
-VALUES 
-    -- Sangli Location - Created by frontdesk.sangli@thexlgym.com
-    (
-        'e0e01234-5678-90ab-cdef-123456789abc',
-        'Arjun Singh',
-        'arjun.singh@example.com',
-        '+91-9876544001',
-        'walk_in',
-        'Muscle building and strength training',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Interested in premium membership with PT',
-        '2025-12-15',
-        '2025-12-01 10:30:00'
-    ),
-    (
-        'e0e02345-6789-01bc-def2-23456789abcd',
-        'Meera Joshi',
-        'meera.joshi@example.com',
-        '+91-9876544002',
-        'online',
-        'Weight loss and cardio',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Looking for 6-month membership',
-        '2025-12-18',
-        '2025-12-02 14:20:00'
-    ),
-    (
-        'e0e03456-7890-12cd-ef23-3456789abcde',
-        'Karan Malhotra',
-        'karan.malhotra@example.com',
-        '+91-9876544003',
-        'referral',
-        'General fitness',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Referred by existing member',
-        '2025-12-20',
-        '2025-12-03 11:15:00'
-    ),
-    (
-        'e0e04567-8901-23de-f234-456789abcdef',
-        'Priya Reddy',
-        'priya.reddy@example.com',
-        '+91-9876544004',
-        'walk_in',
-        'Yoga and flexibility',
-        'new',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Interested in classes',
-        '2025-12-22',
-        '2025-12-05 09:45:00'
-    ),
-    (
-        'e0e05678-9012-34ef-f345-56789abcdef0',
-        'Rohit Sharma',
-        'rohit.sharma@example.com',
-        '+91-9876544005',
-        'online',
-        'Body transformation',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Premium membership with nutrition',
-        '2025-12-25',
-        '2025-12-07 16:30:00'
-    ),
-    -- Sangli Location - Created by frontdesk.sangli@thexlgym.com
-    (
-        'e0e06789-0123-45f0-f456-6789abcdef01',
-        'Anita Deshmukh',
-        'anita.deshmukh@example.com',
-        '+91-9876544006',
-        'walk_in',
-        'Weight loss',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Standard membership',
-        '2025-12-28',
-        '2025-12-08 13:20:00'
-    ),
-    (
-        'e0e07890-1234-5601-f567-789abcdef012',
-        'Suresh Iyer',
-        'suresh.iyer@example.com',
-        '+91-9876544007',
-        'referral',
-        'Muscle building',
-        'converted',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Premium membership',
-        '2025-12-30',
-        '2025-12-10 10:00:00'
-    ),
-    (
-        'e0e08901-2345-6712-f678-89abcdef0123',
-        'Deepika Nair',
-        'deepika.nair@example.com',
-        '+91-9876544008',
-        'online',
-        'Cardio and fitness',
-        'new',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'Pending follow-up',
-        '2025-12-31',
-        '2025-12-12 15:45:00'
-    ),
-    -- Kolhapur Location - Created by Anjali Kulkarni (anjali - frontdesk2.kolhapur@thexlgym.com)
-    (
-        'e0e09012-3456-7823-f789-9abcdef01234',
-        'Rajesh Pawar',
-        'rajesh.pawar@example.com',
-        '+91-9876544009',
-        'walk_in',
-        'Strength training',
-        'converted',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Premium membership',
-        '2026-01-02',
-        '2025-12-01 11:00:00'
-    ),
-    (
-        'e0e10123-4567-8934-f890-abcdef012345',
-        'Sunita Kulkarni',
-        'sunita.kulkarni@example.com',
-        '+91-9876544010',
-        'referral',
-        'Weight loss',
-        'converted',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Standard membership',
-        '2026-01-05',
-        '2025-12-03 14:30:00'
-    ),
-    (
-        'e0e11234-5678-9045-f901-bcdef0123456',
-        'Manoj Gaikwad',
-        'manoj.gaikwad@example.com',
-        '+91-9876544011',
-        'online',
-        'Body transformation',
-        'converted',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Premium with PT',
-        '2026-01-08',
-        '2025-12-05 09:15:00'
-    ),
-    (
-        'e0e12345-6789-0156-f012-cdef01234567',
-        'Kavita More',
-        'kavita.more@example.com',
-        '+91-9876544012',
-        'walk_in',
-        'Yoga and wellness',
-        'new',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Pending',
-        '2026-01-10',
-        '2025-12-07 16:00:00'
-    ),
-    -- Kolhapur Location - Created by Anjali Kulkarni
-    (
-        'e0e13456-7890-1267-f123-def012345678',
-        'Amit Chavan',
-        'amit.chavan@example.com',
-        '+91-9876544013',
-        'referral',
-        'Muscle building',
-        'converted',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Premium membership',
-        '2026-01-12',
-        '2025-12-09 10:30:00'
-    ),
-    (
-        'e0e14567-8901-2378-f234-ef0123456789',
-        'Neha Patil',
-        'neha.patil@example.com',
-        '+91-9876544014',
-        'online',
-        'Cardio fitness',
-        'converted',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'Standard membership',
-        '2026-01-15',
-        '2025-12-11 13:45:00'
-    )
-ON CONFLICT (id) DO NOTHING;
-
--- Sample Payments for Converted Members (December 2025)
--- Note: Member inserts removed - using new member data above
-INSERT INTO payments (
-    id, member_id, amount, payment_type, payment_method, payment_date,
-    receipt_number, description, location_id, created_by, status
-)
-VALUES 
-    (
-        'b0b01234-5678-90ab-cdef-123456789abc',
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        30000.00,
-        'membership',
-        'cash',
-        '2025-12-02',
-        'RCP-2025-12001',
-        'Premium 12 Month Membership',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b02345-6789-01bc-def2-23456789abcd',
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        15000.00,
-        'membership',
-        'card',
-        '2025-12-03',
-        'RCP-2025-12002',
-        'Standard 6 Month Membership',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b03456-7890-12cd-ef23-3456789abcde',
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member)
-        30000.00,
-        'membership',
-        'upi',
-        '2025-12-04',
-        'RCP-2025-12003',
-        'Premium 12 Month Membership',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b05678-9012-34ef-f345-56789abcdef0',
-        '2f30ea6e-7a44-48a0-8e76-cec3d41d73e0', -- Rajlakshmi Suresh Birnale (third member)
-        35000.00,
-        'membership',
-        'card',
-        '2025-12-08',
-        'RCP-2025-12005',
-        'Premium 12 Month Membership with Nutrition',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Rahul Desai to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b06789-0123-45f0-f456-6789abcdef01',
-        '39b644ce-68b8-4d93-b344-63e57459ace2', -- saima Ali (fourth member)
-        15000.00,
-        'membership',
-        'cash',
-        '2025-12-09',
-        'RCP-2025-12006',
-        'Standard 6 Month Membership',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b07890-1234-5601-f567-789abcdef012',
-        'd399d39c-5b70-414c-bec1-3b4d8f3d4908', -- Ayush Vijay Patil (fifth member)
-        30000.00,
-        'membership',
-        'upi',
-        '2025-12-11',
-        'RCP-2025-12007',
-        'Premium 12 Month Membership',
-        'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        'f7a8b9c0-d1e2-3456-fbcd-567890123456', -- Changed from Sneha Patil to frontdesk.sangli@thexlgym.com
-        'completed'
-    ),
-    (
-        'b0b09012-3456-7823-f789-9abcdef01234',
-        '63c10d11-52fc-46b8-9966-1d8b65368a33', -- Gopal Jalaram Choudhari (sixth member)
-        30000.00,
-        'membership',
-        'card',
-        '2025-12-02',
-        'RCP-2025-12009',
-        'Premium 12 Month Membership',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'completed'
-    ),
-    (
-        'b0b10123-4567-8934-f890-abcdef012345',
-        '8262cadd-eb86-45ec-97c9-1a76bf4de020', -- Mokshada Yashraj Kharade (first member)
-        15000.00,
-        'membership',
-        'cash',
-        '2025-12-04',
-        'RCP-2025-12010',
-        'Standard 6 Month Membership',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'completed'
-    ),
-    (
-        'b0b11234-5678-9045-f901-bcdef0123456',
-        '0b86053a-ec8d-4ec8-ae3c-e62e2007e670', -- Suhani Omprakash Malu (second member)
-        35000.00,
-        'membership',
-        'upi',
-        '2025-12-06',
-        'RCP-2025-12011',
-        'Premium 12 Month Membership with PT',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd004567-8901-23de-f234-456789abcdef', -- Changed from Vikram Jadhav to Anjali Kulkarni
-        'completed'
-    ),
-    (
-        'b0b13456-7890-1267-f123-def012345678',
-        '2f30ea6e-7a44-48a0-8e76-cec3d41d73e0', -- Rajlakshmi Suresh Birnale (third member)
-        30000.00,
-        'membership',
-        'card',
-        '2025-12-10',
-        'RCP-2025-12013',
-        'Premium 12 Month Membership',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'completed'
-    ),
-    (
-        'b0b14567-8901-2378-f234-ef0123456789',
-        '39b644ce-68b8-4d93-b344-63e57459ace2', -- saima Ali (fourth member)
-        15000.00,
-        'membership',
-        'cash',
-        '2025-12-12',
-        'RCP-2025-12014',
-        'Standard 6 Month Membership',
-        'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-        'fd004567-8901-23de-f234-456789abcdef',
-        'completed'
-    )
-ON CONFLICT (id) DO NOTHING;
 
 -- =====================================================
 -- NUTRITION TABLE INDEXES
@@ -9818,9 +9652,9 @@ CREATE TABLE IF NOT EXISTS employee_documents (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_employee_documents_employee ON employee_documents(employee_id);
-CREATE INDEX idx_employee_documents_type ON employee_documents(document_type);
-CREATE INDEX idx_employee_documents_location ON employee_documents(location_id);
+CREATE INDEX IF NOT EXISTS idx_employee_documents_employee ON employee_documents(employee_id);
+CREATE INDEX IF NOT EXISTS idx_employee_documents_type ON employee_documents(document_type);
+CREATE INDEX IF NOT EXISTS idx_employee_documents_location ON employee_documents(location_id);
 
 COMMENT ON TABLE employee_documents IS 'Stores employee document uploads (certificates, IDs, etc.)';
 
@@ -9842,10 +9676,10 @@ CREATE TABLE IF NOT EXISTS employee_appreciation (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_employee_appreciation_employee ON employee_appreciation(employee_id);
-CREATE INDEX idx_employee_appreciation_type ON employee_appreciation(appreciation_type);
-CREATE INDEX idx_employee_appreciation_date ON employee_appreciation(given_at);
-CREATE INDEX idx_employee_appreciation_location ON employee_appreciation(location_id);
+CREATE INDEX IF NOT EXISTS idx_employee_appreciation_employee ON employee_appreciation(employee_id);
+CREATE INDEX IF NOT EXISTS idx_employee_appreciation_type ON employee_appreciation(appreciation_type);
+CREATE INDEX IF NOT EXISTS idx_employee_appreciation_date ON employee_appreciation(given_at);
+CREATE INDEX IF NOT EXISTS idx_employee_appreciation_location ON employee_appreciation(location_id);
 
 COMMENT ON TABLE employee_appreciation IS 'Stores employee awards, recognition, and appreciation records';
 
@@ -9866,9 +9700,9 @@ CREATE TABLE IF NOT EXISTS employee_remarks (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_employee_remarks_employee ON employee_remarks(employee_id);
-CREATE INDEX idx_employee_remarks_type ON employee_remarks(remark_type);
-CREATE INDEX idx_employee_remarks_location ON employee_remarks(location_id);
+CREATE INDEX IF NOT EXISTS idx_employee_remarks_employee ON employee_remarks(employee_id);
+CREATE INDEX IF NOT EXISTS idx_employee_remarks_type ON employee_remarks(remark_type);
+CREATE INDEX IF NOT EXISTS idx_employee_remarks_location ON employee_remarks(location_id);
 
 COMMENT ON TABLE employee_remarks IS 'Stores remarks and feedback for employees';
 
@@ -9890,8 +9724,8 @@ CREATE TABLE IF NOT EXISTS stock_categories (
     UNIQUE(name, location_id)
 );
 
-CREATE INDEX idx_stock_categories_location ON stock_categories(location_id);
-CREATE INDEX idx_stock_categories_active ON stock_categories(is_active);
+CREATE INDEX IF NOT EXISTS idx_stock_categories_location ON stock_categories(location_id);
+CREATE INDEX IF NOT EXISTS idx_stock_categories_active ON stock_categories(is_active);
 
 COMMENT ON TABLE stock_categories IS 'Categories for different types of stock (gym, nutricare, housekeeping, etc.)';
 
@@ -9927,10 +9761,10 @@ CREATE TABLE IF NOT EXISTS nutricare_stock (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_nutricare_stock_category ON nutricare_stock(category_id);
-CREATE INDEX idx_nutricare_stock_location ON nutricare_stock(location_id);
-CREATE INDEX idx_nutricare_stock_active ON nutricare_stock(is_active);
-CREATE INDEX idx_nutricare_stock_low ON nutricare_stock(current_quantity, minimum_quantity);
+CREATE INDEX IF NOT EXISTS idx_nutricare_stock_category ON nutricare_stock(category_id);
+CREATE INDEX IF NOT EXISTS idx_nutricare_stock_location ON nutricare_stock(location_id);
+CREATE INDEX IF NOT EXISTS idx_nutricare_stock_active ON nutricare_stock(is_active);
+CREATE INDEX IF NOT EXISTS idx_nutricare_stock_low ON nutricare_stock(current_quantity, minimum_quantity);
 
 COMMENT ON TABLE nutricare_stock IS 'Stock management for nutricare products';
 
@@ -9954,10 +9788,10 @@ CREATE TABLE IF NOT EXISTS housekeeping_stock (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_housekeeping_stock_category ON housekeeping_stock(category_id);
-CREATE INDEX idx_housekeeping_stock_location ON housekeeping_stock(location_id);
-CREATE INDEX idx_housekeeping_stock_active ON housekeeping_stock(is_active);
-CREATE INDEX idx_housekeeping_stock_low ON housekeeping_stock(current_quantity, minimum_quantity);
+CREATE INDEX IF NOT EXISTS idx_housekeeping_stock_category ON housekeeping_stock(category_id);
+CREATE INDEX IF NOT EXISTS idx_housekeeping_stock_location ON housekeeping_stock(location_id);
+CREATE INDEX IF NOT EXISTS idx_housekeeping_stock_active ON housekeeping_stock(is_active);
+CREATE INDEX IF NOT EXISTS idx_housekeeping_stock_low ON housekeeping_stock(current_quantity, minimum_quantity);
 
 COMMENT ON TABLE housekeeping_stock IS 'Stock management for housekeeping supplies';
 
@@ -9985,11 +9819,11 @@ CREATE TABLE IF NOT EXISTS machine_stock (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_machine_stock_category ON machine_stock(category_id);
-CREATE INDEX idx_machine_stock_location ON machine_stock(location_id);
-CREATE INDEX idx_machine_stock_condition ON machine_stock(condition);
-CREATE INDEX idx_machine_stock_maintenance ON machine_stock(next_maintenance_date);
-CREATE INDEX idx_machine_stock_active ON machine_stock(is_active);
+CREATE INDEX IF NOT EXISTS idx_machine_stock_category ON machine_stock(category_id);
+CREATE INDEX IF NOT EXISTS idx_machine_stock_location ON machine_stock(location_id);
+CREATE INDEX IF NOT EXISTS idx_machine_stock_condition ON machine_stock(condition);
+CREATE INDEX IF NOT EXISTS idx_machine_stock_maintenance ON machine_stock(next_maintenance_date);
+CREATE INDEX IF NOT EXISTS idx_machine_stock_active ON machine_stock(is_active);
 
 COMMENT ON TABLE machine_stock IS 'Stock and maintenance tracking for gym equipment and machines';
 
@@ -10009,9 +9843,9 @@ CREATE TABLE IF NOT EXISTS machine_maintenance_log (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_machine_maintenance_machine ON machine_maintenance_log(machine_id);
-CREATE INDEX idx_machine_maintenance_date ON machine_maintenance_log(performed_at);
-CREATE INDEX idx_machine_maintenance_location ON machine_maintenance_log(location_id);
+CREATE INDEX IF NOT EXISTS idx_machine_maintenance_machine ON machine_maintenance_log(machine_id);
+CREATE INDEX IF NOT EXISTS idx_machine_maintenance_date ON machine_maintenance_log(performed_at);
+CREATE INDEX IF NOT EXISTS idx_machine_maintenance_location ON machine_maintenance_log(location_id);
 
 COMMENT ON TABLE machine_maintenance_log IS 'Maintenance history for gym equipment';
 
@@ -10033,8 +9867,8 @@ CREATE TABLE IF NOT EXISTS notification_types (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_notification_types_code ON notification_types(code);
-CREATE INDEX idx_notification_types_category ON notification_types(category);
+CREATE INDEX IF NOT EXISTS idx_notification_types_code ON notification_types(code);
+CREATE INDEX IF NOT EXISTS idx_notification_types_category ON notification_types(category);
 
 COMMENT ON TABLE notification_types IS 'Defines all notification types in the system';
 
@@ -10095,8 +9929,8 @@ CREATE TABLE IF NOT EXISTS notification_preferences (
     UNIQUE(user_id, notification_type_code)
 );
 
-CREATE INDEX idx_notification_preferences_user ON notification_preferences(user_id);
-CREATE INDEX idx_notification_preferences_type ON notification_preferences(notification_type_code);
+CREATE INDEX IF NOT EXISTS idx_notification_preferences_user ON notification_preferences(user_id);
+CREATE INDEX IF NOT EXISTS idx_notification_preferences_type ON notification_preferences(notification_type_code);
 
 COMMENT ON TABLE notification_preferences IS 'User preferences for notification delivery';
 
@@ -10119,10 +9953,10 @@ CREATE TABLE IF NOT EXISTS notification_queue (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_notification_queue_status ON notification_queue(status);
-CREATE INDEX idx_notification_queue_scheduled ON notification_queue(scheduled_for);
-CREATE INDEX idx_notification_queue_user ON notification_queue(user_id);
-CREATE INDEX idx_notification_queue_type ON notification_queue(notification_type_code);
+CREATE INDEX IF NOT EXISTS idx_notification_queue_status ON notification_queue(status);
+CREATE INDEX IF NOT EXISTS idx_notification_queue_scheduled ON notification_queue(scheduled_for);
+CREATE INDEX IF NOT EXISTS idx_notification_queue_user ON notification_queue(user_id);
+CREATE INDEX IF NOT EXISTS idx_notification_queue_type ON notification_queue(notification_type_code);
 
 COMMENT ON TABLE notification_queue IS 'Queue for processing notifications asynchronously';
 
@@ -10148,9 +9982,9 @@ CREATE TABLE IF NOT EXISTS cafe_packages (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_cafe_packages_location ON cafe_packages(location_id);
-CREATE INDEX idx_cafe_packages_active ON cafe_packages(is_active);
-CREATE INDEX idx_cafe_packages_valid ON cafe_packages(valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS idx_cafe_packages_location ON cafe_packages(location_id);
+CREATE INDEX IF NOT EXISTS idx_cafe_packages_active ON cafe_packages(is_active);
+CREATE INDEX IF NOT EXISTS idx_cafe_packages_valid ON cafe_packages(valid_from, valid_to);
 
 COMMENT ON TABLE cafe_packages IS 'Cafe meal packages and combo offers';
 
@@ -10171,8 +10005,8 @@ CREATE TABLE IF NOT EXISTS dashboard_preferences (
     UNIQUE(user_id, dashboard_type)
 );
 
-CREATE INDEX idx_dashboard_preferences_user ON dashboard_preferences(user_id);
-CREATE INDEX idx_dashboard_preferences_type ON dashboard_preferences(dashboard_type);
+CREATE INDEX IF NOT EXISTS idx_dashboard_preferences_user ON dashboard_preferences(user_id);
+CREATE INDEX IF NOT EXISTS idx_dashboard_preferences_type ON dashboard_preferences(dashboard_type);
 
 COMMENT ON TABLE dashboard_preferences IS 'User preferences for dashboard customization';
 
@@ -10193,8 +10027,8 @@ CREATE TABLE IF NOT EXISTS system_configuration (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_system_configuration_key ON system_configuration(config_key);
-CREATE INDEX idx_system_configuration_category ON system_configuration(category);
+CREATE INDEX IF NOT EXISTS idx_system_configuration_key ON system_configuration(config_key);
+CREATE INDEX IF NOT EXISTS idx_system_configuration_category ON system_configuration(category);
 
 COMMENT ON TABLE system_configuration IS 'System-wide configuration settings';
 
@@ -10606,6 +10440,167 @@ COMMENT ON VIEW v_active_roles IS 'View of all active roles for staff registrati
 GRANT SELECT ON user_roles TO authenticated;
 GRANT SELECT ON v_active_roles TO authenticated;
 GRANT EXECUTE ON FUNCTION get_active_roles_for_dropdown() TO authenticated;
+
+-- =====================================================
+-- PROGRESS CARDS
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS progress_cards (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    member_id UUID REFERENCES members(id) ON DELETE CASCADE NOT NULL,
+    trainer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    date DATE NOT NULL,
+    -- Header fields (match paper progress card)
+    reg_no VARCHAR(100),
+    program VARCHAR(255),
+    duration VARCHAR(100),
+    pin VARCHAR(20),
+    -- Health notes (match paper progress card)
+    bp_pulse VARCHAR(255),
+    sugar VARCHAR(255),
+    cardiac_history TEXT,
+    thyroid_function TEXT,
+    alimentary_tract_ailments TEXT,
+    gynecological_problems TEXT,
+    joint_problems JSONB DEFAULT '[]', -- ["neck","shoulders","lower_back","hips","knees","others"]
+    joint_problems_other TEXT,
+    surgeries TEXT,
+    due_to_injury TEXT,
+    due_to_injury_when TEXT,
+    major_illness TEXT,
+    major_illness_when TEXT,
+    medical TEXT,
+    medical_when TEXT,
+    surgical TEXT,
+    surgical_when TEXT,
+    medication TEXT,
+    past TEXT,
+    present TEXT,
+    follow_up TEXT,
+    -- Extra (mirrors fitness scheduler footer fields)
+    gym_history TEXT,
+    sports TEXT,
+    eatout TEXT,
+    walks TEXT,
+    lifestyle TEXT,
+    travel TEXT,
+    target TEXT,
+    precautions TEXT,
+    suggested_exercise TEXT,
+    next_bc_date DATE,
+    trainer_sign TEXT,
+    member_sign TEXT,
+    floor_manager_sign TEXT,
+    weight DECIMAL(5, 2), -- in kg
+    height DECIMAL(5, 2), -- in cm
+    neck DECIMAL(5, 2), -- in inches
+    shoulder DECIMAL(5, 2), -- in inches
+    chest DECIMAL(5, 2), -- in inches
+    arm DECIMAL(5, 2), -- in inches
+    forearm DECIMAL(5, 2), -- in inches
+    waist DECIMAL(5, 2), -- in inches
+    hips DECIMAL(5, 2), -- in inches
+    thigh DECIMAL(5, 2), -- in inches
+    calf DECIMAL(5, 2), -- in inches
+    bmi DECIMAL(5, 2), -- Auto-calculated: weight(kg) / (height(m))²
+    whr DECIMAL(5, 2), -- Auto-calculated: waist / hips
+    muscle_control DECIMAL(5, 2),
+    fat_control DECIMAL(5, 2),
+    bmr DECIMAL(10, 2), -- Basal Metabolic Rate
+    fitness_score DECIMAL(5, 2),
+    notes TEXT,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Ensure next_bc_date exists before creating index (for existing databases)
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS next_bc_date DATE;
+
+CREATE INDEX IF NOT EXISTS idx_progress_cards_member ON progress_cards(member_id);
+CREATE INDEX IF NOT EXISTS idx_progress_cards_trainer ON progress_cards(trainer_id);
+CREATE INDEX IF NOT EXISTS idx_progress_cards_date ON progress_cards(date);
+CREATE INDEX IF NOT EXISTS idx_progress_cards_location ON progress_cards(location_id);
+CREATE INDEX IF NOT EXISTS idx_progress_cards_next_bc_date ON progress_cards(next_bc_date);
+
+-- Ensure new progress_cards footer / measurement columns exist in existing databases
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS gym_history TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS sports TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS eatout TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS walks TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS lifestyle TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS travel TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS target TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS precautions TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS suggested_exercise TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS next_bc_date DATE;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS trainer_sign TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS member_sign TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS floor_manager_sign TEXT;
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS weight DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS height DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS neck DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS shoulder DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS chest DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS arm DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS forearm DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS waist DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS hips DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS thigh DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS calf DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS bmi DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS whr DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS muscle_control DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS fat_control DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS bmr DECIMAL(10, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS fitness_score DECIMAL(5, 2);
+ALTER TABLE progress_cards ADD COLUMN IF NOT EXISTS notes TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_progress_cards_member_date_unique ON progress_cards(member_id, date);
+
+-- =====================================================
+-- FITNESS SCHEDULES (paper template footer fields)
+-- =====================================================
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS gym_history TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS sports TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS eatout TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS walks TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS lifestyle TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS travel TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS target TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS health_problems TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS precautions TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS suggested_exercise TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS next_bc_date DATE;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS instructor_sign TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS member_sign TEXT;
+ALTER TABLE fitness_schedules ADD COLUMN IF NOT EXISTS floor_manager_sign TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_fitness_schedules_next_bc_date ON fitness_schedules(next_bc_date);
+
+-- =====================================================
+-- MEMBERS: 5-YEAR FITNESS JOURNEY (paper form fields)
+-- =====================================================
+ALTER TABLE members ADD COLUMN IF NOT EXISTS fitness_journey_5_year BOOLEAN DEFAULT false;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS fitness_journey_includes JSONB DEFAULT '[]';
+ALTER TABLE members ADD COLUMN IF NOT EXISTS fitness_journey_excludes JSONB DEFAULT '[]';
+
+CREATE INDEX IF NOT EXISTS idx_members_fitness_journey_5_year ON members(fitness_journey_5_year);
+
+-- =====================================================
+-- NOTIFICATIONS TABLE UPDATES
+-- =====================================================
+
+-- Add missing columns to notifications table
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT false;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS location_id UUID REFERENCES locations(id) ON DELETE SET NULL;
+
+-- Create indexes for notifications
+CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
+CREATE INDEX IF NOT EXISTS idx_notifications_location ON notifications(location_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, read);
+CREATE INDEX IF NOT EXISTS idx_notifications_location_read ON notifications(location_id, read);
 
 -- =====================================================
 -- END OF SCHEMA

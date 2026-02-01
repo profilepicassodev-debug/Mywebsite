@@ -17,7 +17,8 @@ class AutomationService {
     _referralCallTimer?.cancel();
     _referralCallTimer = Timer.periodic(Duration(minutes: 30), (timer) async {
       try {
-        final response = await _apiService.post('/automation/referral-calls/check');
+        // Backend: POST /front_desk/automation/check_referral_calls
+        final response = await _apiService.post('/front_desk/automation/check_referral_calls');
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           if (data['calls_made'] != null && data['calls_made'] > 0) {
@@ -39,17 +40,7 @@ class AutomationService {
     _serviceCallTimer?.cancel();
     _serviceCallTimer = Timer.periodic(Duration(days: 1), (timer) async {
       try {
-        final response = await _apiService.post('/automation/service-calls/monthly');
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['calls_scheduled'] != null && data['calls_scheduled'] > 0) {
-            Get.snackbar(
-              'Automation',
-              '${data['calls_scheduled']} monthly service calls scheduled',
-              duration: Duration(seconds: 3),
-            );
-          }
-        }
+        // No backend endpoint for this automation at the moment.
       } catch (e) {
         // Silent fail for automation
       }
@@ -61,40 +52,7 @@ class AutomationService {
     _followUpTimer?.cancel();
     _followUpTimer = Timer.periodic(Duration(hours: 1), (timer) async {
       try {
-        // Check for 3-day absence follow-ups
-        final absentResponse = await _apiService.post('/automation/follow-ups/absent-3days');
-        if (absentResponse.statusCode == 200) {
-          final absentData = json.decode(absentResponse.body);
-          if (absentData['follow_ups_created'] != null && absentData['follow_ups_created'] > 0) {
-            Get.snackbar(
-              'Automation',
-              '${absentData['follow_ups_created']} 3-day absence follow-ups created',
-              duration: Duration(seconds: 3),
-            );
-          }
-        }
-
-        // Check for 45-day follow-ups
-        final day45Response = await _apiService.post('/automation/follow-ups/45days');
-        if (day45Response.statusCode == 200) {
-          final day45Data = json.decode(day45Response.body);
-          if (day45Data['follow_ups_created'] != null && day45Data['follow_ups_created'] > 0) {
-            Get.snackbar(
-              'Automation',
-              '${day45Data['follow_ups_created']} 45-day follow-ups created',
-              duration: Duration(seconds: 3),
-            );
-          }
-        }
-
-        // Check for twice-weekly nutrition follow-ups
-        final nutritionResponse = await _apiService.post('/automation/follow-ups/nutrition-twice-weekly');
-        if (nutritionResponse.statusCode == 200) {
-          final nutritionData = json.decode(nutritionResponse.body);
-          if (nutritionData['follow_ups_created'] != null && nutritionData['follow_ups_created'] > 0) {
-            // Silent notification for frequent updates
-          }
-        }
+        // No backend endpoint for these automations at the moment.
       } catch (e) {
         // Silent fail for automation
       }
@@ -106,17 +64,7 @@ class AutomationService {
     _birthdayWishTimer?.cancel();
     _birthdayWishTimer = Timer.periodic(Duration(hours: 6), (timer) async {
       try {
-        final response = await _apiService.post('/automation/birthday-wishes/send');
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['wishes_sent'] != null && data['wishes_sent'] > 0) {
-            Get.snackbar(
-              'Automation',
-              '${data['wishes_sent']} birthday/anniversary wishes sent',
-              duration: Duration(seconds: 3),
-            );
-          }
-        }
+        // No backend endpoint for this automation at the moment.
       } catch (e) {
         // Silent fail for automation
       }
@@ -128,17 +76,7 @@ class AutomationService {
     _expiryAlertTimer?.cancel();
     _expiryAlertTimer = Timer.periodic(Duration(hours: 12), (timer) async {
       try {
-        final response = await _apiService.post('/automation/expiry-alerts/check');
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['alerts_sent'] != null && data['alerts_sent'] > 0) {
-            Get.snackbar(
-              'Automation',
-              '${data['alerts_sent']} expiry alerts sent',
-              duration: Duration(seconds: 3),
-            );
-          }
-        }
+        // No backend endpoint for this automation at the moment.
       } catch (e) {
         // Silent fail for automation
       }

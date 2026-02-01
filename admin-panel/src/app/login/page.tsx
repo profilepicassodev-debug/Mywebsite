@@ -85,8 +85,17 @@ export default function LoginPage() {
 
   // Only redirect if already logged in when component mounts
   useEffect(() => {
-    if (status === "authenticated" && session?.user?.role && typeof window !== 'undefined') {
-      const role = session.user.role
+    if (status === "authenticated" && typeof window !== 'undefined') {
+      const role = session?.user?.role?.toLowerCase() || ''
+      
+      // If user has no role or 'member' role (new users), redirect to profile
+      if (!session?.user?.role || role === 'member') {
+        if (window.location.pathname !== '/profile') {
+          window.location.replace('/profile')
+        }
+        return
+      }
+      
       let redirectPath = "/admin/dashboard"
       
       switch (role) {
@@ -130,13 +139,17 @@ export default function LoginPage() {
         case 'studio_manager':
           redirectPath = "/admin/classes"
           break
+        default:
+          // Unknown role or no role - redirect to profile
+          redirectPath = "/profile"
+          break
       }
       
       if (window.location.pathname !== redirectPath) {
         window.location.replace(redirectPath)
       }
     }
-  }, [])
+  }, [status, session])
 
   const {
     register,
@@ -185,7 +198,13 @@ export default function LoginPage() {
 
       if (result?.ok) {
         toast.success("Login successful!")
-        redirectUser(data.email, router)
+        // Wait a moment for session to be established, then redirect based on role
+        // The middleware will handle the redirect based on the user's role
+        // For new users with 'member' role, middleware will redirect to /profile
+        setTimeout(() => {
+          // Force a page reload to ensure session is fully established
+          window.location.href = '/profile'
+        }, 100)
       }
     } catch (error: any) {
       toast.error(error.message || "Login failed")

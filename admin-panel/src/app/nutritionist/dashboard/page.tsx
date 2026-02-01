@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
-import { nutritionistApi } from "@/lib/services/api.service"
+import { nutritionistApi, inbodyApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, Calendar, FileText, Package, Activity } from "lucide-react"
 import { format } from 'date-fns'
@@ -40,11 +40,12 @@ export default function NutritionistDashboard() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const [pendingResponse, appointmentsResponse, supplementsResponse, plansResponse] = await Promise.allSettled([
+      const [pendingResponse, appointmentsResponse, supplementsResponse, plansResponse, measurementsResponse] = await Promise.allSettled([
         nutritionistApi.getPendingMembers(locationParams).catch(() => ({ data: [] })),
         nutritionistApi.getAppointments(locationParams).catch(() => ({ data: [] })),
         nutritionistApi.getSupplementStock(locationParams).catch(() => ({ data: [] })),
-        nutritionistApi.getNutritionPlans({ status: 'pending', ...locationParams }).catch(() => ({ data: [] }))
+        nutritionistApi.getNutritionPlans({ status: 'pending', ...locationParams }).catch(() => ({ data: [] })),
+        inbodyApi.getMeasurements({ ...locationParams, limit: 1000, page: 1 }).catch(() => ({ data: [], pagination: { total: 0 } }))
       ])
       
       const pending = pendingResponse.status === 'fulfilled' 
@@ -73,12 +74,42 @@ export default function NutritionistDashboard() {
       }
       
       const today = new Date().toISOString().split('T')[0]
+      
+      // Process InBody measurements
+      let measurementsData: any[] = []
+      if (measurementsResponse.status === 'fulfilled') {
+        const response = measurementsResponse.value
+        if (response?.data) {
+          if (Array.isArray(response.data)) {
+            measurementsData = response.data
+          } else if (response.data?.data && Array.isArray(response.data.data)) {
+            measurementsData = response.data.data
+          }
+        } else if (Array.isArray(response)) {
+          measurementsData = response
+        }
+      }
+      
+      // Filter measurements by location and today's date
+      if (userLocationId) {
+        measurementsData = measurementsData.filter((m: any) => 
+          (!m.members?.location_id || m.members?.location_id === userLocationId)
+        )
+      }
+      
+      // Count today's measurements
+      const todayMeasurements = measurementsData.filter((m: any) => {
+        if (!m.measurement_date) return false
+        const measurementDate = new Date(m.measurement_date).toISOString().split('T')[0]
+        return measurementDate === today
+      })
+      
       return {
         pendingMembers: filteredPending.length,
         todayAppointments: filteredAppointments.filter((a: any) => (a.appointment_date || a.appointmentDate)?.startsWith(today)).length,
         pendingApprovals: filteredPlans.filter((p: any) => !p.approved || p.status === 'pending').length,
         lowStock: filteredSupplements.filter((s: any) => (s.quantity || 0) <= (s.reorder_level || s.reorderLevel || 0)).length,
-        todayInBodyMeasurements: 0
+        todayInBodyMeasurements: todayMeasurements.length
       };
     },
     {
@@ -131,7 +162,7 @@ export default function NutritionistDashboard() {
   }, [status, session, router])
 
   return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="w-full  px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
@@ -194,11 +225,12 @@ function StatCard({ title, value, icon: Icon, color }: any) {
 function QuickActions() {
   const actions = [
     { label: "BC Reports", href: "/nutritionist/bc-reports", icon: FileText },
-    { label: "InBody BC Measurements", href: "/admin/inbody", icon: Activity },
+    { label: "InBody BC Measurements", href: "/nutritionist/bc-reports", icon: Activity },
     { label: "Pending Members", href: "/nutritionist/pending-members", icon: Users },
     { label: "Appointments", href: "/nutritionist/appointments", icon: Calendar },
-    { label: "BC Counselling", href: "/nutritionist/bc-counselling", icon: Activity },
+    { label: "BC Counselling", href: "/nutritionist/bc-checklist", icon: Activity },
     { label: "Supplements", href: "/nutritionist/supplements", icon: Package },
+    { label: "PT Record Cards", href: "/front-desk/pt-record-card", icon: FileText },
   ]
 
   return (

@@ -29,9 +29,12 @@ class _AppointmentSheetPageState extends State<AppointmentSheetPage> {
     try {
       print('📡 Fetching appointments for ${DateFormat('yyyy-MM-dd').format(_selectedDate)}...');
       final response = await api.ApiService().get(
-        '/pt-manager/massage/appointments',
+        // NOTE: Backend does not implement /pt-manager/massage/appointments.
+        // Use appointment slots as the closest available list.
+        '/pt_manager/appointment_slots',
         queryParams: {
-          'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
+          // Backend expects date_filter
+          'date_filter': DateFormat('yyyy-MM-dd').format(_selectedDate),
         },
       );
       final data = api.ApiService().handleResponse(response);

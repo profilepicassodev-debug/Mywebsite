@@ -9,6 +9,7 @@ import { useLocation } from "@/contexts/LocationContext"
 import { Button } from "@/components/ui/button"
 import { Package, Plus, AlertCircle, CheckCircle, Clock, MapPin } from "lucide-react"
 import { format } from "date-fns"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 export default function MassageMaterialRequisitionPage() {
   const router = useRouter()
@@ -99,7 +100,7 @@ export default function MassageMaterialRequisitionPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 glass-container-premium">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
@@ -278,24 +279,8 @@ export default function MassageMaterialRequisitionPage() {
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                      req.status === 'approved'
-                        ? 'bg-green-400/20 text-green-400'
-                        : req.status === 'rejected'
-                        ? 'bg-red-400/20 text-red-400'
-                        : 'bg-yellow-400/20 text-yellow-400'
-                    }`}>
-                      {req.status?.toUpperCase() || 'PENDING'}
-                    </span>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                      req.priority === 'high'
-                        ? 'bg-red-400/20 text-red-400'
-                        : req.priority === 'medium'
-                        ? 'bg-yellow-400/20 text-yellow-400'
-                        : 'bg-blue-400/20 text-blue-400'
-                    }`}>
-                      {req.priority?.toUpperCase() || 'MEDIUM'}
-                    </span>
+                    <StatusBadge value={req.status || "pending"} map={{ approved: "green", rejected: "red", pending: "yellow" }} />
+                    <StatusBadge value={req.priority || "medium"} map={{ high: "red", medium: "yellow", low: "blue" }} />
                   </div>
                 </div>
               </div>

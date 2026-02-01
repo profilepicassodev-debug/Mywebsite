@@ -9,6 +9,7 @@ import * as z from "zod"
 import { toast } from "sonner"
 import { nutritionPlansApi } from "@/lib/services/api.service"
 import { Search, Filter, Plus, Trash2, Edit, Utensils, Clock, User, BarChart2, Calendar, X, Check, ChevronDown, ChevronUp, ChevronRight, ChevronLeft, Loader2, MoreVertical } from "lucide-react"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 type NutritionPlanStatus = 'active' | 'inactive' | 'draft'
 type MealType = 'breakfast' | 'morning_snack' | 'lunch' | 'afternoon_snack' | 'dinner' | 'pre_workout' | 'post_workout' | 'other'
@@ -504,16 +505,16 @@ export default function NutritionPlansPage(): JSX.Element {
 
   // Get status badge
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'active':
-        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-green-500/20 text-green-700 border border-green-500/30">Active</span>)
-      case 'inactive':
-        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Inactive</span>)
-      case 'draft':
-        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-yellow-500/20 text-yellow-700 border border-yellow-500/30">Draft</span>)
-      default:
-        return (<span className="px-2 inline-flex text-xs leading-5 font-bold rounded-full bg-gray-500/20 text-gray-700 border border-gray-500/30">Unknown</span>)
-    }
+    return (
+      <StatusBadge
+        value={status || "unknown"}
+        map={{
+          active: "green",
+          inactive: "gray",
+          draft: "yellow",
+        }}
+      />
+    )
   }
 
   // Get goal label
@@ -560,7 +561,7 @@ export default function NutritionPlansPage(): JSX.Element {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
@@ -1452,7 +1453,7 @@ export default function NutritionPlansPage(): JSX.Element {
           </div>
         </div>
       )}
-      </div>
+
     </div>
   )
 }

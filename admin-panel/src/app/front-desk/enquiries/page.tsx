@@ -41,6 +41,8 @@ import {
   AlertTriangle
 } from "lucide-react"
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
+import { StatusBadge } from "@/components/ui/status-badge"
+import { FirstContactTimer } from "@/components/FirstContactTimer"
 import {
   Table,
   TableBody,
@@ -92,6 +94,8 @@ interface Enquiry {
   completedAt?: string
   convertedToMemberId?: string
   convertedAt?: string
+  firstContactDeadline?: string
+  firstContactMadeAt?: string
   // Extended form fields
   first_name?: string
   middle_name?: string
@@ -126,7 +130,6 @@ export default function EnquiriesPage() {
   const [itemsPerPage] = useState(8)
   const [isReplying, setIsReplying] = useState(false)
   const [replyMessage, setReplyMessage] = useState("")
-  const [newNote, setNewNote] = useState("")
   const [selectedEnquiries, setSelectedEnquiries] = useState<string[]>([])
   const [isBulkAction, setIsBulkAction] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'followups' | 'edit'>('details')
@@ -145,6 +148,28 @@ export default function EnquiriesPage() {
   // Get location_id for queries
       const userLocationId = session?.user?.location_id || null
   const locationId = isSuperAdmin ? selectedLocation : userLocationId
+
+  // Auto-reassign overdue enquiries check (run periodically)
+  useEffect(() => {
+    if (status !== "authenticated") return
+    
+    const checkAndReassign = async () => {
+      try {
+        await enquiriesApi.autoReassignOverdue()
+      } catch (error) {
+        // Silently fail - don't show error to user
+        console.warn('Auto-reassign check failed:', error)
+      }
+    }
+    
+    // Check immediately on mount
+    checkAndReassign()
+    
+    // Then check every 5 minutes
+    const interval = setInterval(checkAndReassign, 5 * 60 * 1000)
+    
+    return () => clearInterval(interval)
+  }, [status])
 
   // Real-time data fetching with React Query and polling
   const { data: enquiriesData, isLoading: enquiriesLoading, error: enquiriesError, refetch: refetchEnquiries } = useQuery({
@@ -197,6 +222,8 @@ export default function EnquiriesPage() {
           lastFollowupAt: e.last_followup_at || e.lastFollowupAt,
           nextFollowupDate: e.next_followup_date || e.nextFollowupDate,
           completedAt: e.completed_at || e.completedAt,
+          firstContactDeadline: e.first_contact_deadline || e.firstContactDeadline,
+          firstContactMadeAt: e.first_contact_made_at || e.firstContactMadeAt,
           convertedToMemberId: e.converted_to_member_id || e.convertedToMemberId,
           convertedAt: e.converted_at || e.convertedAt,
           first_name: e.first_name,
@@ -275,6 +302,25 @@ export default function EnquiriesPage() {
       }
     }
   }, [status, session, router, refetchEnquiries])
+
+  // Handle enquiry view param - open specific enquiry detail (runs when enquiries are loaded)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && enquiries.length > 0 && !isDetailOpen) {
+      const urlParams = new URLSearchParams(window.location.search)
+      const enquiryParam = urlParams.get('enquiry')
+      if (enquiryParam) {
+        const enquiryToView = enquiries.find(e => e.id === enquiryParam || e._id === enquiryParam)
+        if (enquiryToView) {
+          setSelectedEnquiry(enquiryToView)
+          setIsDetailOpen(true)
+          // Clean up URL
+          const url = new URL(window.location.href)
+          url.searchParams.delete('enquiry')
+          window.history.replaceState({}, '', url.toString())
+        }
+      }
+    }
+  }, [enquiries, isDetailOpen])
 
   // Helper function to refetch enquiries (for mutations)
   const refetchEnquiriesData = () => {
@@ -394,17 +440,15 @@ export default function EnquiriesPage() {
     }
   }
 
-  // Handle reply - adds reply as a note and updates last contacted
+  // Handle reply - updates last contacted
   const handleReply = async () => {
     if (!selectedEnquiry || !replyMessage.trim()) return
     
     try {
       setIsProcessing(true)
-      const replyNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] Reply from ${session?.user?.name || 'System'}:\n${replyMessage}\n\n${selectedEnquiry.notes || ''}`
       
-      // Update via API with note and status change
+      // Update via API with status change
       await enquiriesApi.update(selectedEnquiry.id, { 
-        notes: replyNote,
         status: selectedEnquiry.status === 'new' ? 'in_progress' : selectedEnquiry.status
       })
       
@@ -454,6 +498,11 @@ export default function EnquiriesPage() {
         callback_time: callbackTime || null,
       }
       
+      // Mark first contact as made if this is the first follow-up
+      if (!selectedEnquiry.first_contact_made_at && !selectedEnquiry.firstContactMadeAt) {
+        updateData.first_contact_made_at = new Date().toISOString()
+      }
+      
       // If callback date is set, update next follow-up date
       if (callbackDate) {
         updateData.next_followup_date = callbackDate
@@ -479,10 +528,11 @@ export default function EnquiriesPage() {
         followupHistory: updatedHistory,
         lastFollowupAt: new Date().toISOString(),
         callbackDate: callbackDate || undefined,
-        callbackTime: callbackTime || undefined,
-        nextFollowupDate: callbackDate || selectedEnquiry.nextFollowupDate,
-        completedAt: updateData.completed_at || selectedEnquiry.completedAt,
-        updatedAt: new Date().toISOString()
+          callbackTime: callbackTime || undefined,
+          nextFollowupDate: callbackDate || selectedEnquiry.nextFollowupDate,
+          completedAt: updateData.completed_at || selectedEnquiry.completedAt,
+          firstContactMadeAt: updateData.first_contact_made_at || selectedEnquiry.firstContactMadeAt,
+          updatedAt: new Date().toISOString()
       }
       
       setEnquiries(enquiries.map(e => 
@@ -558,36 +608,6 @@ export default function EnquiriesPage() {
     })
   }
 
-  // Add note to enquiry
-  const addNote = async () => {
-    if (!selectedEnquiry || !newNote.trim()) return
-    
-    try {
-      setIsProcessing(true)
-      const updatedNote = `[${format(new Date(), 'MMM d, yyyy h:mm a')}] ${session?.user?.name || 'System'}: ${newNote}\n${selectedEnquiry.notes || ''}`
-      
-      // Update via API
-      await enquiriesApi.update(selectedEnquiry.id, { notes: updatedNote })
-      
-      // Refresh data from server
-      refetchEnquiriesData()
-      
-      // Update selected enquiry
-      const updatedEnquiry = enquiries.find(e => e.id === selectedEnquiry.id)
-      if (updatedEnquiry) {
-        setSelectedEnquiry(updatedEnquiry)
-      }
-      
-      setNewNote("")
-      toast.success("Note added successfully")
-    } catch (error: any) {
-      console.error('Error adding note:', error)
-      const errorMessage = error?.response?.data?.detail || error?.response?.data?.message || 'Failed to add note'
-      toast.error(errorMessage)
-    } finally {
-      setIsProcessing(false)
-    }
-  }
 
   // Toggle enquiry selection for bulk actions
   const toggleEnquirySelection = (id: string) => {
@@ -664,30 +684,17 @@ export default function EnquiriesPage() {
 
   // Get status badge
   const getStatusBadge = (status: EnquiryStatus) => {
-    switch (status) {
-      case 'new':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-cyan-500/20 text-cyan-700 border-2 border-cyan-500/30">
-          <div className="h-2 w-2 rounded-full bg-cyan-600"></div>
-          New
-        </span>
-      case 'in_progress':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-yellow-500/20 text-yellow-700 border-2 border-yellow-500/30">
-          <div className="h-2 w-2 rounded-full bg-yellow-600"></div>
-          In Progress
-        </span>
-      case 'resolved':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-green-500/20 text-green-700 border-2 border-green-500/30">
-          <div className="h-2 w-2 rounded-full bg-green-600"></div>
-          Resolved
-        </span>
-      case 'archived':
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">
-          <div className="h-2 w-2 rounded-full bg-gray-600"></div>
-          Archived
-        </span>
-      default:
-        return <span className="px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-black rounded-xl bg-gray-500/20 text-gray-700 border-2 border-gray-500/30">Unknown</span>
-    }
+    return (
+      <StatusBadge
+        value={status}
+        map={{
+          new: "blue",
+          in_progress: "yellow",
+          resolved: "green",
+          archived: "gray",
+        }}
+      />
+    )
   }
 
   // Get priority badge
@@ -765,7 +772,7 @@ export default function EnquiriesPage() {
   const resolvedEnquiries = enquiries.filter(e => e.status === 'resolved').length
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div className="flex-1 min-w-0">
@@ -972,6 +979,7 @@ export default function EnquiriesPage() {
                     />
                   </TableHead>
                   <TableHead className="font-black text-gray-900">Enquiry</TableHead>
+                  <TableHead className="font-black text-gray-900">First Contact</TableHead>
                   <TableHead className="font-black text-gray-900">Status</TableHead>
                   <TableHead className="font-black text-gray-900">Priority</TableHead>
                   <TableHead className="font-black text-gray-900">Date</TableHead>
@@ -1014,6 +1022,21 @@ export default function EnquiriesPage() {
                           <div className="text-xs text-gray-500 font-semibold">{getTypeLabel(enquiry.type)}</div>
                         </div>
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      {enquiry.firstContactDeadline && enquiry.status === 'new' ? (
+                        <FirstContactTimer 
+                          deadline={enquiry.firstContactDeadline}
+                          firstContactMadeAt={enquiry.firstContactMadeAt}
+                        />
+                      ) : enquiry.firstContactMadeAt ? (
+                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-100 text-green-700 text-xs font-bold">
+                          <Clock className="h-3 w-3" />
+                          <span>Contact Made</span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-500">N/A</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       {getStatusBadge(enquiry.status)}
@@ -1367,43 +1390,6 @@ export default function EnquiriesPage() {
                       )}
                     </div>
 
-                    <div className="mt-6">
-                      <div className="flex justify-between items-center">
-                        <h3 className="text-sm font-medium text-gray-900">Notes</h3>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newNote}
-                            onChange={(e) => setNewNote(e.target.value)}
-                            onKeyPress={(e) => {
-                              if (e.key === 'Enter' && newNote.trim()) {
-                                addNote()
-                              }
-                            }}
-                            placeholder="Type a note and press Enter..."
-                            className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-brand-light-blue focus:border-brand-light-blue"
-                          />
-                          <button
-                            type="button"
-                            onClick={addNote}
-                            disabled={isProcessing || !newNote.trim()}
-                            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-brand-light-blue hover:bg-brand-light-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-light-blue disabled:opacity-50 shadow-sm"
-                          >
-                            <Plus className="h-3 w-3 mr-1" />
-                            Add
-                          </button>
-                        </div>
-                      </div>
-                      <div className="mt-2 bg-gray-50 p-3 rounded-md max-h-40 overflow-y-auto">
-                        {selectedEnquiry.notes ? (
-                          <div className="text-sm text-gray-700 whitespace-pre-line">
-                            {selectedEnquiry.notes}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-gray-500 italic">No notes yet</p>
-                        )}
-                      </div>
-                    </div>
                   </div>
                 )}
                 
@@ -1575,6 +1561,8 @@ export default function EnquiriesPage() {
             {/* Modal Footer */}
             <div className="px-6 py-4 border-t border-white/20 bg-white/10 backdrop-blur-sm flex-shrink-0">
               <div className="flex flex-wrap justify-between gap-2">
+                {/* Operations dropdowns - Only show for admin and superadmin */}
+                {(session?.user?.role === 'admin' || session?.user?.role === 'superadmin' || session?.user?.role === 'super_admin') && (
                 <div className="flex space-x-2">
                   <select
                     value={selectedEnquiry.status}
@@ -1642,8 +1630,11 @@ export default function EnquiriesPage() {
                     <option value="high">High Priority</option>
                   </select>
                 </div>
+                )}
                 
                 <div className="flex space-x-2">
+                  {/* Delete button - Only show for admin and superadmin */}
+                  {(session?.user?.role === 'admin' || session?.user?.role === 'superadmin' || session?.user?.role === 'super_admin') && (
                     <button 
                     type="button"
                     onClick={async () => {
@@ -1678,6 +1669,7 @@ export default function EnquiriesPage() {
                     <Trash2 className="h-4 w-4 mr-1" />
                     Delete
                   </button>
+                  )}
                   
                   <button
                     type="button"

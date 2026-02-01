@@ -13,8 +13,12 @@ import {
   Camera, FileText, CheckSquare, Users, Dumbbell, 
   Utensils, Waves, Sparkles, Save, X, Printer
 } from 'lucide-react';
+import SignaturePad from '@/components/signature/SignaturePad';
 
 interface MemberFormData {
+  // Membership Type
+  membershipType: 'gold' | 'platinum' | 'diamond' | '';
+  
   // Personal Information
   srNo: string;
   membershipId: string;
@@ -51,11 +55,28 @@ interface MemberFormData {
   physicianName: string;
   physicianPhone: string;
   
-  // Package Includes (checkboxes)
+  // Package Includes (checkboxes) - Based on membership type
+  packageInitialFormalities: boolean;
+  packageInbodyMeasurement: boolean;
+  packageNutritionCounselling: boolean;
+  packageCardPlanning: boolean;
+  packageGymAccesses: boolean;
+  packageCrossFitTraining: boolean;
+  packageSpiviTraining: boolean;
+  packageNutritionPlan: boolean;
+  packageReassessment: boolean;
+  
+  // Legacy Package Includes (keep for backward compatibility)
   packageGymActivity: boolean;
   packageCrossFit: boolean;
   packageKickBoxing: boolean;
   packageSpeedLadder: boolean;
+  
+  // VIP Locker Section
+  vipLockerTshirt: boolean;
+  vipLockerKits: boolean;
+  vipLockerWaterBottle: boolean;
+  vipLockerAllocated: string; // Locker number
   
   // Interested In (checkboxes)
   interestedPT: boolean;
@@ -134,6 +155,7 @@ interface MemberFormData {
 }
 
 const initialFormData: MemberFormData = {
+  membershipType: '',
   srNo: '',
   membershipId: '',
   fullName: '',
@@ -162,10 +184,29 @@ const initialFormData: MemberFormData = {
   emergencyRelation2: '',
   physicianName: '',
   physicianPhone: '',
+  // New Package Includes
+  packageInitialFormalities: false,
+  packageInbodyMeasurement: false,
+  packageNutritionCounselling: false,
+  packageCardPlanning: false,
+  packageGymAccesses: false,
+  packageCrossFitTraining: false,
+  packageSpiviTraining: false,
+  packageNutritionPlan: false,
+  packageReassessment: false,
+  
+  // Legacy Package Includes
   packageGymActivity: false,
   packageCrossFit: false,
   packageKickBoxing: false,
   packageSpeedLadder: false,
+  
+  // VIP Locker
+  vipLockerTshirt: false,
+  vipLockerKits: false,
+  vipLockerWaterBottle: false,
+  vipLockerAllocated: '',
+  
   interestedPT: false,
   interestedMassage: false,
   interestedNutricafe: false,
@@ -315,6 +356,8 @@ export default function NewMemberPage() {
             // Use existing IDs when editing
             srNo: memberData.sr_no || prev.srNo,
             membershipId: memberData.membership_id || prev.membershipId,
+            // Membership type
+            membershipType: (memberData.membership_type || registrationData?.membershipType || '') as 'gold' | 'platinum' | 'diamond' | '',
             // Basic info
             fullName: memberData.full_name || `${memberData.first_name || ''} ${memberData.last_name || ''}`.trim() || '',
             email: memberData.email || '',
@@ -344,10 +387,26 @@ export default function NewMemberPage() {
             ...(registrationData && typeof registrationData === 'object' ? {
               instaId: registrationData.instaId || registrationData.instagram_id || '',
               anniversary: registrationData.anniversary || '',
-              packageGymActivity: registrationData.packageGymActivity || registrationData.package_includes?.gym_activity || false,
-              packageCrossFit: registrationData.packageCrossFit || registrationData.package_includes?.crossfit_spinning || false,
-              packageKickBoxing: registrationData.packageKickBoxing || registrationData.package_includes?.kickboxing || false,
-              packageSpeedLadder: registrationData.packageSpeedLadder || registrationData.package_includes?.speed_ladder || false,
+              // New Package Includes
+              packageInitialFormalities: registrationData.packageInitialFormalities || registrationData.package_includes?.initial_formalities || memberData.package_includes?.initial_formalities || false,
+              packageInbodyMeasurement: registrationData.packageInbodyMeasurement || registrationData.package_includes?.inbody_measurement || memberData.package_includes?.inbody_measurement || false,
+              packageNutritionCounselling: registrationData.packageNutritionCounselling || registrationData.package_includes?.nutrition_counselling || memberData.package_includes?.nutrition_counselling || false,
+              packageCardPlanning: registrationData.packageCardPlanning || registrationData.package_includes?.card_planning || memberData.package_includes?.card_planning || false,
+              packageGymAccesses: registrationData.packageGymAccesses || registrationData.package_includes?.gym_accesses || memberData.package_includes?.gym_accesses || false,
+              packageCrossFitTraining: registrationData.packageCrossFitTraining || registrationData.package_includes?.crossfit_training || memberData.package_includes?.crossfit_training || false,
+              packageSpiviTraining: registrationData.packageSpiviTraining || registrationData.package_includes?.spivi_training || memberData.package_includes?.spivi_training || false,
+              packageNutritionPlan: registrationData.packageNutritionPlan || registrationData.package_includes?.nutrition_plan || memberData.package_includes?.nutrition_plan || false,
+              packageReassessment: registrationData.packageReassessment || registrationData.package_includes?.reassessment || memberData.package_includes?.reassessment || false,
+              // Legacy Package Includes
+              packageGymActivity: registrationData.packageGymActivity || registrationData.package_includes?.gym_activity || memberData.package_includes?.gym_activity || false,
+              packageCrossFit: registrationData.packageCrossFit || registrationData.package_includes?.crossfit_spinning || memberData.package_includes?.crossfit_spinning || false,
+              packageKickBoxing: registrationData.packageKickBoxing || registrationData.package_includes?.kickboxing || memberData.package_includes?.kickboxing || false,
+              packageSpeedLadder: registrationData.packageSpeedLadder || registrationData.package_includes?.speed_ladder || memberData.package_includes?.speed_ladder || false,
+              // VIP Locker
+              vipLockerTshirt: registrationData.vipLockerTshirt || memberData.vip_locker?.tshirt || false,
+              vipLockerKits: registrationData.vipLockerKits || memberData.vip_locker?.kits || false,
+              vipLockerWaterBottle: registrationData.vipLockerWaterBottle || memberData.vip_locker?.water_bottle || false,
+              vipLockerAllocated: registrationData.vipLockerAllocated || memberData.vip_locker?.locker_allocated || '',
               interestedPT: registrationData.interestedPT || registrationData.interested_in?.personal_training || false,
               interestedMassage: registrationData.interestedMassage || registrationData.interested_in?.massage_steam || false,
               interestedNutricafe: registrationData.interestedNutricafe || registrationData.interested_in?.nutricafe || false,
@@ -386,6 +445,12 @@ export default function NewMemberPage() {
               vaccinationBooster: registrationData.vaccinationBooster || registrationData.medical_history?.vaccination?.booster || false,
               habits: registrationData.habits || registrationData.medical_history?.habits || '',
               otherMedicalConditions: registrationData.otherMedicalConditions || registrationData.medical_history?.other_medical_conditions || '',
+              // Signatures
+              memberSignature: registrationData.memberSignature || registrationData.member_signature || memberData.member_signature || '',
+              parentGuardianSignature: registrationData.parentGuardianSignature || registrationData.parent_guardian_signature || memberData.parent_guardian_signature || '',
+              counselorSignature: registrationData.counselorSignature || registrationData.counselor_signature || memberData.counselor_signature || '',
+              frontDeskOfficerSignature: registrationData.frontDeskOfficerSignature || registrationData.front_desk_officer_signature || memberData.front_desk_officer_signature || '',
+              signatureDate: registrationData.signatureDate || registrationData.signature_date || memberData.signature_date || new Date().toISOString().split('T')[0],
             } : {}),
           }));
           
@@ -436,8 +501,66 @@ export default function NewMemberPage() {
     }
   }, [searchParams, session]);
 
+  // Handle membership type change - auto-select package includes
+  const handleMembershipTypeChange = (membershipType: 'gold' | 'platinum' | 'diamond' | '') => {
+    setFormData(prev => {
+      const newData = { ...prev, membershipType };
+      
+      // Reset all package includes
+      newData.packageInitialFormalities = false;
+      newData.packageInbodyMeasurement = false;
+      newData.packageNutritionCounselling = false;
+      newData.packageCardPlanning = false;
+      newData.packageGymAccesses = false;
+      newData.packageCrossFitTraining = false;
+      newData.packageSpiviTraining = false;
+      newData.packageNutritionPlan = false;
+      newData.packageReassessment = false;
+      
+      // Auto-select based on membership type
+      if (membershipType === 'gold') {
+        newData.packageInitialFormalities = true;
+        newData.packageInbodyMeasurement = true;
+        newData.packageNutritionCounselling = true;
+        newData.packageCardPlanning = true;
+        newData.packageGymAccesses = true;
+        newData.packageReassessment = true;
+      } else if (membershipType === 'platinum') {
+        newData.packageInitialFormalities = true;
+        newData.packageInbodyMeasurement = true;
+        newData.packageNutritionCounselling = true;
+        newData.packageCardPlanning = true;
+        newData.packageGymAccesses = true;
+        newData.packageCrossFitTraining = true;
+        newData.packageSpiviTraining = true;
+        newData.packageNutritionPlan = true;
+        newData.packageReassessment = true;
+      } else if (membershipType === 'diamond') {
+        // Diamond/FYFJ - same as Platinum for now, can be customized
+        newData.packageInitialFormalities = true;
+        newData.packageInbodyMeasurement = true;
+        newData.packageNutritionCounselling = true;
+        newData.packageCardPlanning = true;
+        newData.packageGymAccesses = true;
+        newData.packageCrossFitTraining = true;
+        newData.packageSpiviTraining = true;
+        newData.packageNutritionPlan = true;
+        newData.packageReassessment = true;
+      }
+      
+      return newData;
+    });
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
+    
+    // Handle membership type change separately
+    if (name === 'membershipType') {
+      handleMembershipTypeChange(value as 'gold' | 'platinum' | 'diamond' | '');
+      return;
+    }
+    
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData(prev => ({ ...prev, [name]: checked }));
@@ -550,6 +673,7 @@ export default function NewMemberPage() {
       const payload = {
         sr_no: formData.srNo,
         membership_id: membershipId,
+        membership_type: formData.membershipType || null,
         first_name: formData.fullName.split(' ')[0],
         last_name: formData.fullName.split(' ').slice(1).join(' ') || '',
         full_name: formData.fullName,
@@ -571,10 +695,27 @@ export default function NewMemberPage() {
         membership_start: formData.membershipDuration1From,
         membership_end: formData.membershipDuration1To,
         package_includes: {
+          // New package includes
+          initial_formalities: formData.packageInitialFormalities,
+          inbody_measurement: formData.packageInbodyMeasurement,
+          nutrition_counselling: formData.packageNutritionCounselling,
+          card_planning: formData.packageCardPlanning,
+          gym_accesses: formData.packageGymAccesses,
+          crossfit_training: formData.packageCrossFitTraining,
+          spivi_training: formData.packageSpiviTraining,
+          nutrition_plan: formData.packageNutritionPlan,
+          reassessment: formData.packageReassessment,
+          // Legacy fields (for backward compatibility)
           gym_activity: formData.packageGymActivity,
           crossfit_spinning: formData.packageCrossFit,
           kickboxing: formData.packageKickBoxing,
           speed_ladder: formData.packageSpeedLadder,
+        },
+        vip_locker: {
+          tshirt: formData.vipLockerTshirt,
+          kits: formData.vipLockerKits,
+          water_bottle: formData.vipLockerWaterBottle,
+          locker_allocated: formData.vipLockerAllocated || null,
         },
         interested_in: {
           personal_training: formData.interestedPT,
@@ -942,6 +1083,34 @@ export default function NewMemberPage() {
                   onChange={handlePhotoChange}
                   className="hidden"
               />
+              </div>
+            
+            {/* Membership Type Selection - At the top */}
+            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+              <div className="max-w-md">
+                <label className="block text-sm font-bold text-gray-700 mb-2">
+                  Membership Type <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="membershipType"
+                  value={formData.membershipType}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm font-semibold bg-white"
+                  required
+                >
+                  <option value="">Select Membership Type</option>
+                  <option value="gold">Gold Membership</option>
+                  <option value="platinum">Platinum Membership</option>
+                  <option value="diamond">Diamond (FYFJ) Membership</option>
+                </select>
+                {formData.membershipType && (
+                  <p className="mt-2 text-xs text-gray-600">
+                    {formData.membershipType === 'gold' && 'Basic/Standard membership with core gym services'}
+                    {formData.membershipType === 'platinum' && 'Premium membership with additional training options'}
+                    {formData.membershipType === 'diamond' && 'Five Year Fitness Journey (FYFJ) - Ultimate membership'}
+                  </p>
+                )}
+              </div>
             </div>
             
               {/* Date */}
@@ -969,22 +1138,22 @@ export default function NewMemberPage() {
               <div className="grid grid-cols-1 gap-4">
                 {/* Full Name */}
                 <div className="flex items-center gap-4">
-                  <label className="w-32 text-sm font-medium text-gray-600">Name in full:</label>
+                  <label className="w-36 text-sm font-medium text-gray-600 flex-shrink-0">Name in full:</label>
               <input 
                     type="text"
                     name="fullName"
                     value={formData.fullName}
                 onChange={handleChange}
                 required
-                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                    className="flex-1 min-w-0 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                     placeholder="Enter full name"
               />
             </div>
 
                 {/* Address */}
                 <div className="flex items-start gap-4">
-                  <label className="w-32 text-sm font-medium text-gray-600 pt-2">Address:</label>
-                  <div className="flex-1 space-y-2">
+                  <label className="w-36 text-sm font-medium text-gray-600 pt-2 flex-shrink-0">Address:</label>
+                  <div className="flex-1 min-w-0 space-y-2">
                     <textarea
                       name="address"
                       value={formData.address}
@@ -1008,84 +1177,84 @@ export default function NewMemberPage() {
                 </div>
 
                 {/* Contact Details */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Phone:</label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-20 text-sm font-medium text-gray-600 flex-shrink-0">Phone:</label>
               <input 
                       type="tel"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Landline"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Mobile:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-20 text-sm font-medium text-gray-600 flex-shrink-0">Mobile:</label>
                     <input
                       type="tel"
                       name="mobile"
                       value={formData.mobile}
                       onChange={handleChange}
                 required
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Mobile number"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Email:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-20 text-sm font-medium text-gray-600 flex-shrink-0">Email:</label>
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Email address"
                     />
                   </div>
                 </div>
 
                 {/* DOB, Occupation, Insta */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Date of Birth:</label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Date of Birth:</label>
                     <input
                       type="date"
                       name="dateOfBirth"
                       value={formData.dateOfBirth}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Occupation:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Occupation:</label>
                     <input
                       type="text"
                       name="occupation"
                       value={formData.occupation}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Occupation"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Insta ID:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Insta ID:</label>
                     <input
                       type="text"
                       name="instaId"
                       value={formData.instaId}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="@username"
                     />
                   </div>
                 </div>
 
                 {/* Marital Status, Anniversary, Gender */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="flex items-center gap-4">
-                    <label className="text-sm font-medium text-gray-600">Marital Status:</label>
-                    <div className="flex items-center gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Marital Status:</label>
+                    <div className="flex items-center gap-3 flex-wrap">
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
                           type="radio"
@@ -1095,7 +1264,7 @@ export default function NewMemberPage() {
                           onChange={handleChange}
                           className="w-4 h-4 text-blue-600"
                         />
-                        <span className="text-sm">Married</span>
+                        <span className="text-sm whitespace-nowrap">Married</span>
                       </label>
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -1106,24 +1275,24 @@ export default function NewMemberPage() {
                           onChange={handleChange}
                           className="w-4 h-4 text-blue-600"
                         />
-                        <span className="text-sm">Unmarried</span>
+                        <span className="text-sm whitespace-nowrap">Unmarried</span>
                       </label>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Anniversary:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Anniversary:</label>
                     <input
                       type="date"
                       name="anniversary"
                       value={formData.anniversary}
                       onChange={handleChange}
                       disabled={formData.maritalStatus !== 'married'}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100"
                     />
                   </div>
-                  <div className="flex items-center gap-4">
-                    <label className="text-sm font-medium text-gray-600">Gender:</label>
-                    <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Gender:</label>
+                    <div className="flex items-center gap-3 flex-wrap">
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
                           type="radio"
@@ -1133,7 +1302,7 @@ export default function NewMemberPage() {
                           onChange={handleChange}
                           className="w-4 h-4 text-blue-600"
                         />
-                        <span className="text-sm">Male</span>
+                        <span className="text-sm whitespace-nowrap">Male</span>
                       </label>
                       <label className="flex items-center gap-1.5 cursor-pointer">
                         <input
@@ -1144,7 +1313,7 @@ export default function NewMemberPage() {
                           onChange={handleChange}
                           className="w-4 h-4 text-blue-600"
                         />
-                        <span className="text-sm">Female</span>
+                        <span className="text-sm whitespace-nowrap">Female</span>
                       </label>
                     </div>
                   </div>
@@ -1194,53 +1363,53 @@ export default function NewMemberPage() {
 
               <div className="space-y-3">
                 <div className="flex items-center gap-4">
-                  <label className="w-20 text-sm font-medium text-gray-600">Name:</label>
+                  <label className="w-36 text-sm font-medium text-gray-600 flex-shrink-0">Name:</label>
                   <input
                     type="text"
                     name="emergencyName"
                     value={formData.emergencyName}
                     onChange={handleChange}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="Emergency contact name"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Contact No.:</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Contact No.:</label>
                     <input
                       type="tel"
                       name="emergencyContact1"
                       value={formData.emergencyContact1}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     />
-                    <label className="text-sm font-medium text-gray-600">Rel:</label>
+                    <label className="w-16 text-sm font-medium text-gray-600 flex-shrink-0">Rel:</label>
                     <input
                       type="text"
                       name="emergencyRelation1"
                       value={formData.emergencyRelation1}
                       onChange={handleChange}
-                      className="w-24 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-24 flex-shrink-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Relation"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Contact No.:</label>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Contact No.:</label>
                     <input
                       type="tel"
                       name="emergencyContact2"
                       value={formData.emergencyContact2}
                       onChange={handleChange}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     />
-                    <label className="text-sm font-medium text-gray-600">Rel:</label>
+                    <label className="w-16 text-sm font-medium text-gray-600 flex-shrink-0">Rel:</label>
               <input
                       type="text"
                       name="emergencyRelation2"
                       value={formData.emergencyRelation2}
                       onChange={handleChange}
-                      className="w-24 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-24 flex-shrink-0 px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                       placeholder="Relation"
                     />
                   </div>
@@ -1255,82 +1424,187 @@ export default function NewMemberPage() {
                 Physician's Details
               </h3>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Physician's Name:</label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center gap-2 min-w-0">
+                  <label className="w-36 text-sm font-medium text-gray-600 flex-shrink-0">Physician's Name:</label>
                   <input
                     type="text"
                     name="physicianName"
                     value={formData.physicianName}
                     onChange={handleChange}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-gray-600 whitespace-nowrap">Phone No.:</label>
+                <div className="flex items-center gap-2 min-w-0">
+                  <label className="w-36 text-sm font-medium text-gray-600 flex-shrink-0">Phone No.:</label>
                   <input
                     type="tel"
                     name="physicianPhone"
                     value={formData.physicianPhone}
                 onChange={handleChange}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
               />
                 </div>
               </div>
             </div>
 
             {/* Package & Interests Section */}
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-8">
+            <div className="p-6 space-y-6">
                 {/* Package Includes */}
                 <div>
-                  <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200 mb-3">
+                <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200 mb-4">
                     <Dumbbell className="w-4 h-4 text-blue-600" />
                     Package Includes:
                   </h3>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
                       <input
                         type="checkbox"
-                        name="packageGymActivity"
-                        checked={formData.packageGymActivity}
+                      name="packageInitialFormalities"
+                      checked={formData.packageInitialFormalities}
                         onChange={handleChange}
                         className="w-5 h-5 text-blue-600 rounded"
                       />
-                      <span className="text-sm">Gym Activity</span>
+                    <span className="text-sm font-medium">Initial Formalities</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
                       <input
                         type="checkbox"
-                        name="packageCrossFit"
-                        checked={formData.packageCrossFit}
+                      name="packageInbodyMeasurement"
+                      checked={formData.packageInbodyMeasurement}
                         onChange={handleChange}
                         className="w-5 h-5 text-blue-600 rounded"
                       />
-                      <span className="text-sm">Cross fit, Spinning (SPIVI), Zumba</span>
+                    <span className="text-sm font-medium">Inbody + Measurement</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
                       <input
                         type="checkbox"
-                        name="packageKickBoxing"
-                        checked={formData.packageKickBoxing}
+                      name="packageNutritionCounselling"
+                      checked={formData.packageNutritionCounselling}
                         onChange={handleChange}
                         className="w-5 h-5 text-blue-600 rounded"
                       />
-                      <span className="text-sm">Kick boxing, kettle bell</span>
+                    <span className="text-sm font-medium">Nutrition Counselling</span>
                     </label>
-                    <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
                       <input
                         type="checkbox"
-                        name="packageSpeedLadder"
-                        checked={formData.packageSpeedLadder}
+                      name="packageCardPlanning"
+                      checked={formData.packageCardPlanning}
                         onChange={handleChange}
                         className="w-5 h-5 text-blue-600 rounded"
                       />
-                      <span className="text-sm">Speed ladder Training, Power Yoga, Aerobics</span>
+                    <span className="text-sm font-medium">Card Planning</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="packageGymAccesses"
+                      checked={formData.packageGymAccesses}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-blue-600 rounded"
+                    />
+                    <span className="text-sm font-medium">Gym Accesses (Gym Training + Cardio Training + General Trainers)</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="packageCrossFitTraining"
+                      checked={formData.packageCrossFitTraining}
+                      onChange={handleChange}
+                      disabled={formData.membershipType === 'gold'}
+                      className="w-5 h-5 text-blue-600 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <span className="text-sm font-medium">CrossFit Training {formData.membershipType === 'gold' && '(Platinum/Diamond only)'}</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="packageSpiviTraining"
+                      checked={formData.packageSpiviTraining}
+                      onChange={handleChange}
+                      disabled={formData.membershipType === 'gold'}
+                      className="w-5 h-5 text-blue-600 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <span className="text-sm font-medium">Spivi – Spinning Training {formData.membershipType === 'gold' && '(Platinum/Diamond only)'}</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="packageNutritionPlan"
+                      checked={formData.packageNutritionPlan}
+                      onChange={handleChange}
+                      disabled={formData.membershipType === 'gold'}
+                      className="w-5 h-5 text-blue-600 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <span className="text-sm font-medium">Nutrition Plan (For Yearly Membership) {formData.membershipType === 'gold' && '(Platinum/Diamond only)'}</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="packageReassessment"
+                      checked={formData.packageReassessment}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-blue-600 rounded"
+                    />
+                    <span className="text-sm font-medium">After every 45 days Reassessment</span>
                     </label>
                   </div>
                 </div>
+
+              {/* VIP Locker Section */}
+              <div className="border-t border-gray-200 pt-6">
+                <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200 mb-4">
+                  <Shield className="w-4 h-4 text-purple-600" />
+                  VIP Locker:
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="vipLockerTshirt"
+                      checked={formData.vipLockerTshirt}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-purple-600 rounded"
+                    />
+                    <span className="text-sm font-medium">T-shirt</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="vipLockerKits"
+                      checked={formData.vipLockerKits}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-purple-600 rounded"
+                    />
+                    <span className="text-sm font-medium">Kits</span>
+                  </label>
+                  <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
+                    <input
+                      type="checkbox"
+                      name="vipLockerWaterBottle"
+                      checked={formData.vipLockerWaterBottle}
+                      onChange={handleChange}
+                      className="w-5 h-5 text-purple-600 rounded"
+                    />
+                    <span className="text-sm font-medium">Water Bottle</span>
+                  </label>
+                  <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 min-w-0">
+                    <label className="text-sm font-medium whitespace-nowrap flex-shrink-0">Locker Allocated:</label>
+                    <input
+                      type="text"
+                      name="vipLockerAllocated"
+                      value={formData.vipLockerAllocated}
+                      onChange={handleChange}
+                      placeholder="Enter locker number"
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-8">
 
                 {/* Interested In */}
             <div>
@@ -1406,15 +1680,15 @@ export default function NewMemberPage() {
               </h3>
 
               <div className="space-y-3">
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-gray-600">1.</span>
-                  <label className="text-sm text-gray-600">Name and contact details:</label>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-sm font-medium text-gray-600 w-6 flex-shrink-0">1.</span>
+                  <label className="w-40 text-sm font-medium text-gray-600 flex-shrink-0">Name and contact:</label>
                   <input
                     type="text"
                     name="reference1Name"
                     value={formData.reference1Name}
                     onChange={handleChange}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="Name"
                   />
                   <input
@@ -1422,19 +1696,19 @@ export default function NewMemberPage() {
                     name="reference1Contact"
                     value={formData.reference1Contact}
                     onChange={handleChange}
-                    className="w-40 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-40 flex-shrink-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="Contact"
                   />
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-gray-600">2.</span>
-                  <label className="text-sm text-gray-600">Name and contact details:</label>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-sm font-medium text-gray-600 w-6 flex-shrink-0">2.</span>
+                  <label className="w-40 text-sm font-medium text-gray-600 flex-shrink-0">Name and contact:</label>
                   <input
                     type="text"
                     name="reference2Name"
                     value={formData.reference2Name}
                     onChange={handleChange}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="Name"
                   />
               <input 
@@ -1442,7 +1716,7 @@ export default function NewMemberPage() {
                     name="reference2Contact"
                     value={formData.reference2Contact}
                 onChange={handleChange}
-                    className="w-40 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-40 flex-shrink-0 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="Contact"
               />
                 </div>
@@ -1550,20 +1824,36 @@ export default function NewMemberPage() {
               </div>
 
               {/* Signature Section */}
-              <div className="flex justify-end items-end gap-8 pt-4">
-                <div className="text-center">
-                  <div className="w-48 h-16 border-b-2 border-gray-400 mb-2"></div>
-                  <p className="text-sm text-gray-600 font-medium">Member's Signature</p>
+              <div className="space-y-4 pt-4 border-t border-gray-200">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                  <p className="text-xs text-blue-800 font-semibold">
+                    💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop. 
+                    Works great on mobile devices and tablets!
+                  </p>
                 </div>
-                <div className="text-center">
-                  <input
-                    type="date"
-                    name="signatureDate"
-                    value={formData.signatureDate}
-                    onChange={handleChange}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-sm mb-2"
-                  />
-                  <p className="text-sm text-gray-600 font-medium">Date</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <SignaturePad
+                      label="Member's Signature"
+                      required={true}
+                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
+                      initialSignature={formData.memberSignature || null}
+                      height={120}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-900 mb-2">
+                      Signature Date <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      name="signatureDate"
+                      value={formData.signatureDate}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1795,12 +2085,22 @@ export default function NewMemberPage() {
                     />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of Front Desk Officer</p>
-                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                    <SignaturePad
+                      label="Signature of Front Desk Officer"
+                      required={false}
+                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, frontDeskOfficerSignature: dataUrl || '' }))}
+                      initialSignature={formData.frontDeskOfficerSignature || null}
+                      height={100}
+                    />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Member's Signature</p>
-                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                    <SignaturePad
+                      label="Member's Signature"
+                      required={false}
+                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
+                      initialSignature={formData.memberSignature || null}
+                      height={100}
+                    />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-700 mb-2">Members Name</p>
@@ -2038,87 +2338,103 @@ export default function NewMemberPage() {
                 </div>
                 
                 {/* Financial Details */}
-                <div className="grid grid-cols-2 gap-6 border-t border-gray-300 pt-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Fees</p>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">Rs.</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-300 pt-4">
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Fees</p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm flex-shrink-0">Rs.</span>
                       <input
                         type="text"
                         name="feesAmount"
                         value={formData.feesAmount}
                         onChange={handleChange}
-                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="flex-1 min-w-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                         placeholder="Amount"
                       />
-                      <span className="text-sm">Paid Date:</span>
+                      <label className="text-sm flex-shrink-0 whitespace-nowrap">Paid Date:</label>
                       <input
                         type="date"
                         name="feesPaidDate"
                         value={formData.feesPaidDate}
                         onChange={handleChange}
-                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="flex-shrink-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                       />
                     </div>
                   </div>
                   
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Course</p>
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Course</p>
+                    <div className="flex items-center gap-2 min-w-0">
                       <input
                         type="text"
                         name="courseDetails"
                         value={formData.courseDetails}
                         onChange={handleChange}
-                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="flex-1 min-w-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                         placeholder="Course details"
                       />
-                      <span className="text-sm">Rec. No.:</span>
+                      <label className="text-sm flex-shrink-0 whitespace-nowrap">Rec. No.:</label>
                       <input
                         type="text"
                         name="receiptNumber"
                         value={formData.receiptNumber}
                         onChange={handleChange}
-                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="w-32 flex-shrink-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                         placeholder="Receipt No."
                       />
                     </div>
                   </div>
                   
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Balance (if any)</p>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">Rs.</span>
+                  <div className="space-y-2 md:col-span-2">
+                    <p className="text-sm font-medium text-gray-700">Balance (if any)</p>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm flex-shrink-0">Rs.</span>
                       <input
                         type="text"
                         name="balanceAmount"
                         value={formData.balanceAmount}
                         onChange={handleChange}
-                        className="flex-1 px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="flex-1 min-w-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                         placeholder="Balance amount"
                       />
-                      <span className="text-sm">Date:</span>
+                      <label className="text-sm flex-shrink-0 whitespace-nowrap">Date:</label>
                       <input
                         type="date"
                         name="balanceDate"
                         value={formData.balanceDate}
                         onChange={handleChange}
-                        className="px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        className="flex-shrink-0 px-3 py-2 border-b-2 border-gray-300 text-sm"
                       />
                     </div>
                   </div>
                 </div>
                 
                 {/* Signatures */}
-                <div className="grid grid-cols-2 gap-6 border-t border-gray-300 pt-4">
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of the Member</p>
-                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
+                <div className="space-y-4 border-t border-gray-300 pt-4">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                    <p className="text-xs text-blue-800 font-semibold">
+                      💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop.
+                    </p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Signature of Parent or Guardian</p>
-                    <div className="w-full h-12 border-b-2 border-gray-300 mb-1"></div>
-                    <p className="text-xs text-gray-500">(if Guardian kindly attach proof of legal guardianship)</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <SignaturePad
+                        label="Signature of the Member"
+                        required={false}
+                        onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
+                        initialSignature={formData.memberSignature || null}
+                        height={120}
+                      />
+                    </div>
+                    <div>
+                      <SignaturePad
+                        label="Signature of Parent or Guardian"
+                        required={false}
+                        onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, parentGuardianSignature: dataUrl || '' }))}
+                        initialSignature={formData.parentGuardianSignature || null}
+                        height={120}
+                      />
+                      <p className="text-xs text-gray-500 mt-2">(if Guardian kindly attach proof of legal guardianship)</p>
                     <input
                       type="text"
                       name="parentGuardianName"
@@ -2143,6 +2459,121 @@ export default function NewMemberPage() {
                 </div>
               </div>
             </div>
+
+            {/* Receipt Section - Show if fees are paid */}
+            {formData.feesAmount && parseFloat(formData.feesAmount) > 0 && (
+              <div className="p-6 bg-gradient-to-br from-blue-50 to-indigo-50 border-t border-gray-200 print:break-before-page">
+                <h3 className="text-lg font-bold text-gray-900 uppercase tracking-wide mb-4 text-center">
+                  Payment Receipt
+                </h3>
+                <div className="bg-white rounded-xl shadow-lg border-2 border-blue-200 p-6 max-w-4xl mx-auto">
+                  {/* Receipt Header */}
+                  <div className="bg-gradient-to-r from-[#5AB9EA] to-[#87CEEB] text-white p-4 rounded-t-lg mb-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-2xl font-black tracking-wide">the XL gym</h2>
+                        <p className="text-sm italic mt-1">Fitness is life by the gym</p>
+                      </div>
+                      <div className="text-right text-sm">
+                        <p><strong>Address:</strong> Kisan Chowk, Market Yard, South Shivaji Nagar 2, Sangli 416 416</p>
+                        <p><strong>Phone:</strong> 8686152777, 8686162777</p>
+                        <p><strong>Email:</strong> thexlgym@gmail.com</p>
+                        <p><strong>GSTIN:</strong> 27AAMFT8335K1ZI</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Receipt Title */}
+                  <div className="text-center mb-6 pb-4 border-b-3 border-[#87CEEB]">
+                    <h2 className="text-3xl font-black text-[#1e40af] mb-2">RECEIPT</h2>
+                    <div className="text-[#5AB9EA] font-bold text-sm">
+                      Receipt No: {formData.receiptNumber || 'AUTO'} | Member ID: {formData.membershipId || 'AUTO'}
+                    </div>
+                  </div>
+
+                  {/* Receipt Content */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div className="md:col-span-2 space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Receipt No.:</label>
+                        <div className="text-base font-bold border-b-2 border-[#87CEEB] pb-1">
+                          {formData.receiptNumber || 'AUTO-GENERATED'}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Date:</label>
+                        <div className="text-base font-bold border-b-2 border-[#87CEEB] pb-1">
+                          {formData.feesPaidDate ? new Date(formData.feesPaidDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Received with Thanks from:</label>
+                        <div className="text-base font-bold border-b-2 border-[#87CEEB] pb-1">
+                          {formData.fullName || 'Member Name'}
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 uppercase mb-1">A sum of Rupees:</label>
+                        <div className="text-xl font-black text-[#10B981] border-b-2 border-[#87CEEB] pb-1">
+                          ₹{parseFloat(formData.feesAmount || '0').toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} /-
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Payment Mode:</label>
+                          <div className="text-base font-bold border-b-2 border-[#87CEEB] pb-1">
+                            Cash / Card
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-gray-600 uppercase mb-1">Program / Facility:</label>
+                          <div className="text-base font-bold border-b-2 border-[#87CEEB] pb-1">
+                            {formData.membershipType ? formData.membershipType.charAt(0).toUpperCase() + formData.membershipType.slice(1) + ' Membership' : 'Membership'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Payment Breakdown */}
+                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-4 border-2 border-gray-200">
+                      <div className="font-black text-sm text-[#1e40af] mb-3 text-center pb-2 border-b-2 border-gray-300">
+                        Payment Breakdown
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm font-bold bg-white p-2 rounded">
+                          <span>Subtotal:</span>
+                          <span>₹{(parseFloat(formData.feesAmount || '0') / 1.18).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex justify-between text-sm font-bold bg-white p-2 rounded">
+                          <span>SGST 9%:</span>
+                          <span>₹{((parseFloat(formData.feesAmount || '0') / 1.18) * 0.09).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex justify-between text-sm font-bold bg-white p-2 rounded">
+                          <span>CGST 9%:</span>
+                          <span>₹{((parseFloat(formData.feesAmount || '0') / 1.18) * 0.09).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex justify-between text-base font-black bg-gradient-to-r from-[#1e40af] to-[#3b82f6] text-white p-3 rounded mt-2">
+                          <span>TOTAL:</span>
+                          <span>₹{parseFloat(formData.feesAmount || '0').toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Footer Note */}
+                  <div className="text-center text-xs text-gray-600 bg-yellow-50 p-2 rounded mb-4">
+                    (Subject to Realisation of Cheque)
+                  </div>
+
+                  {/* Signature */}
+                  <div className="text-right">
+                    <div className="w-48 h-12 border-t-2 border-[#1e40af] ml-auto mb-2"></div>
+                    <p className="font-black text-[#1e40af] text-sm">Authorized Signature</p>
+                    <p className="text-xs text-gray-500">the XL gym</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Submit Button */}
             <div className="p-6 bg-gradient-to-r from-blue-600 to-indigo-600 print:hidden">

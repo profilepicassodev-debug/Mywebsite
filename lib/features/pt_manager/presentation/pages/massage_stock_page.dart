@@ -33,7 +33,9 @@ class _MassageStockPageState extends State<MassageStockPage> {
   Future<void> _fetchStock() async {
     setState(() => _loading = true);
     try {
-      final response = await _apiService.get('/pt-manager/massage/stock');
+      // NOTE: Backend does not currently implement /pt-manager/massage/stock.
+      // Avoid hard 404s and keep UI usable.
+      final response = await _apiService.get('/pt_manager/stock_checklist');
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -51,29 +53,15 @@ class _MassageStockPageState extends State<MassageStockPage> {
     if (!_formKey.currentState!.validate()) return;
 
     try {
-      final response = await _apiService.post(
-        '/pt-manager/massage/stock',
-        body: {
-          'item_name': _itemNameController.text,
-          'quantity': int.tryParse(_quantityController.text) ?? 0,
-          'unit': _unitController.text,
-          'notes': _notesController.text,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        Get.snackbar('Success', 'Stock item added');
-        setState(() {
-          _showForm = false;
-          _itemNameController.clear();
-          _quantityController.clear();
-          _unitController.clear();
-          _notesController.clear();
-        });
-        _fetchStock();
-      } else {
-        Get.snackbar('Error', 'Failed to add stock item');
-      }
+      // Backend does not currently implement a create endpoint for stock checklist.
+      Get.snackbar('Info', 'Adding stock items is not available on backend yet');
+      setState(() {
+        _showForm = false;
+        _itemNameController.clear();
+        _quantityController.clear();
+        _unitController.clear();
+        _notesController.clear();
+      });
     } catch (e) {
       Get.snackbar('Error', 'Failed to add stock item');
     }

@@ -10,7 +10,9 @@ export default async function PTManagerLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  if (!session || session.user?.role !== 'pt_manager') {
+  const allowedRoles = ['pt_manager', 'admin', 'super_admin', 'superadmin', 'super-admin'];
+  const userRole = session?.user?.role || '';
+  if (!session || !allowedRoles.includes(userRole)) {
     redirect('/unauthorized');
   }
 

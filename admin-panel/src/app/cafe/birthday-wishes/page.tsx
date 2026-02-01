@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { cafeApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
-import { Gift, Calendar, Phone, Cake, Celebration, Search, X, CheckCircle } from "lucide-react"
+import { Gift, Calendar, Phone, Cake, PartyPopper, Search, X, CheckCircle } from "lucide-react"
 import { format, isToday, differenceInDays } from "date-fns"
 
 export default function CafeBirthdayWishesPage() {
@@ -90,7 +90,7 @@ export default function CafeBirthdayWishesPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight leading-tight truncate">Birthday & Anniversary Wishes</h1>
@@ -179,7 +179,7 @@ export default function CafeBirthdayWishesPage() {
                       {eventType === 'birthday' ? (
                         <Cake className="h-4 w-4 sm:h-5 sm:w-5 text-pink-600" />
                       ) : (
-                        <Celebration className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
+                        <PartyPopper className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">

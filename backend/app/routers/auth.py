@@ -521,7 +521,7 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str
+    current_password: Optional[str] = None
     new_password: str
     new_password_confirmation: str
 
@@ -677,35 +677,65 @@ async def forgot_password(request: ForgotPasswordRequest):
         # Also provide a direct deep link for mobile apps (if configured)
         mobile_deep_link = f"thexlgym://reset-password?token={reset_token}&email={request.email}"
         
-        # Prepare email content
+        # Prepare email content using professional template
         user_name = user.get("name", "User")
-        subject = "Reset Your Password - TheXL Gym"
+        from app.services.email_templates import get_email_base_template, CONTACT_EMAIL
         
-        html_body = f"""
-        <html>
-        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-            <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                <h2 style="color: #1a1a2e;">Reset Your Password</h2>
-                <p>Hi {user_name},</p>
-                <p>We received a request to reset your password for your TheXL Gym account.</p>
-                <p>Click the button below to reset your password:</p>
-                <div style="text-align: center; margin: 30px 0;">
-                    <a href="{reset_url}" style="background-color: #00D4FF; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">Reset Password</a>
+        subject = "Reset Your Password - TheXL Gym"
+        greeting = f"Dear {user_name},"
+        
+        main_content = f"""
+        <p style="margin: 0 0 25px 0; font-size: 16px; color: #2d3748; line-height: 1.7;">
+            We received a request to reset your password for your <strong style="color: #87CEEB;">TheXL Gym</strong> account.
+        </p>
+        
+        <p style="margin: 0 0 25px 0; font-size: 16px; color: #2d3748; line-height: 1.7;">
+            Click the button below to reset your password. This link will expire in <strong>1 hour</strong>.
+        </p>
+        
+        <div style="background: linear-gradient(135deg, rgba(135, 206, 235, 0.08) 0%, rgba(91, 168, 211, 0.08) 100%); border-radius: 10px; padding: 25px; margin: 25px 0; border: 2px solid rgba(135, 206, 235, 0.2);">
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-collapse: collapse;">
+                <tr>
+                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                        <strong style="color: #2d3748;">Reset Link:</strong>
+                    </td>
+                    <td style="padding: 12px 15px; font-size: 14px; color: #87CEEB; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right; word-break: break-all;">
+                        <a href="{reset_url}" style="color: #87CEEB; text-decoration: underline;">{reset_url}</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                        <strong style="color: #2d3748;">Expires In:</strong>
+                    </td>
+                    <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
+                        1 Hour
+                    </td>
+                </tr>
+            </table>
                 </div>
-                <p>Or copy and paste this link into your browser:</p>
-                <p style="word-break: break-all; color: #666;">{reset_url}</p>
-                <p style="margin-top: 20px; padding: 15px; background-color: #f5f5f5; border-radius: 5px;">
-                    <strong>Mobile App Users:</strong><br>
-                    If you're using the mobile app, tap this link: <a href="{mobile_deep_link}" style="color: #00D4FF;">Open in App</a>
-                </p>
-                <p><strong>This link will expire in 1 hour.</strong></p>
-                <p>If you didn't request a password reset, please ignore this email. Your password will remain unchanged.</p>
-                <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
-                <p style="color: #999; font-size: 12px;">This is an automated message from TheXL Gym. Please do not reply to this email.</p>
+        
+        <div style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(220, 38, 38, 0.05) 100%); border-radius: 8px; padding: 20px; margin: 25px 0; border-left: 4px solid #EF4444;">
+            <p style="margin: 0; font-size: 15px; color: #2d3748; line-height: 1.7;">
+                <strong style="color: #DC2626;">🔒 Security Notice:</strong><br>
+                If you didn't request a password reset, please ignore this email. Your password will remain unchanged. If you have concerns about your account security, please contact us immediately.
+            </p>
             </div>
-        </body>
-        </html>
+        
+        <p style="margin: 25px 0 0 0; font-size: 16px; color: #2d3748; line-height: 1.7;">
+            <strong>Mobile App Users:</strong> If you're using the mobile app, you can also use this link: <a href="{mobile_deep_link}" style="color: #87CEEB; text-decoration: none; font-weight: 600;">Open in App</a>
+        </p>
         """
+        
+        footer_text = "If you have any questions or need assistance, please contact us at " + CONTACT_EMAIL
+        
+        html_body = get_email_base_template(
+            title="Reset Your Password",
+            greeting=greeting,
+            main_content=main_content,
+            footer_text=footer_text,
+            cta_text="Reset Password",
+            cta_link=reset_url
+        )
         
         text_body = f"""
         Reset Your Password - TheXL Gym
@@ -847,8 +877,12 @@ async def change_password(request: ChangePasswordRequest, user=Depends(get_curre
         new_password = request.new_password
         new_password_confirmation = request.new_password_confirmation
         
-        if not current_password or not new_password or not new_password_confirmation:
-            raise HTTPException(status_code=400, detail="All password fields are required")
+        if not new_password or not new_password_confirmation:
+            raise HTTPException(status_code=400, detail="New password and confirmation are required")
+        
+        # Only require current_password if not using default password
+        if not use_default_password and not current_password:
+            raise HTTPException(status_code=400, detail="Current password is required")
         
         # Validate password confirmation
         if new_password != new_password_confirmation:
@@ -868,7 +902,14 @@ async def change_password(request: ChangePasswordRequest, user=Depends(get_curre
         if not current_user:
             raise HTTPException(status_code=404, detail="User not found")
         
-        # Verify current password (allow default password "xlgym123" for first-time login)
+        # Check if user is using default password (first-time login)
+        use_default_password = current_user.get("use_default_password", False)
+        
+        # If using default password, allow change without verifying current password
+        if not use_default_password:
+            if not current_password:
+                raise HTTPException(status_code=400, detail="Current password is required")
+            # Verify current password for regular password changes
         stored_password_hash = current_user.get("password") or current_user.get("password_hash")
         if not stored_password_hash:
             raise HTTPException(status_code=400, detail="No password set for this account")
@@ -889,10 +930,11 @@ async def change_password(request: ChangePasswordRequest, user=Depends(get_curre
         # Hash new password
         new_password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         
-        # Update password
+        # Update password and clear default password flag
         update_doc("users", user_id, {
             "password": new_password_hash,
             "password_hash": new_password_hash,  # Also update legacy field
+            "use_default_password": False,  # Clear the flag after password change
             "updated_at": datetime.utcnow().isoformat()
         })
         

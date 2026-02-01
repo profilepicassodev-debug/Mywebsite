@@ -1,6 +1,8 @@
 import axios from "axios"
 import { getSession } from "next-auth/react"
 
+// Use the deployed backend (xlgym-backend.vercel.app)
+// For production, you may want to update this to your main backend URL
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://xlgym-backend.vercel.app"
 
 export const api = axios.create({
@@ -81,6 +83,47 @@ api.interceptors.response.use(
 
     // Don't redirect to login if we're already on the login page
     const isLoginPage = typeof window !== 'undefined' && window.location.pathname.includes('/login')
+    
+    // Log all errors for debugging
+    if (error.response) {
+      const status = error.response.status
+      const url = originalRequest?.url || error.config?.url || 'unknown'
+      const method = originalRequest?.method || error.config?.method || 'unknown'
+      const baseURL = error.config?.baseURL || API_URL
+      const fullUrl = `${baseURL}${url}`
+      
+      if (status === 404) {
+        console.error('❌ [API] 404 Not Found:', {
+          method,
+          url: fullUrl,
+          baseURL,
+          path: url,
+          response: error.response?.data,
+          headers: error.response?.headers
+        })
+      } else if (status === 401) {
+        console.warn('🔐 [API] 401 Unauthorized:', {
+          method,
+          url: fullUrl,
+          hasToken: !!originalRequest?.headers?.Authorization
+        })
+      } else {
+        console.error(`❌ [API] ${status} Error:`, {
+          method,
+          url: fullUrl,
+          status,
+          response: error.response?.data
+        })
+      }
+    } else if (error.request) {
+      console.error('❌ [API] Network Error - No response received:', {
+        url: originalRequest?.url || error.config?.url,
+        baseURL: error.config?.baseURL || API_URL,
+        message: error.message
+      })
+    } else {
+      console.error('❌ [API] Request Setup Error:', error.message)
+    }
     
     // Handle 403 Forbidden errors
     if (error.response?.status === 403) {

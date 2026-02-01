@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { NAV_ITEMS, UserRole } from '@/types/user';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { data: session } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
 
   if (!session) return null;
 
@@ -92,12 +93,26 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="absolute top-0 right-0 w-24 h-24 gradient-orb-blue opacity-30"></div>
               <div className="relative z-10">
                 <div className="flex items-center mb-4">
-                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] shadow-lg ring-2 ring-white/50">
+                  <button
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      router.push('/profile');
+                    }}
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] shadow-lg ring-2 ring-white/50 hover:scale-110 transition-transform cursor-pointer"
+                  >
                     <span className="font-black text-white text-sm">{userInitials}</span>
-                  </div>
+                  </button>
                   <div className="ml-3 flex-1 min-w-0">
-                    <p className="text-sm font-black text-gray-900 truncate">{session.user.name}</p>
-                    <p className="text-xs text-gray-600 font-semibold truncate capitalize">{userRole.replace('_', ' ')}</p>
+                    <button
+                      onClick={() => {
+                        setSidebarOpen(false);
+                        router.push('/profile');
+                      }}
+                      className="text-left w-full"
+                    >
+                      <p className="text-sm font-black text-gray-900 truncate">{session.user.name}</p>
+                      <p className="text-xs text-gray-600 font-semibold truncate capitalize">{userRole.replace('_', ' ')}</p>
+                    </button>
                   </div>
                 </div>
                 <button
@@ -120,13 +135,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Drawer Toggle Button */}
         <div
           data-drawer-toggle
-          onMouseEnter={() => setDrawerOpen(true)}
           className="fixed top-4 left-4 z-[9997]"
         >
           <button
             type="button"
             onClick={() => setDrawerOpen(!drawerOpen)}
-            className="w-16 h-16 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-2xl border-4 border-white hover:scale-110 transition-transform duration-300"
+            className="w-16 h-16 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-2xl border-4 border-white hover:scale-110 transition-transform duration-300 cursor-pointer"
           >
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
               <span className="font-black text-white text-sm">{userInitials}</span>

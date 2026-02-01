@@ -179,6 +179,9 @@ class EnquiryCreate(BaseModel):
     consent_given: Optional[bool] = None
     attendant_name: Optional[str] = None
     
+    # Membership Type Interested
+    membership_type_interested: Optional[str] = None  # gold, platinum, diamond
+    
     # Type & Priority
     enquiry_type: Optional[str] = None
     priority: Optional[str] = "medium"
@@ -209,6 +212,7 @@ class EnquiryUpdate(BaseModel):
     fitness_goals: Optional[dict] = None
     health_history: Optional[dict] = None
     consent_given: Optional[bool] = None
+    membership_type_interested: Optional[str] = None  # gold, platinum, diamond
 
 
 # Back Office Schemas

@@ -107,7 +107,7 @@ export default function AccountantDashboard() {
 
   return (
     <>
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 animate-fade-in-up">
       {/* Header */}
       <div className="mb-4 sm:mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
@@ -169,7 +169,7 @@ function QuickActions({ router }: any) {
     <div className="glass-card-premium p-4 sm:p-6 h-full">
       <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Quick Actions</h2>
       <div className="space-y-2 sm:space-y-3">
-        <button onClick={() => router.push("/accountant/expenses")} className="action-card-premium w-full text-left p-3 sm:p-4">
+        <button onClick={() => router.push("/accountant/gym-expenses")} className="action-card-premium w-full text-left p-3 sm:p-4">
           <span className="font-bold text-xs sm:text-sm text-gray-900">Record Expense</span>
         </button>
         <button onClick={() => router.push("/accountant/cash-handover")} className="action-card-premium w-full text-left p-3 sm:p-4">
@@ -180,6 +180,15 @@ function QuickActions({ router }: any) {
         </button>
         <button onClick={() => router.push("/accountant/gym-stock")} className="action-card-premium w-full text-left p-3 sm:p-4">
           <span className="font-bold text-xs sm:text-sm text-gray-900">Gym Stock</span>
+        </button>
+        <button onClick={() => router.push("/accountant/stock-overview")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-xs sm:text-sm text-gray-900">All Stocks</span>
+        </button>
+        <button onClick={() => router.push("/accountant/staff-documents")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-xs sm:text-sm text-gray-900">Staff Documents</span>
+        </button>
+        <button onClick={() => router.push("/accountant/pending-amount")} className="action-card-premium w-full text-left p-3 sm:p-4">
+          <span className="font-bold text-xs sm:text-sm text-gray-900">Pending Amount (This Month)</span>
         </button>
       </div>
     </div>
