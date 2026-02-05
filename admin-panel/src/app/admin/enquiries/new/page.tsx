@@ -81,6 +81,7 @@ interface EnquiryFormData {
   
   // Signatures
   attendantName: string;
+  memberSignature: string;
 }
 
 const initialFormData: EnquiryFormData = {

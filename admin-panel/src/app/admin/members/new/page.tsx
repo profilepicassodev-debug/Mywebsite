@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
@@ -2595,6 +2595,7 @@ export default function NewMemberPage() {
                 )}
             </button>
             </div>
+          </div>
           </div>
         </form>
       </div>
