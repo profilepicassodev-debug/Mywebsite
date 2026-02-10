@@ -75,28 +75,28 @@ export default function PTSessionsPage() {
       ) : (
         <div className="glass-card-premium overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[640px]">
               <thead className="glass-table-header">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Member ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Trainer ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Start Time</th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">End Time</th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Member ID</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Trainer ID</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Start Time</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">End Time</th>
+                  <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/20">
                 {sessions.map((session) => (
                   <tr key={session.id} className="glass-table-row">
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-semibold">{session.member_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">{session.staff_id || "N/A"}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900 font-semibold">{session.member_id}</td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600 font-semibold">{session.staff_id || "N/A"}</td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600 font-semibold">
                       {session.start_time && format(new Date(session.start_time), "MMM dd, yyyy HH:mm")}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-600 font-semibold">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600 font-semibold">
                       {session.end_time && format(new Date(session.end_time), "MMM dd, yyyy HH:mm")}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       <StatusBadge
                         value={session.status}
                         map={{

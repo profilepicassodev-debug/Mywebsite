@@ -35,7 +35,7 @@ export default function CafeFollowUpsPage() {
 
       const [followupsResponse, membersResponse] = await Promise.all([
         cafeApi.getFollowups(locationParams).catch(() => ({ data: [] })),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] }))
+        membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] }))
       ])
 
       let followupsData: any[] = []

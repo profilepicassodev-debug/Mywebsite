@@ -107,7 +107,7 @@ def create_app() -> FastAPI:
         "https://localhost:3000",
         "https://localhost:3001",
         "https://localhost:8080",
-        "https://thexlgym-frontend.vercel.app",  # Production frontend
+        "https://admin-panel-kappa-nine.vercel.app",  # Production admin panel
     ]
     
     # Get configured origins from settings

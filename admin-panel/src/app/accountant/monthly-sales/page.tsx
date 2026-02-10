@@ -88,18 +88,18 @@ export default function MonthlySalesPage() {
       </div>
 
       {/* Month/Year Filter */}
-      <div className="glass-card-premium p-6 mb-6">
-        <div className="flex items-center gap-4 mb-4">
-          <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
-            <Calendar className="h-5 w-5 text-[#3B82F6]" />
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+          <div className="stat-icon flex-shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F630 0%, #3B82F620 100%)', border: '1px solid #3B82F630' }}>
+            <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-[#3B82F6]" />
           </div>
-          <div className="flex gap-4">
-            <div>
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto">
+            <div className="w-full sm:w-auto">
               <label className="block text-sm font-bold text-gray-900 mb-2">Month</label>
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full sm:w-auto px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((month) => (
                   <option key={month} value={month} className="text-gray-900">
@@ -108,12 +108,12 @@ export default function MonthlySalesPage() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="w-full sm:w-auto">
               <label className="block text-sm font-bold text-gray-900 mb-2">Year</label>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                className="glass-input px-4 py-2.5 rounded-xl font-medium"
+                className="glass-input w-full sm:w-auto px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base"
               >
                 {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
                   <option key={year} value={year} className="text-gray-900">

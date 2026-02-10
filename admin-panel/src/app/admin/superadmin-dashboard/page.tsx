@@ -594,7 +594,7 @@ export default function SuperAdminDashboard() {
       const locationParams = { location_id: locationId }
       
       const [membersRes, paymentsRes, enquiriesRes, attendanceRes] = await Promise.allSettled([
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }), // Fetch all members for accurate stats (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }), // Fetch all members for accurate stats (current: ~1834)
         paymentsApi.getAll({ dateFrom: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], ...locationParams }),
         frontDeskApi.getEnquiries(locationParams),
         attendanceApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams })
@@ -989,7 +989,7 @@ export default function SuperAdminDashboard() {
         </div>
         
         {/* Overall Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
           <PerformanceCard
             title="Enquiries Created"
             current={salesStats?.enquiries_created || 0}
@@ -1030,7 +1030,7 @@ export default function SuperAdminDashboard() {
         )}
         
         {/* Top Performers and Location Stats Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Top Performers */}
           {topPerformers.length > 0 ? (
             <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
@@ -1096,7 +1096,7 @@ export default function SuperAdminDashboard() {
                       <p className="font-black text-gray-900">{location.location_name}</p>
                       <p className="font-black text-[#87CEEB]">₹{location.revenue.toLocaleString()}</p>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                       <div>
                         <p className="text-gray-500">Enquiries</p>
                         <p className="font-bold text-gray-900">{location.enquiries_created}</p>
@@ -1129,7 +1129,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Location Performance / Quick Actions */}
         <div className="lg:col-span-2 glass-card-premium p-6 rounded-2xl border-2 border-white/60">
           <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
@@ -1140,7 +1140,7 @@ export default function SuperAdminDashboard() {
           </h2>
           
           {selectedLocation === 'all' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-fr">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 auto-rows-fr">
               {locationStats.map((stat) => (
                 <div
                   key={stat.locationId}
@@ -1171,7 +1171,7 @@ export default function SuperAdminDashboard() {
                     </div>
                     
                     {/* Metrics Grid - Expanded to show more data */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 flex-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3 flex-1">
                       {/* Members Metric */}
                       <div className="glass-card-subtle p-4 rounded-2xl text-center border-2 border-blue-200/40 hover:border-blue-300/60 transition-all group-hover:scale-105 relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>

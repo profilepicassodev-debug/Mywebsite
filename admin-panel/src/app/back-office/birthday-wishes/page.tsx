@@ -25,7 +25,7 @@ export default function BirthdayWishesPage() {
   const { data: membersData = [], isLoading: membersLoading } = useRealtimeQuery(
     ['birthday-members', userLocationId],
     async () => {
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       let data: any[] = []
       if (response?.data) {
@@ -285,7 +285,7 @@ export default function BirthdayWishesPage() {
       </div>
 
       {/* Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Birthday Wishes */}
         {(wishType === 'birthday' || wishType === 'all') && (
           <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">

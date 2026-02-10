@@ -134,7 +134,7 @@ export default function ProgressCardPage() {
 
         if (assignedMemberIds.length > 0) {
           // Fetch members individually or filter client-side since member_ids param may not be supported
-          membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+          membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
           const allMembers = Array.isArray(membersResponse.data) ? membersResponse.data : []
           membersResponse = { 
             data: allMembers.filter((m: any) => assignedMemberIds.includes(m.id || m._id)) 
@@ -146,7 +146,7 @@ export default function ProgressCardPage() {
         }
       } else {
         // PT Manager, Admin, Superadmin see all members and cards
-        membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
         cardsResponse = await trainerApi.getProgressCards({ ...locationParams, limit: 500 })
       }
       
@@ -747,7 +747,7 @@ export default function ProgressCardPage() {
           {/* Paper Header Fields */}
           <div className="bg-yellow-50 border-4 border-yellow-300 rounded-xl p-6 mb-6">
             <h3 className="text-lg font-black text-gray-900 mb-4 text-center">Progress Card (Header)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Reg. No.</label>
                 <input
@@ -802,7 +802,7 @@ export default function ProgressCardPage() {
           {/* Health Notes (Paper) */}
           <div className="bg-yellow-50 border-4 border-yellow-300 rounded-xl p-6 mb-6">
             <h3 className="text-lg font-black text-gray-900 mb-4 text-center">Health Notes</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">BP / Pulse</label>
                 <input

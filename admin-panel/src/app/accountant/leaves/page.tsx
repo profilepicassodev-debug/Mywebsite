@@ -80,13 +80,13 @@ export default function LeavesPage() {
       </div>
 
       {/* Filter Buttons */}
-      <div className="glass-card-premium p-4 mb-6">
-        <div className="flex space-x-4">
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-wrap gap-2 sm:gap-4">
           {(['all', 'pending', 'approved', 'rejected'] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-xl font-bold transition-colors ${
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm transition-colors ${
                 filter === f
                   ? 'btn-glass-primary'
                   : 'btn-glass-premium text-gray-700'
@@ -105,46 +105,48 @@ export default function LeavesPage() {
         </div>
       ) : (
         <div className="glass-card-premium overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-white/30 border-b-2 border-white/50">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Employee</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Leave Type</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Start Date</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">End Date</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-white/50">
-              {leaves.length === 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px]">
+              <thead className="bg-white/30 border-b-2 border-white/50">
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-gray-600 font-semibold">No leave applications found</td>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Employee</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Leave Type</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Start Date</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">End Date</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
                 </tr>
-              ) : (
-                leaves.map((leave) => (
-                  <tr key={leave.id} className="hover:bg-white/20 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">{leave.trainer_id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{leave.leave_type || "N/A"}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                      {leave.start_date && format(new Date(leave.start_date), "MMM dd, yyyy")}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                      {leave.end_date && format(new Date(leave.end_date), "MMM dd, yyyy")}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 ${
-                        leave.status === "approved" ? "bg-green-100 text-green-800 border-green-200" :
-                        leave.status === "rejected" ? "bg-red-100 text-red-800 border-red-200" :
-                        "bg-yellow-100 text-yellow-800 border-yellow-200"
-                      }`}>
-                        {leave.status}
-                      </span>
-                    </td>
+              </thead>
+              <tbody className="divide-y-2 divide-white/50">
+                {leaves.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 sm:px-6 py-8 sm:py-12 text-center text-gray-600 font-semibold text-sm sm:text-base">No leave applications found</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  leaves.map((leave) => (
+                    <tr key={leave.id} className="hover:bg-white/20 transition-colors">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900">{leave.trainer_id}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">{leave.leave_type || "N/A"}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
+                        {leave.start_date && format(new Date(leave.start_date), "MMM dd, yyyy")}
+                      </td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
+                        {leave.end_date && format(new Date(leave.end_date), "MMM dd, yyyy")}
+                      </td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-bold border-2 ${
+                          leave.status === "approved" ? "bg-green-100 text-green-800 border-green-200" :
+                          leave.status === "rejected" ? "bg-red-100 text-red-800 border-red-200" :
+                          "bg-yellow-100 text-yellow-800 border-yellow-200"
+                        }`}>
+                          {leave.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

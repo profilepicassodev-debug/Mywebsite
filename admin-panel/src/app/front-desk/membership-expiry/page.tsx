@@ -9,6 +9,7 @@ import { membersApi, backOfficeApi } from "@/lib/services/api.service"
 import { Calendar, AlertTriangle, Clock, User, Phone, RefreshCw, Edit, Save, X, Plus, Loader2 } from "lucide-react"
 import { format, addDays, subMonths, addMonths, startOfMonth, endOfMonth, differenceInDays, isBefore, addMonths as addMonthsDate } from "date-fns"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 
 export default function MembershipExpiryPage() {
   const router = useRouter()
@@ -317,29 +318,30 @@ export default function MembershipExpiryPage() {
       </div>
 
       {/* Tabs */}
-      <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden mb-6 shadow-xl">
+      <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden mb-4 sm:mb-6 shadow-xl">
         <div className="border-b-2 border-white/50">
-          <nav className="flex -mb-px">
+          <nav className="flex -mb-px overflow-x-auto scrollbar-hide">
             {[
-              { id: 'expired', label: 'Expired Memberships' },
-              { id: 'expiring-soon', label: 'Expiring Soon (7 days)' },
-              { id: 'this-month', label: 'This Month' },
-              { id: 'next-month', label: 'Next Month' },
-              { id: 'next-3-months', label: 'Next 3 Months' },
-              { id: 'next-6-months', label: 'Next 6 Months' },
+              { id: 'expired', label: 'Expired Memberships', shortLabel: 'Expired' },
+              { id: 'expiring-soon', label: 'Expiring Soon (7 days)', shortLabel: 'Expiring' },
+              { id: 'this-month', label: 'This Month', shortLabel: 'This Month' },
+              { id: 'next-month', label: 'Next Month', shortLabel: 'Next Month' },
+              { id: 'next-3-months', label: 'Next 3 Months', shortLabel: '3 Months' },
+              { id: 'next-6-months', label: 'Next 6 Months', shortLabel: '6 Months' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`py-4 px-6 text-center border-b-2 font-bold text-sm transition-colors ${
+                className={`py-3 sm:py-4 px-3 sm:px-6 text-center border-b-2 font-bold text-xs sm:text-sm transition-colors whitespace-nowrap flex-shrink-0 ${
                   activeTab === tab.id
                     ? 'border-[#87CEEB] text-[#87CEEB] bg-[#87CEEB]/10'
                     : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
                 }`}
               >
-                {tab.label}
+                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="sm:hidden">{tab.shortLabel}</span>
                 {activeTab === tab.id && expiringMembers.length > 0 && (
-                  <span className="ml-2 px-2 py-0.5 bg-[#87CEEB] text-white text-xs font-bold rounded-full">
+                  <span className="ml-1 sm:ml-2 px-1.5 sm:px-2 py-0.5 bg-[#87CEEB] text-white text-xs font-bold rounded-full">
                     {expiringMembers.length}
                   </span>
                 )}
@@ -348,7 +350,7 @@ export default function MembershipExpiryPage() {
           </nav>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {membersLoading ? (
             <div className="flex justify-center items-center h-64">
               <Loader2 className="h-12 w-12 text-[#87CEEB] animate-spin" />
@@ -362,16 +364,16 @@ export default function MembershipExpiryPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
+            <ResponsiveTable>
+              <table className="w-full border-collapse min-w-[800px]">
                 <thead>
                   <tr className="border-b-2 border-white/30">
-                    <th className="text-left py-4 px-4 text-sm font-black text-gray-900">Member</th>
-                    <th className="text-left py-4 px-4 text-sm font-black text-gray-900">Membership</th>
-                    <th className="text-left py-4 px-4 text-sm font-black text-gray-900">Expiry Date</th>
-                    <th className="text-left py-4 px-4 text-sm font-black text-gray-900">Status</th>
-                    <th className="text-left py-4 px-4 text-sm font-black text-gray-900">Phone</th>
-                    <th className="text-center py-4 px-4 text-sm font-black text-gray-900">Actions</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Member</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Membership</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Expiry Date</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Status</th>
+                    <th className="text-left py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Phone</th>
+                    <th className="text-center py-3 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-black text-gray-900">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -391,7 +393,7 @@ export default function MembershipExpiryPage() {
                           isUrgent ? 'bg-yellow-50/30' : ''
                         }`}
                       >
-                        <td className="py-4 px-4">
+                        <td className="py-3 sm:py-4 px-2 sm:px-4">
                           <div className="flex items-center gap-3">
                             <div className={`p-2 rounded-lg ${
                               isExpired ? 'bg-red-100' : isUrgent ? 'bg-yellow-100' : 'bg-blue-100'
@@ -499,7 +501,7 @@ export default function MembershipExpiryPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           )}
 
           {/* Summary */}

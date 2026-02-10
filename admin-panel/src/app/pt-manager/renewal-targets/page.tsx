@@ -112,7 +112,7 @@ export default function RenewalTargetDistributionPage() {
         </GlassButton>
       }
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div className="glass-card-strong p-4">
           <div className="flex items-center justify-between">
             <div>
@@ -261,7 +261,7 @@ export default function RenewalTargetDistributionPage() {
                       {progress.toFixed(0)}%
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-4 mb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <div>
                       <p className="text-xs text-white/70 mb-1">Target</p>
                       <p className="text-sm font-semibold text-white">₹{targetAmount.toFixed(0)}</p>

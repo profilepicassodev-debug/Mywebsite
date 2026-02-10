@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { usersApi, locationsApi } from "@/lib/services/api.service"
+import { apiClient } from "@/lib/api-client"
 import { useLocation } from "@/contexts/LocationContext"
 import { Users, UserPlus, Shield, Mail, Phone, Search, Filter, Edit, MapPin, Calendar, CheckCircle, XCircle, Loader2, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -35,6 +36,8 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { format } from "date-fns"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
+import { textSizes } from "@/lib/responsive-utils"
 
 interface User {
   id: string
@@ -55,6 +58,7 @@ export default function AdminUsersPage() {
   const { selectedLocation, isSuperAdmin } = useLocation()
   const [users, setUsers] = useState<User[]>([])
   const [locations, setLocations] = useState<any[]>([])
+  const [roles, setRoles] = useState<Array<{role_code: string, role_name: string}>>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [roleFilter, setRoleFilter] = useState("all")
@@ -83,9 +87,60 @@ export default function AdminUsersPage() {
       router.push("/login")
       return
     }
-    fetchUsers()
+    fetchRoles()
     fetchLocations()
-  }, [session, status, router, searchTerm, roleFilter, statusFilter, locationFilter])
+  }, [session, status, router])
+
+  // Fetch users when filters change
+  useEffect(() => {
+    if (status === "loading" || status === "unauthenticated") return
+    const allowedRoles = ['admin', 'super_admin', 'superadmin']
+    if (!allowedRoles.includes(session?.user?.role || '')) return
+    fetchUsers()
+  }, [searchTerm, roleFilter, statusFilter, locationFilter, isSuperAdmin, session])
+
+  const fetchRoles = async () => {
+    try {
+      const response = await apiClient.get('/roles/dropdown?include_member=true')
+      if (response.data && Array.isArray(response.data)) {
+        setRoles(response.data)
+      } else {
+        // Fallback roles if API fails
+        setRoles([
+          { role_code: 'superadmin', role_name: 'Super Admin' },
+          { role_code: 'admin', role_name: 'Admin' },
+          { role_code: 'front_desk', role_name: 'Front Desk' },
+          { role_code: 'back_office', role_name: 'Back Office' },
+          { role_code: 'accountant', role_name: 'Accountant' },
+          { role_code: 'pt_manager', role_name: 'PT Manager' },
+          { role_code: 'trainer', role_name: 'Trainer' },
+          { role_code: 'nutritionist', role_name: 'Nutritionist' },
+          { role_code: 'cafe', role_name: 'Cafe' },
+          { role_code: 'cafe_staff', role_name: 'Cafe Staff' },
+          { role_code: 'operations', role_name: 'Operations' },
+          { role_code: 'maintenance', role_name: 'Maintenance' },
+          { role_code: 'member', role_name: 'Member' },
+        ])
+      }
+    } catch (error) {
+      console.error("Error fetching roles:", error)
+      // Fallback roles
+      setRoles([
+        { role_code: 'superadmin', role_name: 'Super Admin' },
+        { role_code: 'admin', role_name: 'Admin' },
+        { role_code: 'front_desk', role_name: 'Front Desk' },
+        { role_code: 'back_office', role_name: 'Back Office' },
+        { role_code: 'accountant', role_name: 'Accountant' },
+        { role_code: 'pt_manager', role_name: 'PT Manager' },
+        { role_code: 'trainer', role_name: 'Trainer' },
+        { role_code: 'nutritionist', role_name: 'Nutritionist' },
+        { role_code: 'cafe', role_name: 'Cafe' },
+        { role_code: 'operations', role_name: 'Operations' },
+        { role_code: 'maintenance', role_name: 'Maintenance' },
+        { role_code: 'member', role_name: 'Member' },
+      ])
+    }
+  }
 
   const fetchLocations = async () => {
     try {
@@ -100,16 +155,36 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      // Get location_id: For location admins, use session location_id; for superadmins, use locationFilter dropdown
       const userLocationId = session?.user?.location_id || null
-      const locationId = isSuperAdmin ? selectedLocation : userLocationId
       
-      console.log('🔍 [USERS] Fetching users with filters:', { roleFilter, statusFilter, locationFilter, searchTerm, locationId, isSuperAdmin })
+      // For superadmin: use locationFilter dropdown if set to a specific location, otherwise show ALL users
+      // For regular admin: always use their location_id from session
+      let apiLocationId: string | undefined = undefined
+      if (!isSuperAdmin && userLocationId) {
+        // Regular admin: filter by their location
+        apiLocationId = userLocationId
+      } else if (isSuperAdmin && locationFilter && locationFilter !== 'all') {
+        // Superadmin: only filter if locationFilter dropdown is set to a specific location
+        apiLocationId = locationFilter
+      }
+      // If superadmin and locationFilter is 'all', apiLocationId stays undefined = show ALL users
+      
+      console.log('🔍 [USERS] Fetching users with filters:', { 
+        roleFilter, 
+        statusFilter, 
+        locationFilter, 
+        selectedLocation,
+        searchTerm, 
+        apiLocationId, 
+        isSuperAdmin,
+        userLocationId 
+      })
       
       const response = await usersApi.getAll({
         role: roleFilter !== 'all' ? roleFilter : undefined,
         search: searchTerm || undefined,
-        location_id: locationId || undefined,
+        location_id: apiLocationId,
       })
       
       console.log('✅ [USERS] API Response:', { 
@@ -146,7 +221,8 @@ export default function AdminUsersPage() {
         }
       })
       
-      // Apply filters
+      // Apply client-side filters (only for status and search, location is handled by API)
+      // Status filter
       if (statusFilter !== 'all') {
         mappedUsers = mappedUsers.filter((u: User) => {
           if (statusFilter === 'active') return u.is_active
@@ -155,17 +231,7 @@ export default function AdminUsersPage() {
         })
       }
       
-      // Filter by location on client side as fallback
-      // For location admins, always filter by their location_id from session
-      if (!isSuperAdmin && userLocationId) {
-        mappedUsers = mappedUsers.filter((u: User) => u.location_id === userLocationId)
-      } else if (isSuperAdmin && locationFilter !== 'all') {
-        mappedUsers = mappedUsers.filter((u: User) => u.location_id === locationFilter)
-      } else if (isSuperAdmin && locationId) {
-        mappedUsers = mappedUsers.filter((u: User) => u.location_id === locationId)
-      }
-      
-      // Apply search filter
+      // Search filter (client-side for better UX)
       if (searchTerm) {
         const searchLower = searchTerm.toLowerCase()
         mappedUsers = mappedUsers.filter((u: User) => 
@@ -174,6 +240,8 @@ export default function AdminUsersPage() {
           (u.phone && u.phone.includes(searchTerm))
         )
       }
+      
+      // Note: Location filtering is done by the API, not client-side to avoid conflicts
       
       setUsers(mappedUsers)
       console.log('📊 [USERS] Processed users:', { count: mappedUsers.length, firstUser: mappedUsers[0] })
@@ -374,7 +442,7 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -435,16 +503,19 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="glass-card-premium p-6">
-        <div className="flex flex-col sm:flex-row gap-4">
+      <div className="glass-card-premium p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
             <Input
+              id="search_users"
+              name="search_users"
               type="text"
+              autoComplete="off"
               placeholder="Search by name, email, or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/50 border-white/20 focus:bg-white/70 rounded-xl"
+              className="pl-9 sm:pl-10 text-sm sm:text-base bg-white/50 border-white/20 focus:bg-white/70 rounded-xl"
             />
           </div>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -490,19 +561,19 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Users Table */}
-      <div className="glass-card-premium p-6">
-        <div className="overflow-x-auto">
-          {filteredUsers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Users className="h-16 w-16 text-gray-300 mb-4" />
-              <h3 className="text-lg font-bold text-gray-900 mb-2">No users found</h3>
-              <p className="text-gray-600 font-semibold">
-                {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' || locationFilter !== 'all'
-                  ? 'Try adjusting your filters'
-                  : 'Get started by adding a new user'}
-              </p>
-            </div>
-          ) : (
+      <div className="glass-card-premium p-4 sm:p-6">
+        {filteredUsers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 sm:py-12 text-center">
+            <Users className="h-12 w-12 sm:h-16 sm:w-16 text-gray-300 mb-4" />
+            <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-2">No users found</h3>
+            <p className="text-sm sm:text-base text-gray-600 font-semibold">
+              {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' || locationFilter !== 'all'
+                ? 'Try adjusting your filters'
+                : 'Get started by adding a new user'}
+            </p>
+          </div>
+        ) : (
+          <ResponsiveTable>
             <Table>
               <TableHeader>
                 <TableRow className="border-white/10 hover:bg-white/5">
@@ -551,16 +622,28 @@ export default function AdminUsersPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="superadmin">Super Admin</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                          <SelectItem value="front_desk">Front Desk</SelectItem>
-                          <SelectItem value="trainer">Trainer</SelectItem>
-                          <SelectItem value="pt_manager">PT Manager</SelectItem>
-                          <SelectItem value="nutritionist">Nutritionist</SelectItem>
-                          <SelectItem value="operations">Operations</SelectItem>
-                          <SelectItem value="accountant">Accountant</SelectItem>
-                          <SelectItem value="cafe">Cafe</SelectItem>
-                          <SelectItem value="maintenance">Maintenance</SelectItem>
+                          {roles.length > 0 ? (
+                            roles.map((role) => (
+                              <SelectItem key={role.role_code} value={role.role_code}>
+                                {role.role_name}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <>
+                              <SelectItem value="superadmin">Super Admin</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="front_desk">Front Desk</SelectItem>
+                              <SelectItem value="back_office">Back Office</SelectItem>
+                              <SelectItem value="trainer">Trainer</SelectItem>
+                              <SelectItem value="pt_manager">PT Manager</SelectItem>
+                              <SelectItem value="nutritionist">Nutritionist</SelectItem>
+                              <SelectItem value="operations">Operations</SelectItem>
+                              <SelectItem value="accountant">Accountant</SelectItem>
+                              <SelectItem value="cafe">Cafe</SelectItem>
+                              <SelectItem value="maintenance">Maintenance</SelectItem>
+                              <SelectItem value="member">Member</SelectItem>
+                            </>
+                          )}
                         </SelectContent>
                       </Select>
                     </TableCell>
@@ -642,8 +725,8 @@ export default function AdminUsersPage() {
                 ))}
               </TableBody>
             </Table>
-          )}
-        </div>
+          </ResponsiveTable>
+        )}
       </div>
 
       {/* Create User Dialog */}
@@ -664,6 +747,9 @@ export default function AdminUsersPage() {
                 <Label htmlFor="name" className="text-sm font-bold text-gray-700">Full Name *</Label>
                 <Input
                   id="name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
                   value={createFormData.name}
                   onChange={(e) => setCreateFormData({ ...createFormData, name: e.target.value })}
                   required
@@ -676,6 +762,7 @@ export default function AdminUsersPage() {
                 <Label htmlFor="email" className="text-sm font-bold text-gray-700">Email *</Label>
                 <Input
                   id="email"
+                  name="email"
                   type="email"
                   autoComplete="username"
                   value={createFormData.email}
@@ -691,6 +778,7 @@ export default function AdminUsersPage() {
                   <Label htmlFor="password" className="text-sm font-bold text-gray-700">Password *</Label>
                   <Input
                     id="password"
+                    name="password"
                     type="password"
                     autoComplete="new-password"
                     value={createFormData.password}
@@ -705,6 +793,7 @@ export default function AdminUsersPage() {
                   <Label htmlFor="confirmPassword" className="text-sm font-bold text-gray-700">Confirm Password *</Label>
                   <Input
                     id="confirmPassword"
+                    name="confirmPassword"
                     type="password"
                     autoComplete="new-password"
                     value={createFormData.confirmPassword}
@@ -723,20 +812,32 @@ export default function AdminUsersPage() {
                     value={createFormData.role}
                     onValueChange={(value) => setCreateFormData({ ...createFormData, role: value })}
                   >
-                    <SelectTrigger className="glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60">
+                    <SelectTrigger id="role" name="role" className="glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60">
                       <SelectValue placeholder="Select role" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="superadmin">Super Admin</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="front_desk">Front Desk</SelectItem>
-                      <SelectItem value="trainer">Trainer</SelectItem>
-                      <SelectItem value="pt_manager">PT Manager</SelectItem>
-                      <SelectItem value="nutritionist">Nutritionist</SelectItem>
-                      <SelectItem value="operations">Operations</SelectItem>
-                      <SelectItem value="accountant">Accountant</SelectItem>
-                      <SelectItem value="cafe">Cafe</SelectItem>
-                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                      {roles.length > 0 ? (
+                        roles.map((role) => (
+                          <SelectItem key={role.role_code} value={role.role_code}>
+                            {role.role_name}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <>
+                          <SelectItem value="superadmin">Super Admin</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="front_desk">Front Desk</SelectItem>
+                          <SelectItem value="back_office">Back Office</SelectItem>
+                          <SelectItem value="trainer">Trainer</SelectItem>
+                          <SelectItem value="pt_manager">PT Manager</SelectItem>
+                          <SelectItem value="nutritionist">Nutritionist</SelectItem>
+                          <SelectItem value="operations">Operations</SelectItem>
+                          <SelectItem value="accountant">Accountant</SelectItem>
+                          <SelectItem value="cafe">Cafe</SelectItem>
+                          <SelectItem value="maintenance">Maintenance</SelectItem>
+                          <SelectItem value="member">Member</SelectItem>
+                        </>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -744,7 +845,9 @@ export default function AdminUsersPage() {
                   <Label htmlFor="phone" className="text-sm font-bold text-gray-700">Phone</Label>
                   <Input
                     id="phone"
+                    name="phone"
                     type="tel"
+                    autoComplete="tel"
                     value={createFormData.phone}
                     onChange={(e) => setCreateFormData({ ...createFormData, phone: e.target.value })}
                     className="glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60"
@@ -760,7 +863,7 @@ export default function AdminUsersPage() {
                     value={createFormData.location_id || "unassigned"}
                     onValueChange={(value) => setCreateFormData({ ...createFormData, location_id: value === "unassigned" ? "" : value })}
                   >
-                    <SelectTrigger className="glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60">
+                    <SelectTrigger id="location_id" name="location_id" className="glass-input rounded-xl border-2 border-white/60 focus:border-[#87CEEB]/60">
                       <SelectValue placeholder="Select location (optional)" />
                     </SelectTrigger>
                     <SelectContent>

@@ -195,7 +195,7 @@ export default function MassageStockPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-bold text-white mb-4">Add Stock Item</h2>
           <form onSubmit={handleAddStock} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-white mb-2">Item Name *</label>
                 <input
@@ -267,7 +267,7 @@ export default function MassageStockPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-bold text-white mb-4">Create Stock Requisition (Order Request Form)</h2>
           <form onSubmit={handleCreateRequisition} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-white mb-2">Item Name *</label>
                 <input

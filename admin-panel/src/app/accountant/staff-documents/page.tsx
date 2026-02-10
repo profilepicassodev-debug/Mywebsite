@@ -188,7 +188,7 @@ export default function StaffDocumentsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
         {/* Left: employee picker */}
         <div className="glass-card-premium p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
@@ -368,7 +368,7 @@ export default function StaffDocumentsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs font-black text-gray-700 mb-2">Document Type</label>
                 <select

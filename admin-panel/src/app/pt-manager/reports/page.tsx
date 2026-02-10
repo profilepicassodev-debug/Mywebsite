@@ -92,7 +92,7 @@ export default function PTManagerReportsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div className="stat-card-premium">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">

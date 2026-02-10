@@ -946,7 +946,7 @@ CREATE TABLE IF NOT EXISTS merchandise_sales (
     quantity INTEGER NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(50),
-    sold_by UUID REFERENCES users(id),
+    sold_by UUID REFERENCES users(id) ON DELETE SET NULL,
     sold_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -1063,7 +1063,7 @@ CREATE TABLE IF NOT EXISTS supplement_sales (
     location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
     quantity INTEGER NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
-    sold_by UUID REFERENCES users(id),
+    sold_by UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -2894,6 +2894,12 @@ BEGIN
         ALTER TABLE enquiries ADD COLUMN attendant_name VARCHAR(200);
     END IF;
     
+    -- Member Signature (stored as base64 data URL or image URL)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'enquiries' AND column_name = 'member_signature') THEN
+        ALTER TABLE enquiries ADD COLUMN member_signature TEXT;
+    END IF;
+    
     -- Membership Type Interested
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                    WHERE table_name = 'enquiries' AND column_name = 'membership_type_interested') THEN
@@ -3463,6 +3469,82 @@ BEGIN
     ) THEN
         ALTER TABLE inbody_measurements ADD COLUMN reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL;
     END IF;
+    
+    -- Add member details columns from InBody result sheet
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_name') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_name VARCHAR(255);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_user_id_from_api') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_user_id_from_api VARCHAR(100);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_height') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_height DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_date_of_birth') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_date_of_birth VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_gender') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_gender VARCHAR(10);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_age') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_age DECIMAL(4, 1);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_mobile_number') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_mobile_number VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_email') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_email VARCHAR(255);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_date_of_registration') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_date_of_registration VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_memo') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_memo TEXT;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'inbody_test_datetime') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN inbody_test_datetime VARCHAR(50);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'weight_normal_range_lower') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN weight_normal_range_lower DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'weight_normal_range_upper') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN weight_normal_range_upper DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'tbw_normal_range_lower') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN tbw_normal_range_lower DECIMAL(5, 2);
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'inbody_measurements' AND column_name = 'tbw_normal_range_upper') THEN
+        ALTER TABLE inbody_measurements ADD COLUMN tbw_normal_range_upper DECIMAL(5, 2);
+    END IF;
 END $$;
 
 -- InBody User Mapping (maps InBody UserID/UserToken to members)
@@ -3507,6 +3589,23 @@ CREATE TABLE IF NOT EXISTS inbody_measurements (
     skeletal_muscle_mass DECIMAL(5, 2), -- kg
     body_fat_mass DECIMAL(5, 2), -- kg
     lean_body_mass DECIMAL(5, 2), -- kg
+    -- Weight and TBW Normal Ranges
+    weight_normal_range_lower DECIMAL(5, 2), -- kg
+    weight_normal_range_upper DECIMAL(5, 2), -- kg
+    tbw_normal_range_lower DECIMAL(5, 2), -- percentage
+    tbw_normal_range_upper DECIMAL(5, 2), -- percentage
+    -- Member details from InBody dashboard
+    inbody_name VARCHAR(255), -- Name from InBody
+    inbody_user_id_from_api VARCHAR(100), -- ID from InBody API response
+    inbody_height DECIMAL(5, 2), -- cm
+    inbody_date_of_birth VARCHAR(50), -- Date of Birth from InBody
+    inbody_gender VARCHAR(10), -- M/F
+    inbody_age DECIMAL(4, 1), -- Age from InBody
+    inbody_mobile_number VARCHAR(50), -- Mobile Number from InBody
+    inbody_email VARCHAR(255), -- E-mail from InBody
+    inbody_date_of_registration VARCHAR(50), -- Date of Registration from InBody
+    inbody_memo TEXT, -- Memo from InBody
+    inbody_test_datetime VARCHAR(50), -- TestDate/Time from InBody
     -- Report generation
     report_generated BOOLEAN DEFAULT false,
     report_url TEXT,
@@ -4160,61 +4259,82 @@ ON CONFLICT (email) DO UPDATE SET
 -- NEW MEMBER DATA (Replacing existing members)
 -- =====================================================
 
+-- ⚠️⚠️⚠️ ALL DELETE STATEMENTS COMMENTED OUT TO PRESERVE PRODUCTION DATA ⚠️⚠️⚠️
+-- These DELETE statements will WIPE OUT ALL YOUR REAL DATA including:
+-- - All attendance records
+-- - All payments
+-- - All PT sessions
+-- - All enquiries
+-- - All InBody measurements
+-- - All appointments, bookings, notifications, etc.
+-- DO NOT UNCOMMENT UNLESS YOU WANT TO DELETE EVERYTHING!
+-- ⚠️⚠️⚠️ ALL DELETE STATEMENTS COMMENTED OUT TO PRESERVE PRODUCTION DATA ⚠️⚠️⚠️
+
 -- Delete related records first (to avoid foreign key constraint violations)
 -- Note: Delete in reverse order of dependencies
-DELETE FROM attendance;
-DELETE FROM payments;
-DELETE FROM pt_sessions;
-DELETE FROM pt_trials;
-DELETE FROM bookings;
-DELETE FROM booking_slots;
-DELETE FROM nutrition_appointments;
-DELETE FROM nutrition_member_assignments;
-DELETE FROM nutrition_plans;
-DELETE FROM nutrition_result_sheets;
-DELETE FROM nutrition_followups;
-DELETE FROM supplement_sales;
-DELETE FROM inbody_measurements;
-DELETE FROM inbody_user_mapping;
-DELETE FROM essl_user_mapping;
-DELETE FROM membership_accessories;
-DELETE FROM freezes;
-DELETE FROM new_member_checklist;
-DELETE FROM referral_extensions;
-DELETE FROM referral_call_tracking;
-DELETE FROM buddy_referrals;
-DELETE FROM referrals;
-DELETE FROM appointments;
-DELETE FROM followups;
-DELETE FROM massage_notifications;
-DELETE FROM massage_feedback;
-DELETE FROM massage_notification_schedules;
-DELETE FROM cafe_orders WHERE member_id IS NOT NULL;
-DELETE FROM appointment_slots WHERE booked_by IS NOT NULL;
-DELETE FROM enquiry_calls;
-DELETE FROM call_assignments;
-DELETE FROM bonus_calls;
-DELETE FROM phone_enquiry_transfers;
-DELETE FROM enquiries;
-DELETE FROM merchandise_sales;
-DELETE FROM notifications WHERE member_id IS NOT NULL;
-DELETE FROM transportation_bookings;
-DELETE FROM daily_followups;
-DELETE FROM whatsapp_greetings;
-DELETE FROM transportation_routes;
-DELETE FROM service_calls;
-DELETE FROM expiry_followups;
-DELETE FROM renewal_followup_calls;
-DELETE FROM wish_calls;
-DELETE FROM pt_notifications;
-DELETE FROM pt_slots;
-DELETE FROM studio_class_bookings;
-DELETE FROM bc_counselling;
+-- DELETE FROM attendance;
+-- DELETE FROM payments;
+-- DELETE FROM pt_sessions;
+-- DELETE FROM pt_trials;
+-- DELETE FROM bookings;
+-- DELETE FROM booking_slots;
+-- DELETE FROM nutrition_appointments;
+-- DELETE FROM nutrition_member_assignments;
+-- DELETE FROM nutrition_plans;
+-- DELETE FROM nutrition_result_sheets;
+-- DELETE FROM nutrition_followups;
+-- DELETE FROM supplement_sales;
+-- DELETE FROM inbody_measurements;
+-- DELETE FROM inbody_user_mapping;
+-- DELETE FROM essl_user_mapping;
+-- DELETE FROM membership_accessories;
+-- DELETE FROM freezes;
+-- DELETE FROM new_member_checklist;
+-- DELETE FROM referral_extensions;
+-- DELETE FROM referral_call_tracking;
+-- DELETE FROM buddy_referrals;
+-- DELETE FROM referrals;
+-- DELETE FROM appointments;
+-- DELETE FROM followups;
+-- DELETE FROM massage_notifications;
+-- DELETE FROM massage_feedback;
+-- DELETE FROM massage_notification_schedules;
+-- DELETE FROM cafe_orders WHERE member_id IS NOT NULL;
+-- DELETE FROM appointment_slots WHERE booked_by IS NOT NULL;
+-- DELETE FROM enquiry_calls;
+-- DELETE FROM call_assignments;
+-- DELETE FROM bonus_calls;
+-- DELETE FROM phone_enquiry_transfers;
+-- DELETE FROM enquiries;
+-- DELETE FROM merchandise_sales;
+-- DELETE FROM notifications WHERE member_id IS NOT NULL;
+-- DELETE FROM transportation_bookings;
+-- DELETE FROM daily_followups;
+-- DELETE FROM whatsapp_greetings;
+-- DELETE FROM transportation_routes;
+-- DELETE FROM service_calls;
+-- DELETE FROM expiry_followups;
+-- DELETE FROM renewal_followup_calls;
+-- DELETE FROM wish_calls;
+-- DELETE FROM pt_notifications;
+-- DELETE FROM pt_slots;
+-- DELETE FROM studio_class_bookings;
+-- DELETE FROM bc_counselling;
 
+-- ⚠️ COMMENTED OUT TO PRESERVE EXISTING MEMBER DATA (1838+ members)
+-- DO NOT UNCOMMENT UNLESS YOU WANT TO DELETE ALL MEMBERS
 -- Now delete members
-DELETE FROM members;
+-- DELETE FROM members;
+
+-- ⚠️⚠️⚠️ SAMPLE/TEST MEMBER DATA COMMENTED OUT TO PREVENT CONFLICTS ⚠️⚠️⚠️
+-- These INSERT statements are trying to insert members with IDs that already exist
+-- This causes: ERROR: duplicate key value violates unique constraint "members_pkey"
+-- Your real member data is already in the database, so these test inserts are not needed
+-- DO NOT UNCOMMENT - Your production members are already in the database!
+-- ⚠️⚠️⚠️ SAMPLE/TEST MEMBER DATA COMMENTED OUT TO PREVENT CONFLICTS ⚠️⚠️⚠️
 
 -- Insert new members
+/*
 INSERT INTO members (
     id, first_name, last_name, email, phone, gender,
     membership_plan, membership_status, membership_id,
@@ -5022,6 +5142,8 @@ VALUES
         NOW()
 )
 ;
+*/
+
 -- Sample PT Session
 INSERT INTO pt_sessions (
     id, member_id, trainer_id, location_id, session_date, session_time, duration_minutes, status,
@@ -7271,7 +7393,8 @@ CREATE INDEX IF NOT EXISTS idx_system_settings_key ON system_settings(key);
 INSERT INTO system_settings (key, value, description) VALUES
     ('general', '{"gym_name": "TheXL Gym", "email": "info@thexlgym.com", "phone": "+91 1234567890", "address": "123 Fitness Street, City", "currency": "INR", "timezone": "Asia/Kolkata", "tax_rate": "", "working_hours_start": "06:00", "working_hours_end": "22:00"}'::jsonb, 'General gym settings'),
     ('notifications', '{"email_enabled": true, "whatsapp_enabled": true, "membership_reminders": true, "birthday_wishes": true}'::jsonb, 'Notification settings'),
-    ('features', '{"essl_integration": true, "inbody_integration": true, "cafe_management": true, "nutrition_management": true}'::jsonb, 'Feature flags')
+    ('features', '{"essl_integration": true, "inbody_integration": true, "cafe_management": true, "nutrition_management": true}'::jsonb, 'Feature flags'),
+    ('email_smtp', '{"smtp_host": "smtp.gmail.com", "smtp_port": "587", "smtp_user": "", "smtp_password": "", "email_from": ""}'::jsonb, 'Email SMTP configuration (Gmail, Outlook, etc.) - Configure in Settings')
 ON CONFLICT (key) DO NOTHING;
 
 -- =====================================================
@@ -7527,6 +7650,33 @@ CREATE INDEX IF NOT EXISTS idx_call_assignments_status ON call_assignments(statu
 -- CAFE TABLE INDEXES
 -- =====================================================
 
+
+-- =====================================================
+-- FRONT DESK USER (Required for seeded members)
+-- =====================================================
+-- Insert front desk user that will be used as created_by for all seeded members
+-- Password: xlgym123 (default password)
+INSERT INTO users (id, email, password, password_hash, name, role, location_id, is_active, created_at, updated_at)
+VALUES 
+    (
+        'f7a8b9c0-d1e2-3456-fbcd-567890123456'::uuid,
+        'frontdesk@thexlgym.com',
+        '$2b$12$8w2mGVKEA0zXZaeSc9ZdFOTaN3jz4dCMcC5.bMMOSYKyIVii0tpoe', -- xlgym123
+        '$2b$12$8w2mGVKEA0zXZaeSc9ZdFOTaN3jz4dCMcC5.bMMOSYKyIVii0tpoe', -- xlgym123
+        'Front Desk User',
+        'front_desk',
+        'a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid,
+        true,
+        NOW(),
+        NOW()
+    )
+ON CONFLICT (email) DO UPDATE SET
+    password = EXCLUDED.password,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role,
+    location_id = EXCLUDED.location_id,
+    updated_at = NOW();
 
 -- =====================================================
 -- MEMBER DATA INSERT STATEMENTS  
@@ -9416,7 +9566,12 @@ ON CONFLICT (membership_id) DO UPDATE SET
     membership_status = EXCLUDED.membership_status,
     status = EXCLUDED.status,
     sr_no = EXCLUDED.sr_no,
+    location_id = EXCLUDED.location_id,
+    created_by = EXCLUDED.created_by,
     updated_at = NOW();
+-- IMPORTANT: Using DO UPDATE to ensure seeded members are always present
+-- This will insert new members and update existing ones
+-- If a member was deleted, running this schema will re-insert them
 
 -- IMPORTANT: All member data has been added to the schema.
 -- Total members added: 1832 members (from TG00001858 down to TG00000002).
@@ -9450,12 +9605,13 @@ CREATE INDEX IF NOT EXISTS idx_announcements_scheduled ON announcements(schedule
 -- =====================================================
 -- FIX MEMBER: Numan Imtiyaz Shaikh (remove duplicates and update full_name)
 -- =====================================================
+-- ⚠️ COMMENTED OUT TO PRESERVE EXISTING MEMBER DATA
 -- First, delete any duplicate entries (keep the one with the correct UUID from first INSERT)
-DELETE FROM members 
-WHERE (membership_id = 'TG00001999' 
-   OR phone = '7666978320' 
-   OR email = 'numanvalo@gmail.com')
-   AND id != 'f8c9d0e1-f2a3-4567-bcde-f123456789ab'::uuid;
+-- DELETE FROM members 
+-- WHERE (membership_id = 'TG00001999' 
+--    OR phone = '7666978320' 
+--    OR email = 'numanvalo@gmail.com')
+--    AND id != 'f8c9d0e1-f2a3-4567-bcde-f123456789ab'::uuid;
 
 -- Update full_name for the correct entry (created in first INSERT at line 4122)
 UPDATE members 
@@ -10371,14 +10527,17 @@ INSERT INTO user_roles (role_code, role_name, description, display_order, requir
 ('pt_manager', 'PT Manager', 'Personal Trainer Manager for PT and massage management', 4, true),
 ('trainer', 'Trainer', 'General trainer for member workouts', 5, true),
 ('nutritionist', 'Nutritionist', 'Nutritionist for diet plans and BC appointments', 6, true),
+('cafe', 'Cafe', 'Cafe staff for nutrition cafe management', 7, true),
 ('cafe_staff', 'Cafe Staff', 'Cafe staff for nutrition cafe management', 7, true),
 ('floor_supervisor', 'Floor Supervisor', 'Floor supervisor for gym operations', 8, true),
 ('manager', 'Manager', 'Branch manager for overall branch management', 9, true),
 ('studio_manager', 'Studio Manager', 'Studio manager for class management', 10, true),
+('operations', 'Operations', 'Operations staff for gym operations management', 11, true),
+('maintenance', 'Maintenance', 'Maintenance staff for facility upkeep', 12, true),
 
 -- Admin Roles
-('admin', 'Administrator', 'Location administrator with full access', 11, true),
-('superadmin', 'Super Admin', 'Super administrator with system-wide access', 12, false),
+('admin', 'Administrator', 'Location administrator with full access', 13, true),
+('superadmin', 'Super Admin', 'Super administrator with system-wide access', 14, false),
 
 -- Member Role (for reference, not typically in staff dropdown)
 ('member', 'Member', 'Gym member', 99, true)
@@ -10601,6 +10760,113 @@ CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
 CREATE INDEX IF NOT EXISTS idx_notifications_location ON notifications(location_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, read);
 CREATE INDEX IF NOT EXISTS idx_notifications_location_read ON notifications(location_id, read);
+
+-- =====================================================
+-- UPDATE FOREIGN KEY CONSTRAINTS FOR USER DELETION
+-- =====================================================
+-- Update foreign key constraints to allow user deletion by setting references to NULL
+DO $$
+BEGIN
+    -- Update merchandise_sales.sold_by foreign key constraint
+    IF EXISTS (SELECT 1 FROM information_schema.table_constraints 
+               WHERE table_name = 'merchandise_sales' 
+               AND constraint_name = 'merchandise_sales_sold_by_fkey') THEN
+        -- Drop existing constraint
+        ALTER TABLE merchandise_sales DROP CONSTRAINT IF EXISTS merchandise_sales_sold_by_fkey;
+        -- Add new constraint with ON DELETE SET NULL
+        ALTER TABLE merchandise_sales ADD CONSTRAINT merchandise_sales_sold_by_fkey 
+            FOREIGN KEY (sold_by) REFERENCES users(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Updated merchandise_sales.sold_by foreign key constraint to ON DELETE SET NULL';
+    END IF;
+    
+    -- Update supplement_sales.sold_by foreign key constraint
+    IF EXISTS (SELECT 1 FROM information_schema.table_constraints 
+               WHERE table_name = 'supplement_sales' 
+               AND constraint_name = 'supplement_sales_sold_by_fkey') THEN
+        -- Drop existing constraint
+        ALTER TABLE supplement_sales DROP CONSTRAINT IF EXISTS supplement_sales_sold_by_fkey;
+        -- Add new constraint with ON DELETE SET NULL
+        ALTER TABLE supplement_sales ADD CONSTRAINT supplement_sales_sold_by_fkey 
+            FOREIGN KEY (sold_by) REFERENCES users(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Updated supplement_sales.sold_by foreign key constraint to ON DELETE SET NULL';
+    END IF;
+    
+    -- Also check for any unnamed constraints on these columns
+    -- For merchandise_sales
+    IF EXISTS (SELECT 1 FROM information_schema.columns 
+               WHERE table_name = 'merchandise_sales' AND column_name = 'sold_by')
+       AND NOT EXISTS (SELECT 1 FROM information_schema.table_constraints 
+                       WHERE table_name = 'merchandise_sales' 
+                       AND constraint_name = 'merchandise_sales_sold_by_fkey') THEN
+        -- Check if there's any foreign key constraint on this column
+        IF EXISTS (SELECT 1 FROM information_schema.table_constraints tc
+                   JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name
+                   WHERE tc.table_name = 'merchandise_sales' 
+                   AND tc.constraint_type = 'FOREIGN KEY'
+                   AND ccu.column_name = 'sold_by') THEN
+            -- Drop the unnamed constraint
+            DO $inner$
+            DECLARE
+                constraint_name_var TEXT;
+            BEGIN
+                SELECT tc.constraint_name INTO constraint_name_var
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name
+                WHERE tc.table_name = 'merchandise_sales' 
+                AND tc.constraint_type = 'FOREIGN KEY'
+                AND ccu.column_name = 'sold_by'
+                LIMIT 1;
+                
+                IF constraint_name_var IS NOT NULL THEN
+                    EXECUTE format('ALTER TABLE merchandise_sales DROP CONSTRAINT IF EXISTS %I', constraint_name_var);
+                END IF;
+            END $inner$;
+        END IF;
+        -- Add new constraint with ON DELETE SET NULL
+        ALTER TABLE merchandise_sales ADD CONSTRAINT merchandise_sales_sold_by_fkey 
+            FOREIGN KEY (sold_by) REFERENCES users(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Added merchandise_sales.sold_by foreign key constraint with ON DELETE SET NULL';
+    END IF;
+    
+    -- For supplement_sales
+    IF EXISTS (SELECT 1 FROM information_schema.columns 
+               WHERE table_name = 'supplement_sales' AND column_name = 'sold_by')
+       AND NOT EXISTS (SELECT 1 FROM information_schema.table_constraints 
+                       WHERE table_name = 'supplement_sales' 
+                       AND constraint_name = 'supplement_sales_sold_by_fkey') THEN
+        -- Check if there's any foreign key constraint on this column
+        IF EXISTS (SELECT 1 FROM information_schema.table_constraints tc
+                   JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name
+                   WHERE tc.table_name = 'supplement_sales' 
+                   AND tc.constraint_type = 'FOREIGN KEY'
+                   AND ccu.column_name = 'sold_by') THEN
+            -- Drop the unnamed constraint
+            DO $inner$
+            DECLARE
+                constraint_name_var TEXT;
+            BEGIN
+                SELECT tc.constraint_name INTO constraint_name_var
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name = ccu.constraint_name
+                WHERE tc.table_name = 'supplement_sales' 
+                AND tc.constraint_type = 'FOREIGN KEY'
+                AND ccu.column_name = 'sold_by'
+                LIMIT 1;
+                
+                IF constraint_name_var IS NOT NULL THEN
+                    EXECUTE format('ALTER TABLE supplement_sales DROP CONSTRAINT IF EXISTS %I', constraint_name_var);
+                END IF;
+            END $inner$;
+        END IF;
+        -- Add new constraint with ON DELETE SET NULL
+        ALTER TABLE supplement_sales ADD CONSTRAINT supplement_sales_sold_by_fkey 
+            FOREIGN KEY (sold_by) REFERENCES users(id) ON DELETE SET NULL;
+        RAISE NOTICE 'Added supplement_sales.sold_by foreign key constraint with ON DELETE SET NULL';
+    END IF;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'Error updating foreign key constraints: %', SQLERRM;
+END $$;
 
 -- =====================================================
 -- END OF SCHEMA

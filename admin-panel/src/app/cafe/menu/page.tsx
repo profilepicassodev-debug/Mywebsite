@@ -422,7 +422,7 @@ export default function MenuManagementPage() {
                 
                 {/* Image Previews Grid */}
                 {imagePreviews.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4">
                     {imagePreviews.map((preview, index) => (
                       <div key={index} className="relative group">
                         <div className="relative w-full h-24 sm:h-32 rounded-lg sm:rounded-xl overflow-hidden border-2 border-white/60">

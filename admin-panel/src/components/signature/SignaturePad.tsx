@@ -50,20 +50,6 @@ export default function SignaturePad({
     return () => window.removeEventListener('resize', updateSize);
   }, [width, height]);
 
-  useEffect(() => {
-    if (initialSignature && canvasRef.current) {
-      const ctx = canvasRef.current.getContext('2d');
-      if (ctx) {
-        const img = new Image();
-        img.onload = () => {
-          ctx.clearRect(0, 0, canvasSize.width, canvasSize.height);
-          ctx.drawImage(img, 0, 0, canvasSize.width, canvasSize.height);
-          setHasSignature(true);
-        };
-        img.src = initialSignature;
-      }
-    }
-  }, [initialSignature, canvasSize]);
 
   const getCoordinates = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -244,6 +230,7 @@ export default function SignaturePad({
     reader.readAsDataURL(file);
   };
 
+  // Initialize canvas and load initial signature
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -268,7 +255,51 @@ export default function SignaturePad({
     // Fill background
     ctx.fillStyle = backgroundColor;
     ctx.fillRect(0, 0, canvasSize.width, canvasSize.height);
-  }, [canvasSize, backgroundColor, penColor, strokeWidth]);
+
+    // Load initial signature after canvas is ready
+    if (initialSignature) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        // Clear canvas first
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Fill background
+        ctx.fillStyle = backgroundColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Calculate dimensions to fit image while maintaining aspect ratio
+        const imgAspect = img.width / img.height;
+        const canvasAspect = canvas.width / canvas.height;
+        
+        let drawWidth = canvas.width;
+        let drawHeight = canvas.height;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (imgAspect > canvasAspect) {
+          // Image is wider - fit to width
+          drawHeight = canvas.width / imgAspect;
+          offsetY = (canvas.height - drawHeight) / 2;
+        } else {
+          // Image is taller - fit to height
+          drawWidth = canvas.height * imgAspect;
+          offsetX = (canvas.width - drawWidth) / 2;
+        }
+
+        // Draw image centered on canvas
+        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+        setHasSignature(true);
+      };
+      img.onerror = () => {
+        console.error('Failed to load signature image:', initialSignature);
+        setHasSignature(false);
+      };
+      img.src = initialSignature;
+    } else {
+      setHasSignature(false);
+    }
+  }, [canvasSize, backgroundColor, penColor, strokeWidth, initialSignature]);
 
   return (
     <div className="w-full">

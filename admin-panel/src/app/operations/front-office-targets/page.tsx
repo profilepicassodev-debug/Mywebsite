@@ -169,8 +169,8 @@ export default function FrontOfficeTargetsPage() {
       </div>
 
       {/* Period Filter */}
-      <div className="glass-card-premium p-4 mb-6">
-        <div className="grid grid-cols-4 gap-4">
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Period Type</label>
             <select
@@ -241,10 +241,10 @@ export default function FrontOfficeTargetsPage() {
 
       {/* New Target Form */}
       {showForm && (
-        <div className="glass-card-premium p-6 mb-6">
-          <h2 className="text-xl font-black text-gray-900 mb-4">Set Front Office Target</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-3 sm:mb-4">Set Front Office Target</h2>
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Front Desk User *</label>
                 <select
@@ -361,7 +361,7 @@ export default function FrontOfficeTargetsPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div>
                       <p className="text-sm text-gray-600 font-semibold mb-1">Enquiries</p>
                       <p className="text-lg font-black text-gray-900">{target.target_enquiries || 0}</p>

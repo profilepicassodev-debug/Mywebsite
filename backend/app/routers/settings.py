@@ -42,11 +42,29 @@ async def get_settings(user=Depends(get_current_user)):
         "essl_integration": True,
         "inbody_integration": True,
         "cafe_management": True,
-        "nutrition_management": True
+        "nutrition_management": True,
+        # SMTP settings defaults
+        "smtp_host": "smtp.gmail.com",
+        "smtp_port": "587",
+        "smtp_user": "",
+        "smtp_password": "",
+        "email_from": ""
     }
     
     # Merge defaults with fetched settings
     merged_settings = {**defaults, **settings_data}
+    
+    # Get email SMTP settings separately
+    email_smtp_result = supabase.table("system_settings")\
+        .select("value")\
+        .eq("key", "email_smtp")\
+        .execute()
+    
+    email_smtp_settings = {}
+    if email_smtp_result.data and len(email_smtp_result.data) > 0:
+        email_smtp_settings = email_smtp_result.data[0].get("value", {})
+        if not isinstance(email_smtp_settings, dict):
+            email_smtp_settings = {}
     
     # Structure response to match frontend expectations
     return {
@@ -78,6 +96,14 @@ async def get_settings(user=Depends(get_current_user)):
             "inbody_integration": merged_settings.get("inbody_integration", True),
             "cafe_management": merged_settings.get("cafe_management", True),
             "nutrition_management": merged_settings.get("nutrition_management", True)
+        },
+        # Email SMTP settings
+        "email_smtp": {
+            "smtp_host": email_smtp_settings.get("smtp_host", "smtp.gmail.com"),
+            "smtp_port": email_smtp_settings.get("smtp_port", "587"),
+            "smtp_user": email_smtp_settings.get("smtp_user", ""),
+            "smtp_password": email_smtp_settings.get("smtp_password", ""),  # Will be masked in frontend
+            "email_from": email_smtp_settings.get("email_from", email_smtp_settings.get("smtp_user", ""))
         }
     }
 
@@ -95,6 +121,7 @@ async def update_settings(settings: dict, user=Depends(get_current_user)):
     # Separate settings into categories
     general_settings = {}
     notification_settings = {}
+    email_smtp_settings = {}
     
     # Map frontend fields to database structure
     field_mapping = {
@@ -121,6 +148,9 @@ async def update_settings(settings: dict, user=Depends(get_current_user)):
         "birthday_wishes": "birthday_wishes"
     }
     
+    # SMTP settings keys
+    smtp_keys = ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "email_from"]
+    
     for key, value in settings.items():
         mapped_key = field_mapping.get(key, key)
         
@@ -129,6 +159,13 @@ async def update_settings(settings: dict, user=Depends(get_current_user)):
             general_settings[mapped_key] = value
         elif mapped_key in ["email_enabled", "sms_enabled", "membership_reminders", "birthday_wishes"]:
             notification_settings[mapped_key] = value
+        elif mapped_key in smtp_keys or key in smtp_keys:
+            # Handle nested email_smtp object or flat keys
+            if key == "email_smtp" and isinstance(value, dict):
+                # If frontend sends email_smtp as object
+                email_smtp_settings.update(value)
+            elif mapped_key in smtp_keys:
+                email_smtp_settings[mapped_key] = value
     
     # Update or insert general settings
     if general_settings:
@@ -151,6 +188,34 @@ async def update_settings(settings: dict, user=Depends(get_current_user)):
         }
         supabase.table("system_settings").upsert(
             notification_data,
+            on_conflict="key"
+        ).execute()
+    
+    # Update or insert email SMTP settings
+    if email_smtp_settings:
+        # Only update if password is provided (don't overwrite with empty string)
+        # If password is empty/masked, keep existing password
+        if email_smtp_settings.get("smtp_password") == "" or email_smtp_settings.get("smtp_password") is None:
+            # Get existing settings to preserve password
+            existing_result = supabase.table("system_settings")\
+                .select("value")\
+                .eq("key", "email_smtp")\
+                .execute()
+            
+            if existing_result.data and len(existing_result.data) > 0:
+                existing_smtp = existing_result.data[0].get("value", {})
+                if isinstance(existing_smtp, dict) and existing_smtp.get("smtp_password"):
+                    # Preserve existing password if not provided
+                    email_smtp_settings["smtp_password"] = existing_smtp.get("smtp_password")
+        
+        email_smtp_data = {
+            "key": "email_smtp",
+            "value": email_smtp_settings,
+            "description": "Email SMTP configuration (Gmail, Outlook, etc.)",
+            "updated_at": datetime.utcnow().isoformat()
+        }
+        supabase.table("system_settings").upsert(
+            email_smtp_data,
             on_conflict="key"
         ).execute()
     

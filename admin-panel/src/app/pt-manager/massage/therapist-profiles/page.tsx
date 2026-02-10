@@ -175,7 +175,7 @@ export default function TherapistProfilesPage() {
             {selectedTherapist ? 'Edit Therapist' : 'Add New Therapist'}
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Name *</label>
                 <input
@@ -219,7 +219,7 @@ export default function TherapistProfilesPage() {
             {/* Shift Timings */}
             <div className="border-t border-white/20 pt-4">
               <h3 className="text-lg font-black text-gray-900 mb-4">Shift Timings</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-900 mb-2">Morning Shift Start *</label>
                   <input

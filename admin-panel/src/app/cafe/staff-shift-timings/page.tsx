@@ -162,7 +162,7 @@ export default function CafeStaffShiftTimingsPage() {
           {showForm ? 'Cancel' : 'New Shift'}
         </button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-yellow opacity-50"></div>
           <div className="relative z-10">
@@ -216,7 +216,7 @@ export default function CafeStaffShiftTimingsPage() {
                   <option value="custom">Custom</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-900 mb-2">Start Time *</label>
                   <input

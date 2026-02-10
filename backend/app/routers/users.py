@@ -49,17 +49,24 @@ async def create_user(
         # Set location_id from user context if not provided and user is not superadmin
         location_filter = get_location_filter(user)
         location_id = user_data.location_id
-        if not location_id and location_filter:
-            location_id = location_filter
-        elif not location_id and user.get("role") != "superadmin":
+        
+        # Extract location_id from filter if not provided
+        # get_location_filter returns a list of tuples like [("location_id", "eq", "xxx")]
+        if not location_id and location_filter and len(location_filter) > 0:
+            # Extract location_id from the filter tuple
+            location_id = location_filter[0][2] if len(location_filter[0]) > 2 else None
+        
+        # For non-superadmin users, location_id is required
+        if not location_id and user.get("role", "").lower() not in ("superadmin", "super_admin"):
             raise HTTPException(status_code=400, detail="location_id is required for non-superadmin users")
         
         # Hash password
         password_hash = bcrypt.hashpw(user_data.password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         
-        # Validate role (ensure it's not the removed 'operations' role)
+        # Validate role
         valid_roles = ['admin', 'super_admin', 'superadmin', 'accountant', 'front_desk', 'back_office', 
-                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'studio_manager', 'member']
+                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'cafe_staff', 'studio_manager', 
+                      'floor_supervisor', 'manager', 'operations', 'maintenance', 'member']
         if user_data.role not in valid_roles:
             raise HTTPException(status_code=400, detail=f"Invalid role: {user_data.role}. Valid roles: {', '.join(valid_roles)}")
         
@@ -107,29 +114,56 @@ async def create_user(
         if not created_user:
             raise HTTPException(status_code=500, detail="User created but could not be retrieved")
         
-        # Send welcome email with credentials (in background)
+        # Send welcome email with credentials automatically (non-blocking background task)
         try:
             from app.services.email_service import send_email
             from app.services.email_templates import get_user_credentials_email_template
+            
+            # Fetch location name if location_id is set
+            location_name = None
+            if location_id:
+                try:
+                    location = get_doc("locations", location_id)
+                    if location:
+                        location_name = location.get("name") or location.get("location_name")
+                except Exception as loc_error:
+                    logger.warning(f"Failed to fetch location name for {location_id}: {str(loc_error)}")
             
             subject, html_content = get_user_credentials_email_template(
                 user_name=user_data.name,
                 email=user_data.email,
                 password=user_data.password,  # Send plain password for first login
-                role=user_data.role
+                role=user_data.role,
+                location_name=location_name
             )
             
-            # Add email sending to background tasks
-            background_tasks.add_task(
-                send_email,
-                to=user_data.email,
-                subject=subject,
-                html=html_content
-            )
-            logger.info(f"Welcome email queued for {user_data.email}")
+            # Create plain text body from HTML (simple extraction)
+            import re
+            text_body = re.sub(r'<[^>]+>', '', html_content).strip()
+            text_body = text_body.replace('&nbsp;', ' ').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
+            
+            # Send email in background (non-blocking, but ensures it's sent)
+            async def send_welcome_email():
+                try:
+                    result = await send_email(
+                        to=user_data.email,
+                        subject=subject,
+                        body=text_body,
+                        html=html_content
+                    )
+                    if result.get("ok"):
+                        logger.info(f"✅ Welcome email sent successfully to {user_data.email} (Role: {user_data.role}, Location: {location_name or 'N/A'})")
+                    else:
+                        logger.warning(f"⚠️ Welcome email failed for {user_data.email}: {result.get('error', 'Unknown error')}")
+                except Exception as e:
+                    logger.error(f"❌ Error sending welcome email to {user_data.email}: {str(e)}", exc_info=True)
+            
+            # Add to background tasks (FastAPI will execute this after response is sent)
+            background_tasks.add_task(send_welcome_email)
+            logger.info(f"Welcome email queued for {user_data.email} (Role: {user_data.role}, Location: {location_name or 'N/A'})")
         except Exception as email_error:
             # Don't fail user creation if email fails
-            logger.warning(f"Failed to queue welcome email to {user_data.email}: {str(email_error)}")
+            logger.error(f"Failed to queue welcome email to {user_data.email}: {str(email_error)}", exc_info=True)
         
         # Return created user (without password)
         return {
@@ -158,9 +192,10 @@ async def create_user(
 
 @router.get("")
 async def list_users(
-    limit: int = Query(100, ge=1, le=1000),
+    limit: int = Query(1000, ge=1, le=10000),  # Increased default limit to 1000, max 10000
     role: str = Query(None, description="Filter by role"),
     search: str = Query(None, description="Search by name or email"),
+    location_id: str = Query(None, description="Filter by location (for superadmin)"),
     user: dict = Depends(require_roles("admin", "superadmin"))
 ):
     """List users. Superadmin sees all, others see only their location."""
@@ -172,14 +207,23 @@ async def list_users(
         where = []
         
         # Filter by location (unless superadmin)
-        if location_filter:
-            where.append(("location_id", "==", location_filter))
+        # get_location_filter returns a list of tuples like [("location_id", "eq", "xxx")]
+        # For superadmin, it returns an empty list []
+        # Allow explicit location_id parameter for superadmin filtering
+        if location_id:
+            # Explicit location_id provided (for superadmin filtering)
+            where.append(("location_id", "==", location_id))
+        elif location_filter and len(location_filter) > 0:
+            # Extract location_id from the filter tuple (for regular admins)
+            location_id_value = location_filter[0][2] if len(location_filter[0]) > 2 else None
+            if location_id_value:
+                where.append(("location_id", "==", location_id_value))
         
         # Filter by role
         if role:
             where.append(("role", "==", role))
         
-        # Get users
+        # Get users - use None if where is empty, otherwise pass the list
         users = list_docs("users", limit=limit, where=where if where else None)
         
         # Ensure users is a list
@@ -196,7 +240,7 @@ async def list_users(
                 or search_lower in (u.get("phone") or "").lower()
             ]
         
-        logger.info(f"Returning {len(users)} users")
+        logger.info(f"Returning {len(users)} users (limit={limit}, location_filter={location_filter}, location_id_param={location_id}, where_clauses={len(where)}, user_role={user.get('role')})")
         return users
     except Exception as e:
         logger.error(f"Error fetching users: {str(e)}", exc_info=True)
@@ -208,6 +252,13 @@ async def set_role(uid: str, role_data: UserRoleUpdate, user: dict = Depends(req
     try:
         role = role_data.role
         location_id = role_data.location_id
+        
+        # Validate role
+        valid_roles = ['admin', 'super_admin', 'superadmin', 'accountant', 'front_desk', 'back_office', 
+                      'pt_manager', 'trainer', 'nutritionist', 'cafe', 'cafe_staff', 'studio_manager', 
+                      'floor_supervisor', 'manager', 'operations', 'maintenance', 'member']
+        if role not in valid_roles:
+            raise HTTPException(status_code=400, detail=f"Invalid role: {role}. Valid roles: {', '.join(valid_roles)}")
         
         # Check if user can assign to this location
         user_location_id = user.get("location_id")
@@ -227,6 +278,8 @@ async def set_role(uid: str, role_data: UserRoleUpdate, user: dict = Depends(req
         
         update_doc("users", uid, update_data)
         return {"ok": True}
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -286,6 +339,26 @@ async def delete_user(uid: str, user: dict = Depends(require_roles("admin", "sup
                 status_code=403,
                 detail="Only superadmin can delete superadmin users"
             )
+        
+        # Before deleting, set NULL for foreign key references that don't have ON DELETE SET NULL
+        # This handles tables that still have strict foreign key constraints
+        try:
+            from app.services.supabase_client import get_client
+            supabase = get_client()
+            
+            # Update merchandise_sales to set sold_by to NULL
+            try:
+                supabase.table("merchandise_sales").update({"sold_by": None}).eq("sold_by", uid).execute()
+                logger.info(f"Updated merchandise_sales references for user {uid}")
+            except Exception as merch_error:
+                logger.warning(f"Could not update merchandise_sales references: {str(merch_error)}")
+            
+            # Add other tables with foreign key references here if needed
+            # Example: supabase.table("other_table").update({"user_id": None}).eq("user_id", uid).execute()
+            
+        except Exception as ref_error:
+            logger.warning(f"Error updating foreign key references: {str(ref_error)}")
+            # Continue with deletion attempt - some constraints might have ON DELETE SET NULL
         
         # Delete the user
         delete_doc("users", uid)

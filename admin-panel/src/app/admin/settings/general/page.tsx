@@ -107,8 +107,8 @@ export default function GeneralSettingsPage() {
         <p className="text-sm sm:text-base text-gray-600 font-semibold">Manage general gym settings and preferences</p>
       </div>
 
-      <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Gym Name</label>
             <input
@@ -132,7 +132,7 @@ export default function GeneralSettingsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Phone</label>
               <input
@@ -156,7 +156,7 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Timezone</label>
               <select
@@ -200,7 +200,7 @@ export default function GeneralSettingsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Working Hours Start</label>
               <input
@@ -222,10 +222,10 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
 
-          <div className="flex space-x-4 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
             <button
               type="submit"
-              className="btn-glass-primary font-bold flex items-center justify-center px-6 py-3 h-12"
+              className="btn-glass-primary font-bold flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base"
             >
               <Save className="h-4 w-4 mr-2" />
               <span>Save Settings</span>
@@ -233,7 +233,7 @@ export default function GeneralSettingsPage() {
             <button
               type="button"
               onClick={() => router.push("/admin/settings")}
-              className="btn-glass-premium text-gray-700 font-bold px-6 py-3 h-12"
+              className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base"
             >
               Cancel
             </button>

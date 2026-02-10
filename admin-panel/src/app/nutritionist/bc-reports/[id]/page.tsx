@@ -5,7 +5,7 @@ import { useRouter, useParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { inbodyApi, membersApi } from "@/lib/services/api.service"
-import { ArrowLeft, Activity, Download, Calendar, User, FileText, AlertCircle, CheckCircle, XCircle } from "lucide-react"
+import { ArrowLeft, Activity, Download, Calendar, User, FileText, AlertCircle, CheckCircle, XCircle, RefreshCw } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
 
@@ -16,6 +16,7 @@ export default function MeasurementDetailPage() {
   const [measurement, setMeasurement] = useState<any>(null)
   const [member, setMember] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
     if (status === "loading") return
@@ -72,6 +73,27 @@ export default function MeasurementDetailPage() {
     }
   }
 
+  const handleRefreshData = async () => {
+    try {
+      setRefreshing(true)
+      toast.info("Fetching detailed data from InBody API...")
+      const result = await inbodyApi.refreshMeasurement(params.id as string)
+      
+      if (result.success) {
+        toast.success("Measurement data refreshed successfully!")
+        // Reload measurement data
+        await fetchData()
+      } else {
+        toast.error(result.message || "Failed to refresh data")
+      }
+    } catch (error: any) {
+      console.error("Refresh error:", error)
+      toast.error(error?.response?.data?.detail || error?.message || "Failed to refresh measurement data")
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -118,15 +140,27 @@ export default function MeasurementDetailPage() {
             </p>
           </div>
         </div>
-        {measurement.inbody_reports && measurement.inbody_reports.length > 0 && (
-          <button
-            onClick={handleDownloadReport}
-            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2 whitespace-nowrap"
-          >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </button>
-        )}
+        <div className="flex gap-2">
+          {(!measurement.raw_data?.Name && !measurement.raw_data?.Weight && !measurement.weight) && (
+            <button
+              onClick={handleRefreshData}
+              disabled={refreshing}
+              className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Fetching...' : 'Fetch Full Data'}
+            </button>
+          )}
+          {measurement.inbody_reports && measurement.inbody_reports.length > 0 && (
+            <button
+              onClick={handleDownloadReport}
+              className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all flex items-center gap-2 whitespace-nowrap"
+            >
+              <Download className="h-4 w-4" />
+              Download PDF
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Status Badges */}
@@ -225,7 +259,7 @@ export default function MeasurementDetailPage() {
             <Activity className="h-5 w-5 text-[#87CEEB]" />
             <h2 className="text-xl font-black text-gray-900">Body Composition Metrics</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {measurement.weight && (
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Weight</p>

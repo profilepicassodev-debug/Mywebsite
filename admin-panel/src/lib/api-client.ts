@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { getSession } from 'next-auth/react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://xlgym-backend.vercel.app';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend-ten-phi-91.vercel.app';
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -41,7 +41,7 @@ apiClient.interceptors.response.use(
         
         if (session?.refreshToken) {
           // Try to refresh the token
-          const response = await axios.post(`${API_URL}/api/auth/refresh`, {
+          const response = await axios.post(`${API_URL}/auth/refresh`, {
             refreshToken: session.refreshToken,
           });
 

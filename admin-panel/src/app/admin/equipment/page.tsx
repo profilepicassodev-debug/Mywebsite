@@ -384,7 +384,7 @@ export default function EquipmentPage() {
 
       {/* Search and filter */}
       <div className="glass-card-premium p-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
               <Search className="h-5 w-5 text-gray-400" />
@@ -430,7 +430,7 @@ export default function EquipmentPage() {
       </div>
 
       {/* Equipment summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -704,7 +704,7 @@ export default function EquipmentPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label
                           htmlFor="brand"
@@ -752,7 +752,7 @@ export default function EquipmentPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label
                           htmlFor="serialNumber"
@@ -891,7 +891,7 @@ export default function EquipmentPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label
                           htmlFor="lastMaintenanceDate"

@@ -52,7 +52,7 @@ export default function BCChecklistPage() {
       let sessionsData = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : [])
       
       // Fetch members for enrichment
-      const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
       let membersData: any[] = []
       if (membersResponse?.data) {
         if (Array.isArray(membersResponse.data)) {

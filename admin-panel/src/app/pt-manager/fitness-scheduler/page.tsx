@@ -131,7 +131,7 @@ export default function FitnessSchedulerPage() {
           const memberIds = [...new Set(sessions.map((s: any) => s.member_id || s.member).filter(Boolean))]
           
           if (memberIds.length > 0) {
-            const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+            const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
             let allMembers: any[] = []
             if (membersResponse?.data) {
               if (Array.isArray(membersResponse.data)) {
@@ -145,7 +145,7 @@ export default function FitnessSchedulerPage() {
         } catch (err) {
           console.warn("Error fetching trainer sessions, falling back to all members:", err)
           // Fallback: fetch all members if session fetch fails
-          const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+          const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
           if (membersResponse?.data) {
             if (Array.isArray(membersResponse.data)) {
               membersData = membersResponse.data
@@ -156,7 +156,7 @@ export default function FitnessSchedulerPage() {
         }
       } else {
         // For PT Managers and admins, fetch all members
-        const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        const response = await membersApi.getAll({ limit: 5000, page: 1 })
         if (response?.data) {
           if (Array.isArray(response.data)) {
             membersData = response.data
@@ -806,7 +806,7 @@ export default function FitnessSchedulerPage() {
           )}
 
           {/* Member Info Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 bg-white border-2 border-gray-300 rounded-lg p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6 bg-white border-2 border-gray-300 rounded-lg p-3 sm:p-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Membership No.</label>
               <input

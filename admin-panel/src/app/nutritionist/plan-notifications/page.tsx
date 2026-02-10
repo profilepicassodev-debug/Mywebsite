@@ -29,7 +29,7 @@ export default function PlanNotificationsPage() {
       const [notificationsResponse, plansResponse, membersResponse] = await Promise.all([
         nutritionistApi.getPlanNotifications(locationParams),
         nutritionistApi.getNutritionPlans(locationParams),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let notificationsData = Array.isArray(notificationsResponse?.data) ? notificationsResponse.data : (Array.isArray(notificationsResponse) ? notificationsResponse : [])
       let plansData = Array.isArray(plansResponse?.data) ? plansResponse.data : (Array.isArray(plansResponse) ? plansResponse : [])

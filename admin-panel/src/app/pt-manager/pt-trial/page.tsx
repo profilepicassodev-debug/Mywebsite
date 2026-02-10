@@ -87,7 +87,7 @@ export default function PTTrialPage() {
         </p>
       </div>
 
-      <div className="mb-6 flex space-x-4">
+      <div className="mb-4 sm:mb-6 flex flex-wrap gap-2 sm:gap-4">
         {(['all', 'pending', 'completed', 'converted'] as const).map((f) => (
           <button
             key={f}

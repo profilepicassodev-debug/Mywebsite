@@ -110,7 +110,7 @@ export default function SettingsPage() {
 
       <div className="space-y-6">
         <SettingsSection icon={<Building />} title="Gym Information">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputField label="Gym Name" value={settings.gymName} onChange={(v: string) => setSettings({...settings, gymName: v})} />
             <InputField label="Email" type="email" value={settings.email} onChange={(v: string) => setSettings({...settings, email: v})} />
             <InputField label="Phone" type="tel" value={settings.phone} onChange={(v: string) => setSettings({...settings, phone: v})} />
@@ -130,18 +130,18 @@ export default function SettingsPage() {
 
         <SettingsSection icon={<Shield />} title="Security">
           <div className="space-y-4">
-            <button className="btn-glass-primary font-bold px-6 py-3 h-12">
+            <button className="btn-glass-primary font-bold px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base">
               Change Password
             </button>
-            <button className="btn-glass-premium font-bold px-6 py-3 h-12">
+            <button className="btn-glass-premium font-bold px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base">
               Two-Factor Authentication
             </button>
           </div>
         </SettingsSection>
 
         <div className="flex justify-end">
-          <button onClick={handleSave} className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12">
-            <Save size={20} className="mr-2" />
+          <button onClick={handleSave} className="btn-glass-primary font-bold flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base">
+            <Save size={18} className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
             Save Settings
           </button>
         </div>
@@ -152,12 +152,12 @@ export default function SettingsPage() {
 
 function SettingsSection({ icon, title, children }: any) {
   return (
-    <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-      <div className="flex items-center gap-4 mb-6 pb-6 border-b-2 border-white/50">
-        <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+    <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
+      <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6 pb-4 sm:pb-6 border-b-2 border-white/50">
+        <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
           {icon}
         </div>
-        <h2 className="text-xl font-black text-gray-900">{title}</h2>
+        <h2 className="text-lg sm:text-xl font-black text-gray-900">{title}</h2>
       </div>
       {children}
     </div>

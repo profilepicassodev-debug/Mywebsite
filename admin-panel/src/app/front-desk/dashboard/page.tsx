@@ -10,6 +10,7 @@ import { frontDeskApi, attendanceApi, membersApi, backOfficeApi, classesApi, pay
 import { Users, Phone, Calendar, CheckCircle, UserPlus, ClipboardList, ArrowRight, Target, TrendingUp, DollarSign, Gift, Dumbbell, Bell, MessageSquare, AlertTriangle, Clock3, User, Search, Check, X, Waves, HandHeart, FileText, Activity } from "lucide-react"
 import { format, differenceInDays, isToday, parseISO, isAfter, formatDistanceToNow } from "date-fns"
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, LabelList } from "recharts"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 
 export default function FrontDeskDashboard() {
   const router = useRouter()
@@ -114,7 +115,7 @@ export default function FrontDeskDashboard() {
           frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
           frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
           frontDeskApi.getPerformanceDashboard().catch(() => null),
-          membersApi.getAll({ ...locationParams, limit: 10000, page: 1 }).catch(() => ({ data: [] })),
+          membersApi.getAll({ limit: 10000, page: 1 }).catch(() => ({ data: [] })),
           backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
           classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
           notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
@@ -314,7 +315,7 @@ export default function FrontDeskDashboard() {
       frontDeskApi.getEnquiries(locationParams).catch(() => ({ data: [] })),
       frontDeskApi.getAttendanceStats().catch(() => ({ data: {} })),
       frontDeskApi.getPerformanceDashboard().catch(() => null),
-      membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+      membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] })),
       backOfficeApi.getBirthdaysAnniversaries(7).catch(() => ({ data: [] })),
       classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
       notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
@@ -783,7 +784,7 @@ export default function FrontDeskDashboard() {
           const membersCurrent = salesStats?.members_registered || performance?.stats?.members_registered || performance?.members_registered || 0
           
           return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
               <PerformanceCard
                 title="Enquiries Created"
                 current={enquiriesCurrent}
@@ -823,7 +824,7 @@ export default function FrontDeskDashboard() {
       </div>
 
       {/* Main Content Grid - Three Columns: Attendance, Payments, Birthdays & Anniversaries */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Members Attendance Count - CLICKABLE */}
         <div 
           onClick={() => router.push('/front-desk/attendance')}
@@ -835,7 +836,7 @@ export default function FrontDeskDashboard() {
             <ArrowRight className="ml-auto h-4 w-4 text-[#87CEEB] opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <div className="px-6 py-6">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
               <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-colors">
                 <label className="text-xs font-bold text-gray-600 mb-1.5 block">Today Present</label>
                 <div className="text-2xl font-black text-gray-900">{attendanceStats.today_present || 0}</div>
@@ -874,7 +875,7 @@ export default function FrontDeskDashboard() {
                   ₹{(salesStats?.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                 <div className="glass-card-subtle p-3 rounded-xl border-2 border-white/50 hover:border-[#10B981]/50 transition-colors">
                   <label className="text-xs font-bold text-gray-600 mb-1.5 block">Completed</label>
                   <div className="text-xl font-black text-gray-900">{salesStats?.completed_payments || 0}</div>
@@ -1217,7 +1218,7 @@ function QuickActions({ router }: any) {
   return (
     <div className="glass-card-premium p-3">
       <h2 className="text-base font-black text-gray-900 mb-3">Quick Actions</h2>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {actions.map((action) => (
           <button 
             key={action.href}

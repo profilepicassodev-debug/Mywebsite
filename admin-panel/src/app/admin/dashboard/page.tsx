@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { membersApi, attendanceApi, frontDeskApi, dashboardApi, paymentsApi } from "@/lib/services/api.service"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 import { 
   Users, 
   Calendar, 
@@ -693,15 +694,15 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Overall Sales Performance Section */}
+        {/* Overall Sales Performance Section */}
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-black text-gray-900">Overall Sales Performance</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900">Overall Sales Performance</h2>
           {/* Operations dashboard removed - admins handle individual locations */}
         </div>
         
         {/* Overall Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-4 sm:mb-6">
           <PerformanceCard
             title="Enquiries Created"
             current={salesStats?.enquiries_created || 0}
@@ -734,21 +735,21 @@ export default function AdminDashboard() {
         </div>
         
         {salesStats?.conversion_rate !== undefined && (
-          <div className="mb-6 glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-            <p className="text-sm font-bold text-gray-600">
-              Overall Conversion Rate: <span className="text-gray-900 font-black text-lg">{salesStats.conversion_rate}%</span>
+          <div className="mb-4 sm:mb-6 glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
+            <p className="text-xs sm:text-sm font-bold text-gray-600">
+              Overall Conversion Rate: <span className="text-gray-900 font-black text-base sm:text-lg">{salesStats.conversion_rate}%</span>
             </p>
           </div>
         )}
         
         {/* Top Performers and Location Stats Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Top Performers */}
           {topPerformers.length > 0 ? (
-            <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-              <h3 className="text-xl font-black text-gray-900 mb-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
-                  <BarChart2 className="h-5 w-5 text-[#87CEEB]" />
+            <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
+              <h3 className="text-lg sm:text-xl font-black text-gray-900 mb-3 sm:mb-4 flex items-center gap-2 sm:gap-3">
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">
+                  <BarChart2 className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
                 </div>
                 Top Performers
               </h3>
@@ -843,29 +844,30 @@ export default function AdminDashboard() {
       {/* Recent Enquiries Section */}
       {dashboardData?.enquiries && dashboardData.enquiries.length > 0 && (
         <div className="mb-6">
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
-            <div className="px-6 py-5 border-b border-white/20 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5 text-[#87CEEB]" />
-                <h3 className="text-xl font-black text-gray-900">Recent Enquiries</h3>
+            <div className="glass-card-premium rounded-2xl border-2 border-white/60 overflow-hidden">
+            <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+                <h3 className="text-lg sm:text-xl font-black text-gray-900">Recent Enquiries</h3>
               </div>
               <button
                 onClick={() => router.push('/admin/enquiries')}
-                className="btn-glass-primary text-sm font-bold px-4 py-2 flex items-center gap-2 hover:scale-105 transition-transform"
+                className="btn-glass-primary text-xs sm:text-sm font-bold px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 hover:scale-105 transition-transform w-full sm:w-auto justify-center"
               >
-                View All <ArrowRight className="h-4 w-4" />
+                View All <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4" />
               </button>
             </div>
-            <div className="px-6 py-6">
-              <div className="overflow-hidden rounded-xl border-2 border-white/60">
-                <table className="min-w-full divide-y divide-white/20">
+            <div className="px-4 sm:px-6 py-4 sm:py-6">
+              <ResponsiveTable>
+                <div className="overflow-hidden rounded-xl border-2 border-white/60">
+                  <table className="min-w-full divide-y divide-white/20">
                   <thead className="bg-white/30 backdrop-blur-sm">
                     <tr>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">#</th>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Name</th>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Phone</th>
-                      <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
-                      <th scope="col" className="relative px-6 py-4"><span className="sr-only">Action</span></th>
+                      <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">#</th>
+                      <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Name</th>
+                      <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Phone</th>
+                      <th scope="col" className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
+                      <th scope="col" className="relative px-3 sm:px-6 py-3 sm:py-4"><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>
                   <tbody className="bg-white/20 divide-y divide-white/20">
@@ -875,17 +877,17 @@ export default function AdminDashboard() {
                         className="hover:bg-white/30 transition-colors cursor-pointer" 
                         onClick={() => router.push(`/admin/enquiries/${enquiry.id || enquiry._id}`)}
                       >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">{index + 1}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-bold text-gray-900">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-bold text-gray-900">{index + 1}</td>
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <div className="text-xs sm:text-sm font-bold text-gray-900">
                             {enquiry.name || `${enquiry.first_name || ''} ${enquiry.last_name || ''}`.trim() || 'N/A'}
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                           {enquiry.phone || enquiry.phone_number || 'N/A'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-3 py-1 text-xs font-bold rounded-full ${
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2 sm:px-3 py-1 text-xs font-bold rounded-full ${
                             enquiry.status === 'converted' ? 'bg-green-100 text-green-800' :
                             enquiry.status === 'followup' || enquiry.status === 'follow_up' ? 'bg-yellow-100 text-yellow-800' :
                             enquiry.status === 'new' ? 'bg-blue-100 text-blue-800' :
@@ -894,7 +896,7 @@ export default function AdminDashboard() {
                             {enquiry.status || 'N/A'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
@@ -916,8 +918,9 @@ export default function AdminDashboard() {
                       </tr>
                     )}
                   </tbody>
-                </table>
-              </div>
+                  </table>
+                </div>
+              </ResponsiveTable>
             </div>
           </div>
         </div>

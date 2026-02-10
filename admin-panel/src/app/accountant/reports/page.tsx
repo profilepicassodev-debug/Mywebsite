@@ -70,7 +70,7 @@ export default function AccountantReportsPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <StatCard title="Total Revenue" value={reports.revenue} icon={DollarSign} color="green" />
         <StatCard title="Total Expenses" value={reports.expenses} icon={TrendingUp} color="red" />
       </div>

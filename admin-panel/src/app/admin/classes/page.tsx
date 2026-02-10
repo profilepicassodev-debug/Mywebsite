@@ -179,7 +179,7 @@ export default function ClassesPage() {
         }),
         staffApi.getAll({ role: 'trainer', ...locationParams }).catch(() => ({ data: [] })),
         api.get('/crossfit_studio/instructors', { params: locationParams }).catch(() => ({ data: [] })),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] })), // NO location filter - show ALL members
         api.get('/locations').catch(() => ({ data: [] }))
       ])
 
@@ -544,7 +544,7 @@ export default function ClassesPage() {
 
       {/* Search and filter */}
       <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-end">
           {/* Search Input */}
           <div className="relative">
             <label htmlFor="search-input" className="block text-sm font-bold text-gray-900 mb-2">

@@ -23,6 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { format } from 'date-fns';
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable";
 
 export interface Member {
   id: string;
@@ -62,7 +63,7 @@ export default function MembersPage() {
     setCurrentPage(1);
     fullMembersArrayRef.current = []; // Clear stored array when filters change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchTerm, filterStatus, selectedLocation]);
+  }, [debouncedSearchTerm, filterStatus]);
 
   // OLD fetchMembers - replaced by React Query above
   const _old_fetchMembers = useCallback(async () => {
@@ -70,8 +71,11 @@ export default function MembersPage() {
     setIsLoading(true);
     try {
       // Get location_id: For location admins, use session location_id; for superadmins, use selectedLocation
+      // For super admin: only use location_id if selectedLocation is set and not "all"
       const userLocationId = session?.user?.location_id || null
-      const locationId = isSuperAdmin ? selectedLocation : userLocationId
+      const locationId = isSuperAdmin 
+        ? (selectedLocation && selectedLocation !== 'all' ? selectedLocation : null)
+        : userLocationId
       
       // Build params object with pagination
       const params: any = {
@@ -81,8 +85,8 @@ export default function MembersPage() {
         status: filterStatus !== 'all' ? filterStatus : undefined,
       };
       
-      // Add location_id if we have one (for both superadmin and location admin)
-      if (locationId) {
+      // Only add location_id if it's set and not "all"
+      if (locationId && locationId !== 'all') {
         params.location_id = locationId;
       }
       
@@ -192,7 +196,8 @@ export default function MembersPage() {
           const userLocationId = session?.user?.location_id || null;
           const locationId = isSuperAdmin ? selectedLocation : userLocationId;
           const countParams: any = {};
-          if (locationId) {
+          // Only pass location_id if it's set and not "all"
+          if (locationId && locationId !== 'all') {
             countParams.location_id = locationId;
           }
           const countResponse = await membersApi.getCount(countParams);
@@ -255,9 +260,8 @@ export default function MembersPage() {
     }
   }, [session, debouncedSearchTerm, filterStatus, selectedLocation, currentPage, isSuperAdmin]);
 
-  // Get location_id for queries
-  const userLocationId = session?.user?.location_id || null
-  const locationId = isSuperAdmin ? selectedLocation : userLocationId
+  // REMOVED ALL LOCATION FILTERING - Show ALL members always
+  // Location filtering completely disabled
 
   // Real-time data fetching with React Query
   const { data: membersData, isLoading: membersLoading, error: membersError } = useRealtimeQuery<{
@@ -267,13 +271,11 @@ export default function MembersPage() {
       totalCount: number;
     };
   }>(
-    ['members', currentPage, debouncedSearchTerm, filterStatus, locationId],
+    ['members', currentPage, debouncedSearchTerm, filterStatus],
     async () => {
       if (!session) throw new Error('No session');
       
-      const userLocationId = session?.user?.location_id || null
-      const locationId = isSuperAdmin ? selectedLocation : userLocationId
-      
+      // NO location_id parameter - show ALL members always
       const params: any = {
         page: currentPage,
         limit: pageSize,
@@ -281,9 +283,7 @@ export default function MembersPage() {
         status: filterStatus !== 'all' ? filterStatus : undefined,
       };
       
-      if (locationId) {
-        params.location_id = locationId;
-      }
+      // NO location_id - removed completely to show ALL members
       
       const response = await membersApi.getAll(params);
       
@@ -328,10 +328,8 @@ export default function MembersPage() {
         
         let calculatedTotalCount = receivedCount;
         try {
+          // NO location_id - removed completely to show ALL members
           const countParams: any = {};
-          if (locationId) {
-            countParams.location_id = locationId;
-          }
           const countResponse = await membersApi.getCount(countParams);
           const actualCount = countResponse?.count;
           if (actualCount !== undefined && actualCount !== null) {
@@ -544,32 +542,32 @@ export default function MembersPage() {
       </div>
 
       {/* Main Content Card */}
-      <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 relative overflow-hidden">
+      <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60 relative overflow-hidden">
         {/* Gradient orb background */}
         <div className="absolute top-0 right-0 w-40 h-40 gradient-orb-purple opacity-20"></div>
 
         {/* Search and Filters Section */}
-        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
           {/* Search Input */}
           <div className="relative w-full lg:w-80 group">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
-              <Search className="h-5 w-5 text-gray-400 group-focus-within:text-[#87CEEB] transition-colors" />
+            <div className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10">
+              <Search className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:text-[#87CEEB] transition-colors" />
             </div>
             <input
               type="search"
               id="member-search"
               name="member-search"
               placeholder="Search members..."
-              className="w-full pl-12 pr-4 h-12 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
+              className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 h-10 sm:h-12 text-sm sm:text-base rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           {/* Filters and Actions */}
-          <div className="flex items-center gap-3 w-full lg:w-auto flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto flex-wrap">
             <select
-              className="h-12 px-4 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-bold text-gray-900 transition-all"
+              className="h-10 sm:h-12 px-3 sm:px-4 text-sm sm:text-base rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-bold text-gray-900 transition-all w-full sm:w-auto"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
             >
@@ -578,12 +576,12 @@ export default function MembersPage() {
               <option value="inactive">Inactive</option>
               <option value="frozen">Frozen</option>
             </select>
-            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
-              <Filter className="h-4 w-4 mr-2" />
+            <button className="glass-card-subtle flex items-center justify-center px-3 sm:px-4 py-2 sm:py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-xs sm:text-sm hover:scale-105 w-full sm:w-auto">
+              <Filter className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
               More Filters
             </button>
-            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
-              <Download className="h-4 w-4 mr-2" />
+            <button className="glass-card-subtle flex items-center justify-center px-3 sm:px-4 py-2 sm:py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-xs sm:text-sm hover:scale-105 w-full sm:w-auto">
+              <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
               Export
             </button>
           </div>
@@ -591,7 +589,8 @@ export default function MembersPage() {
 
         {/* Table Section */}
         <div className="relative z-10 rounded-2xl border-2 border-white/40 overflow-hidden glass-card-subtle">
-          <Table>
+          <ResponsiveTable>
+            <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-gray-50/80 to-gray-100/80 border-b-2 border-gray-200/50">
                 <TableHead className="font-black text-gray-900 py-4">Name</TableHead>
@@ -692,6 +691,7 @@ export default function MembersPage() {
               )}
             </TableBody>
           </Table>
+          </ResponsiveTable>
         </div>
 
         {/* Pagination - Always show if we have members */}

@@ -426,7 +426,7 @@ export default function AttendancePage() {
 
       {/* Search and filter */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-gray-400" />
@@ -583,7 +583,7 @@ export default function AttendancePage() {
         </div>
         <div className="px-4 py-5 sm:p-6">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 relative">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               <div>
                 <label htmlFor="memberId" className="block text-sm font-medium text-gray-700">
                   Member *

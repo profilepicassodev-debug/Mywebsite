@@ -203,7 +203,7 @@ export default function ManagerLeaveApprovalPage() {
                   placeholder="Enter reason for approval"
                 />
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <GlassButton
                   onClick={() => {
                     if (selectedLeave) handleFinalApproval(selectedLeave)
@@ -244,7 +244,7 @@ export default function ManagerLeaveApprovalPage() {
                   placeholder="Enter reason for rejection"
                 />
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <GlassButton
                   onClick={() => {
                     if (selectedLeave) handleRejection(selectedLeave)

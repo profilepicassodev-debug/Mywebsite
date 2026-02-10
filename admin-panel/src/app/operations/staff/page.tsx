@@ -67,7 +67,7 @@ export default function OperationsStaffPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">

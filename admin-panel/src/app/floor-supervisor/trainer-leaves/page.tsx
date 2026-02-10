@@ -112,7 +112,7 @@ export default function FloorSupervisorTrainerLeaves() {
             </select>
           </div>
 
-          <div className="relative w-full md:w-[360px]">
+          <div className="relative w-full sm:w-[280px] md:w-[360px]">
             <Search className="h-4 w-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={search}

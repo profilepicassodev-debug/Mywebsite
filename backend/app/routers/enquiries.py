@@ -401,7 +401,7 @@ async def update_enquiry(enquiry_id: str, payload: EnquiryUpdate, user=Depends(g
             "other_source_details", "medications", "ailments", "par_q_responses",
             "exercised_before", "purpose_of_joining", "health_history", "vaccination_first",
             "vaccination_second", "vaccination_booster", "habits", "other_medical_conditions",
-            "services_interested", "consent_given", "attendant_name", "membership_type_interested"
+            "services_interested", "consent_given", "attendant_name", "member_signature", "membership_type_interested"
         }
         
         # Clean payload - remove None, empty string, or undefined values

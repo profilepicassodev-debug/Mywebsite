@@ -126,7 +126,7 @@ export default function FrontOfficePerformancePage() {
 
       {/* Period Filter */}
       <div className="glass-card-premium p-4 mb-6">
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Period Type</label>
             <select
@@ -244,7 +244,7 @@ export default function FrontOfficePerformancePage() {
                     )}
                   </div>
                   
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <div className="bg-white/50 rounded-xl p-4 border-2 border-gray-200">
                       <div className="flex items-center gap-2 mb-2">
                         <Phone size={16} className="text-blue-600" />

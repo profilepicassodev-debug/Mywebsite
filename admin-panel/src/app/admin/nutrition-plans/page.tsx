@@ -592,7 +592,7 @@ export default function NutritionPlansPage(): JSX.Element {
 
         {/* Search and filter */}
         <div className="glass-card-premium p-6 mb-6 rounded-2xl">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
                 <Search className="h-5 w-5 text-gray-700" style={{ top: '50%', transform: 'translateY(-50%)' }} />
@@ -975,7 +975,7 @@ export default function NutritionPlansPage(): JSX.Element {
             
             <form onSubmit={handleSubmit(onSubmit)} className="divide-y divide-gray-200">
               <div className="px-6 py-4 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label htmlFor="title" className="block text-sm font-medium text-gray-700">
                       Plan Title *
@@ -1034,7 +1034,7 @@ export default function NutritionPlansPage(): JSX.Element {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   <div>
                     <label htmlFor="dailyCalories" className="block text-sm font-medium text-gray-700">
                       Daily Calories (kcal)
@@ -1153,7 +1153,7 @@ export default function NutritionPlansPage(): JSX.Element {
                           </button>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-3">
                           <div>
                             <label className="block text-xs font-medium text-gray-700">Meal Name *</label>
                             <input
@@ -1194,7 +1194,7 @@ export default function NutritionPlansPage(): JSX.Element {
                           />
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-3">
                           <div>
                             <label className="block text-xs font-medium text-gray-700">Calories</label>
                             <input

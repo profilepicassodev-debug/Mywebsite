@@ -42,7 +42,7 @@ export function generateSerialNumber(sequenceNumber: number): string {
  */
 export async function getNextSequenceNumber(locationId?: string): Promise<number> {
   try {
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://xlgym-backend.vercel.app";
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://backend-ten-phi-91.vercel.app";
     const params = locationId ? `?location_id=${locationId}` : '';
     const response = await fetch(`${API_URL}/members/count${params}`, {
       method: 'GET',

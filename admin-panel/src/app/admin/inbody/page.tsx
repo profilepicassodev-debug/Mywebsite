@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { inbodyApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
-import { Activity, Plus, Settings, Users, Search, Edit, Trash2, CheckCircle, XCircle, Info } from "lucide-react"
+import { Activity, Plus, Settings, Users, Search, Edit, Trash2, CheckCircle, XCircle, Info, RefreshCw, FileText, Eye } from "lucide-react"
 import { format } from 'date-fns'
 import Link from "next/link"
 
@@ -19,6 +19,9 @@ export default function InBodyDevicesPage() {
   const [showForm, setShowForm] = useState(false)
   const [editingDevice, setEditingDevice] = useState<any>(null)
   const [searchTerm, setSearchTerm] = useState("")
+  const [syncing, setSyncing] = useState<string | null>(null) // device_id being synced
+  const [syncResult, setSyncResult] = useState<any>(null)
+  const [deviceMeasurementsCount, setDeviceMeasurementsCount] = useState<Record<string, number>>({})
   const [formData, setFormData] = useState({
     device_name: "",
     device_model: "",
@@ -58,6 +61,24 @@ export default function InBodyDevicesPage() {
         devicesData = response
       }
       setDevices(devicesData)
+      
+      // Fetch measurement counts for each device
+      const counts: Record<string, number> = {}
+      for (const device of devicesData) {
+        try {
+          const measurementsResponse = await inbodyApi.getMeasurements({ 
+            device_id: device.id, 
+            limit: 1,
+            page: 1 
+          })
+          const pagination = measurementsResponse?.pagination
+          counts[device.id] = pagination?.total || 0
+        } catch (e) {
+          console.warn(`Failed to get count for device ${device.id}:`, e)
+          counts[device.id] = 0
+        }
+      }
+      setDeviceMeasurementsCount(counts)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch devices")
@@ -115,6 +136,52 @@ export default function InBodyDevicesPage() {
     setShowForm(true)
   }
 
+  const handleSync = async (deviceId?: string, date?: string, historical: boolean = false) => {
+    try {
+      setSyncing(deviceId || (historical ? 'historical' : 'all'))
+      setSyncResult(null)
+      
+      if (historical) {
+        // Historical sync: Get all data for all user mappings + last 30 days
+        toast.info("Starting historical sync... This may take several minutes.")
+        const result = await inbodyApi.syncMeasurements({
+          device_id: deviceId,
+          sync_historical: true,
+          days_back: 30
+        })
+        
+        setSyncResult(result)
+        toast.success(result?.message || `Historical sync completed: ${result?.total_synced || 0} measurements synced`)
+      } else {
+        // Regular sync: Last 7 days
+        const today = new Date()
+        const syncDate = date || today.toISOString().split('T')[0].replace(/-/g, '') // YYYYMMDD format
+        
+        const result = await inbodyApi.syncMeasurements({
+          device_id: deviceId,
+          date: syncDate,
+          sync_mode: 'date',
+          days_back: 7
+        })
+        
+        setSyncResult(result)
+        toast.success(result?.message || `Synced ${result?.total_synced || 0} measurements`)
+      }
+      
+      // Refresh devices to update last_sync timestamp
+      fetchDevices()
+    } catch (error: any) {
+      console.error("Sync error:", error)
+      toast.error(error?.response?.data?.detail || error?.message || "Failed to sync measurements")
+      setSyncResult({
+        success: false,
+        message: error?.response?.data?.detail || error?.message || "Failed to sync measurements"
+      })
+    } finally {
+      setSyncing(null)
+    }
+  }
+
   const filteredDevices = devices.filter(device =>
     device.device_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     device.device_model?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -140,28 +207,79 @@ export default function InBodyDevicesPage() {
             Manage InBody devices and API configurations
           </p>
         </div>
-        <button
-          onClick={() => {
-            setShowForm(true)
-            setEditingDevice(null)
-            setFormData({
-              device_name: "",
-              device_model: "",
-              device_serial: "",
-              location_id: session?.user?.location_id || "",
-              api_endpoint: "",
-              account_name: "",
-              api_key: "",
-              webhook_secret: "",
-              is_active: true
-            })
-          }}
-          className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
-        >
-          <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
-          Add Device
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+          <button
+            onClick={() => handleSync(undefined, undefined, true)}
+            disabled={syncing === 'historical' || syncing === 'all'}
+            className="btn-glass-premium font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+          >
+            <RefreshCw size={16} className={`sm:w-4 sm:h-4 mr-2 ${syncing === 'historical' ? 'animate-spin' : ''}`} />
+            {syncing === 'historical' ? 'Syncing Historical...' : 'Sync All Historical Data'}
+          </button>
+          <button
+            onClick={() => handleSync()}
+            disabled={syncing === 'all' || syncing === 'historical'}
+            className="btn-glass-premium font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw size={16} className={`sm:w-4 sm:h-4 mr-2 ${syncing === 'all' ? 'animate-spin' : ''}`} />
+            {syncing === 'all' ? 'Syncing...' : 'Sync Recent (7 Days)'}
+          </button>
+          <button
+            onClick={() => {
+              setShowForm(true)
+              setEditingDevice(null)
+              setFormData({
+                device_name: "",
+                device_model: "",
+                device_serial: "",
+                location_id: session?.user?.location_id || "",
+                api_endpoint: "",
+                account_name: "",
+                api_key: "",
+                webhook_secret: "",
+                is_active: true
+              })
+            }}
+            className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto"
+          >
+            <Plus size={16} className="sm:w-4 sm:h-4 mr-2" />
+            Add Device
+          </button>
+        </div>
       </div>
+
+      {/* Sync Result Banner */}
+      {syncResult && (
+        <div className={`glass-card-premium p-4 mb-4 border-2 ${
+          syncResult.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
+        }`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1">
+              <h3 className={`font-black mb-1 ${syncResult.success ? 'text-green-900' : 'text-red-900'}`}>
+                {syncResult.success ? 'Sync Successful' : 'Sync Failed'}
+              </h3>
+              <p className={`text-sm font-semibold ${syncResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                {syncResult.message}
+              </p>
+              {syncResult.success && syncResult.devices && (
+                <div className="mt-2 space-y-1">
+                  {syncResult.devices.map((device: any, idx: number) => (
+                    <p key={idx} className="text-xs text-green-700">
+                      {device.device_name}: {device.synced} synced, {device.errors} errors
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setSyncResult(null)}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              <XCircle className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Info Banner */}
       <div className="glass-card-premium p-4 bg-blue-50 border-2 border-blue-200">
@@ -191,10 +309,12 @@ export default function InBodyDevicesPage() {
             {editingDevice ? "Edit Device" : "Add New Device"}
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Device Name *</label>
+                <label htmlFor="device_name" className="block text-sm font-bold text-gray-900 mb-2">Device Name *</label>
                 <input
+                  id="device_name"
+                  name="device_name"
                   type="text"
                   required
                   value={formData.device_name}
@@ -204,8 +324,10 @@ export default function InBodyDevicesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Device Model *</label>
+                <label htmlFor="device_model" className="block text-sm font-bold text-gray-900 mb-2">Device Model *</label>
                 <input
+                  id="device_model"
+                  name="device_model"
                   type="text"
                   required
                   value={formData.device_model}
@@ -216,8 +338,10 @@ export default function InBodyDevicesPage() {
                 <p className="text-xs text-gray-500 mt-1">Will be auto-updated from webhook if different</p>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-bold text-gray-900 mb-2">Device Serial Number *</label>
+                <label htmlFor="device_serial" className="block text-sm font-bold text-gray-900 mb-2">Device Serial Number *</label>
                 <input
+                  id="device_serial"
+                  name="device_serial"
                   type="text"
                   required
                   value={formData.device_serial}
@@ -231,8 +355,10 @@ export default function InBodyDevicesPage() {
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">API Endpoint *</label>
+                <label htmlFor="api_endpoint" className="block text-sm font-bold text-gray-900 mb-2">API Endpoint *</label>
                 <input
+                  id="api_endpoint"
+                  name="api_endpoint"
                   type="text"
                   required
                   value={formData.api_endpoint}
@@ -242,8 +368,10 @@ export default function InBodyDevicesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Account Name *</label>
+                <label htmlFor="account_name" className="block text-sm font-bold text-gray-900 mb-2">Account Name *</label>
                 <input
+                  id="account_name"
+                  name="account_name"
                   type="text"
                   required
                   value={formData.account_name}
@@ -253,8 +381,10 @@ export default function InBodyDevicesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">API Key *</label>
+                <label htmlFor="api_key" className="block text-sm font-bold text-gray-900 mb-2">API Key *</label>
                 <input
+                  id="api_key"
+                  name="api_key"
                   type="password"
                   required
                   value={formData.api_key}
@@ -264,8 +394,10 @@ export default function InBodyDevicesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Webhook Secret</label>
+                <label htmlFor="webhook_secret" className="block text-sm font-bold text-gray-900 mb-2">Webhook Secret</label>
                 <input
+                  id="webhook_secret"
+                  name="webhook_secret"
                   type="password"
                   value={formData.webhook_secret}
                   onChange={(e) => setFormData({...formData, webhook_secret: e.target.value})}
@@ -275,16 +407,18 @@ export default function InBodyDevicesPage() {
               </div>
               <div className="flex items-center gap-3">
                 <input
+                  id="is_active"
+                  name="is_active"
                   type="checkbox"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({...formData, is_active: e.target.checked})}
                   className="w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
                 />
-                <label className="text-sm font-semibold text-gray-900">Active</label>
+                <label htmlFor="is_active" className="text-sm font-semibold text-gray-900">Active</label>
               </div>
             </div>
-            <div className="flex gap-4 pt-4">
-              <button type="submit" className="btn-glass-primary font-bold">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-3 sm:pt-4">
+              <button type="submit" className="btn-glass-primary font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base">
                 {editingDevice ? "Update Device" : "Create Device"}
               </button>
               <button
@@ -293,7 +427,7 @@ export default function InBodyDevicesPage() {
                   setShowForm(false)
                   setEditingDevice(null)
                 }}
-                className="btn-glass-secondary font-bold"
+                className="btn-glass-secondary font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base"
               >
                 Cancel
               </button>
@@ -347,16 +481,23 @@ export default function InBodyDevicesPage() {
                           <span>Serial: <strong className="font-black">{device.device_serial || 'N/A'}</strong></span>
                           {device.account_name && <span>Account: {device.account_name}</span>}
                         </div>
-                        {device.last_sync && (
-                          <p className="text-xs text-gray-500 mt-1">
-                            Last sync: {format(new Date(device.last_sync), "MMM dd, yyyy HH:mm")}
-                          </p>
-                        )}
-                        {device.created_at && (
-                          <p className="text-xs text-gray-500 mt-1">
-                            Added {format(new Date(device.created_at), "MMM dd, yyyy")}
-                          </p>
-                        )}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                          {deviceMeasurementsCount[device.id] !== undefined && (
+                            <span className="text-xs font-bold text-[#87CEEB]">
+                              {deviceMeasurementsCount[device.id]} measurement{deviceMeasurementsCount[device.id] !== 1 ? 's' : ''}
+                            </span>
+                          )}
+                          {device.last_sync && (
+                            <span className="text-xs text-gray-500">
+                              Last sync: {format(new Date(device.last_sync), "MMM dd, yyyy HH:mm")}
+                            </span>
+                          )}
+                          {device.created_at && (
+                            <span className="text-xs text-gray-500">
+                              Added {format(new Date(device.created_at), "MMM dd, yyyy")}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {device.is_active ? (
@@ -370,6 +511,21 @@ export default function InBodyDevicesPage() {
                             Inactive
                           </span>
                         )}
+                        <Link
+                          href={`/nutritionist/bc-reports?device_id=${device.id}`}
+                          className="p-2 bg-purple-100 hover:bg-purple-200 rounded-lg transition-colors"
+                          title="View Measurements"
+                        >
+                          <Eye className="h-4 w-4 text-purple-700" />
+                        </Link>
+                        <button
+                          onClick={() => handleSync(device.id)}
+                          disabled={syncing === device.id}
+                          className="p-2 bg-blue-100 hover:bg-blue-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Sync measurements from InBody API"
+                        >
+                          <RefreshCw size={16} className={`h-4 w-4 text-blue-700 ${syncing === device.id ? 'animate-spin' : ''}`} />
+                        </button>
                         <Link
                           href={`/admin/inbody/user-mapping?device_id=${device.id}`}
                           className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"

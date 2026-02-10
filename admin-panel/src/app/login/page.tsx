@@ -9,7 +9,7 @@ import { signIn, useSession } from "next-auth/react"
 import { toast } from "sonner"
 import Image from "next/image"
 import { motion } from "framer-motion"
-import { Lock, Mail, Eye, EyeOff, LogIn, User, ChevronDown, Dumbbell, Heart, Trophy, Sparkles } from "lucide-react"
+import { Lock, Mail, Eye, EyeOff, LogIn, Dumbbell, Heart, Trophy, Sparkles } from "lucide-react"
 import { GlassCard } from "@/components/ui/GlassCard"
 import { GlassInput } from "@/components/ui/GlassInput"
 import { GlassButton } from "@/components/ui/GlassButton"
@@ -117,8 +117,6 @@ export default function LoginPage() {
   const { data: session, status } = useSession()
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [selectedUser, setSelectedUser] = useState<string>("")
-  const [showUserDropdown, setShowUserDropdown] = useState(false)
   const [isVideoLoaded, setIsVideoLoaded] = useState(false)
   
   // Generate falling stars
@@ -173,22 +171,6 @@ export default function LoginPage() {
     }
   })
 
-  const emailValue = watch("email")
-
-  // Handle user selection from dropdown
-  const handleUserSelect = (userEmail: string, event?: React.MouseEvent) => {
-    event?.preventDefault()
-    event?.stopPropagation()
-    const user = TEST_USERS.find(u => u.email === userEmail)
-    if (user) {
-      setSelectedUser(userEmail)
-      setValue("email", user.email, { shouldValidate: true })
-      setValue("password", DEFAULT_PASSWORD, { shouldValidate: true })
-      setShowUserDropdown(false)
-      toast.success(`Selected: ${user.name}`)
-    }
-  }
-
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true)
     
@@ -225,22 +207,6 @@ export default function LoginPage() {
     }
   }
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement
-      const dropdownContainer = target.closest('.user-dropdown-container')
-      const dropdownMenu = target.closest('[data-dropdown-menu]')
-      
-      if (!dropdownContainer && !dropdownMenu) {
-        setShowUserDropdown(false)
-      }
-    }
-    if (showUserDropdown) {
-      document.addEventListener('mousedown', handleClickOutside)
-      return () => document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [showUserDropdown])
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4">
@@ -369,74 +335,6 @@ export default function LoginPage() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4, duration: 0.6 }}
             >
-              {/* Quick User Select Dropdown */}
-              <div className="user-dropdown-container relative">
-                <label 
-                  htmlFor="quick-select-user-button"
-                  className="block text-sm font-bold text-white mb-3"
-                >
-                  Quick Select User
-                </label>
-                <div className="relative">
-                  <button
-                    id="quick-select-user-button"
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setShowUserDropdown(!showUserDropdown)
-                    }}
-                    className="w-full glass-input rounded-xl border-2 border-white/70 focus:border-[#87CEEB]/80 px-5 py-3.5 text-left flex items-center justify-between hover:border-[#87CEEB]/60 hover:bg-white/20 transition-all duration-300 bg-white/20 backdrop-blur-md shadow-sm hover:shadow-md"
-                  >
-                    <div className="flex items-center gap-3">
-                      <User className="h-5 w-5 text-[#87CEEB]" />
-                      <span className="text-white font-medium">
-                        {selectedUser 
-                          ? TEST_USERS.find(u => u.email === selectedUser)?.name || "Select a user"
-                          : "Select a user to auto-fill credentials"
-                        }
-                      </span>
-                    </div>
-                    <ChevronDown className={`h-5 w-5 text-[#87CEEB] transition-transform duration-300 ${showUserDropdown ? 'rotate-180' : ''}`} />
-                  </button>
-                  
-                  {/* Dropdown Menu */}
-                  {showUserDropdown && (
-                    <div 
-                      data-dropdown-menu
-                      className="absolute z-50 w-full mt-2 glass-card-premium rounded-xl border-2 border-white/60 shadow-2xl max-h-80 overflow-y-auto animate-fade-in-up"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="p-2">
-                        {TEST_USERS.map((user) => (
-                          <button
-                            key={user.email}
-                            type="button"
-                            onClick={(e) => handleUserSelect(user.email, e)}
-                            className="w-full text-left px-4 py-3 rounded-lg hover:bg-[#87CEEB]/20 transition-all duration-200 group"
-                          >
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-bold text-white group-hover:text-[#87CEEB] transition-colors">
-                                  {user.name}
-                                </p>
-                                <p className="text-xs text-white/70 mt-1">{user.email}</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#87CEEB]/20 text-[#87CEEB] font-semibold">
-                                    {user.role}
-                                  </span>
-                                  <span className="text-xs text-white/60">{user.location}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
               {/* Email Field */}
               <GlassInput
                 label="Email Address"

@@ -71,7 +71,7 @@ export default function FitnessSchedulerPage() {
       const userLocationId = session?.user?.location_id
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       let membersData: any[] = []
       if (response?.data) {
@@ -390,7 +390,7 @@ export default function FitnessSchedulerPage() {
           </div>
 
           {/* Member Info Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 bg-white border-2 border-gray-300 rounded-lg p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6 bg-white border-2 border-gray-300 rounded-lg p-3 sm:p-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Membership No.</label>
               <input

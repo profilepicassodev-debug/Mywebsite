@@ -53,7 +53,7 @@ export default function FrontDeskReportsPage() {
       }
       
       // Fetch today's registrations from members
-      const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] }))
+      const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] }))
       
       // Handle both paginated and array response formats
       let membersData: any[] = []
@@ -124,7 +124,7 @@ export default function FrontDeskReportsPage() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#87CEEB]"></div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <StatCard title="Today's Enquiries" value={reports.todayEnquiries} icon={FileText} color="blue" />
           <StatCard title="Today's Registrations" value={reports.todayRegistrations} icon={Users} color="green" />
           <StatCard title="Today's Attendance" value={reports.todayAttendance} icon={Calendar} color="purple" />

@@ -88,7 +88,7 @@ export default function TrainerPublicProfilePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Trainers List */}
         <div className="lg:col-span-1">
           <div className="glass-card-premium overflow-hidden">
@@ -149,7 +149,7 @@ export default function TrainerPublicProfilePage() {
                       {selectedTrainer.first_name || selectedTrainer.firstName} {selectedTrainer.last_name || selectedTrainer.lastName}
                     </h2>
                     <p className="text-white/70 font-semibold mb-4">{selectedTrainer.position || selectedTrainer.role}</p>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm">
                       {selectedTrainer.email && (
                         <div className="flex items-center gap-2 text-white/70">
                           <Mail size={16} />

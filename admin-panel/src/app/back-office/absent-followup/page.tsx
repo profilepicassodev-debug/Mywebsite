@@ -219,7 +219,7 @@ function AbsentMemberCard({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs text-gray-700">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-700">
             <Info label="Membership" value={`${member.membership_start_date || "-"} → ${member.membership_end_date || member.membership_expiry || "-"}`} />
             <Info label="Status" value={member.membership_status || "-"} />
             <Info label="Birthday/Anniv" value={`${member.birthday || "-"} / ${member.anniversary || "-"}`} />

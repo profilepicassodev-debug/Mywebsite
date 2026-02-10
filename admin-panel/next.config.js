@@ -4,7 +4,7 @@ const nextConfig = {
   output: 'standalone', // Use standalone output for better deployment
   env: {
     // Use deployed backend by default, fallback to localhost for local development
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'https://xlgym-backend.vercel.app',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'https://backend-ten-phi-91.vercel.app',
   },
   // Improve chunk loading reliability
   onDemandEntries: {

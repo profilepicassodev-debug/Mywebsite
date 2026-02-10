@@ -1,9 +1,9 @@
 import axios from "axios"
 import { getSession } from "next-auth/react"
 
-// Use the deployed backend (xlgym-backend.vercel.app)
+// Use the deployed backend
 // For production, you may want to update this to your main backend URL
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://xlgym-backend.vercel.app"
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://backend-ten-phi-91.vercel.app"
 
 export const api = axios.create({
   baseURL: API_URL,

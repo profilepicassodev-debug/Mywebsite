@@ -43,7 +43,7 @@ export default function FloorSupervisorDashboard() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         <ActionCard
           title="Trainer Leaves"
           subtitle="Approve / reject leave applications"

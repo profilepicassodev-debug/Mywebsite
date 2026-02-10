@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { ptSessionsApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { Calendar, Clock, User, Search, Filter, Plus, Check, X, Clock as ClockIcon, MapPin, FileText } from "lucide-react"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 
 export default function PTSessionsPage() {
   const router = useRouter()
@@ -290,7 +291,7 @@ export default function PTSessionsPage() {
               </p>
             </div>
           ) : (
-            <div className="glass-card-premium overflow-hidden overflow-x-auto">
+            <ResponsiveTable>
               <table className="w-full min-w-[600px]">
                 <thead className="bg-white/30 border-b-2 border-white/50">
                   <tr>
@@ -370,13 +371,13 @@ export default function PTSessionsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           )}
         </div>
       </div>
       
       {/* Summary Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="glass-card-premium p-4 sm:p-6">
           <h3 className="text-base sm:text-lg font-black text-gray-900 mb-3 sm:mb-4">Today's Schedule</h3>
           <div className="space-y-4">

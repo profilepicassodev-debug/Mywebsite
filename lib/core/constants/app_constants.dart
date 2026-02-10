@@ -7,8 +7,8 @@ class AppConstants {
   // For Android Emulator use: http://10.0.2.2:8080
   // For iOS Simulator use: http://localhost:8080
   // For Physical Device use your computer's IP: http://YOUR_IP:8080
-  // For Production use: https://xlgym-backend.vercel.app
-  static const String baseUrl = 'https://xlgym-backend.vercel.app'; // Production URL
+  // For Production use: https://backend-ten-phi-91.vercel.app
+  static const String baseUrl = 'https://backend-ten-phi-91.vercel.app'; // Production URL
   // static const String baseUrl = 'http://10.0.2.2:8080'; // Android Emulator
   // static const String baseUrl = 'http://localhost:8080'; // iOS Simulator / Web
   static const String apiVersion = ''; // No version prefix for now

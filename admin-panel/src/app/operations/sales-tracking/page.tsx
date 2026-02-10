@@ -39,7 +39,7 @@ export default function SalesTrackingPage() {
       
       const [salesResponse, membersResponse] = await Promise.all([
         operationsApi.getSales({ dateFrom: dateRange.start, dateTo: dateRange.end, ...locationParams }),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let salesData = Array.isArray(salesResponse?.data) ? salesResponse.data : (Array.isArray(salesResponse) ? salesResponse : [])
       
@@ -168,7 +168,7 @@ export default function SalesTrackingPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-4 sm:mb-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-green opacity-50"></div>
           <div className="relative z-10">
@@ -247,7 +247,7 @@ export default function SalesTrackingPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-black text-gray-900 mb-4">Record Sale</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Sale Type *</label>
                 <select

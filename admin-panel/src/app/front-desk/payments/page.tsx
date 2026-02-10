@@ -162,10 +162,10 @@ export default function FrontDeskPaymentsPage() {
           ...(dateRange.end && { dateTo: dateRange.end }),
       };
       
-      // Add location_id if we have one
+      // NO location_id for members - show ALL members always
+      // Payments and stats can still use location_id if needed
       if (locationId) {
         paymentsParams.location_id = locationId;
-        membersParams.location_id = locationId;
         statsParams.location_id = locationId;
       }
       
@@ -213,23 +213,25 @@ export default function FrontDeskPaymentsPage() {
         } else if (Array.isArray(responseValue)) {
           membersData = responseValue
         }
+        console.log('✅ [PAYMENTS] Members fetched successfully:', membersData.length);
       } else {
-        console.error('Error fetching members:', membersResponse.reason);
-        if (membersResponse.reason?.response?.status === 403 && locationId) {
-          try {
-            const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
-            if (retryResponse?.data) {
-              if (Array.isArray(retryResponse.data)) {
-                membersData = retryResponse.data;
-              } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
-                membersData = retryResponse.data.data;
-              }
-            } else if (Array.isArray(retryResponse)) {
-              membersData = retryResponse;
+        console.error('❌ [PAYMENTS] Error fetching members:', membersResponse.reason);
+        // Always retry without location filter if fetch fails
+        try {
+          console.log('🔄 [PAYMENTS] Retrying members fetch without location filter...');
+          const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
+          if (retryResponse?.data) {
+            if (Array.isArray(retryResponse.data)) {
+              membersData = retryResponse.data;
+            } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
+              membersData = retryResponse.data.data;
             }
-          } catch (e) {
-            console.error('Retry failed:', e);
+          } else if (Array.isArray(retryResponse)) {
+            membersData = retryResponse;
           }
+          console.log('✅ [PAYMENTS] Retry successful, members count:', membersData.length);
+        } catch (e) {
+          console.error('❌ [PAYMENTS] Retry failed:', e);
         }
       }
       
@@ -250,13 +252,14 @@ export default function FrontDeskPaymentsPage() {
         }
       }
       
-      // Filter by location on client side as fallback
+      // NO location filtering for members - show ALL members always
+      // Payments can still be filtered by location if needed
       if (!isSuperAdmin && userLocationId) {
         paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId);
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
+        // NO member filtering - show ALL members
       } else if (isSuperAdmin && locationId) {
         paymentsData = paymentsData.filter((p: any) => p.location_id === locationId);
-        membersData = membersData.filter((m: any) => m.location_id === locationId);
+        // NO member filtering - show ALL members
       }
       
       const mappedPayments = paymentsData.map((p: any) => ({
@@ -1343,7 +1346,7 @@ export default function FrontDeskPaymentsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -1399,7 +1402,7 @@ export default function FrontDeskPaymentsPage() {
 
       {/* Search and filter */}
       <div className="glass-card-premium p-4 md:p-5 rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-3 sm:mb-4">
           {/* Search */}
           <div className="relative min-w-0">
             <label htmlFor="search-payments" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
@@ -1685,7 +1688,7 @@ export default function FrontDeskPaymentsPage() {
             
             <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
               <div className="px-6 py-4 space-y-6 overflow-y-auto flex-1">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div className="relative" data-member-dropdown>
                     <label htmlFor="memberId" className="block text-sm font-bold text-gray-900 mb-2">
                       Member *
@@ -1840,7 +1843,7 @@ export default function FrontDeskPaymentsPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label htmlFor="paymentDate" className="block text-sm font-bold text-gray-900 mb-2">
                       Payment Date
@@ -1886,7 +1889,7 @@ export default function FrontDeskPaymentsPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">
                       Status *

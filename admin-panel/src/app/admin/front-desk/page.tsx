@@ -95,7 +95,7 @@ export default function FrontDeskDashboard() {
       const locationParams: { location_id?: string } = locationId ? { location_id: locationId } : {}
       
       const [membersResponse, classesResponse, paymentsResponse, notificationsResponse, enquiriesResponse, attendanceStatsResponse, performanceResponse, eventsResponse, overallSalesResponse, topPerformersResponse, locationStatsResponse] = await Promise.all([
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+        membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] })),
         classesApi.getAll({ date: new Date().toISOString().split('T')[0], ...locationParams }).catch(() => ({ data: [] })),
         paymentsApi.getAll({ dateFrom, ...locationParams }).catch(() => ({ data: [] })),
         notificationsApi.getAll({ read: false }).catch(() => ({ data: [] })),
@@ -524,7 +524,7 @@ export default function FrontDeskDashboard() {
         <h2 className="text-2xl font-black text-gray-900 mb-6">Sales Targets & Performance</h2>
           
           {/* Overall Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
             <PerformanceCard
               title="Enquiries Created"
               current={salesStats?.enquiries_created || 0}
@@ -565,7 +565,7 @@ export default function FrontDeskDashboard() {
           )}
           
           {/* Top Performers and Location Stats Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Top Performers */}
             {topPerformers.length > 0 ? (
               <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
@@ -631,7 +631,7 @@ export default function FrontDeskDashboard() {
                         <p className="font-black text-gray-900">{location.location_name}</p>
                         <p className="font-black text-[#87CEEB]">₹{location.revenue.toLocaleString()}</p>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                         <div>
                           <p className="text-gray-500">Enquiries</p>
                           <p className="font-bold text-gray-900">{location.enquiries_created}</p>
@@ -664,7 +664,7 @@ export default function FrontDeskDashboard() {
         </div>
 
       {/* Stats Cards - Total Active Members, New Members, Open Enquiries, Renew Members */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
         {stats.map((stat) => {
           const colorMap: Record<string, { iconColor: string; orb: string }> = {
             'bg-brand-light-blue': { iconColor: '#87CEEB', orb: 'gradient-orb-blue' },
@@ -703,7 +703,7 @@ export default function FrontDeskDashboard() {
               <h3 className="text-xl font-black text-gray-900">Members Attendance Count</h3>
             </div>
             <div className="px-6 py-6">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="glass-card-subtle p-4 rounded-xl border-2 border-white/50">
                   <label className="text-sm font-bold text-gray-600 mb-2 block">Today's Present Count</label>
                   <input

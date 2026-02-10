@@ -36,7 +36,7 @@ export default function ResultSheetPage() {
       
       const [resultsResponse, membersResponse] = await Promise.all([
         nutritionistApi.getResultSheets(),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }) // Fetch all members (current: ~1834)
       ])
       let resultsData = Array.isArray(resultsResponse?.data) ? resultsResponse.data : (Array.isArray(resultsResponse) ? resultsResponse : [])
       
@@ -190,7 +190,7 @@ export default function ResultSheetPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-black text-gray-900 mb-4">Upload Result Sheet</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select

@@ -31,7 +31,7 @@ export default function MemberNutritionPlansPage() {
 
       const [plansResponse, membersResponse, nutritionPlansResponse] = await Promise.all([
         cafeApi.getMemberNutritionPlans(locationParams).catch(() => ({ data: [] })),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })),
+        membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] })),
         nutritionistApi.getNutritionPlans().catch(() => ({ data: [] }))
       ])
 

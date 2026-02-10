@@ -33,7 +33,7 @@ export default function WorkoutCardPage() {
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
       // Fetch workout cards - adjust API endpoint as needed
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       // Handle both paginated and array response formats
       let membersData: any[] = []
@@ -132,9 +132,9 @@ export default function WorkoutCardPage() {
     >
       {showForm && (
         <Section className="mb-6">
-          <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-6">
-            <h2 className="text-xl font-black text-gray-900 mb-6">Create Workout Card</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="glass-card-premium rounded-2xl border-2 border-white/60 p-4 sm:p-6">
+            <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Create Workout Card</h2>
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
@@ -182,9 +182,9 @@ export default function WorkoutCardPage() {
                   placeholder="Enter notes"
                 />
               </div>
-              <div className="flex gap-3">
-                <button type="submit" className="btn-glass-primary font-bold">Create</button>
-                <button type="button" onClick={() => setShowForm(false)} className="btn-glass-premium font-bold">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button type="submit" className="btn-glass-primary font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base">Create</button>
+                <button type="button" onClick={() => setShowForm(false)} className="btn-glass-premium font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base">
                   Cancel
                 </button>
               </div>
@@ -206,18 +206,18 @@ export default function WorkoutCardPage() {
         ) : (
           <div className="grid gap-4">
             {workoutCards.map((card: any) => (
-              <div key={card.id || card.member_id} className="glass-card-premium p-6 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-4">
-                    <div className="p-3 bg-[#87CEEB]/20 rounded-xl">
-                      <Dumbbell className="h-6 w-6 text-[#87CEEB]" />
+              <div key={card.id || card.member_id} className="glass-card-premium p-4 sm:p-6 rounded-xl border-2 border-white/50 hover:border-[#87CEEB]/50 transition-all">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-0">
+                  <div className="flex items-start gap-3 sm:gap-4">
+                    <div className="p-2 sm:p-3 bg-[#87CEEB]/20 rounded-xl flex-shrink-0">
+                      <Dumbbell className="h-5 w-5 sm:h-6 sm:w-6 text-[#87CEEB]" />
                     </div>
-                    <div>
-                      <h3 className="text-lg font-black text-gray-900 mb-1">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-base sm:text-lg font-black text-gray-900 mb-1">
                         {card.member_name || 'Unknown Member'}
                       </h3>
-                      <p className="text-sm text-gray-600 font-semibold mb-2">ID: {card.member_id}</p>
-                      <div className="flex flex-wrap gap-4 text-sm">
+                      <p className="text-xs sm:text-sm text-gray-600 font-semibold mb-2">ID: {card.member_id}</p>
+                      <div className="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm">
                         <div className="flex items-center space-x-2">
                           <User className="h-4 w-4 text-gray-600" />
                           <span className="text-gray-900 font-bold">Trainer: {card.trainer_name || 'N/A'}</span>

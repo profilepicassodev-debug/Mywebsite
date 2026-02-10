@@ -131,7 +131,7 @@ export default function DepartmentSalesReportPage() {
 
       {/* Filters */}
       <div className="glass-card-premium p-6 mb-6">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Start Date</label>
             <input
@@ -234,7 +234,7 @@ export default function DepartmentSalesReportPage() {
                       <div className="text-sm text-gray-600 font-semibold">Total</div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-5 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                     <div>
                       <p className="text-sm text-gray-600 font-semibold mb-1">New Sales</p>
                       <p className="text-lg font-black text-gray-900">₹{(data.new_sales || 0).toLocaleString()}</p>

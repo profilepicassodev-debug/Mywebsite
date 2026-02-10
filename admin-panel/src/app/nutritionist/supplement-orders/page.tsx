@@ -120,7 +120,7 @@ export default function SupplementOrderFormPage() {
         </GlassButton>
       }
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div className="glass-card-strong p-4">
           <div className="flex items-center justify-between">
             <div>
@@ -157,7 +157,7 @@ export default function SupplementOrderFormPage() {
                   placeholder="Enter supplement name"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-white/90 mb-2">Quantity *</label>
                   <input
@@ -203,7 +203,7 @@ export default function SupplementOrderFormPage() {
                   <option value="high">High</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-white/90 mb-2">Order Date *</label>
                   <input

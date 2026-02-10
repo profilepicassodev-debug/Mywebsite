@@ -76,7 +76,7 @@ export default function OperationsReportsPage() {
           <p className="text-gray-600 font-semibold">No reports available</p>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {reports.map((report) => (
             <div key={report.id} className="glass-card-premium p-6 hover:bg-white/30 transition-colors">
               <div className="flex items-center space-x-3 mb-4">

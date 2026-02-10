@@ -14,6 +14,7 @@ import { useDebounce } from "@/hooks/useDebounce"
 import { useRealtimeQuery } from "@/hooks/useRealtimeQuery"
 import { Search, Filter, User, DollarSign, Calendar as CalendarIcon, Clock, Check, X, CreditCard, Receipt, Wallet, TrendingUp, Download, MoreVertical, Loader2, Plus, Trash2, Edit, ChevronDown } from "lucide-react"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 
 type PaymentStatus = "completed" | "pending" | "failed" | "refunded"
 type PaymentMethod = "credit_card" | "debit_card" | "bank_transfer" | "cash" | "other"
@@ -155,6 +156,7 @@ export default function PaymentsPage() {
           ...(dateRange.end && { dateTo: dateRange.end }),
       };
       
+      // NO location_id for members - show ALL members always
       const membersParams: any = { limit: 10000, page: 1 };
       const statsParams: any = {
           // Only add date filters if they're set
@@ -162,11 +164,11 @@ export default function PaymentsPage() {
           ...(dateRange.end && { dateTo: dateRange.end }),
       };
       
-      // Add location_id if we have one
+      // Payments and stats can still use location_id if needed, but NOT members
       if (locationId) {
         paymentsParams.location_id = locationId;
-        membersParams.location_id = locationId;
         statsParams.location_id = locationId;
+        // NO membersParams.location_id - show ALL members
       }
       
       // Fetch payments and members in parallel
@@ -215,21 +217,21 @@ export default function PaymentsPage() {
         }
       } else {
         console.error('Error fetching members:', membersResponse.reason);
-        if (membersResponse.reason?.response?.status === 403 && locationId) {
-          try {
-            const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
-            if (retryResponse?.data) {
-              if (Array.isArray(retryResponse.data)) {
-                membersData = retryResponse.data;
-              } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
-                membersData = retryResponse.data.data;
-              }
-            } else if (Array.isArray(retryResponse)) {
-              membersData = retryResponse;
+        // Always retry without location filter if fetch fails
+        try {
+          console.log('🔄 [ADMIN PAYMENTS] Retrying members fetch without location filter...');
+          const retryResponse = await membersApi.getAll({ limit: 10000, page: 1 });
+          if (retryResponse?.data) {
+            if (Array.isArray(retryResponse.data)) {
+              membersData = retryResponse.data;
+            } else if (retryResponse.data?.data && Array.isArray(retryResponse.data.data)) {
+              membersData = retryResponse.data.data;
             }
-          } catch (e) {
-            console.error('Retry failed:', e);
+          } else if (Array.isArray(retryResponse)) {
+            membersData = retryResponse;
           }
+        } catch (e) {
+          console.error('Retry failed:', e);
         }
       }
       
@@ -250,13 +252,14 @@ export default function PaymentsPage() {
         }
       }
       
-      // Filter by location on client side as fallback
+      // NO location filtering for members - show ALL members always
+      // Payments can still be filtered by location if needed
       if (!isSuperAdmin && userLocationId) {
         paymentsData = paymentsData.filter((p: any) => p.location_id === userLocationId);
-        membersData = membersData.filter((m: any) => m.location_id === userLocationId);
+        // NO member filtering - show ALL members
       } else if (isSuperAdmin && locationId) {
         paymentsData = paymentsData.filter((p: any) => p.location_id === locationId);
-        membersData = membersData.filter((m: any) => m.location_id === locationId);
+        // NO member filtering - show ALL members
       }
       
       const mappedPayments = paymentsData.map((p: any) => ({
@@ -1361,7 +1364,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -1417,7 +1420,7 @@ export default function PaymentsPage() {
 
       {/* Search and filter */}
       <div className="glass-card-premium p-4 md:p-5 rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
           {/* Search */}
           <div className="relative min-w-0">
             <label htmlFor="search-payments" className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5">
@@ -1598,9 +1601,9 @@ export default function PaymentsPage() {
           <ul className="divide-y divide-white/20">
             {filteredPayments.map((payment) => (
               <li key={payment.id} className={`${selectedPayments.includes(payment.id!) ? 'bg-[#87CEEB]/20' : 'bg-white/5'} hover:bg-white/10 transition-colors duration-200`}>
-                <div className="px-4 py-4 sm:px-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
+                <div className="px-3 py-3 sm:px-4 sm:py-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
+                    <div className="flex items-center flex-1 min-w-0">
                       {isBulkAction && (
                         <input
                           type="checkbox"
@@ -1627,7 +1630,7 @@ export default function PaymentsPage() {
                         </div>
                       </div>
                     </div>
-                    <div className="ml-2 flex-shrink-0 flex flex-col items-end">
+                    <div className="ml-0 sm:ml-2 mt-2 sm:mt-0 flex-shrink-0 flex flex-col sm:items-end">
                       <p className="text-sm font-bold text-gray-900">
                         {formatCurrency(payment.amount || 0)}
                       </p>
@@ -1714,7 +1717,7 @@ export default function PaymentsPage() {
             
             <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
               <div className="px-6 py-4 space-y-6 overflow-y-auto flex-1">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div className="relative" data-member-dropdown>
                     <label htmlFor="memberId" className="block text-sm font-bold text-gray-900 mb-2">
                       Member *
@@ -1869,7 +1872,7 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label htmlFor="paymentDate" className="block text-sm font-bold text-gray-900 mb-2">
                       Payment Date
@@ -1915,7 +1918,7 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label htmlFor="status" className="block text-sm font-bold text-gray-900 mb-2">
                       Status *

@@ -178,6 +178,7 @@ class EnquiryCreate(BaseModel):
     services_interested: Optional[List[str]] = None
     consent_given: Optional[bool] = None
     attendant_name: Optional[str] = None
+    member_signature: Optional[str] = None  # Base64 data URL or image URL
     
     # Membership Type Interested
     membership_type_interested: Optional[str] = None  # gold, platinum, diamond

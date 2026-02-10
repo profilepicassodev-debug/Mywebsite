@@ -48,7 +48,7 @@ export default function PTSlotSheetPage() {
           ...locationParams
         }),
         staffApi.getAll({ role: 'trainer', ...locationParams }),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        membersApi.getAll({ limit: 5000, page: 1 })
       ])
       
       let slotsData = Array.isArray(slotsResponse?.data) ? slotsResponse.data : (Array.isArray(slotsResponse) ? slotsResponse : [])
@@ -201,7 +201,7 @@ export default function PTSlotSheetPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
         <div className="stat-card-premium">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-bold text-gray-600 uppercase tracking-wider">Total Slots</p>
@@ -236,7 +236,7 @@ export default function PTSlotSheetPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-black text-gray-900 mb-4">Add PT Slot</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Trainer *</label>
                 <select

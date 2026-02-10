@@ -235,9 +235,9 @@ export default function AnnouncementsPage() {
 
       {/* Announcement Form */}
       {showForm && (
-        <div className="glass-card-premium p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-black text-gray-900">
+        <div className="glass-card-premium p-4 sm:p-6">
+          <div className="flex items-center justify-between mb-4 sm:mb-6">
+            <h2 className="text-lg sm:text-2xl font-black text-gray-900">
               {editingId ? 'Edit Announcement' : 'Create New Announcement'}
             </h2>
             <button
@@ -251,7 +251,7 @@ export default function AnnouncementsPage() {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Title *</label>
               <input
@@ -276,7 +276,7 @@ export default function AnnouncementsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Type *</label>
                 <select
@@ -308,7 +308,7 @@ export default function AnnouncementsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Schedule (Optional)</label>
                 <input

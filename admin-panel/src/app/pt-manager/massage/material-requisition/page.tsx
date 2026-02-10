@@ -126,7 +126,7 @@ export default function MassageMaterialRequisitionPage() {
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div className="stat-card-premium p-4">
           <div className="flex items-center justify-between">
             <div>
@@ -163,7 +163,7 @@ export default function MassageMaterialRequisitionPage() {
                   placeholder="Enter item name"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-white/90 mb-2">Quantity *</label>
                   <input
@@ -197,7 +197,7 @@ export default function MassageMaterialRequisitionPage() {
                   placeholder="Enter purpose"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-sm font-medium text-white/90 mb-2">Priority</label>
                   <select

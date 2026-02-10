@@ -107,7 +107,7 @@ export default function TrainerProfilePage() {
         <div className="lg:col-span-2 space-y-6">
           <div className="glass-card-premium p-6">
             <h3 className="text-xl font-black text-gray-900 mb-4">Personal Information</h3>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <InfoField label="Email" value={profile.email || "email@example.com"} />
               <InfoField label="Phone" value={profile.phone || "+91 1234567890"} />
               <InfoField label="Experience" value={profile.experience || "5 years"} />

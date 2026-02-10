@@ -532,23 +532,26 @@ def get_user_credentials_email_template(
     email: str,
     password: str,
     role: str,
+    location_name: Optional[str] = None,
     login_url: Optional[str] = None
 ) -> tuple[str, str]:
     """
-    Generate welcome email with user credentials for new system users
-    Includes login credentials in a beautiful table format
+    Generate welcome email with user credentials for new system users (employees/staff)
+    Includes login credentials, role, and location in a beautiful table format
+    Matches the design of enquiry and registration emails
     
     Args:
         user_name: Full name of the user
-        email: User's email address
+        email: User's email address (username)
         password: User's password (plain text - will be displayed in email)
         role: User's role (admin, front_desk, etc.)
+        location_name: Optional location name (e.g., "Sangli Branch")
         login_url: Optional login URL for the system
     
     Returns:
         tuple: (subject, html_content)
     """
-    subject = "Welcome to TheXL Gym - Your Account Credentials 🎉"
+    subject = "Welcome to TheXL Gym - Your Employee Account Credentials 🎉"
     
     greeting = f"Dear {user_name},"
     
@@ -560,10 +563,74 @@ def get_user_credentials_email_template(
         role_display = 'Front Desk'
     elif role_display.lower() == 'back office':
         role_display = 'Back Office'
+    elif role_display.lower() == 'cafe staff':
+        role_display = 'Cafe Staff'
+    elif role_display.lower() == 'studio manager':
+        role_display = 'Studio Manager'
+    elif role_display.lower() == 'floor supervisor':
+        role_display = 'Floor Supervisor'
     
     # Default login URL if not provided
     if not login_url:
-        login_url = "https://thexlgym-frontend.vercel.app/login"
+        login_url = "https://admin-panel-kappa-nine.vercel.app/login"
+    
+    # Build credentials table rows
+    rows = [
+        f"""<tr>
+            <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                <strong style="color: #2d3748;">Your Name:</strong>
+            </td>
+            <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
+                {user_name}
+            </td>
+        </tr>""",
+        f"""<tr>
+            <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                <strong style="color: #2d3748;">Your Role:</strong>
+            </td>
+            <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
+                {role_display}
+            </td>
+        </tr>"""
+    ]
+    
+    # Add location if provided
+    if location_name:
+        rows.append(f"""<tr>
+            <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                <strong style="color: #2d3748;">Assigned Location:</strong>
+            </td>
+            <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
+                {location_name}
+            </td>
+        </tr>""")
+    
+    rows.extend([
+        f"""<tr>
+            <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                <strong style="color: #2d3748;">Email Address (Username):</strong>
+            </td>
+            <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right; word-break: break-all;">
+                {email}
+            </td>
+        </tr>""",
+        f"""<tr>
+            <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
+                <strong style="color: #2d3748;">Password:</strong>
+            </td>
+            <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right; font-family: 'Courier New', monospace; letter-spacing: 1px;">
+                {password}
+            </td>
+        </tr>""",
+        f"""<tr>
+            <td style="padding: 15px; font-size: 15px; color: #2d3748; background-color: rgba(135, 206, 235, 0.1); border-top: 2px solid rgba(135, 206, 235, 0.3);">
+                <strong style="color: #5BA8D3;">Login URL:</strong>
+            </td>
+            <td style="padding: 15px; font-size: 14px; color: #87CEEB; font-weight: 600; background-color: rgba(135, 206, 235, 0.1); border-top: 2px solid rgba(135, 206, 235, 0.3); text-align: right; word-break: break-all;">
+                <a href="{login_url}" style="color: #87CEEB; text-decoration: underline;">{login_url}</a>
+            </td>
+        </tr>"""
+    ])
     
     main_content = f"""
         <p style="margin: 0 0 25px 0; font-size: 16px; color: #2d3748; line-height: 1.7;">
@@ -571,7 +638,7 @@ def get_user_credentials_email_template(
         </p>
         
         <p style="margin: 0 0 25px 0; font-size: 16px; color: #2d3748; line-height: 1.7;">
-            Your account has been successfully created, and you now have access to TheXL Gym management system. Below are your login credentials to get started.
+            Your employee account has been successfully created, and you now have access to TheXL Gym management system. Below are your login credentials to get started.
         </p>
         
         <div style="background: linear-gradient(135deg, rgba(135, 206, 235, 0.08) 0%, rgba(91, 168, 211, 0.08) 100%); border-radius: 10px; padding: 25px; margin: 25px 0; border: 2px solid rgba(135, 206, 235, 0.2);">
@@ -579,46 +646,7 @@ def get_user_credentials_email_template(
                 Your Account Credentials
             </h3>
             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-collapse: collapse;">
-                <tr>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
-                        <strong style="color: #2d3748;">Your Name:</strong>
-                    </td>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
-                        {user_name}
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
-                        <strong style="color: #2d3748;">Your Role:</strong>
-                    </td>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right;">
-                        {role_display}
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
-                        <strong style="color: #2d3748;">Email Address:</strong>
-                    </td>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right; word-break: break-all;">
-                        {email}
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #4a5568; border-bottom: 1px solid rgba(135, 206, 235, 0.15); background-color: rgba(255, 255, 255, 0.5);">
-                        <strong style="color: #2d3748;">Password:</strong>
-                    </td>
-                    <td style="padding: 12px 15px; font-size: 15px; color: #2d3748; font-weight: 600; border-bottom: 1px solid rgba(135, 206, 235, 0.15); text-align: right; font-family: 'Courier New', monospace; letter-spacing: 1px;">
-                        {password}
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding: 15px; font-size: 15px; color: #2d3748; background-color: rgba(135, 206, 235, 0.1); border-top: 2px solid rgba(135, 206, 235, 0.3);">
-                        <strong style="color: #5BA8D3;">Login URL:</strong>
-                    </td>
-                    <td style="padding: 15px; font-size: 14px; color: #87CEEB; font-weight: 600; background-color: rgba(135, 206, 235, 0.1); border-top: 2px solid rgba(135, 206, 235, 0.3); text-align: right; word-break: break-all;">
-                        <a href="{login_url}" style="color: #87CEEB; text-decoration: underline;">{login_url}</a>
-                    </td>
-                </tr>
+                {''.join(rows)}
             </table>
         </div>
         
@@ -644,7 +672,7 @@ def get_user_credentials_email_template(
     footer_text = "Welcome to TheXL Gym family! We're thrilled to have you as part of our team. Let's achieve greatness together!"
     
     html = get_email_base_template(
-        title="Welcome to TheXL Gym - Your Account is Ready!",
+        title="Welcome to TheXL Gym - Your Employee Account is Ready!",
         greeting=greeting,
         main_content=main_content,
         footer_text=footer_text,

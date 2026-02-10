@@ -182,9 +182,9 @@ export default function InBodyUserMappingPage() {
 
       {/* Form Modal */}
       {showForm && (
-        <div className="glass-card-premium p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-black text-gray-900">Add User Mapping</h2>
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <h2 className="text-lg sm:text-xl font-black text-gray-900">Add User Mapping</h2>
             <button
               onClick={() => setShowForm(false)}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -192,11 +192,13 @@ export default function InBodyUserMappingPage() {
               <X className="h-5 w-5 text-gray-600" />
             </button>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
+                <label htmlFor="member_id" className="block text-sm font-bold text-gray-900 mb-2">Member *</label>
                 <select
+                  id="member_id"
+                  name="member_id"
                   required
                   value={formData.member_id}
                   onChange={(e) => setFormData({...formData, member_id: e.target.value})}
@@ -211,8 +213,10 @@ export default function InBodyUserMappingPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">Device *</label>
+                <label htmlFor="device_id_mapping" className="block text-sm font-bold text-gray-900 mb-2">Device *</label>
                 <select
+                  id="device_id_mapping"
+                  name="device_id_mapping"
                   required
                   value={formData.device_id}
                   onChange={(e) => setFormData({...formData, device_id: e.target.value})}
@@ -227,8 +231,10 @@ export default function InBodyUserMappingPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">InBody UserID</label>
+                <label htmlFor="inbody_user_id" className="block text-sm font-bold text-gray-900 mb-2">InBody UserID</label>
                 <input
+                  id="inbody_user_id"
+                  name="inbody_user_id"
                   type="text"
                   value={formData.inbody_user_id}
                   onChange={(e) => setFormData({...formData, inbody_user_id: e.target.value})}
@@ -238,8 +244,10 @@ export default function InBodyUserMappingPage() {
                 <p className="text-xs text-gray-500 mt-1">Local parameter for specific location</p>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">InBody UserToken (Phone)</label>
+                <label htmlFor="inbody_user_token" className="block text-sm font-bold text-gray-900 mb-2">InBody UserToken (Phone)</label>
                 <input
+                  id="inbody_user_token"
+                  name="inbody_user_token"
                   type="text"
                   value={formData.inbody_user_token}
                   onChange={(e) => setFormData({...formData, inbody_user_token: e.target.value})}
@@ -251,21 +259,23 @@ export default function InBodyUserMappingPage() {
             </div>
             <div className="flex items-center gap-3 pt-2">
               <input
+                id="is_active_mapping"
+                name="is_active_mapping"
                 type="checkbox"
                 checked={formData.is_active}
                 onChange={(e) => setFormData({...formData, is_active: e.target.checked})}
                 className="w-4 h-4 rounded border-white/30 bg-white/20 text-[#87CEEB] focus:ring-[#87CEEB]"
               />
-              <label className="text-sm font-semibold text-gray-900">Active</label>
+              <label htmlFor="is_active_mapping" className="text-sm font-semibold text-gray-900">Active</label>
             </div>
-            <div className="flex gap-4 pt-4">
-              <button type="submit" className="btn-glass-primary font-bold">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-3 sm:pt-4">
+              <button type="submit" className="btn-glass-primary font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base">
                 Create Mapping
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="btn-glass-secondary font-bold"
+                className="btn-glass-secondary font-bold w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base"
               >
                 Cancel
               </button>

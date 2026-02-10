@@ -129,14 +129,14 @@ export default function PendingAmountPage() {
           <div className="text-center py-12 text-sm text-gray-600 font-semibold">No pending payments found</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="min-w-full text-sm min-w-[640px]">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-gray-600">
-                  <th className="py-3 pr-3">Member</th>
-                  <th className="py-3 pr-3">Phone</th>
-                  <th className="py-3 pr-3">Status</th>
-                  <th className="py-3 pr-3">Date</th>
-                  <th className="py-3 text-right">Amount</th>
+                  <th className="px-3 sm:px-4 py-2 sm:py-3">Member</th>
+                  <th className="px-3 sm:px-4 py-2 sm:py-3">Phone</th>
+                  <th className="px-3 sm:px-4 py-2 sm:py-3">Status</th>
+                  <th className="px-3 sm:px-4 py-2 sm:py-3">Date</th>
+                  <th className="px-3 sm:px-4 py-2 sm:py-3 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200/50">
@@ -148,22 +148,22 @@ export default function PendingAmountPage() {
                   const amt = parseFloat(p.amount) || 0
                   return (
                     <tr key={p.id || `p-${idx}`} className="hover:bg-white/40">
-                      <td className="py-3 pr-3">
-                        <p className="font-black text-gray-900 truncate">{String(member)}</p>
+                      <td className="px-3 sm:px-4 py-2 sm:py-3">
+                        <p className="text-xs sm:text-sm font-black text-gray-900 truncate">{String(member)}</p>
                         {p.membership_plan ? (
                           <p className="text-xs text-gray-600 font-semibold truncate">{String(p.membership_plan)}</p>
                         ) : null}
                       </td>
-                      <td className="py-3 pr-3 text-gray-700 font-semibold">{String(phone)}</td>
-                      <td className="py-3 pr-3">
-                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-black border bg-amber-500/10 text-amber-700 border-amber-500/25">
+                      <td className="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-700 font-semibold">{String(phone)}</td>
+                      <td className="px-3 sm:px-4 py-2 sm:py-3">
+                        <span className="inline-flex px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-black border bg-amber-500/10 text-amber-700 border-amber-500/25">
                           {String(st).replaceAll("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-xs text-gray-600 font-semibold">
+                      <td className="px-3 sm:px-4 py-2 sm:py-3 text-xs text-gray-600 font-semibold">
                         {dt ? new Date(dt).toLocaleString() : "-"}
                       </td>
-                      <td className="py-3 text-right font-black text-gray-900">₹{amt.toLocaleString()}</td>
+                      <td className="px-3 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-black text-gray-900">₹{amt.toLocaleString()}</td>
                     </tr>
                   )
                 })}

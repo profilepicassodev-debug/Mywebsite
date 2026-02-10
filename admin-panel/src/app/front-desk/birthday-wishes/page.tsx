@@ -25,7 +25,7 @@ export default function BirthdayWishesPage() {
   const { data: membersData = [], isLoading: membersLoading } = useRealtimeQuery(
     ['birthday-members', userLocationId],
     async () => {
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       let data: any[] = []
       if (response?.data) {

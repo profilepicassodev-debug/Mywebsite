@@ -394,11 +394,17 @@ async def create_member(payload: dict, background_tasks: BackgroundTasks, user=D
                             role="member"
                         )
                         
-                        # Add email sending to background tasks
+                        # Create plain text body from HTML (simple extraction)
+                        import re
+                        text_body = re.sub(r'<[^>]+>', '', html_content).strip()
+                        text_body = text_body.replace('&nbsp;', ' ').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>')
+                        
+                        # Add email sending to background tasks (async function)
                         background_tasks.add_task(
                             send_email,
                             to=member_email,
                             subject=subject,
+                            body=text_body,  # Required parameter
                             html=html_content
                         )
                         logger.info(f"Welcome email with credentials queued for {member_email}")
@@ -670,17 +676,81 @@ TheXL Gym Team
         raise HTTPException(status_code=500, detail=f"Failed to create member: {error_msg}")
 
 
+@router.get("/count")
+async def get_members_count(
+    location_id: str = Query(None),
+    user=Depends(get_current_user)
+):
+    """Get total count of members for generating sequential IDs"""
+    import logging
+    from app.services.supabase_client import get_admin_client
+    from fastapi import HTTPException
+    from fastapi.responses import JSONResponse
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Validate user object
+        if not user:
+            logger.warning("No user object provided to get_members_count")
+            return JSONResponse(content={"count": 0}, status_code=200)
+        
+        # Use admin client to bypass RLS
+        supabase = get_admin_client()
+        if not supabase:
+            logger.error("Failed to get Supabase client")
+            return JSONResponse(content={"count": 0}, status_code=200)
+        
+        # Check if user is super admin
+        user_role = (user.get("role") or "").lower()
+        is_super_admin = user_role in ("superadmin", "super_admin", "accountant")
+        
+        # Build count query - NO location filtering, shows ALL members always
+        try:
+            query = supabase.table("members").select("*", count="exact").limit(0)
+            # NO location filter - shows ALL members always
+        
+            logger.info(f"[MEMBERS COUNT] Query - NO location filter, user_role={user_role}")
+            # Execute query
+            result = query.execute()
+            
+            # Extract count
+            count = 0
+            if hasattr(result, 'count') and result.count is not None:
+                count = int(result.count)
+            else:
+                # Fallback: try to get actual data count
+                logger.warning(f"[MEMBERS COUNT] No count attribute, trying fallback")
+                fallback_result = supabase.table("members").select("id").limit(1).execute()
+                if fallback_result.data:
+                    # If we got data, try to get full count
+                    full_result = supabase.table("members").select("id").execute()
+                    count = len(full_result.data or [])
+                    logger.info(f"[MEMBERS COUNT] Fallback count: {count}")
+            
+            logger.info(f"[MEMBERS COUNT] Result: {count} members (NO location filter applied)")
+            return JSONResponse(content={"count": count}, status_code=200)
+            
+        except Exception as query_error:
+            logger.error(f"Error executing count query: {str(query_error)}", exc_info=True)
+            return JSONResponse(content={"count": 0}, status_code=200)
+        
+    except HTTPException as http_exc:
+        # Re-raise HTTP exceptions (like 401) so frontend can handle them
+        raise
+    except Exception as e:
+        logger.error(f"Error getting members count: {str(e)}", exc_info=True)
+        # Always return a valid response instead of crashing
+        return JSONResponse(content={"count": 0}, status_code=200)
+
+
 @router.get("/{member_id}", response_model=Member | dict)
 async def get_member(member_id: str, user=Depends(get_current_user)):
     doc = get_doc("members", member_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Member not found")
     
-    # Check location access (unless superadmin)
-    location_filter = get_location_filter(user)
-    if location_filter and doc.get("location_id") != location_filter:
-        raise HTTPException(status_code=403, detail="Access denied to this member")
-    
+    # REMOVED location check - all members accessible to all users
     return doc
 
 
@@ -695,16 +765,16 @@ async def list_members(
 ):
     """Get all members with optional filters and pagination. Returns paginated response with data and pagination info."""
     import logging
-    from app.services.supabase_client import get_client
+    from app.services.supabase_client import get_admin_client
     
     logger = logging.getLogger(__name__)
     
     try:
-        supabase = get_client()
-        location_filter = get_location_filter(user)
+        supabase = get_admin_client()
         
-        # Use explicit location_id if provided (for super admins), otherwise use user's location
-        final_location = location_id if location_id else location_filter
+        # REMOVED ALL LOCATION FILTERING - Show ALL members always, no exceptions
+        # Location filtering completely disabled to ensure all members are visible
+        final_location = None  # Never filter by location
         
         # Validate pagination parameters
         page = max(1, page)
@@ -717,10 +787,9 @@ async def list_members(
             # For search: fetch all matching records (with reasonable limit), filter, then paginate
             # Note: Supabase has a default limit, so we fetch up to a large number for search
             # For very large datasets, consider implementing server-side search with pagination
-            search_query = supabase.table("members").select("*").order("created_at", desc=True).limit(10000)  # Increased to fetch all members (current: ~1834)
-            if final_location:
-                # Include members with matching location_id OR NULL location_id
-                search_query = search_query.or_(f"location_id.eq.{final_location},location_id.is.null")
+            # Fetch ALL members - NO location filtering at all
+            search_query = supabase.table("members").select("*").order("created_at", desc=True).limit(10000)
+            # NO location filter - shows ALL members
             if status:
                 search_query = search_query.eq("status", status)
             
@@ -745,45 +814,49 @@ async def list_members(
             members = filtered_members[offset:offset + limit]
         else:
             # No search: use efficient server-side pagination
-            # First get the total count
+            # Get total count - NO location filtering, shows ALL members
             count_query = supabase.table("members").select("id", count="exact")
-            if final_location:
-                # Include members with matching location_id OR NULL location_id
-                count_query = count_query.or_(f"location_id.eq.{final_location},location_id.is.null")
+            # NO location filter - shows ALL members
             if status:
                 count_query = count_query.eq("status", status)
             
+            logger.info(f"[MEMBERS] Count query - status={status}, NO location filter")
             count_result = count_query.execute()
+            
             # Use the same pattern as other endpoints in the codebase
             if hasattr(count_result, 'count') and count_result.count is not None:
                 total_count = count_result.count
             else:
-                # Fallback: count the data array if count attribute is not available
-                total_count = len(count_result.data or [])
+                # Fallback: fetch all and count if count attribute is not available
+                # NO location filter - shows ALL members
+                all_query = supabase.table("members").select("id")
+                if status:
+                    all_query = all_query.eq("status", status)
+                logger.info(f"[MEMBERS] Fallback count query - fetching all IDs, status={status}")
+                all_result = all_query.execute()
+                total_count = len(all_result.data or [])
+                logger.info(f"[MEMBERS] Fallback count result: {total_count} members found")
             
             # Log for debugging
-            logger.info(f"Members count query: total_count={total_count}, has_count_attr={hasattr(count_result, 'count')}, count_value={getattr(count_result, 'count', None)}")
+            logger.info(f"[MEMBERS] Count query result: total_count={total_count}, has_count_attr={hasattr(count_result, 'count')}, count_value={getattr(count_result, 'count', None)}")
             
-            # Now get the paginated data
+            # Get paginated data - NO location filtering, shows ALL members
             query = supabase.table("members").select("*").order("created_at", desc=True)
+            # NO location filter - shows ALL members always
             
-            # Apply location filter - include members with matching location_id OR NULL location_id
-            if final_location:
-                # Use .or() to include both matching location_id and NULL location_id
-                query = query.or_(f"location_id.eq.{final_location},location_id.is.null")
-            
-            # Apply status filter
+            # Apply status filter only
             if status:
                 query = query.eq("status", status)
             
             # Apply pagination using range
             query = query.range(offset, offset + limit - 1)
             
+            logger.info(f"[MEMBERS] Data query - page={page}, limit={limit}, status={status}, NO location filter")
             result = query.execute()
             members = result.data if result.data else []
             
             # Log for debugging
-            logger.info(f"Members pagination: page={page}, limit={limit}, total_count={total_count}, returned={len(members)}")
+            logger.info(f"[MEMBERS] Data query result: total_count={total_count}, returned={len(members)} members, first_member_id={members[0].get('id') if members else 'N/A'}")
         
         # Calculate total pages
         total_pages = (total_count + limit - 1) // limit if total_count > 0 else 0
@@ -810,50 +883,6 @@ async def list_members(
         return {"data": [], "pagination": {"page": safe_page, "limit": safe_limit, "total": 0, "total_pages": 0}}
 
 
-@router.get("/count")
-async def get_members_count(
-    location_id: str = Query(None),
-    user=Depends(get_current_user)
-):
-    """Get total count of members for generating sequential IDs"""
-    import logging
-    from app.services.supabase_client import get_client
-    from fastapi import HTTPException
-    
-    logger = logging.getLogger(__name__)
-    
-    try:
-        supabase = get_client()
-        location_filter = get_location_filter(user)
-        
-        # Use provided location_id or user's location
-        final_location = location_id if location_id else location_filter
-        
-        query = supabase.table("members").select("id", count="exact")
-        
-        if final_location:
-            query = query.eq("location_id", final_location)
-        
-        result = query.execute()
-        
-        # Handle count extraction safely
-        if hasattr(result, 'count') and result.count is not None:
-            count = result.count
-        elif hasattr(result, 'data') and result.data:
-            count = len(result.data)
-        else:
-            count = 0
-        
-        return {"count": count}
-    except HTTPException as http_exc:
-        # Re-raise HTTP exceptions (like 401) so frontend can handle them
-        raise
-    except Exception as e:
-        logger.error(f"Error getting members count: {str(e)}", exc_info=True)
-        # Return 0 instead of crashing - but don't raise HTTPException
-        return {"count": 0}
-
-
 @router.patch("/{member_id}")
 async def update_member(member_id: str, payload: dict, user=Depends(get_current_user)):
     # Check location access (unless superadmin)
@@ -871,16 +900,49 @@ async def update_member(member_id: str, payload: dict, user=Depends(get_current_
 
 @router.delete("/{member_id}")
 async def delete_member(member_id: str, user=Depends(get_current_user)):
-    # Check location access (unless superadmin)
-    doc = get_doc("members", member_id)
-    if not doc:
-        raise HTTPException(status_code=404, detail="Member not found")
+    import logging
+    from app.services.supabase_client import get_admin_client
     
-    location_filter = get_location_filter(user)
-    if location_filter and doc.get("location_id") != location_filter:
-        raise HTTPException(status_code=403, detail="Access denied to this member")
+    logger = logging.getLogger(__name__)
     
-    delete_doc("members", member_id)
-    return {"ok": True}
+    try:
+        # Check location access (unless superadmin)
+        doc = get_doc("members", member_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Member not found")
+        
+        # Super admin can delete any member, others are restricted by location
+        user_role = (user.get("role") or "").lower()
+        is_super_admin = user_role in ("superadmin", "super_admin", "accountant")
+        
+        if not is_super_admin:
+            location_filter = get_location_filter(user)
+            if location_filter and doc.get("location_id") != location_filter:
+                raise HTTPException(status_code=403, detail="Access denied to this member")
+        
+        # Use admin Supabase client to bypass RLS
+        supabase = get_admin_client()
+        result = supabase.table("members").delete().eq("id", member_id).execute()
+        
+        logger.info(f"Successfully deleted member {member_id}")
+        return {"ok": True}
+    except HTTPException:
+        # Re-raise HTTP exceptions
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting member {member_id}: {str(e)}", exc_info=True)
+        error_msg = str(e)
+        
+        # Check for foreign key constraint violation
+        # Note: After running the migration script, most constraints will be CASCADE,
+        # so this error should rarely occur. If it does, there might be a constraint
+        # that wasn't updated or a custom constraint blocking deletion.
+        if "foreign key" in error_msg.lower() or "23503" in error_msg:
+            raise HTTPException(
+                status_code=400, 
+                detail="Cannot delete member: member has related records that prevent deletion. Please run the migration script to update foreign key constraints, or contact support."
+            )
+        
+        raise HTTPException(status_code=500, detail=f"Failed to delete member: {error_msg}")
 
 

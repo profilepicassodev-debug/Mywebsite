@@ -78,18 +78,19 @@ export default function InvoicesPage() {
         </div>
       ) : (
         <div className="glass-card-premium overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-white/30 border-b-2 border-white/50">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Invoice #</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-white/50">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px]">
+              <thead className="bg-white/30 border-b-2 border-white/50">
+                <tr>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Invoice #</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Member</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Amount</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Date</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Status</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-black text-gray-900 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y-2 divide-white/50">
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-gray-600 font-semibold">
@@ -99,14 +100,14 @@ export default function InvoicesPage() {
               ) : (
                 filteredInvoices.map((invoice) => (
                   <tr key={invoice.id} className="hover:bg-white/20 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">#{invoice.id?.slice(-8) || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{invoice.member_name || invoice.member_id || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-gray-900">${invoice.amount || 0}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900">#{invoice.id?.slice(-8) || 'N/A'}</td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">{invoice.member_name || invoice.member_id || 'N/A'}</td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-black text-gray-900">${invoice.amount || 0}</td>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                       {invoice.payment_date ? format(new Date(invoice.payment_date), 'MMM dd, yyyy') : 'N/A'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1.5 text-xs font-bold rounded-xl border-2 ${
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <span className={`px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-bold rounded-xl border-2 ${
                         invoice.status === "completed" || invoice.status === "paid"
                           ? "bg-green-100 text-green-800 border-green-200"
                           : "bg-yellow-100 text-yellow-800 border-yellow-200"
@@ -114,10 +115,10 @@ export default function InvoicesPage() {
                         {invoice.status || 'pending'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button className="btn-glass-premium text-[#87CEEB] font-bold text-xs flex items-center">
-                        <Download className="h-4 w-4 mr-1" />
-                        <span>Download</span>
+                    <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm">
+                      <button className="btn-glass-premium text-[#87CEEB] font-bold text-xs flex items-center px-2 sm:px-3 py-1 sm:py-1.5">
+                        <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                        <span className="hidden sm:inline">Download</span>
                       </button>
                     </td>
                   </tr>
@@ -125,6 +126,7 @@ export default function InvoicesPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

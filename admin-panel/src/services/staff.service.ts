@@ -1,7 +1,7 @@
 import { CreateStaffDto, UpdateStaffDto, StaffQueryParams, StaffMember } from '@/types/staff';
 import { getSession } from 'next-auth/react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://xlgym-backend.vercel.app';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend-ten-phi-91.vercel.app';
 
 class StaffService {
   private async getAuthHeader() {

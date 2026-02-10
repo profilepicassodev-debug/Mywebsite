@@ -12,7 +12,6 @@ import {
   Scale, Target, Megaphone, Pill, FileText, 
   Save, X, Printer, ChevronDown, ChevronUp
 } from 'lucide-react';
-import SignaturePad from '@/components/signature/SignaturePad';
 
 interface EnquiryFormData {
   // Personal Information
@@ -81,7 +80,6 @@ interface EnquiryFormData {
   
   // Signatures
   attendantName: string;
-  memberSignature: string;
 }
 
 const initialFormData: EnquiryFormData = {
@@ -132,7 +130,6 @@ const initialFormData: EnquiryFormData = {
   membershipTypeInterested: '',
   consentGiven: false,
   attendantName: '',
-  memberSignature: '',
 };
 
 export default function NewEnquiryPage() {
@@ -220,7 +217,6 @@ export default function NewEnquiryPage() {
             membershipTypeInterested: (enquiry.membership_type_interested && enquiry.membership_type_interested !== null && enquiry.membership_type_interested !== undefined) ? enquiry.membership_type_interested : '',
             consentGiven: enquiry.consent_given || false,
             attendantName: enquiry.attendant_name || '',
-            memberSignature: enquiry.member_signature || '',
           });
           
           toast.success('Enquiry data loaded successfully');
@@ -324,7 +320,6 @@ export default function NewEnquiryPage() {
         membership_type_interested: formData.membershipTypeInterested && ['gold', 'platinum', 'diamond'].includes(formData.membershipTypeInterested) ? formData.membershipTypeInterested as 'gold' | 'platinum' | 'diamond' : undefined,
         consent_given: formData.consentGiven,
         attendant_name: formData.attendantName || session?.user?.name || undefined,
-        member_signature: formData.memberSignature || undefined,
         type: 'walkin',
         enquiry_type: 'walkin',
         status: 'new',
@@ -548,7 +543,7 @@ export default function NewEnquiryPage() {
               </div>
 
               {/* Contact & Email */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="text-xs font-medium text-gray-500">Contact Details *</label>
                   <input
@@ -575,7 +570,7 @@ export default function NewEnquiryPage() {
               </div>
 
               {/* DOB, Occupation */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="text-xs font-medium text-gray-500">Date of Birth</label>
                   <input
@@ -600,7 +595,7 @@ export default function NewEnquiryPage() {
               </div>
 
               {/* Marital Status, Gender */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="text-xs font-medium text-gray-500">Marital Status</label>
                   <div className="flex gap-6 mt-2">
@@ -1052,38 +1047,21 @@ export default function NewEnquiryPage() {
                 </label>
               </div>
 
-              {/* Signatures */}
+              {/* Attendant Name */}
               <div className="space-y-4 pt-4 border-t border-gray-200">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                  <p className="text-xs text-blue-800 font-semibold">
-                    💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop. 
-                    Works great on mobile devices and tablets!
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Attendant's Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="attendantName"
-                      value={formData.attendantName}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
-                      placeholder={session?.user?.name || 'Staff name'}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <SignaturePad
-                      label="Member's Signature"
-                      required={true}
-                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
-                      initialSignature={formData.memberSignature || null}
-                      height={120}
-                    />
-                  </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-900 mb-2">
+                    Attendant's Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="attendantName"
+                    value={formData.attendantName}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                    placeholder={session?.user?.name || 'Staff name'}
+                    required
+                  />
                 </div>
               </div>
             </div>

@@ -179,7 +179,7 @@ export default function FrontDeskClassesPage() {
         }),
         staffApi.getAll({ role: 'trainer', ...locationParams }).catch(() => ({ data: [] })),
         api.get('/crossfit_studio/instructors', { params: locationParams }).catch(() => ({ data: [] })),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members (current: ~1834)
+        membersApi.getAll({ limit: 5000, page: 1 }).catch(() => ({ data: [] })), // Fetch all members (current: ~1834)
         api.get('/locations').catch(() => ({ data: [] }))
       ])
 
@@ -543,8 +543,8 @@ export default function FrontDeskClassesPage() {
       </div>
 
       {/* Search and filter */}
-      <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+      <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-end">
           {/* Search Input */}
           <div className="relative">
             <label htmlFor="search-input" className="block text-sm font-bold text-gray-900 mb-2">
@@ -664,7 +664,7 @@ export default function FrontDeskClassesPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filteredClasses.map((cls) => {
             const trainer = trainers.find(t => t.id === cls.trainer)?.name || 'Unknown Trainer'
             const attendeesCount = cls.attendees?.length || 0
@@ -854,7 +854,7 @@ export default function FrontDeskClassesPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label
                           htmlFor="type"
@@ -911,7 +911,7 @@ export default function FrontDeskClassesPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <label
                           htmlFor="date"

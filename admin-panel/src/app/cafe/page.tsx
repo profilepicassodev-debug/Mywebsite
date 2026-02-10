@@ -392,11 +392,9 @@ export default function OrdersPage() {
 
   const fetchMembers = async () => {
     try {
-      // Get user's location_id for filtering (if not superadmin)
-      const userLocationId = session?.user?.location_id
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      
-      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 5000, page: 1, ...locationParams })
+      // IMPORTANT: Don't filter by location to ensure ALL members are visible in dropdown
+      // This ensures member 1835 and all other members are visible regardless of location
+      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 5000, page: 1 })
       
       // Handle both paginated and array response formats
       let membersData: any[] = []
@@ -409,10 +407,8 @@ export default function OrdersPage() {
         }
       }
       
-      // Filter by location on client side as fallback
-      const filteredMembers = userLocationId 
-        ? membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
-        : membersData
+      // No client-side filtering - show ALL members
+      const filteredMembers = membersData
       
       const membersList = filteredMembers.map((m: any) => ({
         id: m.id || m._id,

@@ -43,6 +43,7 @@ import {
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { StatusBadge } from "@/components/ui/status-badge"
 import { FirstContactTimer } from "@/components/FirstContactTimer"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 import {
   Table,
   TableBody,
@@ -793,7 +794,7 @@ export default function EnquiriesPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="stat-card-premium group">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -845,21 +846,21 @@ export default function EnquiriesPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="glass-card-premium p-6">
-        <div className="flex flex-col sm:flex-row gap-4 mb-4">
+      <div className="glass-card-premium p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-3 sm:mb-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
             <input
               type="text"
               placeholder="Search by name, email, subject, or message..."
-              className="w-full pl-10 pr-3 py-2 bg-white/50 border-white/20 rounded-xl focus:bg-white/70 focus:border-[#87CEEB]/60 text-sm font-semibold"
+              className="w-full pl-9 sm:pl-10 pr-3 py-2 text-sm sm:text-base bg-white/50 border-white/20 rounded-xl focus:bg-white/70 focus:border-[#87CEEB]/60 font-semibold"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           <select
-            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value as EnquiryStatus | 'all')}
           >
@@ -871,7 +872,7 @@ export default function EnquiriesPage() {
           </select>
           
           <select
-            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            className="w-full sm:w-[160px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value as EnquiryType | 'all')}
           >
@@ -885,7 +886,7 @@ export default function EnquiriesPage() {
           </select>
           
           <select
-            className="w-full sm:w-[140px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
+            className="w-full sm:w-[140px] bg-white/50 border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold focus:bg-white/70 focus:border-[#87CEEB]/60"
             value={selectedPriority}
             onChange={(e) => setSelectedPriority(e.target.value)}
           >
@@ -967,8 +968,9 @@ export default function EnquiriesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
+            <ResponsiveTable>
+              <Table>
+                <TableHeader>
                 <TableRow className="border-white/10 hover:bg-white/5">
                   <TableHead className="font-black text-gray-900">
                     <input
@@ -1066,6 +1068,7 @@ export default function EnquiriesPage() {
                 ))}
               </TableBody>
             </Table>
+            </ResponsiveTable>
           </div>
         )}
         

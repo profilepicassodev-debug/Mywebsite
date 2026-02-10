@@ -185,11 +185,11 @@ export default function LocationsPage() {
       </div>
 
       {/* Locations Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+      <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
         {locations.map((location) => (
           <div 
             key={location.id} 
-            className="glass-card-premium p-6 rounded-2xl cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] hover:-translate-y-1 group relative overflow-hidden border-2 border-white/60 h-full flex flex-col"
+            className="glass-card-premium p-4 sm:p-6 rounded-2xl cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] hover:-translate-y-1 group relative overflow-hidden border-2 border-white/60 h-full flex flex-col"
           >
             {/* Gradient orb background */}
             <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-40 group-hover:opacity-60 transition-opacity"></div>

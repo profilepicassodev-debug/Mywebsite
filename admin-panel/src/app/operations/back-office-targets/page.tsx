@@ -167,7 +167,7 @@ export default function BackOfficeTargetsPage() {
 
       {/* Period Filter */}
       <div className="glass-card-premium p-4 mb-6">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Period Type</label>
             <select
@@ -241,7 +241,7 @@ export default function BackOfficeTargetsPage() {
         <div className="glass-card-premium p-6 mb-6">
           <h2 className="text-xl font-black text-gray-900 mb-4">Set Back Office Target</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">Back Office User *</label>
                 <select
@@ -346,7 +346,7 @@ export default function BackOfficeTargetsPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     <div>
                       <p className="text-sm text-gray-600 font-semibold mb-1">Follow-ups</p>
                       <p className="text-lg font-black text-gray-900">{target.target_followups || 0}</p>

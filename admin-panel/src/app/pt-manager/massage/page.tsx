@@ -79,7 +79,7 @@ export default function MassageManagementPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
         <StatCard title="Therapists" value={stats.therapists} icon={<Users />} color="brand-light-blue" />
         <StatCard title="Appointments" value={stats.appointments} icon={<Calendar />} color="green" />
         <StatCard title="Feedback" value={stats.feedback} icon={<MessageSquare />} color="purple" />
@@ -214,7 +214,7 @@ function TherapistsTab() {
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
           <h3 className="font-semibold mb-4">Add New Therapist</h3>
           <form onSubmit={handleSubmit} className="space-y-4 relative">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <input
                 type="text"
                 placeholder="Name"
@@ -266,7 +266,7 @@ function TherapistsTab() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-light-blue mx-auto"></div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {therapists.map((therapist) => (
             <div key={therapist.id} className="p-4 border rounded-lg">
               <h3 className="font-semibold">{therapist.name}</h3>
@@ -402,7 +402,7 @@ function SlotsTab() {
         <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
           <h3 className="font-semibold mb-4">Create Appointment Slot</h3>
           <form onSubmit={handleSubmit} className="space-y-4 relative">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <input
                 type="text"
                 placeholder="Therapist ID"

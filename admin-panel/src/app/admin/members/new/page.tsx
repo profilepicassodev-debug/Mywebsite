@@ -13,7 +13,6 @@ import {
   Camera, FileText, CheckSquare, Users, Dumbbell, 
   Utensils, Waves, Sparkles, Save, X, Printer
 } from 'lucide-react';
-import SignaturePad from '@/components/signature/SignaturePad';
 
 interface MemberFormData {
   // Membership Type
@@ -35,6 +34,12 @@ interface MemberFormData {
   anniversary: string;
   gender: 'male' | 'female' | 'other';
   photo: File | null;
+  idProof: File | null;
+  medicalCertificate: File | null;
+  memberSignatureFile: File | null;
+  parentGuardianSignatureFile: File | null;
+  counselorSignatureFile: File | null;
+  frontDeskSignatureFile: File | null;
   
   // Membership Details
   membershipDuration1From: string;
@@ -94,7 +99,6 @@ interface MemberFormData {
   // Terms Accepted
   termsAccepted: boolean;
   disclaimerAccepted: boolean;
-  memberSignature: string;
   signatureDate: string;
   
   // Medical History - PAR-Q
@@ -146,12 +150,9 @@ interface MemberFormData {
   receiptNumber: string;
   balanceAmount: string;
   balanceDate: string;
-  parentGuardianSignature: string;
   parentGuardianName: string;
-  counselorSignature: string;
   counselorName: string;
   frontDeskOfficerName: string;
-  frontDeskOfficerSignature: string;
 }
 
 const initialFormData: MemberFormData = {
@@ -171,6 +172,12 @@ const initialFormData: MemberFormData = {
   anniversary: '',
   gender: 'male',
   photo: null,
+  idProof: null,
+  medicalCertificate: null,
+  memberSignatureFile: null,
+  parentGuardianSignatureFile: null,
+  counselorSignatureFile: null,
+  frontDeskSignatureFile: null,
   membershipDuration1From: '',
   membershipDuration1To: '',
   membershipDuration2From: '',
@@ -218,7 +225,6 @@ const initialFormData: MemberFormData = {
   reference2Contact: '',
   termsAccepted: false,
   disclaimerAccepted: false,
-  memberSignature: '',
   signatureDate: new Date().toISOString().split('T')[0],
   
   // Medical History - PAR-Q
@@ -270,12 +276,9 @@ const initialFormData: MemberFormData = {
   receiptNumber: '',
   balanceAmount: '',
   balanceDate: '',
-  parentGuardianSignature: '',
   parentGuardianName: '',
-  counselorSignature: '',
   counselorName: '',
   frontDeskOfficerName: '',
-  frontDeskOfficerSignature: '',
 };
 
 export default function NewMemberPage() {
@@ -287,6 +290,21 @@ export default function NewMemberPage() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  
+  // Document upload refs and previews
+  const idProofInputRef = useRef<HTMLInputElement>(null);
+  const medicalCertInputRef = useRef<HTMLInputElement>(null);
+  const memberSigInputRef = useRef<HTMLInputElement>(null);
+  const parentSigInputRef = useRef<HTMLInputElement>(null);
+  const counselorSigInputRef = useRef<HTMLInputElement>(null);
+  const frontDeskSigInputRef = useRef<HTMLInputElement>(null);
+  
+  const [idProofPreview, setIdProofPreview] = useState<string | null>(null);
+  const [medicalCertPreview, setMedicalCertPreview] = useState<string | null>(null);
+  const [memberSigPreview, setMemberSigPreview] = useState<string | null>(null);
+  const [parentSigPreview, setParentSigPreview] = useState<string | null>(null);
+  const [counselorSigPreview, setCounselorSigPreview] = useState<string | null>(null);
+  const [frontDeskSigPreview, setFrontDeskSigPreview] = useState<string | null>(null);
   const [isGeneratingIds, setIsGeneratingIds] = useState(true);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -445,11 +463,7 @@ export default function NewMemberPage() {
               vaccinationBooster: registrationData.vaccinationBooster || registrationData.medical_history?.vaccination?.booster || false,
               habits: registrationData.habits || registrationData.medical_history?.habits || '',
               otherMedicalConditions: registrationData.otherMedicalConditions || registrationData.medical_history?.other_medical_conditions || '',
-              // Signatures
-              memberSignature: registrationData.memberSignature || registrationData.member_signature || memberData.member_signature || '',
-              parentGuardianSignature: registrationData.parentGuardianSignature || registrationData.parent_guardian_signature || memberData.parent_guardian_signature || '',
-              counselorSignature: registrationData.counselorSignature || registrationData.counselor_signature || memberData.counselor_signature || '',
-              frontDeskOfficerSignature: registrationData.frontDeskOfficerSignature || registrationData.front_desk_officer_signature || memberData.front_desk_officer_signature || '',
+              // Signatures removed - using upload option only
               signatureDate: registrationData.signatureDate || registrationData.signature_date || memberData.signature_date || new Date().toISOString().split('T')[0],
             } : {}),
           }));
@@ -803,15 +817,12 @@ export default function NewMemberPage() {
           },
           parent_guardian: {
             name: formData.parentGuardianName,
-            signature: formData.parentGuardianSignature,
           },
           counselor: {
             name: formData.counselorName,
-            signature: formData.counselorSignature,
           },
           front_desk_officer: {
             name: formData.frontDeskOfficerName,
-            signature: formData.frontDeskOfficerSignature,
           },
         },
         
@@ -990,7 +1001,7 @@ export default function NewMemberPage() {
         </div>
       </div>
 
-      <div ref={formRef} className="max-w-5xl mx-auto p-6 print:p-0 print:max-w-full print:mx-0">
+      <div ref={formRef} className="max-w-5xl mx-auto p-4 sm:p-6 print:p-0 print:max-w-full print:mx-0">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Official Form Header */}
           <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300">
@@ -1000,7 +1011,7 @@ export default function NewMemberPage() {
             </div>
 
             {/* Gym Header with Logo */}
-            <div className="p-6 border-b border-gray-200">
+            <div className="p-4 sm:p-6 border-b border-gray-200">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-2">
                   <div className="flex flex-col items-start gap-1">
@@ -1086,7 +1097,7 @@ export default function NewMemberPage() {
               </div>
             
             {/* Membership Type Selection - At the top */}
-            <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+            <div className="p-4 sm:p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
               <div className="max-w-md">
                 <label className="block text-sm font-bold text-gray-700 mb-2">
                   Membership Type <span className="text-red-500">*</span>
@@ -1129,7 +1140,7 @@ export default function NewMemberPage() {
             </div>
 
             {/* Personal Information Section */}
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
               <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
                 <User className="w-4 h-4 text-blue-600" />
                 Personal Information
@@ -1177,7 +1188,7 @@ export default function NewMemberPage() {
                 </div>
 
                 {/* Contact Details */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   <div className="flex items-center gap-2 min-w-0">
                     <label className="w-20 text-sm font-medium text-gray-600 flex-shrink-0">Phone:</label>
               <input 
@@ -1215,7 +1226,7 @@ export default function NewMemberPage() {
                 </div>
 
                 {/* DOB, Occupation, Insta */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   <div className="flex items-center gap-2 min-w-0">
                     <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Date of Birth:</label>
                     <input
@@ -1251,7 +1262,7 @@ export default function NewMemberPage() {
                 </div>
 
                 {/* Marital Status, Anniversary, Gender */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Marital Status:</label>
                     <div className="flex items-center gap-3 flex-wrap">
@@ -1355,7 +1366,7 @@ export default function NewMemberPage() {
             </div>
 
             {/* Emergency Contact Section */}
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
               <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2 pb-2 border-b border-gray-200">
                 <Heart className="w-4 h-4 text-red-500" />
                 Person to Contact in Case of Emergency
@@ -1374,7 +1385,7 @@ export default function NewMemberPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="flex items-center gap-2 min-w-0">
                     <label className="w-28 text-sm font-medium text-gray-600 flex-shrink-0">Contact No.:</label>
                     <input
@@ -1559,7 +1570,7 @@ export default function NewMemberPage() {
                   <Shield className="w-4 h-4 text-purple-600" />
                   VIP Locker:
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg hover:bg-gray-50 border border-gray-200">
                     <input
                       type="checkbox"
@@ -1825,20 +1836,16 @@ export default function NewMemberPage() {
 
               {/* Signature Section */}
               <div className="space-y-4 pt-4 border-t border-gray-200">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                  <p className="text-xs text-blue-800 font-semibold">
-                    💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop. 
-                    Works great on mobile devices and tablets!
-                  </p>
-                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <SignaturePad
-                      label="Member's Signature"
-                      required={true}
-                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
-                      initialSignature={formData.memberSignature || null}
-                      height={120}
+                    <label className="block text-sm font-bold text-gray-900 mb-2">
+                      Member Name
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.fullName}
+                      readOnly
+                      className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium bg-gray-50"
                     />
                   </div>
                   <div>
@@ -2085,21 +2092,27 @@ export default function NewMemberPage() {
                     />
                   </div>
                   <div>
-                    <SignaturePad
-                      label="Signature of Front Desk Officer"
-                      required={false}
-                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, frontDeskOfficerSignature: dataUrl || '' }))}
-                      initialSignature={formData.frontDeskOfficerSignature || null}
-                      height={100}
+                    <label className="block text-sm font-bold text-gray-900 mb-2">
+                      Front Desk Officer Name
+                    </label>
+                    <input
+                      type="text"
+                      name="frontDeskOfficerName"
+                      value={formData.frontDeskOfficerName}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border-b-2 border-gray-300 text-sm"
+                      placeholder="Officer Name"
                     />
                   </div>
                   <div>
-                    <SignaturePad
-                      label="Member's Signature"
-                      required={false}
-                      onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
-                      initialSignature={formData.memberSignature || null}
-                      height={100}
+                    <label className="block text-sm font-bold text-gray-900 mb-2">
+                      Member Name
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.fullName}
+                      readOnly
+                      className="w-full px-4 py-2 border-b-2 border-gray-300 text-sm bg-gray-50"
                     />
                   </div>
                   <div>
@@ -2117,7 +2130,7 @@ export default function NewMemberPage() {
 
             {/* Page 4: Consent-Disclaimer Form */}
             <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden print:shadow-none print:border print:border-gray-300 print:break-before-page mt-6">
-              <div className="p-6 space-y-4">
+              <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                 <h2 className="text-xl font-bold text-gray-900 text-center uppercase tracking-wide border-b-2 border-gray-300 pb-3">
                   the XL gym Consent - Disclaimer
                 </h2>
@@ -2411,50 +2424,45 @@ export default function NewMemberPage() {
                 
                 {/* Signatures */}
                 <div className="space-y-4 border-t border-gray-300 pt-4">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                    <p className="text-xs text-blue-800 font-semibold">
-                      💡 <strong>Digital Signature:</strong> Use touchscreen/tablet for best experience, or mouse on desktop.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                      <SignaturePad
-                        label="Signature of the Member"
-                        required={false}
-                        onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, memberSignature: dataUrl || '' }))}
-                        initialSignature={formData.memberSignature || null}
-                        height={120}
+                      <label className="block text-sm font-bold text-gray-900 mb-2">
+                        Member Name
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.fullName}
+                        readOnly
+                        className="w-full px-3 py-2 border-b-2 border-gray-300 text-sm bg-gray-50"
                       />
                     </div>
                     <div>
-                      <SignaturePad
-                        label="Signature of Parent or Guardian"
-                        required={false}
-                        onSignatureChange={(dataUrl) => setFormData(prev => ({ ...prev, parentGuardianSignature: dataUrl || '' }))}
-                        initialSignature={formData.parentGuardianSignature || null}
-                        height={120}
+                      <label className="block text-sm font-bold text-gray-900 mb-2">
+                        Parent/Guardian Name
+                      </label>
+                      <p className="text-xs text-gray-500 mb-1">(if Guardian kindly attach proof of legal guardianship)</p>
+                      <input
+                        type="text"
+                        name="parentGuardianName"
+                        value={formData.parentGuardianName}
+                        onChange={handleChange}
+                        className="w-full px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Name"
                       />
-                      <p className="text-xs text-gray-500 mt-2">(if Guardian kindly attach proof of legal guardianship)</p>
-                    <input
-                      type="text"
-                      name="parentGuardianName"
-                      value={formData.parentGuardianName}
-                      onChange={handleChange}
-                      className="w-full mt-2 px-3 py-2 border-b-2 border-gray-300 text-sm"
-                      placeholder="Name"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Counselor's Sign</p>
-                    <div className="w-full h-12 border-b-2 border-gray-300"></div>
-                    <input
-                      type="text"
-                      name="counselorName"
-                      value={formData.counselorName}
-                      onChange={handleChange}
-                      className="w-full mt-2 px-3 py-2 border-b-2 border-gray-300 text-sm"
-                      placeholder="Counselor Name"
-                    />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-900 mb-2">
+                        Counselor Name
+                      </label>
+                      <input
+                        type="text"
+                        name="counselorName"
+                        value={formData.counselorName}
+                        onChange={handleChange}
+                        className="w-full px-3 py-2 border-b-2 border-gray-300 text-sm"
+                        placeholder="Counselor Name"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2593,9 +2601,8 @@ export default function NewMemberPage() {
                     Register Member
                   </>
                 )}
-            </button>
+              </button>
             </div>
-          </div>
           </div>
         </form>
       </div>

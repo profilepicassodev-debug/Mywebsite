@@ -127,8 +127,8 @@ export default function MemberDetailPage() {
       </div>
 
       {/* Member Info */}
-      <div className="glass-card-premium p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
             <Mail className="h-5 w-5 text-[#87CEEB]" />
             <div>
@@ -170,7 +170,7 @@ export default function MemberDetailPage() {
 
       {/* Member Journey / Activity Summary - Always visible when showJourneyView is true */}
       {showJourneyView && (
-        <div className="glass-card-premium p-6 mb-6 border-2 border-purple-100">
+        <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6 border-2 border-purple-100">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200">
@@ -192,12 +192,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 1: Registration Form Details */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <FileText className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Registration Form Details</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Registration Form Details</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Member Code</p>
                 <p className="text-sm font-bold text-gray-900">{member.memberCode || member.member_code || "N/A"}</p>
@@ -248,12 +248,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 2: Membership Details & Renewals */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <RotateCcw className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Membership Details & Renewals</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Membership Details & Renewals</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Membership Plan</p>
                 <p className="text-lg font-black text-gray-900">
@@ -297,12 +297,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 3: Payments History */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Receipt className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Payments History</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Receipt className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Payments History</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Total Payments</p>
                 <p className="text-3xl font-black text-gray-900">
@@ -330,13 +330,13 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 4: Membership Expiry Status */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Calendar className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Membership Expiry Status</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Membership Expiry Status</h3>
             </div>
             <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-xl p-4 border border-orange-200">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <p className="text-xs font-semibold text-gray-500 mb-1">Current Status</p>
                   <p className="text-lg font-black text-gray-900">
@@ -368,10 +368,10 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 5: PT Sessions Booked */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Dumbbell className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Personal Training Sessions</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Personal Training Sessions</h3>
             </div>
             <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
               <p className="text-3xl font-black text-gray-900 mb-1">
@@ -382,10 +382,10 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 6: Swimming Sessions Booked */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Waves className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Swimming Sessions</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Waves className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Swimming Sessions</h3>
             </div>
             <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
               <p className="text-3xl font-black text-gray-900 mb-1">
@@ -396,11 +396,11 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 7: BC Report Booking & Last BC Done */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center justify-between mb-4">
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0 mb-3 sm:mb-4">
               <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5 text-[#87CEEB]" />
-                <h3 className="text-lg font-black text-gray-900">Body Composition (BC) Reports</h3>
+                <ClipboardCheck className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+                <h3 className="text-base sm:text-lg font-black text-gray-900">Body Composition (BC) Reports</h3>
               </div>
               {inbodyMeasurements.length > 0 && (
                 <Link
@@ -412,7 +412,7 @@ export default function MemberDetailPage() {
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Total InBody Measurements</p>
                 <p className="text-3xl font-black text-gray-900">
@@ -437,12 +437,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 8: Membership Freezes */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Snowflake className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Membership Freezes</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Snowflake className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Membership Freezes</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Active Freezes</p>
                 <p className="text-3xl font-black text-blue-700">
@@ -462,9 +462,9 @@ export default function MemberDetailPage() {
 
           {/* Section 9: Attendance Stats (Month-wise) */}
           <div className="mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Monthly Attendance Statistics</h3>
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Monthly Attendance Statistics</h3>
             </div>
             <div className="bg-white/50 rounded-xl p-4 border border-gray-100 mb-4">
               <p className="text-xs font-semibold text-gray-500 mb-1">Total Attendance</p>
@@ -504,12 +504,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 10: Emergency Contact Information */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <AlertCircle className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Emergency Contact</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Emergency Contact</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Emergency Contact Name</p>
                 <p className="text-lg font-black text-gray-900">{member.emergency_contact || member.emergencyContactName || "N/A"}</p>
@@ -522,12 +522,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 11: Fitness Goals & Health Information */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Target className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Fitness Goals & Health Information</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Target className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Fitness Goals & Health Information</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-2">Fitness Goals</p>
                 {member.documents?.fitness_goals || member.registration_form_data?.fitness_goals ? (
@@ -601,12 +601,12 @@ export default function MemberDetailPage() {
           </div>
 
           {/* Section 12: Assigned Trainers & Nutritionists */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <Users className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Assigned Trainers & Nutritionists</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Assigned Trainers & Nutritionists</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Personal Trainer</p>
                 <p className="text-lg font-black text-gray-900">
@@ -626,10 +626,10 @@ export default function MemberDetailPage() {
 
           {/* Section 13: Enquiry History */}
           {member.enquiry_id && (
-            <div className="mb-6 pb-6 border-b border-gray-200">
-              <div className="flex items-center gap-2 mb-4">
-                <UserPlus className="h-5 w-5 text-[#87CEEB]" />
-                <h3 className="text-lg font-black text-gray-900">Enquiry History</h3>
+            <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+              <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                <UserPlus className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+                <h3 className="text-base sm:text-lg font-black text-gray-900">Enquiry History</h3>
               </div>
               <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Source</p>
@@ -647,12 +647,12 @@ export default function MemberDetailPage() {
           )}
 
           {/* Section 14: Progress Tracking */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <div className="flex items-center gap-2 mb-4">
-              <FileCheck className="h-5 w-5 text-[#87CEEB]" />
-              <h3 className="text-lg font-black text-gray-900">Progress Tracking</h3>
+          <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-3 sm:mb-4">
+              <FileCheck className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+              <h3 className="text-base sm:text-lg font-black text-gray-900">Progress Tracking</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-xs font-semibold text-gray-500 mb-1">Progress Cards</p>
                 <p className="text-2xl font-black text-gray-900">View Cards</p>
@@ -691,10 +691,10 @@ export default function MemberDetailPage() {
 
           {/* Section 15: Member Notes */}
           {member.notes && (
-            <div className="mb-6 pb-6 border-b border-gray-200">
-              <div className="flex items-center gap-2 mb-4">
-                <FileText className="h-5 w-5 text-[#87CEEB]" />
-                <h3 className="text-lg font-black text-gray-900">Member Notes</h3>
+            <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
+              <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-[#87CEEB]" />
+                <h3 className="text-base sm:text-lg font-black text-gray-900">Member Notes</h3>
               </div>
               <div className="bg-white/50 rounded-xl p-4 border border-gray-100">
                 <p className="text-sm text-gray-900 font-semibold whitespace-pre-wrap">{member.notes}</p>
@@ -772,7 +772,7 @@ export default function MemberDetailPage() {
 
       {/* InBody Measurements Section */}
       {inbodyMeasurements.length > 0 && (
-        <div className="mb-6 pb-6 border-b border-gray-200">
+            <div className="mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-gray-200">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-[#87CEEB]" />

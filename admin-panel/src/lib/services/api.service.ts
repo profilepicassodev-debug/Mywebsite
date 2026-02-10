@@ -1002,6 +1002,45 @@ export const inbodyApi = {
       throw error;
     }
   },
+  refreshMeasurement: async (measurementId: string) => {
+    try {
+      const response = await api.post(`/inbody/measurements/${measurementId}/refresh`);
+      return response.data;
+    } catch (error: any) {
+      console.error('InBody API refreshMeasurement error:', error);
+      throw error;
+    }
+  },
+  
+  // Sync from InBody API
+  syncMeasurements: async (params?: {
+    device_id?: string;
+    date?: string; // Format: YYYYMMDD (e.g., 20250101)
+    date_from?: string; // Format: YYYYMMDDHHmmss
+    date_to?: string; // Format: YYYYMMDDHHmmss
+    sync_mode?: 'auto' | 'date' | 'user';
+    sync_historical?: boolean; // If true, sync all historical data for all user mappings
+    days_back?: number; // Number of days back to sync (for historical data)
+  }) => {
+    try {
+      const response = await api.post('/inbody/sync', null, { params });
+      return response.data;
+    } catch (error: any) {
+      console.error('InBody API syncMeasurements error:', error);
+      throw error;
+    }
+  },
+  
+  // Get outbound IP for whitelisting
+  getOutboundIP: async () => {
+    try {
+      const response = await api.get('/inbody/get-ip');
+      return response.data;
+    } catch (error: any) {
+      console.error('InBody API getOutboundIP error:', error);
+      throw error;
+    }
+  },
 };
 
 // Reports API
@@ -3556,9 +3595,11 @@ export const notificationsApi = {
 
 // Users API
 export const usersApi = {
-  getAll: async (params?: { role?: string; search?: string; location_id?: string }) => {
+  getAll: async (params?: { role?: string; search?: string; location_id?: string; limit?: number }) => {
     try {
-      const response = await api.get('/users', { params });
+      // Default limit to 10000 to fetch all users
+      const requestParams = { limit: 10000, ...params };
+      const response = await api.get('/users', { params: requestParams });
       return { data: Array.isArray(response.data) ? response.data : (response.data?.data || []), ...(response as any) };
     } catch (error: any) {
       console.error('Users API getAll error:', error);

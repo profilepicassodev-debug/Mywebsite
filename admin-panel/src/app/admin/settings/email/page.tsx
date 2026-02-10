@@ -107,9 +107,9 @@ export default function EmailTemplatesPage() {
       </div>
 
       {showForm && (
-        <div className="glass-card-premium p-6 rounded-2xl border-2 border-white/60 mb-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-black text-gray-900">Create Email Template</h2>
+        <div className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60 mb-4 sm:mb-6">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <h2 className="text-lg sm:text-xl font-black text-gray-900">Create Email Template</h2>
             <button
               onClick={() => {
                 setShowForm(false)
@@ -117,10 +117,10 @@ export default function EmailTemplatesPage() {
               }}
               className="text-gray-500 hover:text-gray-700"
             >
-              <X size={20} />
+              <X size={18} className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">Template Name</label>
               <input
@@ -172,10 +172,10 @@ export default function EmailTemplatesPage() {
               />
             </div>
 
-            <div className="flex space-x-4 pt-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
               <button
                 type="submit"
-                className="btn-glass-primary font-bold flex items-center px-6 py-3 h-12"
+                className="btn-glass-primary font-bold flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base"
               >
                 <Save className="h-4 w-4 mr-2" />
                 <span>Save Template</span>
@@ -186,7 +186,7 @@ export default function EmailTemplatesPage() {
                   setShowForm(false)
                   setFormData({ name: "", subject: "", body: "", type: "welcome" })
                 }}
-                className="btn-glass-premium text-gray-700 font-bold px-6 py-3 h-12"
+                className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2.5 sm:py-3 h-10 sm:h-12 w-full sm:w-auto text-sm sm:text-base"
               >
                 Cancel
               </button>
@@ -195,9 +195,9 @@ export default function EmailTemplatesPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {templates.map((template) => (
-          <div key={template.id} className="glass-card-premium p-6 rounded-2xl border-2 border-white/60">
+          <div key={template.id} className="glass-card-premium p-4 sm:p-6 rounded-2xl border-2 border-white/60">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <div className="h-10 w-10 rounded-xl glass-card-subtle flex items-center justify-center border border-[#87CEEB]/30">

@@ -32,14 +32,8 @@ export default function NewPaymentPage() {
 
   const fetchMembers = async () => {
     try {
-      // Get location_id from session for location admins
-      const locationId = session?.user?.location_id || null
-      const params: any = {}
-      if (locationId) {
-        params.location_id = locationId
-      }
-      
-      const response = await membersApi.getAll({ ...params, limit: 5000, page: 1 })
+      // NO location filtering - show ALL members always
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       // Handle both paginated and array response formats
       let membersData: any[] = []
@@ -54,12 +48,8 @@ export default function NewPaymentPage() {
         membersData = response
       }
       
-      // Filter by location on client side as fallback (backend should already filter)
-      const filteredMembers = locationId 
-        ? membersData.filter((m: any) => !m.location_id || m.location_id === locationId)
-        : membersData
-      
-      setMembers(filteredMembers)
+      // NO location filtering - show ALL members
+      setMembers(membersData)
     } catch (error: any) {
       console.error("Error:", error)
       toast.error(error?.response?.data?.message || "Failed to fetch members")
@@ -103,8 +93,8 @@ export default function NewPaymentPage() {
         </p>
       </div>
 
-      <div className="glass-card-premium p-8">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="glass-card-premium p-4 sm:p-6 lg:p-8">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Member</label>
             <select
@@ -181,10 +171,10 @@ export default function NewPaymentPage() {
             />
           </div>
 
-          <div className="flex space-x-4 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-3 sm:pt-4">
             <button
               type="submit"
-              className="btn-glass-primary flex-1 font-bold flex items-center justify-center"
+              className="btn-glass-primary flex-1 font-bold flex items-center justify-center px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base"
             >
               <CreditCard className="h-4 w-4 mr-2" />
               <span>Record Payment</span>
@@ -192,7 +182,7 @@ export default function NewPaymentPage() {
             <button
               type="button"
               onClick={() => router.push("/admin/payments")}
-              className="btn-glass-premium text-gray-700 font-bold px-6"
+              className="btn-glass-premium text-gray-700 font-bold px-4 sm:px-6 py-2 sm:py-3 text-sm sm:text-base w-full sm:w-auto"
             >
               Cancel
             </button>

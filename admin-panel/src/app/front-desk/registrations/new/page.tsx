@@ -14,7 +14,6 @@ import {
 import { toast } from 'sonner';
 import { membersApi, paymentsApi, enquiriesApi, registrationApi } from '@/lib/services/api.service';
 import { useLocation } from '@/contexts/LocationContext';
-import SignaturePad from '@/components/signature/SignaturePad';
 
 // Form schemas
 const personalInfoSchema = z.object({
@@ -74,11 +73,10 @@ export default function NewRegistrationPage() {
   const [enquiryData, setEnquiryData] = useState<any>(null);
   const [enquiryId, setEnquiryId] = useState<string | null>(null);
   
-  // Signatures
-  const [memberSignature, setMemberSignature] = useState<string | null>(null);
-  const [parentGuardianSignature, setParentGuardianSignature] = useState<string | null>(null);
-  const [counselorSignature, setCounselorSignature] = useState<string | null>(null);
-  const [frontDeskSignature, setFrontDeskSignature] = useState<string | null>(null);
+  // Names for records
+  const [parentGuardianName, setParentGuardianName] = useState<string>('');
+  const [counselorName, setCounselorName] = useState<string>('');
+  const [frontDeskOfficerName, setFrontDeskOfficerName] = useState<string>('');
 
   // Get return URL from query params or default to registrations page
   const getReturnUrl = () => {
@@ -238,16 +236,7 @@ export default function NewRegistrationPage() {
   };
 
   const onSubmit = async (data: FormData) => {
-    // Validate required signatures
-    if (!memberSignature) {
-      toast.error('Member signature is required');
-      return;
-    }
-    
-    if (!frontDeskSignature) {
-      toast.error('Front desk officer signature is required');
-      return;
-    }
+    // Validation for required fields (signatures removed)
     
     setIsSubmitting(true);
     try {
@@ -291,20 +280,16 @@ export default function NewRegistrationPage() {
         };
       }
       
-      // Add signatures
+      // Add names for records
       payload.additional_details = {
-        member_signature: memberSignature,
         parent_guardian: {
-          name: null,
-          signature: parentGuardianSignature,
+          name: parentGuardianName || null,
         },
         counselor: {
-          name: null,
-          signature: counselorSignature,
+          name: counselorName || null,
         },
         front_desk_officer: {
-          name: session?.user?.name || null,
-          signature: frontDeskSignature,
+          name: frontDeskOfficerName || session?.user?.name || null,
         },
       };
 
@@ -1075,55 +1060,59 @@ export default function NewRegistrationPage() {
           <div className="mt-6 pt-6 border-t border-white/20">
             <h3 className="text-lg font-bold text-gray-900 mb-4">Signatures</h3>
             <div className="space-y-6">
-              {/* Member Signature */}
+              {/* Member Name */}
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Member Signature <span className="text-red-500">*</span>
+                  Member Name <span className="text-red-500">*</span>
                 </label>
-                <SignaturePad
-                  width={400}
-                  height={150}
-                  onSignatureChange={(dataUrl) => setMemberSignature(dataUrl)}
-                  initialSignature={memberSignature}
+                <input
+                  type="text"
+                  value={`${watch('firstName') || ''} ${watch('lastName') || ''}`}
+                  readOnly
+                  className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium bg-gray-50"
                 />
               </div>
               
-              {/* Parent/Guardian Signature */}
+              {/* Parent/Guardian Name */}
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Parent/Guardian Signature (if applicable)
+                  Parent/Guardian Name (if applicable)
                 </label>
-                <SignaturePad
-                  width={400}
-                  height={150}
-                  onSignatureChange={(dataUrl) => setParentGuardianSignature(dataUrl)}
-                  initialSignature={parentGuardianSignature}
+                <input
+                  type="text"
+                  value={parentGuardianName}
+                  onChange={(e) => setParentGuardianName(e.target.value)}
+                  className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                  placeholder="Enter parent/guardian name"
                 />
               </div>
               
-              {/* Counselor Signature */}
+              {/* Counselor Name */}
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Counselor Signature (if applicable)
+                  Counselor Name (if applicable)
                 </label>
-                <SignaturePad
-                  width={400}
-                  height={150}
-                  onSignatureChange={(dataUrl) => setCounselorSignature(dataUrl)}
-                  initialSignature={counselorSignature}
+                <input
+                  type="text"
+                  value={counselorName}
+                  onChange={(e) => setCounselorName(e.target.value)}
+                  className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                  placeholder="Enter counselor name"
                 />
               </div>
               
-              {/* Front Desk Officer Signature */}
+              {/* Front Desk Officer Name */}
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Front Desk Officer Signature <span className="text-red-500">*</span>
+                  Front Desk Officer Name <span className="text-red-500">*</span>
                 </label>
-                <SignaturePad
-                  width={400}
-                  height={150}
-                  onSignatureChange={(dataUrl) => setFrontDeskSignature(dataUrl)}
-                  initialSignature={frontDeskSignature}
+                <input
+                  type="text"
+                  value={frontDeskOfficerName || session?.user?.name || ''}
+                  onChange={(e) => setFrontDeskOfficerName(e.target.value)}
+                  className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-[#87CEEB] focus:border-[#87CEEB]"
+                  placeholder="Enter officer name"
+                  required
                 />
               </div>
             </div>

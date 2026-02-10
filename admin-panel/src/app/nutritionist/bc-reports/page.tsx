@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { nutritionistApi, membersApi, inbodyApi } from "@/lib/services/api.service"
@@ -11,6 +11,7 @@ import Link from "next/link"
 
 export default function BCReportsPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { data: session, status } = useSession()
   const [measurements, setMeasurements] = useState<any[]>([])
   const [resultSheets, setResultSheets] = useState<any[]>([])
@@ -41,10 +42,14 @@ export default function BCReportsPage() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
+      // Check if device_id filter is in URL params
+      const deviceId = searchParams?.get('device_id')
+      const deviceParams = deviceId ? { device_id: deviceId } : {}
+      
       // Fetch all data in parallel
       const [resultSheetsResponse, membersResponse] = await Promise.all([
         nutritionistApi.getResultSheets().catch(() => ({ data: [] })),
-        membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        membersApi.getAll({ limit: 5000, page: 1 })
       ])
       
       // Fetch all InBody measurements with pagination to get historical data
@@ -56,7 +61,8 @@ export default function BCReportsPage() {
       while (hasMore) {
         try {
           const measurementsResponse = await inbodyApi.getMeasurements({ 
-            ...locationParams, 
+            ...locationParams,
+            ...deviceParams, 
             limit: pageSize, 
             page: currentPage 
           })
@@ -112,14 +118,17 @@ export default function BCReportsPage() {
         membersData = membersResponse
       }
       
-      // Filter by location on client side (backend should already filter)
+      // NO location filtering for members - show ALL members always
+      // Measurements and result sheets can still be filtered if needed, but NOT members
       if (userLocationId) {
-        measurementsData = measurementsData.filter((m: any) => !m.members?.location_id || m.members?.location_id === userLocationId)
-        resultSheetsData = resultSheetsData.filter((r: any) => {
-          const member = membersData.find((mem: any) => (mem.id || mem._id) === r.member_id)
-          return member && (!member.location_id || member.location_id === userLocationId)
-        })
-        membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
+        // NO member location filtering - show ALL members
+        // measurementsData = measurementsData.filter((m: any) => !m.members?.location_id || m.members?.location_id === userLocationId)
+        // resultSheetsData = resultSheetsData.filter((r: any) => {
+        //   const member = membersData.find((mem: any) => (mem.id || mem._id) === r.member_id)
+        //   return member && (!member.location_id || member.location_id === userLocationId)
+        // })
+        // NO member filtering - show ALL members
+        // membersData = membersData.filter((m: any) => !m.location_id || m.location_id === userLocationId)
       }
       
       setMeasurements(measurementsData)
@@ -266,7 +275,7 @@ export default function BCReportsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-4 border-b-2 border-gray-200 mb-6">
+      <div className="flex gap-2 sm:gap-4 border-b-2 border-gray-200 mb-4 sm:mb-6 overflow-x-auto">
         <button
           type="button"
           onClick={(e) => {
@@ -274,7 +283,7 @@ export default function BCReportsPage() {
             e.stopPropagation()
             setActiveTab("measurements")
           }}
-          className={`px-6 py-3 font-bold text-sm transition-colors cursor-pointer relative ${
+          className={`px-3 sm:px-6 py-2 sm:py-3 font-bold text-xs sm:text-sm transition-colors cursor-pointer relative whitespace-nowrap ${
             activeTab === "measurements"
               ? "text-[#87CEEB]"
               : "text-gray-600 hover:text-gray-900"
@@ -296,7 +305,7 @@ export default function BCReportsPage() {
             e.stopPropagation()
             setActiveTab("result-sheets")
           }}
-          className={`px-6 py-3 font-bold text-sm transition-colors cursor-pointer relative ${
+          className={`px-3 sm:px-6 py-2 sm:py-3 font-bold text-xs sm:text-sm transition-colors cursor-pointer relative whitespace-nowrap ${
             activeTab === "result-sheets"
               ? "text-[#87CEEB]"
               : "text-gray-600 hover:text-gray-900"
@@ -314,9 +323,9 @@ export default function BCReportsPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="glass-card-premium p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-black text-gray-900">Search & Filter</h2>
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0 mb-3 sm:mb-4">
+          <h2 className="text-base sm:text-lg font-black text-gray-900">Search & Filter</h2>
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
@@ -327,7 +336,7 @@ export default function BCReportsPage() {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {/* Search by name/phone/email */}
           <div>
             <label className="block text-sm font-bold text-gray-900 mb-2">Search Member</label>
@@ -398,8 +407,8 @@ export default function BCReportsPage() {
         </div>
       ) : activeTab === "measurements" ? (
         /* Measurements List */
-        <div className="glass-card-premium p-6">
-          <h2 className="text-xl font-black text-gray-900 mb-6">InBody Measurements</h2>
+        <div className="glass-card-premium p-4 sm:p-6">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">InBody Measurements</h2>
           {filteredMeasurements.length === 0 ? (
             <div className="text-center py-12">
               <Activity className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -481,8 +490,8 @@ export default function BCReportsPage() {
         </div>
       ) : (
         /* Result Sheets List */
-        <div className="glass-card-premium p-6">
-          <h2 className="text-xl font-black text-gray-900 mb-6">Result Sheets</h2>
+        <div className="glass-card-premium p-4 sm:p-6">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 mb-4 sm:mb-6">Result Sheets</h2>
           {filteredResultSheets.length === 0 ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />

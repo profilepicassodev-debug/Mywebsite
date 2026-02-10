@@ -90,7 +90,7 @@ export default function FrontDeskAttendancePage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <div className="stat-card-premium">
           <div className="absolute top-0 right-0 w-32 h-32 gradient-orb-blue opacity-50"></div>
           <div className="relative z-10">
@@ -132,12 +132,12 @@ export default function FrontDeskAttendancePage() {
       </div>
 
       {/* Attendance List */}
-      <div className="glass-card-premium p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-black text-gray-900">Today's Attendance</h2>
+      <div className="glass-card-premium p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0 mb-4 sm:mb-6">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900">Today's Attendance</h2>
           <button
             onClick={fetchAttendance}
-            className="px-4 py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all"
+            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-[#87CEEB] to-[#5FB8E8] text-white rounded-xl font-bold text-xs sm:text-sm hover:shadow-lg transition-all w-full sm:w-auto"
           >
             Refresh
           </button>
@@ -156,36 +156,36 @@ export default function FrontDeskAttendancePage() {
         ) : (
           <div className="space-y-3">
             {attendance.map((record: any) => (
-              <div key={record.id} className="glass-card-subtle p-4 flex items-center justify-between">
-                <div className="flex items-center gap-4 flex-1">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg">
-                    <User className="h-6 w-6 text-white" />
+              <div key={record.id} className="glass-card-subtle p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
+                <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#87CEEB] to-[#5FB8E8] flex items-center justify-center shadow-lg flex-shrink-0">
+                    <User className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-black text-gray-900 truncate">
+                    <h3 className="text-sm sm:text-base font-black text-gray-900 truncate">
                       {record.members?.first_name} {record.members?.last_name}
                     </h3>
-                    <p className="text-sm text-gray-600 font-semibold truncate">
+                    <p className="text-xs sm:text-sm text-gray-600 font-semibold truncate">
                       {record.members?.email || record.members?.phone || 'N/A'}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <Clock className="h-4 w-4 text-[#87CEEB]" />
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+                  <div className="text-left sm:text-right">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-900">
+                      <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#87CEEB]" />
                       Check-in: {formatTime(record.check_in)}
                     </div>
                     {record.check_out && (
-                      <div className="flex items-center gap-2 text-sm font-bold text-gray-600 mt-1">
-                        <Clock className="h-4 w-4 text-gray-400" />
+                      <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-600 mt-1">
+                        <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400" />
                         Check-out: {formatTime(record.check_out)}
                       </div>
                     )}
                   </div>
                   {record.essl_transactions && (
-                    <div className="flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-[#87CEEB]20 to-[#5FB8E8]20 rounded-lg border border-[#87CEEB]30">
-                      <Fingerprint className="h-4 w-4 text-[#87CEEB]" />
+                    <div className="flex items-center gap-2 px-2 sm:px-3 py-1 bg-gradient-to-r from-[#87CEEB]20 to-[#5FB8E8]20 rounded-lg border border-[#87CEEB]30 w-fit">
+                      <Fingerprint className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#87CEEB]" />
                       <span className="text-xs font-bold text-gray-700">eSSL</span>
                     </div>
                   )}

@@ -8,6 +8,7 @@ import { membersApi } from "@/lib/services/api.service"
 import { useLocation } from "@/contexts/LocationContext"
 import { ArrowLeft, Plus, User, Calendar, Save, Dumbbell, CheckCircle, Search, Eye, Edit } from "lucide-react"
 import { format } from "date-fns"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 
 interface Session {
   session_no: number
@@ -86,7 +87,7 @@ export default function PTRecordCardPage() {
           const memberIds = [...new Set(sessions.map((s: any) => s.member_id || s.member).filter(Boolean))]
           
           if (memberIds.length > 0) {
-            const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+            const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
             let allMembers: any[] = []
             if (membersResponse?.data) {
               if (Array.isArray(membersResponse.data)) {
@@ -100,7 +101,7 @@ export default function PTRecordCardPage() {
         } catch (err) {
           console.warn("Error fetching trainer sessions, falling back to all members:", err)
           // Fallback: fetch all members if session fetch fails
-          const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+          const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
           if (membersResponse?.data) {
             if (Array.isArray(membersResponse.data)) {
               membersData = membersResponse.data
@@ -121,7 +122,7 @@ export default function PTRecordCardPage() {
           const memberIds = [...new Set(assignments.map((a: any) => a.member_id).filter(Boolean))]
           
           if (memberIds.length > 0) {
-            const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+            const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
             let allMembers: any[] = []
             if (membersResponse?.data) {
               if (Array.isArray(membersResponse.data)) {
@@ -135,7 +136,7 @@ export default function PTRecordCardPage() {
         } catch (err) {
           console.warn("Error fetching nutritionist assignments, falling back to all members:", err)
           // Fallback: fetch all members if assignments fetch fails
-          const membersResponse = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+          const membersResponse = await membersApi.getAll({ limit: 5000, page: 1 })
           if (membersResponse?.data) {
             if (Array.isArray(membersResponse.data)) {
               membersData = membersResponse.data
@@ -159,7 +160,7 @@ export default function PTRecordCardPage() {
         }
       } else {
         // Fetch all members for pt_manager, admin, front_desk
-        const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+        const response = await membersApi.getAll({ limit: 5000, page: 1 })
         if (response?.data) {
           if (Array.isArray(response.data)) {
             membersData = response.data
@@ -394,7 +395,7 @@ export default function PTRecordCardPage() {
                           </div>
                         </div>
                         {hasCard && (
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mt-3">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs sm:text-sm mt-3">
                             <div>
                               <p className="text-xs text-gray-600 font-semibold">Trainer</p>
                               <p className="font-black text-gray-900">{card.trainer_name || 'N/A'}</p>
@@ -512,7 +513,7 @@ export default function PTRecordCardPage() {
           )}
 
           {/* Card Info */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 bg-white border-2 border-gray-300 rounded-lg p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6 bg-white border-2 border-gray-300 rounded-lg p-3 sm:p-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Member Name</label>
               <input
@@ -590,8 +591,8 @@ export default function PTRecordCardPage() {
               )}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <ResponsiveTable>
+              <table className="w-full text-sm min-w-[700px]">
                 <thead>
                   <tr className="border-b-2 border-gray-400 bg-green-100">
                     <th className="text-left p-2 font-black text-gray-900">Session</th>
@@ -699,7 +700,7 @@ export default function PTRecordCardPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
 
           {/* Footer Note */}
@@ -755,7 +756,7 @@ export default function PTRecordCardPage() {
                     </h4>
                     <span className="text-sm font-bold text-gray-600">Member No: {card.member_no || member.member_id}</span>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs sm:text-sm">
                     <div>
                       <p className="text-xs text-gray-600 font-semibold">Trainer</p>
                       <p className="font-black text-gray-900">{card.trainer_name || 'N/A'}</p>

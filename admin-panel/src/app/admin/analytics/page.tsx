@@ -209,8 +209,8 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Date Range Filter */}
-      <div className="glass-card-premium p-4 mb-6 rounded-2xl border-2 border-white/60">
-        <div className="flex flex-col sm:flex-row items-center gap-4">
+      <div className="glass-card-premium p-4 sm:p-6 mb-4 sm:mb-6 rounded-2xl border-2 border-white/60">
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
           <div className="relative w-full sm:w-auto">
             <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <input

@@ -7,7 +7,7 @@ from typing import List, Dict, Any
 import logging
 
 from app.deps import get_current_user
-from app.services.supabase_client import get_supabase_client
+from app.services.supabase_client import get_client
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ async def get_roles_for_dropdown(
         List of roles with code, name, description, and display order
     """
     try:
-        supabase = get_supabase_client()
+        supabase = get_client()
         
         query = supabase.table("user_roles")\
             .select("role_code, role_name, description, display_order, requires_location")\
@@ -96,7 +96,7 @@ async def get_all_roles(
         if user_role not in ["admin", "superadmin", "super_admin"]:
             raise HTTPException(status_code=403, detail="Not authorized")
         
-        supabase = get_supabase_client()
+        supabase = get_client()
         result = supabase.table("user_roles")\
             .select("*")\
             .order("display_order")\
@@ -120,7 +120,7 @@ async def get_role_details(
     Get details for a specific role
     """
     try:
-        supabase = get_supabase_client()
+        supabase = get_client()
         result = supabase.table("user_roles")\
             .select("*")\
             .eq("role_code", role_code)\

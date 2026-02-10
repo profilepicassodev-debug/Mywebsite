@@ -4,6 +4,10 @@ Supports multiple free email providers:
 1. SMTP (Gmail, Outlook, etc.) - Completely free
 2. Resend (100 emails/day free tier)
 3. Mailgun (5,000 emails/month free tier)
+
+SMTP credentials can be configured in:
+- Database: system_settings table (key: 'email_smtp') - Managed by superadmin
+- Environment variables: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD (fallback)
 """
 import logging
 import os
@@ -19,6 +23,47 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+async def get_smtp_settings() -> Dict[str, Any]:
+    """
+    Get SMTP settings from database (superadmin settings) with fallback to environment variables
+    
+    Returns:
+        dict: SMTP configuration with keys: host, port, user, password, email_from
+    """
+    try:
+        from app.services.supabase_client import get_client
+        
+        supabase = get_client()
+        result = supabase.table("system_settings")\
+            .select("value")\
+            .eq("key", "email_smtp")\
+            .execute()
+        
+        if result.data and len(result.data) > 0:
+            smtp_settings = result.data[0].get("value", {})
+            if isinstance(smtp_settings, dict) and smtp_settings.get("smtp_user") and smtp_settings.get("smtp_password"):
+                logger.info("Using SMTP settings from database (superadmin settings)")
+                return {
+                    "host": smtp_settings.get("smtp_host", "smtp.gmail.com"),
+                    "port": int(smtp_settings.get("smtp_port", "587")),
+                    "user": smtp_settings.get("smtp_user", ""),
+                    "password": smtp_settings.get("smtp_password", ""),
+                    "email_from": smtp_settings.get("email_from", smtp_settings.get("smtp_user", ""))
+                }
+    except Exception as e:
+        logger.debug(f"Could not fetch SMTP settings from database: {str(e)}")
+    
+    # Fallback to environment variables
+    logger.info("Using SMTP settings from environment variables")
+    return {
+        "host": os.getenv("SMTP_HOST", "smtp.gmail.com"),
+        "port": int(os.getenv("SMTP_PORT", "587")),
+        "user": os.getenv("SMTP_USER", ""),
+        "password": os.getenv("SMTP_PASSWORD", ""),
+        "email_from": os.getenv("EMAIL_FROM", os.getenv("SMTP_USER", ""))
+    }
+
+
 async def send_email_smtp(
     to: str,
     subject: str,
@@ -28,18 +73,20 @@ async def send_email_smtp(
 ) -> Dict[str, Any]:
     """
     Send email via SMTP (Gmail, Outlook, etc.) - FREE
-    Requires: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD in .env
+    SMTP credentials are read from database (superadmin settings) or environment variables
     """
     try:
-        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-        smtp_port = int(os.getenv("SMTP_PORT", "587"))
-        smtp_user = os.getenv("SMTP_USER", "")
-        smtp_password = os.getenv("SMTP_PASSWORD", "")
-        email_from = os.getenv("EMAIL_FROM", smtp_user)
+        # Get SMTP settings from database (with env var fallback)
+        smtp_config = await get_smtp_settings()
+        smtp_host = smtp_config.get("host", "smtp.gmail.com")
+        smtp_port = smtp_config.get("port", 587)
+        smtp_user = smtp_config.get("user", "")
+        smtp_password = smtp_config.get("password", "")
+        email_from = smtp_config.get("email_from", smtp_user)
         
         if not smtp_user or not smtp_password:
             logger.warning("SMTP credentials not configured. Email not sent.")
-            return {"ok": False, "error": "SMTP credentials not configured", "provider": "smtp"}
+            return {"ok": False, "error": "SMTP credentials not configured. Please configure in Settings → Email or set environment variables.", "provider": "smtp"}
         
         # Create message
         msg = MIMEMultipart('alternative')
@@ -224,9 +271,10 @@ async def send_email(
             return result
         logger.warning(f"Resend failed, trying SMTP: {result.get('error')}")
     
-    # Try SMTP (if credentials are set)
-    smtp_user = os.getenv("SMTP_USER", "")
-    smtp_password = os.getenv("SMTP_PASSWORD", "")
+    # Try SMTP (if credentials are set in database or env vars)
+    smtp_config = await get_smtp_settings()
+    smtp_user = smtp_config.get("user", "")
+    smtp_password = smtp_config.get("password", "")
     if smtp_user and smtp_password:
         result = await send_email_smtp(to, subject, body, html, attachments)
         if result.get("ok"):

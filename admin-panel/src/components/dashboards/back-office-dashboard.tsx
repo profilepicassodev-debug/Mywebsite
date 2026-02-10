@@ -149,7 +149,7 @@ export function BackOfficeDashboard() {
       </div>
 
       {/* Stats - CLICKABLE */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
         <div 
           onClick={() => router.push('/back-office/birthday-wishes')}
           className="stat-card-premium group cursor-pointer hover:scale-[1.03] transition-all duration-300 hover:shadow-2xl"
@@ -192,7 +192,7 @@ export function BackOfficeDashboard() {
       {performance && (
         <div className="mb-6">
           <h2 className="text-2xl font-black text-gray-900 mb-4">My Performance This Month</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             <PerformanceCard
               title="Follow-ups Completed"
               current={performance.followups_completed || 0}
@@ -279,7 +279,7 @@ export function BackOfficeDashboard() {
       {/* Quick Actions - Smaller */}
       <div className="glass-card-premium p-3 rounded-2xl border-2 border-white/60">
         <h2 className="text-base font-black text-gray-900 mb-2">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {quickActions.map((action, i) => (
             <Link key={i} href={action.href}>
               <div className="action-card-premium group cursor-pointer hover:scale-105 transition-all p-2">

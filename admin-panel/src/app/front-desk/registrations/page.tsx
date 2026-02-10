@@ -9,6 +9,7 @@ import { UserPlus, Phone, Mail, Calendar, Plus, User, CreditCard, CheckCircle, C
 import { format } from "date-fns"
 import { StatusBadge } from "@/components/ui/status-badge"
 import Link from "next/link"
+import { ResponsiveTable } from "@/components/responsive/ResponsiveTable"
 import {
   Table,
   TableBody,
@@ -36,16 +37,19 @@ export default function RegistrationsPage() {
       // Get user's location_id for filtering (front desk users are assigned to a location)
       const userLocationId = session?.user?.location_id || null
       const locationParams: any = userLocationId ? { location_id: userLocationId } : {}
-      locationParams.page = currentPage
-      locationParams.limit = pageSize
+      // NO location filtering for members - show ALL members
+      const params: any = {
+        page: currentPage,
+        limit: pageSize
+      }
       if (searchTerm) {
-        locationParams.search = searchTerm
+        params.search = searchTerm
       }
       if (filterStatus !== 'all') {
-        locationParams.status = filterStatus
+        params.status = filterStatus
       }
       
-      const response = await membersApi.getAll(locationParams)
+      const response = await membersApi.getAll(params)
       
       // Handle paginated response
       let membersData: any[] = []
@@ -241,27 +245,27 @@ export default function RegistrationsPage() {
         <div className="absolute top-0 right-0 w-40 h-40 gradient-orb-purple opacity-20"></div>
 
         {/* Search and Filters Section */}
-        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
           {/* Search Input */}
           <div className="relative w-full lg:w-80 group">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
-              <Search className="h-5 w-5 text-gray-400 group-focus-within:text-[#87CEEB] transition-colors" />
+            <div className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10">
+              <Search className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:text-[#87CEEB] transition-colors" />
             </div>
             <input
               type="search"
               id="registration-search"
               name="registration-search"
               placeholder="Search registrations..."
-              className="w-full pl-12 pr-4 h-12 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
+              className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 h-10 sm:h-12 text-sm sm:text-base rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-medium transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
           {/* Filters and Actions */}
-          <div className="flex items-center gap-3 w-full lg:w-auto flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto flex-wrap">
             <select
-              className="h-12 px-4 rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-bold text-gray-900 transition-all"
+              className="h-10 sm:h-12 px-3 sm:px-4 text-sm sm:text-base rounded-xl glass-input border-2 border-white/60 focus:border-[#87CEEB]/60 font-bold text-gray-900 transition-all w-full sm:w-auto"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
             >
@@ -270,19 +274,19 @@ export default function RegistrationsPage() {
               <option value="inactive">Inactive</option>
               <option value="frozen">Frozen</option>
             </select>
-            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
-              <Filter className="h-4 w-4 mr-2" />
+            <button className="glass-card-subtle flex items-center justify-center px-3 sm:px-4 py-2 sm:py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-xs sm:text-sm hover:scale-105 w-full sm:w-auto">
+              <Filter className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
               More Filters
             </button>
-            <button className="glass-card-subtle flex items-center px-4 py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-sm hover:scale-105">
-              <Download className="h-4 w-4 mr-2" />
+            <button className="glass-card-subtle flex items-center justify-center px-3 sm:px-4 py-2 sm:py-3 rounded-xl border-2 border-gray-100/50 hover:border-[#87CEEB]/50 transition-all font-bold text-xs sm:text-sm hover:scale-105 w-full sm:w-auto">
+              <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
               Export
             </button>
           <button
             onClick={() => router.push('/admin/members/new?return=/front-desk/registrations')}
-              className="btn-glass-primary font-bold flex items-center justify-center text-sm px-4 py-3"
+              className="btn-glass-primary font-bold flex items-center justify-center text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-3 w-full sm:w-auto"
           >
-              <UserPlus className="h-4 w-4 mr-2" />
+              <UserPlus className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
             New Registration
           </button>
         </div>
@@ -290,7 +294,8 @@ export default function RegistrationsPage() {
 
         {/* Table Section */}
         <div className="relative z-10 rounded-2xl border-2 border-white/40 overflow-hidden glass-card-subtle">
-          <Table>
+          <ResponsiveTable>
+            <Table>
             <TableHeader>
               <TableRow className="bg-gradient-to-r from-gray-50/80 to-gray-100/80 border-b-2 border-gray-200/50">
                 <TableHead className="font-black text-gray-900 py-4">Name</TableHead>
@@ -399,6 +404,7 @@ export default function RegistrationsPage() {
               )}
             </TableBody>
           </Table>
+          </ResponsiveTable>
         </div>
 
         {/* Pagination - Always show if we have registrations */}

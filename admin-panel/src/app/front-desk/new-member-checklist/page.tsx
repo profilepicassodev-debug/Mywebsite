@@ -84,7 +84,7 @@ export default function NewMemberChecklistPage() {
       const userLocationId = session?.user?.location_id || null
       const locationParams = userLocationId ? { location_id: userLocationId } : {}
       
-      const response = await membersApi.getAll({ ...locationParams, limit: 5000, page: 1 })
+      const response = await membersApi.getAll({ limit: 5000, page: 1 })
       
       // Handle both paginated and array response formats
       let membersData: any[] = []

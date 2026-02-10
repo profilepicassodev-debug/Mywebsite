@@ -66,8 +66,8 @@ function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChang
   }, [item.name, showDropdown])
 
   return (
-    <div className="grid grid-cols-12 gap-3 items-end" style={{ position: 'relative' }}>
-      <div className="col-span-5" style={{ position: 'relative', zIndex: showDropdown ? 10001 : 'auto' }}>
+    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" style={{ position: 'relative' }}>
+      <div className="col-span-1 sm:col-span-5" style={{ position: 'relative', zIndex: showDropdown ? 10001 : 'auto' }}>
         <label className="block text-sm font-bold text-gray-900 mb-2">Item Name</label>
         <div className="relative" style={{ zIndex: showDropdown ? 10001 : 'auto' }}>
           <input
@@ -134,7 +134,7 @@ function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChang
           )}
         </div>
       </div>
-      <div className="col-span-2">
+      <div className="col-span-1 sm:col-span-2">
         <label className="block text-sm font-bold text-gray-900 mb-2">Qty</label>
         <input
           type="number"
@@ -145,7 +145,7 @@ function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChang
           className="glass-input w-full px-4 py-2.5 rounded-xl font-medium"
         />
       </div>
-      <div className="col-span-3">
+      <div className="col-span-1 sm:col-span-3">
         <label className="block text-sm font-bold text-gray-900 mb-2">Price (₹)</label>
         <input
           type="number"
@@ -158,12 +158,12 @@ function MenuItemSelector({ item, menuItems, onSelect, onChange, onQuantityChang
           placeholder="0.00"
         />
       </div>
-      <div className="col-span-1 flex items-end h-10">
-        <span className="font-black text-gray-900">
+      <div className="col-span-1 sm:col-span-1 flex items-end h-10">
+        <span className="font-black text-gray-900 text-sm sm:text-base">
           ₹{(item.quantity * item.price).toFixed(2)}
         </span>
       </div>
-      <div className="col-span-1 flex justify-end">
+      <div className="col-span-1 sm:col-span-1 flex justify-end">
         {canRemove && (
           <button
             type="button"
@@ -417,11 +417,9 @@ export default function OrdersPage() {
 
   const fetchMembers = async () => {
     try {
-      // Get user's location_id for filtering (if not superadmin)
-      const userLocationId = session?.user?.location_id
-      const locationParams = userLocationId ? { location_id: userLocationId } : {}
-      
-      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 5000, page: 1, ...locationParams })
+      // IMPORTANT: Don't filter by location to ensure ALL members are visible in dropdown
+      // This ensures member 1835 and all other members are visible regardless of location
+      const response = await membersApi.getAll({ search: memberSearchTerm || undefined, limit: 5000, page: 1 })
       
       // Handle both paginated and array response formats
       let membersData: any[] = []
