@@ -55,7 +55,7 @@ export default function BlogPostPageClient({ slug }: { slug: string }) {
     '@type': 'BlogPosting',
     headline: blog.title,
     description: blog.excerpt,
-    image: blog.image || 'https://profilepicasso.com/og-image.jpg',
+    image: blog.image || 'https://profilepicasso.com/Profile_picasso%20black.png',
     datePublished: blog.date,
     dateModified: blog.date,
     author: {

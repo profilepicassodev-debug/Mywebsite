@@ -59,7 +59,7 @@ export default function CaseStudyPageClient({ slug }: { slug: string }) {
     '@type': 'Article',
     headline: study.title,
     description: study.description,
-    image: study.image || 'https://profilepicasso.com/og-image.jpg',
+    image: study.image || 'https://profilepicasso.com/Profile_picasso%20black.png',
     author: {
       '@type': 'Organization',
       name: 'Profile Picasso',

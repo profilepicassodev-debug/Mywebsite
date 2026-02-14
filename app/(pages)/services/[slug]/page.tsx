@@ -40,11 +40,21 @@ export async function generateMetadata({
       description,
       url: `https://profilepicasso.com/services/${slug}`,
       type: 'website',
+      images: [
+        {
+          url: 'https://profilepicasso.com/Profile_picasso%20black.png',
+          width: 1200,
+          height: 630,
+          alt: title,
+          type: 'image/png',
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
     },
   };
 }

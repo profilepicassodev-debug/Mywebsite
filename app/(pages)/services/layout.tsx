@@ -12,6 +12,21 @@ export const metadata: Metadata = {
     description: 'Comprehensive personal branding services for executives, founders, and senior leaders. Transform your digital presence.',
     url: 'https://profilepicasso.com/services',
     type: 'website',
+    images: [
+      {
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
+        width: 1200,
+        height: 630,
+        alt: 'Profile Picasso - Services',
+        type: 'image/png',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Personal Branding Services | Profile Picasso',
+    description: 'Comprehensive personal branding services for executives, founders, and senior leaders. Transform your digital presence.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
 };
 

@@ -46,14 +46,23 @@ export async function generateMetadata({
           width: 1200,
           height: 630,
           alt: study.title,
+          type: 'image/png',
         },
-      ] : undefined,
+      ] : [
+        {
+          url: 'https://profilepicasso.com/Profile_picasso%20black.png',
+          width: 1200,
+          height: 630,
+          alt: study.title,
+          type: 'image/png',
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: study.image ? [study.image] : undefined,
+      images: study.image ? [study.image] : ['https://profilepicasso.com/Profile_picasso%20black.png'],
     },
   };
 }

@@ -14,10 +14,11 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://profilepicasso.com/logo-black.png',
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
         width: 1200,
         height: 630,
         alt: 'Profile Picasso - About Us',
+        type: 'image/png',
       },
     ],
   },
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'About Profile Picasso | LinkedIn Personal Branding Agency',
     description: 'Profile Picasso helps 100+ executives build powerful LinkedIn personal brands. 80% rank in top 1% of their industry.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
 };
 

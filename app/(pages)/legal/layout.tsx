@@ -12,6 +12,21 @@ export const metadata: Metadata = {
     description: 'Terms of Service, Privacy Policy, and Cookie Policy for Profile Picasso.',
     url: 'https://profilepicasso.com/legal',
     type: 'website',
+    images: [
+      {
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
+        width: 1200,
+        height: 630,
+        alt: 'Profile Picasso - Legal',
+        type: 'image/png',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Legal Information | Profile Picasso',
+    description: 'Terms of Service, Privacy Policy, and Cookie Policy for Profile Picasso.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
   robots: {
     index: true,

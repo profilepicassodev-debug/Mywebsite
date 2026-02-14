@@ -14,10 +14,11 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://profilepicasso.com/logo-black.png',
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
         width: 1200,
         height: 630,
         alt: 'Profile Picasso - Contact Us',
+        type: 'image/png',
       },
     ],
   },
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Contact Profile Picasso | Book a Free Consultation',
     description: 'Book a free 30-minute clarity call to discuss your personal branding goals.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
 };
 

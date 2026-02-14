@@ -69,10 +69,11 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://profilepicasso.com/logo-black.png',
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
         width: 1200,
         height: 630,
         alt: 'Profile Picasso - LinkedIn Personal Branding Agency for Executives',
+        type: 'image/png',
       },
     ],
   },
@@ -81,7 +82,7 @@ export const metadata: Metadata = {
     title: 'Profile Picasso - LinkedIn Personal Branding for Executives',
     description: 'Build powerful LinkedIn personal brands. 100+ executives trust us. 80% rank in top 1% of their industry. Strategic personal branding for CEOs, founders, and C-suite.',
     creator: '@profilepicasso',
-    images: ['https://profilepicasso.com/logo-black.png'],
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
   robots: {
     index: true,

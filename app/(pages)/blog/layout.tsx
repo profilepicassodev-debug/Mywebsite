@@ -12,6 +12,21 @@ export const metadata: Metadata = {
     description: 'Expert insights on personal branding, thought leadership, and LinkedIn strategy for executives and founders.',
     url: 'https://profilepicasso.com/blog',
     type: 'website',
+    images: [
+      {
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
+        width: 1200,
+        height: 630,
+        alt: 'Profile Picasso - Blog',
+        type: 'image/png',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Personal Branding Blog | Profile Picasso',
+    description: 'Expert insights on personal branding, thought leadership, and LinkedIn strategy for executives and founders.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
 };
 

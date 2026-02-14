@@ -14,10 +14,11 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://profilepicasso.com/logo-black.png',
+        url: 'https://profilepicasso.com/Profile_picasso%20black.png',
         width: 1200,
         height: 630,
         alt: 'Profile Picasso - Case Studies',
+        type: 'image/png',
       },
     ],
   },
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Personal Branding Case Studies | Profile Picasso',
     description: 'Real results from real leaders. See how we\'ve helped executives transform their personal brands.',
+    images: ['https://profilepicasso.com/Profile_picasso%20black.png'],
   },
 };
 
