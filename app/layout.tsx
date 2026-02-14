@@ -8,28 +8,33 @@ const inter = Inter({ subsets: ['latin'] });
 export const metadata: Metadata = {
   metadataBase: new URL('https://profilepicasso.com'),
   icons: {
-    icon: '/icon.svg',
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/Profile_picasso black.png', sizes: 'any' },
+      { url: '/Profile_picasso black.png', sizes: '32x32', type: 'image/png' },
+      { url: '/Profile_picasso black.png', sizes: '16x16', type: 'image/png' },
+    ],
+    shortcut: '/Profile_picasso black.png',
+    apple: '/Profile_picasso black.png',
   },
   title: {
-    default: 'Profile Picasso - We Turn Leaders Into Digital Brands | Personal Branding Agency',
+    default: 'Profile Picasso - LinkedIn Personal Branding for Executives | CEO Branding Agency',
     template: '%s | Profile Picasso'
   },
-  description: 'Transform your executive presence into a powerful digital brand that drives trust, engagement, and measurable business growth. Leading personal branding agency for CEOs, founders, and senior executives. LinkedIn branding, thought leadership, content strategy.',
+  description: 'Profile Picasso helps CEOs, founders, and C-suite executives build powerful LinkedIn personal brands that drive opportunities. 100+ executives trust us. 80% rank in top 1% of their industry. Strategic personal branding, thought leadership, and lead generation.',
   keywords: [
     'LinkedIn personal branding',
     'executive branding',
     'CEO personal branding',
     'founder branding',
+    'C-suite personal branding',
     'thought leadership',
-    'social media marketing',
-    'lead generation',
-    'content strategy',
+    'LinkedIn marketing for executives',
+    'lead generation for executives',
+    'content strategy for leaders',
     'digital branding agency',
     'personal brand building',
     'executive presence',
-    'LinkedIn marketing',
+    'LinkedIn optimization',
     'personal branding services',
     'executive branding agency',
     'thought leadership content',
@@ -41,8 +46,13 @@ export const metadata: Metadata = {
     'digital reputation management',
     'executive content strategy',
     'personal brand consultant',
-    'LinkedIn optimization',
-    'executive thought leadership'
+    'executive thought leadership',
+    'LinkedIn profile optimization',
+    'CEO LinkedIn strategy',
+    'founder LinkedIn branding',
+    'CHRO personal branding',
+    'CFO LinkedIn presence',
+    'CISO thought leadership'
   ],
   authors: [{ name: 'Profile Picasso', url: 'https://profilepicasso.com' }],
   creator: 'Profile Picasso',
@@ -51,27 +61,27 @@ export const metadata: Metadata = {
     canonical: 'https://profilepicasso.com',
   },
   openGraph: {
-    title: 'Profile Picasso - We Turn Leaders Into Digital Brands',
-    description: 'Transform your executive presence into a powerful digital brand that drives trust, engagement, and measurable business growth. Leading personal branding agency for CEOs, founders, and senior executives.',
+    title: 'Profile Picasso - LinkedIn Personal Branding for Executives | CEO Branding',
+    description: 'Profile Picasso helps CEOs, founders, and C-suite executives build powerful LinkedIn personal brands. 100+ executives trust us. 80% rank in top 1% of their industry. Strategic personal branding and thought leadership.',
     url: 'https://profilepicasso.com',
     siteName: 'Profile Picasso',
     locale: 'en_US',
     type: 'website',
     images: [
       {
-        url: 'https://profilepicasso.com/og-image.jpg',
+        url: 'https://profilepicasso.com/logo-black.png',
         width: 1200,
         height: 630,
-        alt: 'Profile Picasso - Personal Branding Agency',
+        alt: 'Profile Picasso - LinkedIn Personal Branding Agency for Executives',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Profile Picasso - We Turn Leaders Into Digital Brands',
-    description: 'Transform your executive presence into a powerful digital brand. Leading personal branding agency for CEOs, founders, and senior executives.',
+    title: 'Profile Picasso - LinkedIn Personal Branding for Executives',
+    description: 'Build powerful LinkedIn personal brands. 100+ executives trust us. 80% rank in top 1% of their industry. Strategic personal branding for CEOs, founders, and C-suite.',
     creator: '@profilepicasso',
-    images: ['https://profilepicasso.com/og-image.jpg'],
+    images: ['https://profilepicasso.com/logo-black.png'],
   },
   robots: {
     index: true,
@@ -105,14 +115,12 @@ export default function RootLayout({
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'Customer Service',
-      email: 'hello@profilepicasso.com',
+      email: 'yatharth@profilepicasso.com',
       areaServed: 'Worldwide',
       availableLanguage: 'English'
     },
     sameAs: [
-      'https://www.linkedin.com/company/profilepicasso',
-      'https://twitter.com/profilepicasso',
-      'https://instagram.com/profilepicasso'
+      'https://in.linkedin.com/company/profile-picasso'
     ],
     aggregateRating: {
       '@type': 'AggregateRating',
@@ -188,6 +196,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="icon" href="/Profile_picasso black.png" type="image/png" sizes="any" />
+        <link rel="icon" href="/Profile_picasso black.png" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/Profile_picasso black.png" type="image/png" sizes="16x16" />
+        <link rel="shortcut icon" href="/Profile_picasso black.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/Profile_picasso black.png" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}

@@ -1,17 +1,30 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'About Profile Picasso | Personal Branding Agency for Executives & Founders',
-  description: 'Learn about Profile Picasso - where we transform leaders into digital brands. We help executives, founders, and senior leaders build thought leadership, drive engagement, and generate business results through strategic personal branding.',
-  keywords: 'about Profile Picasso, personal branding agency, executive branding company, LinkedIn branding agency, thought leadership agency, founder branding services, personal brand consultant',
+  title: 'About Profile Picasso | LinkedIn Personal Branding Agency for Executives',
+  description: 'Profile Picasso helps 100+ executives build powerful LinkedIn personal brands. 80% rank in top 1% of their industry. Meet Yatharth Thakur, CEO and Chief Picasso. 9+ years of experience transforming leaders into digital brands.',
+  keywords: 'about Profile Picasso, Yatharth Thakur, personal branding agency, executive branding company, LinkedIn branding agency, thought leadership agency, founder branding services, personal brand consultant, CEO branding, C-suite branding',
   alternates: {
     canonical: 'https://profilepicasso.com/about',
   },
   openGraph: {
-    title: 'About Profile Picasso | Personal Branding Agency',
-    description: 'Learn about Profile Picasso - where we transform leaders into digital brands.',
+    title: 'About Profile Picasso | LinkedIn Personal Branding Agency',
+    description: 'Profile Picasso helps 100+ executives build powerful LinkedIn personal brands. 80% rank in top 1% of their industry. Meet Yatharth Thakur, CEO and Chief Picasso.',
     url: 'https://profilepicasso.com/about',
     type: 'website',
+    images: [
+      {
+        url: 'https://profilepicasso.com/logo-black.png',
+        width: 1200,
+        height: 630,
+        alt: 'Profile Picasso - About Us',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About Profile Picasso | LinkedIn Personal Branding Agency',
+    description: 'Profile Picasso helps 100+ executives build powerful LinkedIn personal brands. 80% rank in top 1% of their industry.',
   },
 };
 

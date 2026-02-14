@@ -224,7 +224,7 @@ export default function AnimatedServices() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-sm">
+          <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-lg">
             <Sparkles className="h-5 w-5 text-blue-600 mr-2" />
             <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR SERVICES</span>
           </div>

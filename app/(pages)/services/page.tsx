@@ -45,7 +45,7 @@ export default function ServicesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 overflow-hidden relative">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 overflow-x-hidden relative w-full max-w-full">
       {/* Enhanced Animated Background Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-blue-200/30 to-indigo-300/30 rounded-full blur-3xl animate-float"></div>
@@ -61,18 +61,18 @@ export default function ServicesPage() {
       <Header />
       
       {/* Enhanced Hero Section */}
-      <section className="relative pt-[4.5rem] sm:pt-[5.5rem] md:pt-[6.5rem] pb-8 sm:pb-10 md:pb-12 px-4 sm:px-6 lg:px-8">
+      <section className="relative pt-[7rem] sm:pt-[6.5rem] md:pt-[7rem] lg:pt-[7.5rem] pb-8 sm:pb-10 md:pb-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto relative z-10">
           <div className={`text-center mb-8 sm:mb-10 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="inline-flex items-center px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-sm animate-fadeInUp max-w-full">
+            <div className="inline-flex items-center px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-lg animate-fadeInUp max-w-full">
               <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse flex-shrink-0" />
               <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider break-words">OUR SERVICES</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-3 sm:mb-4 break-words px-2 sm:px-0">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-4 sm:mb-5 md:mb-6 leading-tight px-2 sm:px-0">
               Personal Brand & <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Thought Leadership</span>
             </h1>
             <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
-              Every engagement is built around two goals: strengthen your personal brand and turn that visibility into business outcomes.
+              We build clean, targeted databases and outreach flows so start relevant conversations with your target audience, leading to business outcomes.
             </p>
           </div>
 
@@ -150,7 +150,7 @@ export default function ServicesPage() {
                     <p className="text-base sm:text-lg md:text-xl text-gray-600 mb-6 sm:mb-7 max-w-2xl mx-auto leading-relaxed">
                       Book a 30 min clarity call to discuss how we can help you achieve your goals.
                     </p>
-                    <Link href="/contact">
+                    <a href="https://calendly.com/yatharth-profilepicasso" target="_blank" rel="noopener noreferrer">
                       <div className="relative inline-block group/btn">
                         <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover/btn:translate-y-1.5 transition-transform duration-300"></div>
                         <Button 
@@ -161,7 +161,7 @@ export default function ServicesPage() {
                           <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover/btn:scale-110" />
                         </Button>
                       </div>
-                    </Link>
+                    </a>
                   </div>
                 </div>
               </div>

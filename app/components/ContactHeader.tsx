@@ -6,7 +6,7 @@ export default function ContactHeader() {
   return (
     <div className="text-center max-w-4xl mx-auto mb-16">
       {/* Badge with animation */}
-      <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200/50 rounded-full mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
+      <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-200/50 rounded-full mb-8 backdrop-blur-sm shadow-lg hover:scale-105 transition-all duration-500 group">
         <Mail className="h-5 w-5 text-blue-600 mr-3 group-hover:animate-bounce" />
         <span className="text-blue-700 text-sm font-semibold tracking-wide">GET IN TOUCH</span>
       </div>
