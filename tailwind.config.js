@@ -45,10 +45,6 @@ module.exports = {
           foreground: 'hsl(var(--card-foreground))',
         },
       },
-      animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
-        'slide-up': 'slideUp 0.5s ease-out',
-      },
       keyframes: {
         fadeIn: {
           '0%': { opacity: 0 },
@@ -58,6 +54,15 @@ module.exports = {
           '0%': { transform: 'translateY(20px)', opacity: 0 },
           '100%': { transform: 'translateY(0)', opacity: 1 },
         },
+        trustedMarquee: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
+      },
+      animation: {
+        'fade-in': 'fadeIn 0.5s ease-in-out',
+        'slide-up': 'slideUp 0.5s ease-out',
+        'trusted-marquee': 'trustedMarquee 35s linear infinite',
       },
     },
   },

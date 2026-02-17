@@ -12,9 +12,9 @@ export default function Footer() {
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600"></div>
       
       {/* Floating particles */}
-      <div className="absolute top-20 right-20 w-2 h-2 bg-blue-400/20 rounded-full animate-float hidden lg:block"></div>
-      <div className="absolute bottom-32 left-32 w-3 h-3 bg-purple-400/20 rounded-full animate-float hidden lg:block" style={{ animationDelay: '2s' }}></div>
-      <div className="absolute top-1/2 left-1/4 w-2 h-2 bg-indigo-400/20 rounded-full animate-float hidden lg:block" style={{ animationDelay: '4s' }}></div>
+      <div className="absolute top-20 right-20 w-2 h-2 bg-blue-400/20 rounded-full hidden lg:block"></div>
+      <div className="absolute bottom-32 left-32 w-3 h-3 bg-purple-400/20 rounded-full hidden lg:block"></div>
+      <div className="absolute top-1/2 left-1/4 w-2 h-2 bg-indigo-400/20 rounded-full hidden lg:block"></div>
       
       <div className="max-w-7xl mx-auto relative z-10">
         {/* Main Footer Content */}

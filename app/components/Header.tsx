@@ -84,19 +84,13 @@ export default function Header() {
 
             {/* 3D Button with Growth Icon */}
             <div className="hidden md:flex items-center flex-shrink-0">
-              <div className="relative group">
-                {/* 3D shadow effect */}
-                <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-0.5 group-hover:translate-y-1 transition-transform duration-300"></div>
-                
-                {/* Main button */}
+              <div className="cta-btn-wrap relative group">
+                <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-0.5"></div>
                 <Link 
                   href="https://calendly.com/yatharth-profilepicasso" 
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative flex items-center bg-gray-900 text-white font-semibold text-sm lg:text-base px-4 lg:px-5 py-2 rounded-lg 
-                            border border-gray-800 hover:border-gray-700
-                            transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0
-                            shadow-md hover:shadow-lg active:shadow-sm whitespace-nowrap"
+                  className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-semibold text-sm lg:text-base px-4 lg:px-5 py-2.5 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm whitespace-nowrap"
                 >
                   <span className="mr-1.5">Get Started</span>
                   <TrendingUp className="h-4 w-4 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
@@ -159,7 +153,7 @@ export default function Header() {
                   key={item.href}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="block px-5 py-4 rounded-2xl text-base font-semibold text-gray-800 hover:text-blue-600 transition-all duration-500 transform hover:translate-x-2 hover:scale-105 active:scale-95 relative overflow-hidden group bg-white shadow-sm border border-gray-100"
+                  className="block px-5 py-4 rounded-2xl text-base font-semibold text-gray-800 hover:text-blue-600 transition-all duration-500 transform hover:scale-105 active:scale-95 relative overflow-hidden group bg-white shadow-sm border border-gray-100"
                   aria-label={`Navigate to ${item.name}`}
                 >
                   {/* Glassmorphism background */}
@@ -192,22 +186,16 @@ export default function Header() {
               
               {/* CTA Button with 3D effect matching website */}
               <div className="pt-6 mt-6 border-t border-gray-200/50">
-                <div className="relative group">
-                  {/* 3D shadow effect */}
-                  <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300 opacity-50"></div>
-                  
-                  {/* Main button */}
+                <div className="cta-btn-wrap relative group w-full">
+                  <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1"></div>
                   <Link 
                     href="https://calendly.com/yatharth-profilepicasso" 
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="relative flex items-center justify-center bg-gray-900 text-white font-bold py-4 px-6 rounded-xl border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-lg hover:shadow-xl active:shadow-md w-full z-10"
+                    className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-bold py-4 px-6 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm w-full"
                   >
                     <span className="mr-2">Get Started</span>
-                    <TrendingUp className="h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                    
-                    {/* Shimmer effect */}
-                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -translate-x-full group-hover:translate-x-full transition-transform duration-1000 rounded-xl"></span>
+                    <TrendingUp className="h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
                   </Link>
                 </div>
               </div>

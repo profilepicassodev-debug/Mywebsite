@@ -191,15 +191,13 @@ export default function Impact() {
 
         {/* CTA Button */}
         <div className="mt-16 text-center">
-          <div className="inline-block">
+          <div className="cta-btn-wrap relative group inline-block">
+            <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1"></div>
             <button 
-              className="flex items-center justify-center bg-gray-900 text-white font-semibold text-base px-8 py-4 rounded-full 
-                        border border-gray-800 hover:border-transparent
-                        transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0
-                        shadow-md hover:shadow-lg active:shadow-sm"
+              className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm"
             >
               <span>Get Started with Profile Picasso</span>
-              <TrendingUp className="h-5 w-5 ml-3 text-yellow-400" />
+              <TrendingUp className="h-5 w-5 ml-2 sm:ml-3 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Header from '@/app/components/Header';
+import ClarityCallCTA from '@/app/components/ClarityCallCTA';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Sparkles, TrendingUp, Target, Globe, Heart, Zap, Award, Users, Calendar, CheckCircle2, GraduationCap, Briefcase, Rocket } from 'lucide-react';
@@ -44,10 +45,9 @@ export default function AboutPage() {
                   <div className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2 break-words">
                     80%
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-700 uppercase tracking-wide break-words">
-                    Top 1% Ranking
+                  <p className="text-xs sm:text-sm font-semibold text-gray-700 break-words">
+                    80% of Clients Rank in the top 1% of their respective industries
                   </p>
-                  <p className="text-xs text-gray-500 mt-1 break-words">In their industries</p>
                 </CardContent>
               </Card>
 
@@ -120,109 +120,6 @@ export default function AboutPage() {
                 translate your expertise, experience, and insights into a powerful digital presence that drives trust, 
                 engagement, and measurable business growth.
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Journey Roadmap Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
-        <div className="max-w-6xl mx-auto">
-          <div>
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-lg">
-                <Rocket className="h-4 w-4 text-blue-600 mr-2 animate-pulse" />
-                <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR JOURNEY</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-4">
-                The <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Profile Picasso</span> Journey
-              </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                From a vision to transforming 100+ executives into industry leaders
-              </p>
-            </div>
-
-            <div className="relative w-full overflow-visible">
-              {/* Timeline line */}
-              <div className="hidden md:block absolute left-4 sm:left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 via-indigo-500 to-purple-600"></div>
-
-              <div className="space-y-8 md:space-y-12 w-full">
-                {/* Timeline Item 1 */}
-                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
-                  <div className="flex-shrink-0 relative z-10">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl border-4 border-white">
-                      <GraduationCap className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
-                      <span className="text-xs sm:text-sm font-bold text-blue-600 bg-blue-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2015</span>
-                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Foundation</span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Master's from University of Sydney</h3>
-                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                      Yatharth completed his Master's degree and began his career in Australia, working closely with senior leaders on communication, leadership, and influence strategies.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Timeline Item 2 */}
-                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
-                  <div className="flex-shrink-0 relative z-10">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-xl border-4 border-white">
-                      <Briefcase className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
-                      <span className="text-xs sm:text-sm font-bold text-indigo-600 bg-indigo-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2015-2020</span>
-                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Building Expertise</span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Five Years in Australia</h3>
-                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                      Spent five years working closely with senior leaders, understanding the nuances of executive communication and personal branding at the highest level.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Timeline Item 3 */}
-                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
-                  <div className="flex-shrink-0 relative z-10">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-xl border-4 border-white">
-                      <Rocket className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
-                      <span className="text-xs sm:text-sm font-bold text-purple-600 bg-purple-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2020-2024</span>
-                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Growth Phase</span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Supporting 300+ Leaders</h3>
-                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                      Over the course of the career, supported 300+ leaders across industries and geographies, helping them elevate their digital presence and drive business outcomes.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Timeline Item 4 */}
-                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
-                  <div className="flex-shrink-0 relative z-10">
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-xl border-4 border-white">
-                      <Award className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
-                      <span className="text-xs sm:text-sm font-bold text-green-600 bg-green-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2024-2025</span>
-                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Current</span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">100+ Executives & 80% Top 1% Ranking</h3>
-                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                      Today, Profile Picasso partners with 100+ executives. Close to 80% of the leaders we work with rank in the top 1% on LinkedIn within their industries, driving real business outcomes.
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -313,6 +210,104 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Journey Roadmap Section (Story line) */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
+        <div className="max-w-6xl mx-auto">
+          <div>
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-lg">
+                <Rocket className="h-4 w-4 text-blue-600 mr-2 animate-pulse" />
+                <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR JOURNEY</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-4">
+                The <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Profile Picasso</span> Journey
+              </h2>
+              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                From a vision to transforming 100+ executives into industry leaders
+              </p>
+            </div>
+
+            <div className="relative w-full overflow-visible">
+              <div className="hidden md:block absolute left-4 sm:left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 via-indigo-500 to-purple-600"></div>
+
+              <div className="space-y-8 md:space-y-12 w-full">
+                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
+                  <div className="flex-shrink-0 relative z-10">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl border-4 border-white">
+                      <GraduationCap className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
+                      <span className="text-xs sm:text-sm font-bold text-blue-600 bg-blue-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2015</span>
+                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Foundation</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Master&apos;s from University of Sydney</h3>
+                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                      Yatharth completed his Master&apos;s degree and began his career in Australia, working closely with senior leaders on communication, leadership, and influence strategies.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
+                  <div className="flex-shrink-0 relative z-10">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-xl border-4 border-white">
+                      <Briefcase className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
+                      <span className="text-xs sm:text-sm font-bold text-indigo-600 bg-indigo-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2015-2020</span>
+                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Building Expertise</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Five Years in Australia</h3>
+                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                      Spent five years working closely with senior leaders, understanding the nuances of executive communication and personal branding at the highest level.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
+                  <div className="flex-shrink-0 relative z-10">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-xl border-4 border-white">
+                      <Rocket className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
+                      <span className="text-xs sm:text-sm font-bold text-purple-600 bg-purple-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2020-2024</span>
+                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Growth Phase</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">Supporting 300+ Leaders</h3>
+                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                      Over the course of the career, supported 300+ leaders across industries and geographies, helping them elevate their digital presence and drive business outcomes.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start md:items-center gap-4 sm:gap-6 w-full">
+                  <div className="flex-shrink-0 relative z-10">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-xl border-4 border-white">
+                      <Award className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl overflow-hidden w-full min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3">
+                      <span className="text-xs sm:text-sm font-bold text-green-600 bg-green-50 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">2024-2025</span>
+                      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Current</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-3 break-words">100+ Executives & 80% Top 1% Ranking</h3>
+                    <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                      Today, Profile Picasso partners with 100+ executives. Close to 80% of the leaders we work with rank in the top 1% on LinkedIn within their industries, driving real business outcomes.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Values Section */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 via-white to-blue-50/30">
         <div className="max-w-6xl mx-auto">
@@ -368,31 +363,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 via-indigo-50/30 to-purple-50/30">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="bg-white rounded-3xl p-10 md:p-12 shadow-xl border border-gray-200">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-6">
-              Ready to Build Your Personal Brand?
-            </h2>
-            <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Book a 30 min clarity call to discuss how we can help you achieve your goals.
-            </p>
-            <a href="https://calendly.com/yatharth-profilepicasso" target="_blank" rel="noopener noreferrer">
-              <div className="relative inline-block group">
-                <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300"></div>
-                <Button 
-                  size="lg"
-                  className="relative bg-gray-900 hover:bg-gray-800 text-white font-semibold text-lg px-8 py-6 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 group"
-                >
-                  Book a 30 min Clarity Call
-                  <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 group-hover:scale-110 transition-transform" />
-                </Button>
-              </div>
-            </a>
-          </div>
-        </div>
-      </section>
+      <ClarityCallCTA />
     </div>
   );
 }

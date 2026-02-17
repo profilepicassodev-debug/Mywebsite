@@ -4,8 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle, Star, Users, TrendingUp, Award, Linkedin, ChevronDown, Sparkles, Zap, Target, Globe, PenTool, Video, BarChart3, MessageSquare, Shield, Clock, Lightbulb, Eye, Rocket, Crown, Calendar } from 'lucide-react';
-import AnimatedServices from './components/AnimatedServices';
+import { HiLightBulb, HiChartBar, HiGlobeAlt, HiVideoCamera, HiDocumentText, HiOutlineSparkles } from 'react-icons/hi2';
+import ClarityCallCTA from './components/ClarityCallCTA';
 import Header from './components/Header';
+import TrustedByMarquee from './components/TrustedByMarquee';
 import Testimonials from './components/Testimonials';
 import Impact from './components/Impact';
 import { blogs } from './data/blogs';
@@ -26,7 +28,7 @@ export default function Home() {
       setScrollY(window.scrollY);
       
       // Update active section based on scroll position
-      const sections = ['hero', 'services', 'about', 'testimonials', 'contact'];
+      const sections = ['hero', 'about', 'testimonials', 'contact'];
       const currentSection = sections.find(section => {
         const element = document.getElementById(section);
         if (element) {
@@ -182,14 +184,14 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30 overflow-x-hidden relative w-full max-w-full">
       {/* Enhanced Animated Background Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-blue-200/30 to-indigo-300/30 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-br from-violet-200/30 to-purple-300/30 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-emerald-200/20 to-teal-300/20 rounded-full blur-3xl animate-breathe"></div>
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-blue-200/30 to-indigo-300/30 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-br from-violet-200/30 to-purple-300/30 rounded-full blur-3xl"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-emerald-200/20 to-teal-300/20 rounded-full blur-3xl"></div>
         
         {/* Floating particles */}
-        <div className="absolute top-20 left-20 w-2 h-2 bg-blue-400/40 rounded-full animate-float"></div>
-        <div className="absolute top-40 right-32 w-3 h-3 bg-purple-400/40 rounded-full animate-float" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute bottom-32 left-1/4 w-2 h-2 bg-emerald-400/40 rounded-full animate-float" style={{ animationDelay: '3s' }}></div>
+        <div className="absolute top-20 left-20 w-2 h-2 bg-blue-400/40 rounded-full"></div>
+        <div className="absolute top-40 right-32 w-3 h-3 bg-purple-400/40 rounded-full"></div>
+        <div className="absolute bottom-32 left-1/4 w-2 h-2 bg-emerald-400/40 rounded-full"></div>
       </div>
 
       <Header />
@@ -223,27 +225,25 @@ export default function Home() {
                 Transform your executive presence into a powerful digital brand that drives trust, engagement, and measurable business growth through data-driven storytelling and strategic positioning.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start items-center mb-6 sm:mb-8">
-                <div className="relative group w-full sm:w-auto">
-                  <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-0.5 group-hover:translate-y-1 transition-transform duration-300"></div>
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center lg:justify-start items-center mb-8 sm:mb-12">
+                <div className="cta-btn-wrap relative group w-full sm:w-auto">
+                  <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1"></div>
                   <a href="https://calendly.com/yatharth-profilepicasso" target="_blank" rel="noopener noreferrer" className="block w-full sm:w-auto">
-                  <Button 
-                    size="lg" 
-                    className="relative flex items-center justify-center bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg active:shadow-sm w-full sm:w-auto h-12 sm:h-13"
-                  >
+                    <Button 
+                      className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm w-full sm:w-auto h-14 sm:h-16"
+                    >
                       Book a 30 min clarity call
-                    <TrendingUp className="ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
-                  </Button>
+                      <TrendingUp className="ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
+                    </Button>
                   </a>
                 </div>
                 <Link href="/about" className="w-full sm:w-auto">
                 <Button 
                   variant="outline" 
-                  size="lg" 
-                    className="relative flex items-center justify-center text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 border-2 border-gray-300 text-gray-700 hover:border-blue-500 hover:text-blue-600 hover:scale-105 transition-all duration-300 group font-bold rounded-lg hover:bg-blue-50 w-full sm:w-auto h-12 sm:h-13"
+                  className="relative flex items-center justify-center text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 border-2 border-gray-300 text-gray-700 hover:border-blue-500 hover:text-blue-600 hover:scale-105 transition-all duration-300 group font-bold rounded-xl hover:bg-blue-50 w-full sm:w-auto h-14 sm:h-16"
                 >
-                    <Users className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:scale-110 transition-transform duration-300" />
-                    Know About Us
+                  <Users className="mr-2 sm:mr-3 h-4 w-4 sm:h-5 sm:w-5 group-hover:scale-110 transition-transform duration-300" />
+                  Know About Us
                 </Button>
                 </Link>
               </div>
@@ -272,215 +272,119 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Impact First Section - The Numbers Behind Our Work */}
-      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-indigo-500/5">
-          <div className="absolute -top-20 -right-20 w-64 h-64 sm:w-96 sm:h-96 bg-blue-400/10 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute -bottom-20 -left-20 w-64 h-64 sm:w-96 sm:h-96 bg-indigo-400/10 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '2s' }}></div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-8 sm:mb-12">
-            <div className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-3 sm:mb-4 backdrop-blur-sm shadow-lg">
-              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2" />
-              <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider">IMPACT FIRST</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4 px-2">
-              The Numbers Behind <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Our Work</span>
-            </h2>
-            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
-              We build brands that senior decision-makers actually notice, remember, and respond to.
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {[
-              { label: "CISO", value: "228–300%+", description: "increase in impressions for senior leaders in cyber, HR, and finance.", link: "/case-studies" },
-              { label: "C-Suite & Founders", value: "180–240%", description: "increase in engagements across C-suite and founder profiles.", link: "/case-studies" },
-              { label: "CHRO", value: "Up to 1000%", description: "growth in profile views for a CHRO moving into a Fortune 500 C-level role.", link: "/case-studies" },
-              { label: "Senior Leaders", value: "180–350", description: "new senior decision-maker connections per leader, all organic.", link: "/case-studies" },
-              { label: "Founders", value: "Up to 1000", description: "new followers/month for a founder-led brand in the startup ecosystem.", link: "/case-studies" }
-            ].map((stat, index) => (
-              <Link key={index} href={stat.link}>
-                <div className="group relative bg-white/80 backdrop-blur-sm rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg hover:shadow-2xl transition-all duration-500 hover:-translate-y-1 border border-gray-100 overflow-hidden cursor-pointer">
-                  <div className="absolute inset-0 rounded-xl sm:rounded-2xl p-0.5 bg-gradient-to-r from-blue-500 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                    <div className="w-full h-full bg-white rounded-[calc(0.75rem-2px)] sm:rounded-[15px]"></div>
-                  </div>
-                  
-                  <div className="relative z-10">
-                    <div className="mb-2 sm:mb-3">
-                      <span className="inline-block px-2.5 sm:px-3 py-0.5 sm:py-1 bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-wider rounded-full">
-                        {stat.label}
-                      </span>
-                    </div>
-                    
-                    <div className="text-2xl sm:text-3xl md:text-4xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2 sm:mb-3">
-                      {stat.value}
-                    </div>
-                    
-                    <p className="text-gray-700 text-sm sm:text-base leading-relaxed font-medium mb-3">
-                      {stat.description}
-                    </p>
-                    
-                    <div className="flex items-center text-blue-600 font-semibold text-xs sm:text-sm group-hover:text-blue-700">
-                      View Case Studies
-                      <ArrowRight className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-          </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Premium What We Help You Achieve Section */}
-      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 via-indigo-50/50 to-purple-50 relative overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-purple-500/3 to-indigo-500/3">
-          <div className="absolute top-20 right-20 w-64 h-64 sm:w-96 sm:h-96 bg-indigo-300/10 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute bottom-20 left-20 w-64 h-64 sm:w-96 sm:h-96 bg-purple-300/10 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '2s' }}></div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-10 sm:mb-12 md:mb-16">
-            <div className="inline-flex items-center px-4 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-lg">
-              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse" />
+      {/* What We Help You Achieve Section — premium icons, refined design */}
+      <section className="py-20 sm:py-24 md:py-28 px-4 sm:px-6 lg:px-8 bg-slate-50 relative">
+        <div className="max-w-6xl mx-auto relative z-10">
+          <header className="text-center mb-14 sm:mb-16 md:mb-20">
+            <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-6 md:mb-8 backdrop-blur-sm shadow-lg">
+              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2" />
               <span className="text-blue-700 text-xs sm:text-sm font-bold tracking-wider uppercase">Our Services</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-3 sm:mb-4 leading-tight px-2">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4 leading-tight px-2">
               What We Help You{' '}
               <span className="relative inline-block">
                 <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   Achieve
                 </span>
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-xl blur-xl"></div>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-xl blur-xl" />
               </span>
             </h2>
-            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed px-2">
+            <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-xl mx-auto leading-relaxed px-2">
               Every engagement is built around two goals: strengthen your personal brand and turn that visibility into business outcomes.
             </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-6 md:gap-8">
+          </header>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
             {[
               {
                 title: "Thought Leadership & Personal Brand Building",
                 description: "We turn your experience into consistent, credible content on LinkedIn and beyond – posts, long-form articles, and point-of-view pieces that position you as a reference voice in your space.",
-                icon: PenTool,
-                color: "from-blue-500 via-indigo-500 to-purple-600"
+                icon: HiLightBulb,
+                accent: "bg-indigo-600",
+                label: "01"
               },
               {
                 title: "Lead Generation & Customised Database Creation",
                 description: "We build clean, targeted databases and outreach flows so start relevant conversations with your target audience, leading to business outcomes.",
-                icon: Target,
-                color: "from-orange-500 via-red-500 to-pink-600"
+                icon: HiChartBar,
+                accent: "bg-amber-500",
+                label: "02"
               },
               {
                 title: "Personal Website Building",
                 description: "We translate your story, work, and proof of impact into a focused personal site that becomes the home for your brand, not just a digital CV.",
-                icon: Globe,
-                color: "from-indigo-500 via-purple-500 to-violet-600"
+                icon: HiGlobeAlt,
+                accent: "bg-slate-700",
+                label: "03"
               },
               {
                 title: "Podcast / Video Creation and Editing",
                 description: "We help you capture deeper conversations – and repurpose them into clips, posts, and snippets that keep your thinking visible across platforms.",
-                icon: Video,
-                color: "from-emerald-500 via-teal-500 to-cyan-600"
+                icon: HiVideoCamera,
+                accent: "bg-emerald-600",
+                label: "04"
               },
               {
                 title: "Blog Article Writing and Newsletters",
                 description: "We craft structured, research-backed pieces that go beyond opinion and show how you think about markets, sectors, and leadership.",
-                icon: MessageSquare,
-                color: "from-pink-500 via-rose-500 to-red-600"
+                icon: HiDocumentText,
+                accent: "bg-rose-600",
+                label: "05"
               }
             ].map((item, index) => {
               const IconComponent = item.icon;
               return (
-                <div
+                <Card
                   key={index}
-                  className="group transition-all duration-1000"
-                  style={{ 
-                    animationDelay: `${index * 100}ms`,
-                    opacity: isVisible ? 1 : 0,
-                    transform: isVisible ? 'translateY(0)' : 'translateY(30px)'
-                  }}
+                  className="relative bg-white border border-slate-200/80 overflow-hidden h-full rounded-2xl shadow-sm hover:shadow-md"
                 >
-                  <Card className="relative bg-white/95 backdrop-blur-sm border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl hover:shadow-blue-500/20 overflow-hidden h-full">
-                    {/* Animated gradient border */}
-                    <div className={`absolute inset-0 rounded-2xl p-[2px] bg-gradient-to-r ${item.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}>
-                      <div className="w-full h-full bg-white rounded-[14px]"></div>
-                    </div>
-                    
-                    {/* Subtle background gradient on hover */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-50/0 via-indigo-50/0 to-purple-50/0 group-hover:from-blue-50/30 group-hover:via-indigo-50/30 group-hover:to-purple-50/30 transition-all duration-500 rounded-2xl"></div>
-                    
-                    <CardContent className="p-8 sm:p-10 relative z-10">
-                      <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center mb-6 sm:mb-8 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-xl group-hover:shadow-2xl`}>
-                        <IconComponent className="h-8 w-8 sm:h-10 sm:w-10 text-white group-hover:animate-pulse" />
+                  <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${item.accent}`} aria-hidden />
+                  <CardContent className="p-8 sm:p-10 md:p-11 pl-10">
+                    <div className="flex items-start justify-between gap-4 mb-6">
+                      <div className={`w-14 h-14 rounded-2xl ${item.accent} flex items-center justify-center flex-shrink-0`}>
+                        <IconComponent className="h-7 w-7 text-white" />
                       </div>
-                      <h3 className="text-lg sm:text-xl md:text-2xl font-black text-gray-900 mb-4 sm:mb-5 group-hover:text-blue-600 transition-colors duration-300 leading-tight break-words">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm sm:text-base md:text-lg text-gray-600 leading-relaxed">
-                        {item.description}
-                      </p>
-                      
-                      {/* Decorative bottom accent */}
-                      <div className={`mt-6 sm:mt-8 h-1 w-0 group-hover:w-full bg-gradient-to-r ${item.color} transition-all duration-500 rounded-full`}></div>
-                    </CardContent>
-                  </Card>
-                </div>
+                      <span className="text-slate-300 font-semibold text-lg tabular-nums">{item.label}</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-3 leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </CardContent>
+                </Card>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Animated Services Section */}
-      <AnimatedServices />
-
-      {/* Trusted By Brands Section */}
-      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/30 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-purple-500/3 to-indigo-500/3"></div>
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-8 sm:mb-12">
+      {/* Brands & Logos — Trusted by Leaders & Teams at (running animation) */}
+      <section className="py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-10 sm:mb-12 md:mb-14">
             <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-6 md:mb-8 backdrop-blur-sm shadow-lg">
-              <Award className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2 animate-pulse" />
-              <span className="text-blue-700 text-xs sm:text-sm font-bold tracking-wider uppercase">TRUSTED BY LEADING BRANDS</span>
+              <Award className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2" />
+              <span className="text-blue-700 text-xs sm:text-sm font-bold tracking-wider uppercase">Trusted by Leading Brands</span>
             </div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 mb-3 sm:mb-4 leading-tight px-2">
-              Trusted by <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Industry Leaders</span>
+              Trusted by{' '}
+              <span className="relative inline-block">
+                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  Leaders & Teams at
+                </span>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-xl blur-xl" />
+              </span>
             </h2>
           </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8 items-center justify-items-center">
-            {[
-              "Microsoft", "IBM", "Meta", "Deutsche Bank", "SAP", "Infosys",
-              "Godrej", "Prestige Group", "IKEA", "Xero", "Anarock", "Ajio", "FPT"
-            ].map((brand, index) => (
-              <div
-                key={index}
-                className="w-full h-20 sm:h-24 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200 hover:border-blue-300 transition-all duration-300 hover:shadow-lg hover:scale-105 group"
-              >
-                <span className="text-gray-600 group-hover:text-blue-600 font-semibold text-sm sm:text-base transition-colors duration-300">
-                  {brand}
-                </span>
-              </div>
-            ))}
-          </div>
+          <TrustedByMarquee />
         </div>
       </section>
 
       {/* Premium Real Impact, Measurable Results Section */}
-      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/20 relative overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/2 via-purple-500/2 to-indigo-500/2">
-          <div className="absolute top-40 right-40 w-64 h-64 sm:w-96 sm:h-96 bg-blue-300/15 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute bottom-40 left-40 w-64 h-64 sm:w-96 sm:h-96 bg-purple-300/15 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '3s' }}></div>
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-slate-50/80">
+        <div className="max-w-7xl mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-6 md:mb-8 backdrop-blur-sm shadow-lg">
               <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2 animate-pulse" />
@@ -518,9 +422,9 @@ export default function Home() {
                       <div className="w-full h-full bg-white rounded-[14px]"></div>
                     </div>
                     
-                    <div className="relative z-10">
+                    <div className="relative z-10 flex flex-col h-full">
                       {study.image && (
-                        <div className="relative h-48 sm:h-56 w-full overflow-hidden rounded-t-2xl">
+                        <div className="relative h-48 sm:h-56 w-full overflow-hidden rounded-t-2xl flex-shrink-0">
                           <Image
                             src={study.image}
                             alt={study.title}
@@ -535,8 +439,8 @@ export default function Home() {
                           </div>
                         </div>
                       )}
-                      <CardContent className="p-6 sm:p-8">
-                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 mb-4 sm:mb-6 group-hover:text-blue-600 transition-colors duration-300 line-clamp-2 leading-tight min-h-[56px] sm:min-h-[64px]">
+                      <CardContent className="p-6 sm:p-8 flex-1 min-h-0 overflow-visible flex flex-col">
+                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 mb-4 sm:mb-6 group-hover:text-blue-600 transition-colors duration-300 leading-tight break-words">
                           {study.title}
                         </h3>
                         
@@ -546,22 +450,22 @@ export default function Home() {
                               key={statIndex} 
                               className="bg-gradient-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-xl border border-blue-100 group-hover:border-blue-200 transition-colors duration-300"
                             >
-                              <p className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">
+                              <p className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1 break-words">
                                 {result.label}
                               </p>
-                              <p className="text-lg sm:text-xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                              <p className="text-lg sm:text-xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent break-words">
                                 {result.value}
                               </p>
                             </div>
                           ))}
                         </div>
                         
-                        <div className="flex items-center justify-between pt-4 border-t border-gray-100 group-hover:border-blue-200 transition-colors">
+                        <div className="flex items-center justify-between pt-4 mt-auto border-t border-gray-100 group-hover:border-blue-200 transition-colors">
                           <div className="flex items-center text-blue-600 font-bold text-sm group-hover:text-blue-700">
                             View Case Study
-                            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
+                            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300 flex-shrink-0" />
                           </div>
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg flex-shrink-0">
                             <ArrowRight className="h-4 w-4 text-white" />
                           </div>
                         </div>
@@ -573,22 +477,18 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="mt-12 sm:mt-16 md:mt-20 text-center px-2">
-            <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-6 sm:mb-8 font-light">
-              Ready to build similar momentum?
-            </p>
-            <a href="https://calendly.com/yatharth-profilepicasso" target="_blank" rel="noopener noreferrer">
-              <div className="relative inline-block group w-full sm:w-auto">
-                <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1 group-hover:translate-y-1.5 transition-transform duration-300"></div>
-                <Button 
-                  size="lg"
-                  className="relative bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg w-full sm:w-auto"
+          <div className="mt-12 sm:mt-16 md:mt-20 flex justify-center">
+            <div className="cta-btn-wrap relative group inline-block">
+              <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1" />
+              <Link href="/case-studies" className="block">
+                <Button
+                  className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm h-14 sm:h-16"
                 >
-                  Book a 30 min Clarity Call
-                  <TrendingUp className="ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 transition-transform duration-300 group-hover:scale-110" />
+                  View all case studies
+                  <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Button>
-              </div>
-            </a>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -652,7 +552,7 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 animate-pulse"></div>
                 <div className="grid grid-cols-2 gap-6 sm:gap-8 md:gap-12 relative z-10">
                   {[
-                    { icon: Award, number: "80%", label: "Client Rank in Top 1% in their respective industries", color: "text-blue-100" },
+                    { icon: Award, number: "80%", label: "of Clients Rank in the top 1% of their respective industries", color: "text-blue-100" },
                     { icon: Users, number: "100+", label: "Executives Partnered with", color: "text-indigo-100" },
                     { icon: TrendingUp, number: "9+", label: "years of experience", color: "text-purple-100" },
                     { icon: Star, number: "100%", label: "Done-for-you LinkedIn Engine", color: "text-yellow-200" }
@@ -677,8 +577,8 @@ export default function Home() {
       <section id="testimonials" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 relative bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/30 overflow-hidden">
         {/* Animated background elements */}
         <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-purple-500/3 to-indigo-500/3">
-          <div className="absolute top-32 left-32 w-48 h-48 sm:w-80 sm:h-80 bg-purple-300/15 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute bottom-32 right-32 w-48 h-48 sm:w-80 sm:h-80 bg-blue-300/15 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '2s' }}></div>
+          <div className="absolute top-32 left-32 w-48 h-48 sm:w-80 sm:h-80 bg-purple-300/15 rounded-full blur-3xl hidden sm:block"></div>
+          <div className="absolute bottom-32 right-32 w-48 h-48 sm:w-80 sm:h-80 bg-blue-300/15 rounded-full blur-3xl hidden sm:block"></div>
             </div>
         
         <div className="max-w-7xl mx-auto relative z-10">
@@ -774,14 +674,8 @@ export default function Home() {
       </section>
 
       {/* Premium Blog Section */}
-      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/30 relative overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-purple-500/3 to-indigo-500/3">
-          <div className="absolute top-20 right-20 w-48 h-48 sm:w-64 sm:h-64 bg-purple-300/20 rounded-full blur-3xl animate-float hidden sm:block"></div>
-          <div className="absolute bottom-20 left-20 w-48 h-48 sm:w-64 sm:h-64 bg-blue-300/20 rounded-full blur-3xl animate-float hidden sm:block" style={{ animationDelay: '2s' }}></div>
-              </div>
-
-        <div className="max-w-7xl mx-auto relative z-10">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-7xl mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <div className="inline-flex items-center px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-6 md:mb-8 backdrop-blur-sm shadow-lg">
               <PenTool className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 mr-2 animate-pulse" />
@@ -846,7 +740,7 @@ export default function Home() {
                           })}
                       </div>
                       
-                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors duration-300 line-clamp-2 leading-tight min-h-[56px] sm:min-h-[64px]">
+                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors duration-300 leading-tight break-words">
                           {blog.title}
                         </h3>
                         
@@ -871,57 +765,23 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="text-center px-2">
-            <Link href="/blog">
-              <div className="relative inline-block group/btn w-full sm:w-auto">
-                <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover/btn:translate-y-1.5 transition-transform duration-300"></div>
-                <Button 
-                  size="lg" 
-                  className="relative bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg w-full sm:w-auto"
+          <div className="flex justify-center px-2">
+            <div className="cta-btn-wrap relative group inline-block">
+              <div className="absolute inset-0 bg-gray-800 rounded-xl translate-y-1" />
+              <Link href="/blog" className="block">
+                <Button
+                  className="btn-cta relative flex items-center justify-center bg-gray-900 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 rounded-xl border border-gray-800 hover:border-gray-700 transition-colors shadow-md hover:shadow-lg active:shadow-sm h-14 sm:h-16"
                 >
-                  View All Blog Posts
-                  <TrendingUp className="ml-2 sm:ml-3 h-4 w-4 sm:h-5 sm:w-5 text-yellow-400 transition-transform duration-300 group-hover/btn:scale-110" />
+                  View all blog posts
+                  <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Button>
-            </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Enhanced CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 to-indigo-50 relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-indigo-500/5"></div>
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <div className="bg-white rounded-3xl p-12 shadow-2xl border border-gray-100 relative overflow-hidden group">
-            {/* Animated border gradient */}
-            <div className="absolute inset-0 rounded-3xl p-0.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-              <div className="w-full h-full bg-white rounded-[23px]"></div>
-                </div>
-            
-            <div className="relative z-10">
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-3 sm:mb-4">
-                Ready to Build Your Personal Brand?
-              </h2>
-              <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-                Book a 30 min clarity call to discuss how we can help you achieve your goals.
-              </p>
-              <a href="https://calendly.com/yatharth-profilepicasso" target="_blank" rel="noopener noreferrer">
-                <div className="relative inline-block group/btn">
-                  <div className="absolute inset-0 bg-gray-800 rounded-lg translate-y-1 group-hover/btn:translate-y-1.5 transition-transform duration-300"></div>
-                  <Button 
-                    size="lg"
-                    className="relative bg-gray-900 text-white font-semibold text-sm sm:text-base px-5 sm:px-6 py-3.5 sm:py-4 rounded-lg border border-gray-800 hover:border-gray-700 transform transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg"
-                  >
-                    Book a 30 min Clarity Call
-                    <TrendingUp className="ml-3 h-5 w-5 text-yellow-400 transition-transform duration-300 group-hover/btn:scale-110" />
-                  </Button>
-                  </div>
-              </a>
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
+      <ClarityCallCTA />
     </div>
   );
 }
