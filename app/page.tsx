@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle, Star, Users, TrendingUp, Award, Linkedin, ChevronDown, Sparkles, Zap, Target, Globe, PenTool, Video, BarChart3, MessageSquare, Shield, Clock, Lightbulb, Eye, Rocket, Crown, Calendar } from 'lucide-react';
-import { HiLightBulb, HiChartBar, HiGlobeAlt, HiVideoCamera, HiDocumentText, HiOutlineSparkles } from 'react-icons/hi2';
+import { HiLightBulb, HiChartBar, HiGlobeAlt, HiVideoCamera, HiDocumentText, HiOutlineSparkles, HiAcademicCap, HiUserGroup, HiArrowTrendingUp, HiStar } from 'react-icons/hi2';
 import ClarityCallCTA from './components/ClarityCallCTA';
 import Header from './components/Header';
 import TrustedByMarquee from './components/TrustedByMarquee';
@@ -336,7 +336,8 @@ export default function Home() {
               return (
                 <Card
                   key={index}
-                  className="relative bg-white border border-slate-200/80 overflow-hidden h-full rounded-2xl shadow-sm hover:shadow-md"
+                  className="relative bg-white border border-slate-200/80 overflow-hidden h-full rounded-2xl -translate-y-1 hover:-translate-y-2 hover:shadow-[0_24px_48px_-12px_rgba(0,0,0,0.18),0_12px_24px_-8px_rgba(0,0,0,0.1)] transition-all duration-300"
+                  style={{ boxShadow: '0 20px 40px -12px rgba(0, 0, 0, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.06)' }}
                 >
                   <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${item.accent}`} aria-hidden />
                   <CardContent className="p-8 sm:p-10 md:p-11 pl-10">
@@ -509,58 +510,75 @@ export default function Home() {
               <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-3xl mb-8 sm:mb-12 leading-relaxed">
                 We don&apos;t just create content. We are your strategic partners in your personal brand building
               </p>
-              <div className="space-y-8 sm:space-y-12">
+              <div className="space-y-6 sm:space-y-8">
                 {[
                   {
                     title: "Measurable Results and Transparency",
                     description: "We are results driven. We measure success by achieving your personal branding KPIs and actual business outcomes.",
-                    icon: BarChart3,
-                    color: "from-blue-500 to-indigo-600"
+                    icon: HiChartBar,
+                    accent: "bg-indigo-600",
+                    label: "01"
                   },
                   {
                     title: "Executive-Level Expertise",
                     description: "Our team understands C-suite communication, industry dynamics, and the nuances of executive personal branding at the highest level.",
                     icon: Users,
-                    color: "from-indigo-500 to-purple-600"
+                    accent: "bg-purple-600",
+                    label: "02"
                   },
                   {
                     title: "Authentic Content",
                     description: "We believe that any successful personal branding exercise in incomplete without understanding the individual. We develop deep understanding of your expertise, mindset and journey, that ultimately leads to authentic narratives.",
-                    icon: TrendingUp,
-                    color: "from-emerald-500 to-teal-600"
+                    icon: HiOutlineSparkles,
+                    accent: "bg-emerald-600",
+                    label: "03"
                   }
                 ].map((item, index) => {
                   const IconComponent = item.icon;
                   return (
-                    <div key={index} className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 sm:space-x-8 group hover:scale-105 transition-all duration-500 cursor-pointer">
-                      <div className="flex-shrink-0">
-                        <div className={`w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br ${item.color} rounded-2xl flex items-center justify-center group-hover:scale-125 group-hover:rotate-6 transition-all duration-500 shadow-2xl`}>
-                          <IconComponent className="h-7 w-7 sm:h-8 sm:w-8 text-white group-hover:animate-pulse" />
+                    <Card
+                      key={index}
+                      className="relative bg-white border border-slate-200/80 overflow-hidden rounded-2xl shadow-sm hover:shadow-md transition-all duration-300"
+                    >
+                      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${item.accent}`} aria-hidden />
+                      <CardContent className="p-6 sm:p-8 md:p-10 pl-8 sm:pl-10">
+                        <div className="flex items-start justify-between gap-4 mb-4 sm:mb-5">
+                          <div className={`w-14 h-14 rounded-2xl ${item.accent} flex items-center justify-center flex-shrink-0`}>
+                            <IconComponent className="h-7 w-7 text-white" />
+                          </div>
+                          <span className="text-slate-300 font-semibold text-lg tabular-nums">{item.label}</span>
                         </div>
-                      </div>
-                      <div>
-                        <h3 className="font-black text-gray-900 mb-3 sm:mb-4 text-base sm:text-lg md:text-xl group-hover:text-blue-600 transition-colors duration-500">{item.title}</h3>
-                        <p className="text-gray-600 leading-relaxed text-xs sm:text-sm md:text-base">{item.description}</p>
-                      </div>
-                    </div>
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-3 leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                          {item.description}
+                        </p>
+                      </CardContent>
+                    </Card>
                   );
                 })}
               </div>
             </div>
             <div className="relative animate-fadeInUp mt-8 lg:mt-0" style={{ animationDelay: '300ms' }}>
-              <div className="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-2xl sm:rounded-3xl p-8 sm:p-12 md:p-16 text-white relative overflow-hidden shadow-2xl">
+              <div
+                className="bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-2xl sm:rounded-3xl p-8 sm:p-12 md:p-16 text-white relative overflow-hidden -translate-y-1 hover:-translate-y-1.5 hover:shadow-[0_30px_60px_-12px_rgba(79,70,229,0.35),0_18px_36px_-18px_rgba(0,0,0,0.2)] transition-all duration-300"
+                style={{ boxShadow: '0 25px 50px -12px rgba(79, 70, 229, 0.35), 0 12px 24px -10px rgba(0, 0, 0, 0.15)' }}
+              >
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 animate-pulse"></div>
                 <div className="grid grid-cols-2 gap-6 sm:gap-8 md:gap-12 relative z-10">
                   {[
-                    { icon: Award, number: "80%", label: "of Clients Rank in the top 1% of their respective industries", color: "text-blue-100" },
-                    { icon: Users, number: "100+", label: "Executives Partnered with", color: "text-indigo-100" },
-                    { icon: TrendingUp, number: "9+", label: "years of experience", color: "text-purple-100" },
-                    { icon: Star, number: "100%", label: "Done-for-you LinkedIn Engine", color: "text-yellow-200" }
+                    { icon: HiAcademicCap, number: "80%", label: "of Clients Rank in the top 1% of their respective industries", color: "text-blue-100" },
+                    { icon: HiUserGroup, number: "100+", label: "Executives Partnered with", color: "text-indigo-100" },
+                    { icon: HiArrowTrendingUp, number: "9+", label: "years of experience", color: "text-purple-100" },
+                    { icon: HiStar, number: "100%", label: "Done-for-you LinkedIn Engine", color: "text-yellow-200" }
                   ].map((stat, index) => {
                     const IconComponent = stat.icon;
                     return (
-                      <div key={index} className="text-center group hover:scale-125 transition-transform duration-500 cursor-pointer">
-                        <IconComponent className={`h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 mx-auto mb-3 sm:mb-4 md:mb-6 ${stat.color} group-hover:animate-bounce`} />
+                      <div key={index} className="text-center group hover:scale-105 transition-transform duration-500 cursor-pointer">
+                        <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 mb-3 sm:mb-4 md:mb-6 group-hover:bg-white/25 transition-colors duration-300">
+                          <IconComponent className={`h-7 w-7 sm:h-8 sm:w-8 ${stat.color} group-hover:animate-bounce`} />
+                        </div>
                         <div className="text-3xl sm:text-4xl md:text-5xl font-black mb-2 sm:mb-3 md:mb-4">{stat.number}</div>
                         <div className={`${stat.color} text-sm sm:text-base md:text-lg font-bold`}>{stat.label}</div>
                       </div>

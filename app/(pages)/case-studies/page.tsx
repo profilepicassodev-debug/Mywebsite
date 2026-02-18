@@ -69,17 +69,17 @@ export default function CaseStudiesPage() {
             </p>
           </div>
 
-          {/* Enhanced Case Studies Grid */}
-          <div ref={sectionRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {/* Case Studies Grid — matches home page card design and stat divs */}
+          <div ref={sectionRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {caseStudies.map((study, index) => (
               <div
                 key={study.slug}
                 className={`transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
                 style={{ transitionDelay: `${index * 100}ms` }}
               >
-                <Link href={`/case-studies/${study.slug}`}>
-                  <Card className="group relative bg-white/95 backdrop-blur-sm border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-2 shadow-lg hover:shadow-2xl hover:shadow-blue-500/20 overflow-hidden h-full cursor-pointer">
-                    {/* Animated border gradient */}
+                <Link href={`/case-studies/${study.slug}`} className="block h-full">
+                  <Card className="group relative bg-white/95 backdrop-blur-sm border-2 border-gray-200 hover:border-blue-400 transition-all duration-500 hover:-translate-y-3 shadow-xl hover:shadow-2xl hover:shadow-blue-500/30 cursor-pointer h-full overflow-hidden">
+                    {/* Animated gradient border — same as home */}
                     <div className="absolute inset-0 rounded-2xl p-[2px] bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                       <div className="w-full h-full bg-white rounded-[14px]"></div>
                     </div>
@@ -93,9 +93,9 @@ export default function CaseStudiesPage() {
                             fill
                             className="object-cover group-hover:scale-110 transition-transform duration-700"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                           <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
-                            <span className="inline-block px-3 py-1 sm:px-4 sm:py-1.5 bg-white/95 backdrop-blur-sm text-blue-700 text-xs font-bold rounded-full shadow-lg break-words max-w-full">
+                            <span className="inline-block px-3 py-1 sm:px-4 sm:py-1.5 bg-white/95 backdrop-blur-sm text-blue-700 text-xs font-bold rounded-full shadow-lg">
                               {study.clientType}
                             </span>
                           </div>
@@ -104,24 +104,21 @@ export default function CaseStudiesPage() {
                       <CardContent className="p-6 sm:p-8 flex-1 min-h-0 overflow-visible flex flex-col">
                         {!study.image && (
                           <div className="mb-3 sm:mb-4">
-                            <span className="inline-block px-3 py-1 bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-xs sm:text-sm font-semibold rounded-full break-words max-w-full">
+                            <span className="inline-block px-3 py-1 sm:px-4 sm:py-1.5 bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-xs sm:text-sm font-semibold rounded-full">
                               {study.clientType}
                             </span>
                           </div>
                         )}
-                        <h3 className="text-base sm:text-lg md:text-xl font-black text-gray-900 mb-3 sm:mb-4 group-hover:text-blue-600 transition-colors duration-300 break-words leading-tight">
+                        <h3 className="text-xl sm:text-2xl font-black text-gray-900 mb-4 sm:mb-6 group-hover:text-blue-600 transition-colors duration-300 leading-tight break-words">
                           {study.title}
                         </h3>
                         
-                        <p className="text-xs sm:text-sm md:text-base text-gray-600 mb-4 sm:mb-5 leading-relaxed line-clamp-3 break-words">
-                          {study.excerpt}
-                        </p>
-                        
-                        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6 min-w-0">
-                          {study.results.slice(0, 2).map((result, resultIndex) => (
-                            <div 
-                              key={resultIndex} 
-                              className="bg-gradient-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-xl border border-blue-100 group-hover:border-blue-200 transition-colors duration-300 min-w-0"
+                        {/* Stat divs: 3 KPIs in a vertical stack — same as home, consistent on mobile */}
+                        <div className="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
+                          {study.results.slice(0, 3).map((result, statIndex) => (
+                            <div
+                              key={statIndex}
+                              className="bg-gradient-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-xl border border-blue-100 group-hover:border-blue-200 transition-colors duration-300 min-w-0 w-full"
                             >
                               <p className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1 break-words">
                                 {result.label}
@@ -133,11 +130,11 @@ export default function CaseStudiesPage() {
                           ))}
                         </div>
                         
-                        <div className="flex items-center justify-between pt-4 mt-auto border-t border-gray-100 group-hover:border-blue-200 transition-colors">
-                          <div className="flex items-center text-blue-600 font-bold text-sm group-hover:text-blue-700 min-w-0">
+                        <div className="flex items-center justify-between pt-4 mt-auto border-t border-gray-100 group-hover:border-blue-200 transition-colors gap-2 min-w-0">
+                          <span className="flex items-center text-blue-600 font-bold text-sm group-hover:text-blue-700 truncate">
                             View Case Study
                             <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300 flex-shrink-0" />
-                          </div>
+                          </span>
                           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg flex-shrink-0">
                             <ArrowRight className="h-4 w-4 text-white" />
                           </div>
