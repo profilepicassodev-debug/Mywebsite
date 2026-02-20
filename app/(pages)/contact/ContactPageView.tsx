@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Mail, Phone, MapPin, Linkedin, MessageSquare, TrendingUp, CheckCircle, X } from 'lucide-react';
+import { Linkedin, TrendingUp, CheckCircle, X } from 'lucide-react';
+import { HiEnvelope, HiPhone, HiMapPin, HiChatBubbleLeftRight } from 'react-icons/hi2';
 
 export interface ContactPageViewProps {
   isVisible: boolean;
@@ -41,7 +42,7 @@ export default function ContactPageView({
         <div className="max-w-7xl mx-auto relative z-10">
           <div className={`text-center mb-8 sm:mb-12 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
             <div className="inline-flex items-center px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-blue-100 rounded-full mb-4 sm:mb-5 backdrop-blur-sm shadow-lg max-w-full">
-              <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse flex-shrink-0" />
+              <HiChatBubbleLeftRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600 mr-1.5 sm:mr-2 animate-pulse flex-shrink-0" />
               <span className="text-blue-700 text-xs sm:text-sm font-semibold tracking-wider break-words">GET IN TOUCH</span>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-gray-900 mb-4 sm:mb-5 md:mb-6 leading-tight">
@@ -76,14 +77,14 @@ export default function ContactPageView({
 
               <div className="space-y-6 sm:space-y-8 md:space-y-10 mb-8 sm:mb-12 md:mb-16">
                 {[
-                  { icon: Mail, text: "yatharth@profilepicasso.com", color: "from-blue-500 to-indigo-600", link: "mailto:yatharth@profilepicasso.com" },
-                  { icon: Phone, text: "+91-9350462599", color: "from-indigo-500 to-purple-600", link: "tel:+919350462599" },
-                  { icon: MapPin, text: "Bengaluru", color: "from-purple-500 to-pink-600", link: "#" }
+                  { icon: HiEnvelope, text: "yatharth@profilepicasso.com", accent: "bg-indigo-600", link: "mailto:yatharth@profilepicasso.com", label: "Email" },
+                  { icon: HiPhone, text: "+91-9350462599", accent: "bg-purple-600", link: "tel:+919350462599", label: "Phone" },
+                  { icon: HiMapPin, text: "Bengaluru", accent: "bg-rose-600", link: "#", label: "Location" }
                 ].map((item, index) => {
                   const IconComponent = item.icon;
                   return (
                     <a key={index} href={item.link} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 sm:space-x-8 group hover:scale-105 transition-all duration-500 cursor-pointer">
-                      <div className={`w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br ${item.color} rounded-2xl flex items-center justify-center group-hover:scale-125 group-hover:rotate-6 transition-all duration-500 shadow-2xl flex-shrink-0`}>
+                      <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl ${item.accent} flex items-center justify-center group-hover:scale-105 transition-transform duration-300 shadow-lg flex-shrink-0`}>
                         <IconComponent className="h-7 w-7 sm:h-8 sm:w-8 text-white group-hover:animate-pulse" />
                       </div>
                       <span className="text-gray-700 text-base sm:text-lg md:text-xl font-bold group-hover:text-blue-600 transition-colors duration-300">{item.text}</span>
@@ -117,7 +118,7 @@ export default function ContactPageView({
                   <CardContent className="p-6 sm:p-8 md:p-10 lg:p-12 relative z-10 overflow-visible">
                     <div className="flex items-center mb-6 sm:mb-8 md:mb-10">
                       <div className="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 rounded-2xl sm:rounded-3xl flex items-center justify-center shadow-xl mr-3 sm:mr-4 flex-shrink-0 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 relative">
-                        <MessageSquare className="h-7 w-7 sm:h-8 sm:w-8 text-white group-hover:animate-pulse" />
+                        <HiChatBubbleLeftRight className="h-7 w-7 sm:h-8 sm:w-8 text-white group-hover:animate-pulse" />
                         <div className="absolute inset-0 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                       </div>
                       <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900">

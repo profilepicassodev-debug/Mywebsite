@@ -568,7 +568,7 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 animate-pulse"></div>
                 <div className="grid grid-cols-2 gap-6 sm:gap-8 md:gap-12 relative z-10">
                   {[
-                    { icon: HiAcademicCap, number: "80%", label: "of Clients Rank in the top 1% of their respective industries", color: "text-blue-100" },
+                    { icon: HiAcademicCap, number: "80%", label: "Clients Rank in the top 1% of their respective industries", color: "text-blue-100" },
                     { icon: HiUserGroup, number: "100+", label: "Executives Partnered with", color: "text-indigo-100" },
                     { icon: HiArrowTrendingUp, number: "9+", label: "years of experience", color: "text-purple-100" },
                     { icon: HiStar, number: "100%", label: "Done-for-you LinkedIn Engine", color: "text-yellow-200" }

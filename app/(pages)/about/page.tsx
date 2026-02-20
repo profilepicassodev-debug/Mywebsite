@@ -6,6 +6,7 @@ import ClarityCallCTA from '@/app/components/ClarityCallCTA';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Sparkles, TrendingUp, Target, Globe, Heart, Zap, Award, Users, Calendar, CheckCircle2, GraduationCap, Briefcase, Rocket } from 'lucide-react';
+import { HiAcademicCap, HiUserGroup, HiArrowTrendingUp, HiStar, HiChartBar, HiOutlineSparkles } from 'react-icons/hi2';
 import Image from 'next/image';
 
 export default function AboutPage() {
@@ -32,70 +33,33 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-50 via-indigo-50/30 to-purple-50/30">
+      {/* Stats Section — four cards in one line, blue theme, icons like home */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
-          <div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 w-full">
-              <Card className="bg-white/80 backdrop-blur-sm border-2 border-blue-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-4 sm:p-6 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 mb-3 sm:mb-4 shadow-lg mx-auto">
-                    <Award className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <div className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2 break-words">
-                    80%
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-700 break-words">
-                    80% of Clients Rank in the top 1% of their respective industries
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white/80 backdrop-blur-sm border-2 border-blue-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-4 sm:p-6 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 mb-3 sm:mb-4 shadow-lg mx-auto">
-                    <Users className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <div className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2 break-words">
-                    100+
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-700 uppercase tracking-wide break-words">
-                    Executives
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1 break-words">Partnered with</p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white/80 backdrop-blur-sm border-2 border-blue-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-4 sm:p-6 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 mb-3 sm:mb-4 shadow-lg mx-auto">
-                    <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <div className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2 break-words">
-                    9+
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-700 uppercase tracking-wide break-words">
-                    Years
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1 break-words">Of experience</p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white/80 backdrop-blur-sm border-2 border-blue-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-4 sm:p-6 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 mb-3 sm:mb-4 shadow-lg mx-auto">
-                    <CheckCircle2 className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
-                  </div>
-                  <div className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent mb-2 break-words">
-                    100%
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-700 uppercase tracking-wide break-words">
-                    Done-for-you
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1 break-words">LinkedIn Engine</p>
-                </CardContent>
-              </Card>
-            </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 w-full">
+            {[
+              { icon: HiAcademicCap, number: "80%", label: "Clients Rank in the top 1% of their respective industries", color: "text-blue-600" },
+              { icon: HiUserGroup, number: "100+", label: "Executives Partnered with", color: "text-indigo-600" },
+              { icon: HiArrowTrendingUp, number: "9+", label: "years of experience", color: "text-purple-600" },
+              { icon: HiStar, number: "100%", label: "Done-for-you LinkedIn Engine", color: "text-amber-600" }
+            ].map((stat, index) => {
+              const IconComponent = stat.icon;
+              return (
+                <Card key={index} className="bg-gradient-to-br from-blue-50 to-indigo-100 border border-indigo-200/80 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 overflow-hidden w-full group">
+                  <CardContent className="p-4 sm:p-6 text-center w-full">
+                    <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/25 backdrop-blur-sm border border-indigo-200/60 mb-3 sm:mb-4 mx-auto group-hover:bg-white/35 transition-colors duration-300">
+                      <IconComponent className={`h-7 w-7 sm:h-8 sm:w-8 ${stat.color} group-hover:animate-bounce`} />
+                    </div>
+                    <div className="text-2xl sm:text-3xl md:text-4xl font-black text-indigo-900 mb-2 break-words">
+                      {stat.number}
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-700 break-words leading-snug">
+                      {stat.label}
+                    </p>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -120,6 +84,61 @@ export default function AboutPage() {
                 translate your expertise, experience, and insights into a powerful digital presence that drives trust, 
                 engagement, and measurable business growth.
               </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Values Section — What Drives Us */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 via-white to-blue-50/30">
+        <div className="max-w-6xl mx-auto">
+          <div>
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-lg">
+                <Heart className="h-4 w-4 text-blue-600 mr-2 animate-pulse" />
+                <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR VALUES</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-4">
+                What <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Drives Us</span>
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 w-full">
+              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
+                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
+                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-600 mb-4 sm:mb-6 shadow-lg mx-auto">
+                    <HiChartBar className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Measurable Results</h3>
+                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                    We are results-driven. We measure success by achieving your personal branding KPIs and actual business outcomes.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
+                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
+                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-purple-600 mb-4 sm:mb-6 shadow-lg mx-auto">
+                    <HiUserGroup className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Executive-Level Expertise</h3>
+                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                    Our team understands C-suite communication, industry dynamics, and the nuances of executive personal branding at the highest level.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
+                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
+                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-600 mb-4 sm:mb-6 shadow-lg mx-auto">
+                    <HiOutlineSparkles className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Authentic Content</h3>
+                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
+                    We develop deep understanding of your expertise, mindset and journey, that ultimately leads to authentic narratives.
+                  </p>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
@@ -303,61 +322,6 @@ export default function AboutPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Values Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 via-white to-blue-50/30">
-        <div className="max-w-6xl mx-auto">
-          <div>
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center px-4 py-2 bg-blue-50 border-2 border-blue-100 rounded-full mb-6 backdrop-blur-sm shadow-lg">
-                <Heart className="h-4 w-4 text-blue-600 mr-2 animate-pulse" />
-                <span className="text-blue-700 text-sm font-semibold tracking-wider">OUR VALUES</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-gray-900 mb-4">
-                What <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Drives Us</span>
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 w-full">
-              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 mb-4 sm:mb-6 shadow-lg mx-auto">
-                    <Target className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Measurable Results</h3>
-                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                    We are results-driven. We measure success by achieving your personal branding KPIs and actual business outcomes.
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 mb-4 sm:mb-6 shadow-lg mx-auto">
-                    <Zap className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Executive-Level Expertise</h3>
-                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                    Our team understands C-suite communication, industry dynamics, and the nuances of executive personal branding at the highest level.
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border-2 border-gray-100 hover:border-blue-300 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden w-full">
-                <CardContent className="p-6 sm:p-8 text-center w-full box-border">
-                  <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 mb-4 sm:mb-6 shadow-lg mx-auto">
-                    <Heart className="h-8 w-8 sm:h-10 sm:w-10 text-white" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4 break-words">Authentic Content</h3>
-                  <p className="text-sm sm:text-base text-gray-600 leading-relaxed break-words">
-                    We develop deep understanding of your expertise, mindset and journey, that ultimately leads to authentic narratives.
-                  </p>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </div>
